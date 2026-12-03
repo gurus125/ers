@@ -226,6 +226,24 @@ export const SCENARIOS = [
       { text: 'LO and jacket water still circulating for cooling down', pts: 10, from: 1680, check: (s) => s.lo.pIn > 2 && s.ht.flow > 10 && s.mec.tgEngaged === 1 },
     ],
   },
+  {
+    id: 'marpol', title: '13. Pollution prevention watch: bilge, sludge and sewage', level: 'Operational', ic: 'sea', minutes: 75, stcw: 'A-III/1 · MARPOL Annex I, IV, VI',
+    brief: 'Sea passage, en route and outside special areas. The bilge wells and the bilge holding tank are high and the sludge tank needs to be reduced. Pump the wells to the holding tank, discharge at least 1 m³ through the 15 ppm oily water separator, and incinerate at least 15 litres of sludge. Keep the sewage treatment plant in service. Nothing may go overboard except through the approved equipment. Use time acceleration.',
+    hints: ['Bilge: open the well suctions, run the bilge pump to the holding tank; then OWS pump and overboard valve. Stop and close when finished.', 'Incinerator: START, wait for the furnace to pass 650 °C, then start the sludge dosing pump. Hold 850–1150 °C.', 'Stop the incinerator with STOP and leave the fan to cool the furnace – it stops by itself below 180 °C.', 'A sewage plant without air loses its bacteria: restart the aeration blower promptly after any stop.'],
+    setup: (sim) => { const s = sim.s; s.blg.wFwd = 0.9; s.blg.wAftP = 1.1; s.blg.wAftS = 1.0; s.blg.hold = 14; s.fo.sludge = 4.5; s.wst.sew = 2.75; },
+    events: [{ at: 300, run: (sim) => { sim.s.m.sewb.trip = 1; sim.log('EVENT  Sewage plant aeration blower tripped on overload', 'alarm'); } }],
+    tasks: [
+      { text: 'All bilge wells pumped down to the holding tank (below 0.3 m³ each)', pts: 15, check: (s) => s.blg.wFwd < 0.3 && s.blg.wAftP < 0.3 && s.blg.wAftS < 0.3 },
+      { text: 'At least 1 m³ of bilge water discharged through the 15 ppm separator', pts: 15, check: (s) => s.blg.ovb >= 1 },
+      { text: 'Separator stopped and overboard valve closed after the discharge', pts: 10, check: (s) => s.blg.ovb >= 1 && !s.m.owsp.on && !s.v.owsOvb },
+      { text: 'Incinerator burning sludge with the furnace above 850 °C', pts: 15, check: (s) => s.wst.inc.rate > 0 && s.wst.inc.tFur > 850 },
+      { text: 'At least 15 litres of sludge incinerated', pts: 15, check: (s) => s.wst.inc.burned >= 0.015 },
+      { text: 'Incinerator stopped and cooled down correctly (fan stopped by the sequence)', pts: 10, check: (s) => s.wst.inc.burned >= 0.015 && s.wst.inc.ph === 'off' && !s.m.incf.on && !s.wst.inc.trip },
+      { text: 'Sewage aeration blower back in service within 10 minutes', pts: 10, from: 300, within: 600, check: (s) => s.m.sewb.on },
+      { text: 'No incinerator trip', pts: 5, maintain: true, check: (s) => !s.wst.inc.trip },
+      { text: 'No unlawful discharge (oily water, emergency bilge suction, sub-standard sewage)', pts: 15, maintain: true, check: (s) => !s.blg.illegal && !(s.blg.ovbEmerg > 0) && s.wst.sewBad < 0.01 },
+    ],
+  },
 ];
 
 export class ScenarioEngine {

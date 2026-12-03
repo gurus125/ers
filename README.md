@@ -57,7 +57,7 @@ database and no internet connection.
 | Steam | Oil-fired boiler with burner management, exhaust gas economiser, feed water, steam consumers |
 | Auxiliaries | Fresh water generator, bilge and 15 ppm separator, sewage treatment plant, sludge incinerator, steering gear, provision refrigeration, fire detection, water mist, CO₂, quick-closing valves |
 | Monitoring | 165 alarms (process limits and motor trips) with delays and inhibits, trend recorder, event log, engine log book with CSV export |
-| Training | 5 initial conditions, 12 scored exercises, 189 instructor malfunctions (immediate or armed for a later time), snapshots, printable debriefing report, classroom network, engine-room sound |
+| Training | 5 initial conditions, 13 scored exercises, 189 instructor malfunctions (immediate or armed for a later time), snapshots, printable debriefing report, classroom network, engine-room sound |
 
 ## Exercises
 
@@ -73,6 +73,7 @@ database and no internet connection.
 10. Engine room flooding
 11. Engine room fire
 12. Arrival and finished with engines
+13. Pollution prevention watch: bilge, sludge and sewage
 
 Objectives are checked automatically against the plant state; the Assessment page shows the score,
 penalties (black-outs, shut-downs, wrong fault reports) and the record of events.
@@ -138,7 +139,7 @@ full sea speed using only normal operator commands, so they are always consisten
 - a cold start from dead ship to full away using operator commands only,
 - electrical transients (load steps, generator trip, preferential trips, black-out recovery),
 - the malfunctions that only show in a particular plant state,
-- all 12 exercises twice: with an idle trainee (must fail) and with a scripted expert (must pass),
+- all 13 exercises twice: with an idle trainee (must fail) and with a scripted expert (must pass),
 - manual synchronising and local control of the main engine,
 - design requirements: steering gear 35°–30° in 28 s on one pump, emergency generator on load within
   45 s, twelve consecutive main engine starts from the receivers, receivers charged within one hour.

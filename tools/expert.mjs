@@ -111,6 +111,16 @@ const PLAYS = {
     at(1700); sim.valve('meStartV', 0); sim.valve('meCtlAir', 0); sim.set('mec.tgEngaged', 1, 'Turning gear engaged');
     sim.set('stm.brn.auto', 1, 'Burner AUTO'); sim.set('stm.brn.sw', 1, 'Burner ON');
   },
+  marpol({ sim, at, wait }) {
+    at(20); for (const v of ['blgFwd', 'blgAftP', 'blgAftS']) sim.valve(v, 1); sim.motor('blgp', 'start');
+    at(40); sim.motor('owsp', 'start'); sim.valve('owsOvb', 1);
+    at(60); sim.incin('start');
+    at(330); sim.motor('sewb', 'reset'); sim.motor('sewb', 'start');
+    wait((s) => s.wst.inc.tFur > 670, 1500, 2); sim.motor('incp', 'start');
+    wait((s) => s.blg.wFwd < 0.25 && s.blg.wAftP < 0.25 && s.blg.wAftS < 0.25, 3000, 5); sim.motor('blgp', 'stop'); for (const v of ['blgFwd', 'blgAftP', 'blgAftS']) sim.valve(v, 0);
+    wait((s) => s.blg.ovb >= 1.05, 3000, 5); sim.motor('owsp', 'stop'); sim.valve('owsOvb', 0);
+    wait((s) => s.wst.inc.burned >= 0.016, 3000, 5); sim.motor('incp', 'stop'); sim.run(30); sim.incin('stop');
+  },
 };
 
 let worst = 100;

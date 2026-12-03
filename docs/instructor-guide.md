@@ -395,6 +395,38 @@
 - Before stand-by: second generator on, second steering pump, stop the fresh water generator.
 - After FWE: close the main starting valve and control air, engage the turning gear, keep LO and jacket water circulating, boiler in AUTO.
 
+### 13. Pollution prevention watch: bilge, sludge and sewage
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · MARPOL Annex I, IV, VI |
+| Initial condition | Full away at sea |
+| Time allowed | 75 min (simulated) |
+
+**Briefing.** Sea passage, en route and outside special areas. The bilge wells and the bilge holding tank are high and the sludge tank needs to be reduced. Pump the wells to the holding tank, discharge at least 1 m³ through the 15 ppm oily water separator, and incinerate at least 15 litres of sludge. Keep the sewage treatment plant in service. Nothing may go overboard except through the approved equipment. Use time acceleration.
+
+**Programmed events** at 5:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| All bilge wells pumped down to the holding tank (below 0.3 m³ each) | 15 | action |
+| At least 1 m³ of bilge water discharged through the 15 ppm separator | 15 | action |
+| Separator stopped and overboard valve closed after the discharge | 10 | action |
+| Incinerator burning sludge with the furnace above 850 °C | 15 | action |
+| At least 15 litres of sludge incinerated | 15 | action |
+| Incinerator stopped and cooled down correctly (fan stopped by the sequence) | 10 | action |
+| Sewage aeration blower back in service within 10 minutes | 10 | within 10:00 of 5:00 |
+| No incinerator trip | 5 | maintain |
+| No unlawful discharge (oily water, emergency bilge suction, sub-standard sewage) | 15 | maintain |
+
+**Guidance for the trainee (shown on request):**
+
+- Bilge: open the well suctions, run the bilge pump to the holding tank; then OWS pump and overboard valve. Stop and close when finished.
+- Incinerator: START, wait for the furnace to pass 650 °C, then start the sludge dosing pump. Hold 850–1150 °C.
+- Stop the incinerator with STOP and leave the fan to cool the furnace – it stops by itself below 180 °C.
+- A sewage plant without air loses its bacteria: restart the aeration blower promptly after any stop.
+
 ## Malfunction library (189)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
