@@ -327,7 +327,7 @@ export function help(host) {
   <b>Engine log book.</b> TAKE READINGS stores a line of about 30 plant values; compare the columns for trends and export the log as CSV.<br>
   <b>Trends.</b> Any four signals over 2 minutes to 2 hours – use them for controller tuning and fault finding.<br>
   <b>Instructor station.</b> Initial conditions, snapshots, about 180 malfunctions with adjustable severity, weather, sea temperature and bridge orders. Exercises are started from the Session page and scored on the Assessment page (print for the debriefing).<br>
-  <b>Classroom network.</b> When the simulator is served with <code>node tools/serve.mjs 8080 --pin 1234</code> every browser is a station. The instructor sees all stations on the Classroom page and can send conditions, exercises, malfunctions, bridge orders and messages to selected stations, or view a trainee plant.<br>
+  <b>Classroom network.</b> When the simulator is served with <code>node tools/serve.mjs 8080 --pin 1234</code> every browser is a station. The instructor sees all stations on the Classroom page and can send conditions, exercises, malfunctions, bridge orders and messages to selected stations, or view a trainee plant. With a PIN the Instructor station page is hidden on trainee PCs until the PIN is entered.<br>
   <b>Sound and zoom.</b> The loudspeaker button switches the engine-room sound on; the arrow button (or Z) fits the mimic to the window width.
   </div>
   <h3>Mathematical model</h3>

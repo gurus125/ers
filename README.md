@@ -36,7 +36,9 @@ Trainees browse to `http://<instructor-pc>:8080/`. On the **Classroom network** 
 sees every station (exercise, score, alarms, engine and switchboard state), can send initial
 conditions, exercises, malfunctions, bridge orders, freeze / speed and messages to selected
 stations, and can view a trainee's plant. Commands are accepted only with the PIN given on the
-command line. Without the relay (any other static host) the simulator works as a stand-alone
+command line, and stations that have not entered the PIN are trainee stations: the Instructor station
+page (malfunction library, active faults) is hidden on them. This keeps honest trainees from
+peeking; it is not a security boundary against someone who opens the browser developer tools. Without the relay (any other static host) the simulator works as a stand-alone
 station and the classroom page is simply inactive. The relay keeps everything in memory, needs no
 database and no internet connection.
 

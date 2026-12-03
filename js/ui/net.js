@@ -9,7 +9,7 @@ const rndId = () => 'st-' + Math.random().toString(36).slice(2, 10);
 const store = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k) || localStorage.getItem(k); sessionStorage.setItem(k, v); localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } return null; };
 
 export const net = {
-  id: null, name: '', available: null, fails: 0, pin: '', needPin: false, stations: [], lastOk: 0, wantSnapshot: false, ui: null,
+  id: null, name: '', available: null, fails: 0, pin: '', needPin: false, pinRequired: false, authed: false, stations: [], lastOk: 0, wantSnapshot: false, ui: null,
   init(ui) {
     this.ui = ui;
     let id = null; try { id = sessionStorage.getItem('ers.station'); } catch (e) { /* ignore */ }
@@ -19,7 +19,17 @@ export const net = {
     if (location.protocol.startsWith('http')) { this.beat(); setInterval(() => this.beat(), 2000); } else this.available = false;
   },
   setName(n) { this.name = String(n).slice(0, 40) || this.name; store('ers.name', this.name); },
-  setPin(p) { this.pin = p; try { sessionStorage.setItem('ers.pin', p); } catch (e) { /* ignore */ } },
+  setPin(p) { this.pin = p; try { sessionStorage.setItem('ers.pin', p); } catch (e) { /* ignore */ } return this.auth(); },
+  /** Check the stored PIN with the relay. Stations without the instructor PIN are trainee stations. */
+  async auth() {
+    try {
+      const r = await fetch('api/auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: this.pin }) });
+      const j = await r.json(); this.pinRequired = !!j.pin; this.authed = !!j.ok;
+    } catch (e) { this.authed = false; }
+    return this.authed;
+  },
+  /** True on a trainee station of a PIN-protected classroom: instructor functions are hidden. */
+  locked() { return this.available === true && this.pinRequired && !this.authed; },
   summary() {
     const { sim, scn } = this.ui, s = sim.s, r = scn.active ? scn.score() : null;
     return {
@@ -36,7 +46,9 @@ export const net = {
       const r = await fetch('api/station', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
       if (!r.ok) throw new Error('relay ' + r.status);
       const j = await r.json();
-      this.available = true; this.fails = 0; this.lastOk = Date.now();
+      const first = this.available !== true;
+      this.available = true; this.fails = 0; this.lastOk = Date.now(); this.pinRequired = !!j.pin;
+      if (first && this.pinRequired) await this.auth();
       for (const c of j.cmds || []) this.exec(c);
     } catch (e) { this.fails++; if (this.available === null && this.fails >= 2) this.available = false; }
   },
@@ -77,7 +89,7 @@ export const net = {
     await this.send([id], { type: 'sendSnapshot' });
     for (let i = 0; i < 12; i++) {
       await new Promise((ok) => setTimeout(ok, 700));
-      const r = await fetch('api/snapshot?id=' + encodeURIComponent(id));
+      const r = await fetch('api/snapshot?id=' + encodeURIComponent(id) + '&pin=' + encodeURIComponent(this.pin));
       if (r.ok) { const st = (await this.list()).find((x) => x.id === id); if (st && st.snapAge !== null && st.snapAge < 6000) return await r.text(); }
     }
     throw new Error('Station did not answer');

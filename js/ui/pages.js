@@ -11,7 +11,7 @@ const P = (id, group, name, build, al = []) => ({ id, group, name, build, alarms
 export const PAGES = [
   P('session', 'Training', 'Session & exercises', session),
   P('assess', 'Training', 'Assessment', assess),
-  P('instructor', 'Training', 'Instructor station', instructor),
+  { ...P('instructor', 'Training', 'Instructor station', instructor), instr: true },
   P('class', 'Training', 'Classroom network', classroom),
   P('overview', 'Propulsion', 'Plant overview', overview),
   P('ecr', 'Propulsion', 'ME control console', ecr, ['ME']),

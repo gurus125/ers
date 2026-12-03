@@ -140,10 +140,22 @@ function buildNav() {
 function show(id) {
   const p = PAGES.find((x) => x.id === id) || PAGES[0];
   cur = p; host.innerHTML = ''; host.scrollTop = 0;
-  curPage = p.build(host, ui);
+  curPage = p.instr && net.locked() ? lockedPage(host) : p.build(host, ui);
+  curLocked = !!(p.instr && net.locked());
   nav.querySelectorAll('a').forEach((a) => a.classList.toggle('sel', a.dataset.id === p.id));
   if (curPage && curPage.update) curPage.update(sim.s);
   try { history.replaceState(null, '', '#' + p.id); } catch (e) { /* sandboxed */ }
+}
+let curLocked = false;
+// Trainee stations of a PIN-protected classroom do not get the instructor station.
+function lockedPage(h) {
+  const d = document.createElement('div'); d.className = 'hpage';
+  d.innerHTML = `<h2>Instructor Station</h2><p class="lead">This classroom is protected by an instructor PIN. Malfunctions, environment and bridge commands are available on instructor stations only.</p>
+    <div class="card"><div class="row"><label>Instructor PIN</label><input id="lpin" type="password" style="width:140px"><button id="lok" class="on">UNLOCK</button></div></div>`;
+  h.appendChild(d);
+  const go = () => net.setPin(d.querySelector('#lpin').value).then((ok) => { if (ok) rebuild(); else ui.toast('Wrong instructor PIN', 'bad'); });
+  d.querySelector('#lok').onclick = go; d.querySelector('#lpin').onkeydown = (e) => { if (e.key === 'Enter') go(); };
+  return { update() {} };
 }
 function rebuild() { show(cur ? cur.id : PAGES[0].id); }
 
@@ -222,6 +234,7 @@ function tick() {
     if (curPage && curPage.update) curPage.update(sim.s);
     if (ui.dlgUpdate) ui.dlgUpdate(sim.s);
     horn(sim.s, now); sound.update(sim.s, sim.frozen);
+    if (cur && cur.instr && curLocked !== net.locked()) rebuild();
   }
   if (now - lastSave > 20000) { lastSave = now; try { localStorage.setItem('ers.autosave', sim.snapshot()); } catch (e) { /* storage unavailable */ } }
 }

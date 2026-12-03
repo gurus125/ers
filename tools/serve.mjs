@@ -41,11 +41,16 @@ async function api(req, res, url) {
     st.name = clean(b.name, 40) || 'Station'; st.seen = Date.now(); st.summary = b.summary && typeof b.summary === 'object' ? b.summary : {};
     if (typeof b.snapshot === 'string') { st.snapshot = b.snapshot; st.snapT = Date.now(); }
     const cmds = st.queue; st.queue = [];
-    return json(res, 200, { cmds });
+    return json(res, 200, { cmds, pin: !!PIN });
   }
   if (p === '/api/stations' && req.method === 'GET') {
     prune(); const now = Date.now();
     return json(res, 200, { stations: [...stations.values()].map((s) => ({ id: s.id, name: s.name, age: now - s.seen, online: now - s.seen < STALE, summary: s.summary, hasSnapshot: !!s.snapshot, snapAge: s.snapT ? now - s.snapT : null })) });
+  }
+  if (p === '/api/auth' && req.method === 'POST') {
+    const b = await body(req); const ok = !PIN || String(b.pin || '') === PIN;
+    if (!ok) await new Promise((r) => setTimeout(r, 700));            // slows down guessing
+    return json(res, 200, { ok, pin: !!PIN });
   }
   if (p === '/api/command' && req.method === 'POST') {
     const b = await body(req);
@@ -55,6 +60,7 @@ async function api(req, res, url) {
     return json(res, 200, { queued: n });
   }
   if (p === '/api/snapshot' && req.method === 'GET') {
+    if (PIN && (url.searchParams.get('pin') || '') !== PIN) return json(res, 403, { error: 'instructor PIN required' });
     const st = stations.get(url.searchParams.get('id') || '');
     if (!st || !st.snapshot) return json(res, 404, { error: 'no snapshot' });
     return res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(st.snapshot);

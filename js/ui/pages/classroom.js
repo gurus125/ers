@@ -68,7 +68,7 @@ export function classroom(host, ui) {
       case 'unfault': return send({ type: 'fault', id: q('#fid').value, sev: 0 }, 'Malfunction removal');
       case 'clear': return send({ type: 'clearFaults' }, 'Clear malfunctions');
       case 'msg': if (q('#msg').value.trim()) { await send({ type: 'msg', text: q('#msg').value.trim() }, 'Message'); q('#msg').value = ''; } return;
-      case 'pin': net.setPin(q('#pin').value); ui.toast('Instructor PIN stored for this session'); return;
+      case 'pin': net.setPin(q('#pin').value).then((ok) => ui.toast(ok ? 'Instructor PIN accepted – this is an instructor station' : 'Wrong instructor PIN', ok ? '' : 'bad')); return;
       default: return;
     }
   });
@@ -83,7 +83,7 @@ export function classroom(host, ui) {
         <td>${m.alarms ? `<span class="tag ${m.unack ? 'trip' : 'stby'}">${m.alarms}${m.unack ? ' (' + m.unack + ' new)' : ''}</span>` : '0'}</td><td>${esc(m.order || '')}</td>
         <td>${m.rpm ?? ''}${m.sd ? ' <span class="tag trip">SHD</span>' : m.sld ? ' <span class="tag stby">SLD</span>' : ''}</td><td>${m.kn ?? ''} kn</td>
         <td>${m.bus < 0 ? '<span class="tag trip">BLACK-OUT</span>' : `${m.gens} gen · ${m.bus} kW`}</td><td>${m.faults || 0}</td><td>${m.frozen ? '<span class="tag stby">frozen</span>' : (m.speed || 1) + '×'}</td><td>${esc(m.page || '')}</td>
-        <td>${me ? '' : `<button data-view="${esc(s.id)}" title="Copy this station's plant to this PC to look at it">VIEW</button>`}</td></tr>`;
+        <td>${me || !s.online ? '' : `<button data-view="${esc(s.id)}" title="Copy this station's plant to this PC to look at it">VIEW</button>`}</td></tr>`;
     }).join('') || '<tr><td colspan="14" style="padding:16px;color:var(--dim)">No stations yet</td></tr>';
     if (rows !== lastHtml && !d.querySelector('#tb input:focus')) { q('#tb').innerHTML = rows; lastHtml = rows; }
     q('#nsel').textContent = `(${targets().length} selected)`;
