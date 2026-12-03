@@ -175,7 +175,9 @@ export function instructor(host, ui) {
         <h3>Active malfunctions</h3><div id="act" style="font-size:13px"></div><div class="row" style="margin-top:8px"><button id="clr" class="red">CLEAR ALL MALFUNCTIONS</button></div></div>
     </div>
     <h3>Malfunction library (${FAULTS.length})</h3>
-    <div class="row" style="margin-bottom:8px"><input id="q" placeholder="Search…" style="width:260px"><label>Severity for new faults</label><input type="range" id="sev" min="10" max="100" step="10" value="60"><b id="sevv">60 %</b></div>
+    <div class="row" style="margin-bottom:8px"><input id="q" placeholder="Search…" style="width:260px"><label>Severity for new faults</label><input type="range" id="sev" min="10" max="100" step="10" value="60"><b id="sevv">60 %</b>
+      <label>Activate</label><select id="dly"><option value="0">immediately</option><option value="60">after 1 min</option><option value="120">after 2 min</option><option value="300">after 5 min</option><option value="600">after 10 min</option><option value="1200">after 20 min</option><option value="1800">after 30 min</option><option value="3600">after 1 h</option></select>
+      <span style="color:var(--dim)">simulated time – armed faults are saved with snapshots</span></div>
     <div id="lib">${Object.entries(groups).map(([g, fs]) => `<details class="card" style="margin-bottom:8px"><summary style="cursor:pointer;font-weight:600">${esc(g)} <span style="color:var(--dim);font-weight:400">(${fs.length})</span></summary>
       <table class="tbl" style="margin-top:8px"><tbody>${fs.map((f) => `<tr data-f="${f.id}" data-t="${esc((f.name + ' ' + g).toLowerCase())}"><td style="width:70px"><button data-tog="${f.id}">OFF</button></td><td>${esc(f.name)}</td><td style="color:var(--dim)">${esc(f.hint || '')}</td><td style="width:60px" data-sv="${f.id}"></td></tr>`).join('')}</tbody></table></details>`).join('')}</div>`);
   const q = (x) => d.querySelector(x);
@@ -194,18 +196,22 @@ export function instructor(host, ui) {
   q('#shore').onclick = () => sim.set('el.shore.avail', sim.s.el.shore.avail ? 0 : 1, 'Shore power cable connected');
   q('#fire').onclick = () => sim.fault('fire_er', sim.s.f.fire_er ? 0 : 1);
   q('#leak').onclick = () => sim.fault('bilge_flood', sim.s.f.bilge_flood ? 0 : 0.6);
-  q('#clr').onclick = () => { for (const id of Object.keys(sim.s.f)) sim.fault(id, 0); };
+  q('#clr').onclick = () => { for (const id of Object.keys(sim.s.f)) sim.fault(id, 0); sim.s.sched = []; };
   q('#sev').oninput = (e) => { q('#sevv').textContent = e.target.value + ' %'; };
   q('#lib').addEventListener('click', (e) => {
     const id = e.target.dataset.tog; if (!id) return;
-    const F = FAULT_BY_ID[id]; sim.fault(id, sim.s.f[id] ? 0 : F.sev ? +q('#sev').value / 100 : 1);
+    const F = FAULT_BY_ID[id], sev = F.sev ? +q('#sev').value / 100 : 1, dly = +q('#dly').value;
+    if (sim.s.f[id]) sim.fault(id, 0);
+    else if ((sim.s.sched || []).some((x) => x.id === id)) sim.unschedule(id);
+    else if (dly > 0) sim.schedule(id, sev, dly);
+    else sim.fault(id, sev);
   });
   q('#q').oninput = (e) => {
     const t = e.target.value.trim().toLowerCase();
     d.querySelectorAll('#lib tr').forEach((r) => { r.hidden = !!t && !r.dataset.t.includes(t); });
     d.querySelectorAll('#lib details').forEach((x) => { x.open = !!t && [...x.querySelectorAll('tr')].some((r) => !r.hidden); });
   };
-  q('#act').addEventListener('click', (e) => { if (e.target.dataset.off) sim.fault(e.target.dataset.off, 0); });
+  q('#act').addEventListener('click', (e) => { if (e.target.dataset.off) sim.fault(e.target.dataset.off, 0); else if (e.target.dataset.unarm) sim.unschedule(e.target.dataset.unarm); });
   const togs = [...d.querySelectorAll('[data-tog]')], svs = {};
   d.querySelectorAll('[data-sv]').forEach((x) => { svs[x.dataset.sv] = x; });
   return {
@@ -217,9 +223,11 @@ export function instructor(host, ui) {
       for (const [k] of ENV) { const r = d.querySelector(`[data-env="${k}"]`); if (document.activeElement !== r) r.value = s.env[k]; d.querySelector(`[data-envv="${k}"]`).textContent = fmt(s.env[k], 1); }
       q('#port').classList.toggle('on', !!s.env.inPort); q('#atsea').classList.toggle('on', !s.env.inPort); q('#shore').classList.toggle('on', !!s.el.shore.avail);
       q('#fire').classList.toggle('on', !!s.f.fire_er); q('#leak').classList.toggle('on', !!s.f.bilge_flood);
-      for (const b of togs) { const v = s.f[b.dataset.tog]; const t = v ? 'ON' : 'OFF'; if (b.textContent !== t) { b.textContent = t; b.className = v ? 'red' : ''; } const c = svs[b.dataset.tog], tx = v ? Math.round(v * 100) + ' %' : ''; if (c.textContent !== tx) c.textContent = tx; }
+      const armed = {}; for (const e of s.sched || []) armed[e.id] = e;
+      for (const b of togs) { const v = s.f[b.dataset.tog]; const t = v ? 'ON' : armed[b.dataset.tog] ? 'ARMED' : 'OFF'; if (b.textContent !== t) { b.textContent = t; b.className = v ? 'red' : t === 'ARMED' ? 'amber on' : ''; } const c = svs[b.dataset.tog], tx = v ? Math.round(v * 100) + ' %' : ''; if (c.textContent !== tx) c.textContent = tx; }
       const ids = Object.keys(s.f).filter((id) => s.f[id]);
-      setHtml(q('#act'), ids.length ? ids.map((id) => `<div class="row" style="padding:3px 0"><span class="tag trip">${Math.round(s.f[id] * 100)} %</span> ${esc(FAULT_BY_ID[id] ? FAULT_BY_ID[id].sys + ': ' + FAULT_BY_ID[id].name : id)}<span class="spacer"></span><button data-off="${id}">remove</button></div>`).join('') : '<span style="color:var(--dim)">None</span>');
+      setHtml(q('#act'), (ids.length ? ids.map((id) => `<div class="row" style="padding:3px 0"><span class="tag trip">${Math.round(s.f[id] * 100)} %</span> ${esc(FAULT_BY_ID[id] ? FAULT_BY_ID[id].sys + ': ' + FAULT_BY_ID[id].name : id)}<span class="spacer"></span><button data-off="${id}">remove</button></div>`).join('') : (s.sched || []).length ? '' : '<span style="color:var(--dim)">None</span>') +
+        (s.sched || []).map((e) => `<div class="row" style="padding:3px 0"><span class="tag stby">in ${hms(Math.max(e.t - s.t, 0))}</span> ${esc(FAULT_BY_ID[e.id] ? FAULT_BY_ID[e.id].sys + ': ' + FAULT_BY_ID[e.id].name : e.id)} (${Math.round(e.sev * 100)} %)<span class="spacer"></span><button data-unarm="${e.id}">disarm</button></div>`).join(''));
     },
   };
 }
@@ -262,8 +270,9 @@ export function assess(host, ui) {
     const s = sim.s, st = s.scn, r = scn.score(), w = window.open('', '_blank');
     if (!w) return ui.toast('Pop-up blocked: allow pop-ups to print the report', 'bad');
     const t = (x) => (x === undefined ? '' : hms(x));
+    let trainee = ''; try { trainee = sessionStorage.getItem('ers.name') || localStorage.getItem('ers.name') || ''; } catch (e) { /* storage blocked */ }
     w.document.write(`<title>Debriefing report</title><style>body{font:13px Arial;margin:30px;color:#111}h1{font-size:20px}h2{font-size:15px;margin-top:22px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px 8px;text-align:left}pre{font-size:11px;white-space:pre-wrap}</style>
-      <h1>Engine Room Simulator – Debriefing Report</h1><p><b>${esc(sc.title)}</b><br>${esc(sc.level)} · ${esc(sc.stcw)}<br>Trainee: ____________________ &nbsp; Assessor: ____________________ &nbsp; Date: ${new Date().toLocaleDateString()}</p>
+      <h1>Engine Room Simulator – Debriefing Report</h1><p><b>${esc(sc.title)}</b><br>${esc(sc.level)} · ${esc(sc.stcw)}<br>Trainee / station: ${trainee ? esc(trainee) : '____________________'} &nbsp; Assessor: ____________________ &nbsp; Date: ${new Date().toLocaleDateString()}</p>
       <h2>Result: ${r.pct} % (${r.got} of ${r.max} points, penalties ${r.pen})</h2>
       <table><tr><th>Objective</th><th>Points</th><th>Result</th><th>Time</th></tr>${sc.tasks.map((k, i) => `<tr><td>${esc(k.text)}</td><td>${k.pts}</td><td>${st.failed[i] ? 'NOT MET' : st.done[i] !== undefined ? 'Achieved' : 'Open'}</td><td>${t(st.failed[i] || st.done[i])}</td></tr>`).join('')}</table>
       <p>Black-outs: ${st.pen.blackout} · ME shut-downs: ${st.pen.sd} · ME slow-downs: ${st.pen.sld} · wrong fault reports: ${st.pen.wrong}</p>

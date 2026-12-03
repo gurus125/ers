@@ -1,6 +1,8 @@
 // Static cross-checks between the UI pages and the simulation core:
 // alarm tags, valve ids, motor ids, controller ids and fault ids referenced by pages must exist.
 import { readFileSync, readdirSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { ALARMS } from '../js/core/alarms.js';
 import { MOTORS } from '../js/core/plant.js';
 import { FAULT_BY_ID } from '../js/core/faults.js';
@@ -9,6 +11,14 @@ import { SCENARIOS } from '../js/core/scenarios.js';
 
 const sim = new Sim(); sim.run(1); const s = sim.s; s.blg.ovbEmerg = 0;
 const tags = new Set(ALARMS.map((a) => a.tag));
+// every browser module must at least parse (the pages cannot be imported in Node: they need the DOM)
+let synBad = 0;
+for (const sub of ['../js/ui/', '../js/ui/pages/']) for (const f of readdirSync(new URL(sub, import.meta.url))) {
+  if (!f.endsWith('.js')) continue;
+  const r = spawnSync(process.execPath, ['--check', fileURLToPath(new URL(sub + f, import.meta.url))], { encoding: 'utf8' });
+  if (r.status !== 0) { synBad++; console.log(`SYNTAX ERROR in ${sub}${f}\n${r.stderr.split('\n').slice(0, 6).join('\n')}`); }
+}
+if (synBad) process.exit(1);
 const dir = new URL('../js/ui/pages/', import.meta.url);
 let bad = 0; const err = (m) => { bad++; console.log('  ' + m); };
 for (const f of readdirSync(dir)) {

@@ -55,7 +55,7 @@ database and no internet connection.
 | Steam | Oil-fired boiler with burner management, exhaust gas economiser, feed water, steam consumers |
 | Auxiliaries | Fresh water generator, bilge and 15 ppm separator, steering gear, provision refrigeration, fire detection, water mist, CO₂, quick-closing valves |
 | Monitoring | About 100 alarms with delays and inhibits, trend recorder, event log, engine log book with CSV export |
-| Training | 5 initial conditions, 12 scored exercises, 182 instructor malfunctions, snapshots, printable debriefing report, classroom network, engine-room sound |
+| Training | 5 initial conditions, 12 scored exercises, 182 instructor malfunctions (immediate or armed for a later time), snapshots, printable debriefing report, classroom network, engine-room sound |
 
 ## Exercises
 

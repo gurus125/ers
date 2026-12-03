@@ -29,7 +29,7 @@ export function classroom(host, ui) {
       </div>
       <div class="card">
         <div class="row"><label style="width:120px">Malfunction</label><select id="fs">${Object.keys(groups).map((g) => `<option>${esc(g)}</option>`).join('')}</select><select id="fid" style="max-width:260px"></select></div>
-        <div class="row" style="margin-top:8px"><label style="width:120px">Severity</label><input type="range" id="sev" min="10" max="100" step="10" value="60"><b id="sevv">60 %</b><button data-do="fault" class="red">INJECT</button><button data-do="unfault">REMOVE</button><button data-do="clear">CLEAR ALL</button></div>
+        <div class="row" style="margin-top:8px"><label style="width:120px">Severity</label><input type="range" id="sev" min="10" max="100" step="10" value="60"><b id="sevv">60 %</b><select id="dly"><option value="0">now</option><option value="120">in 2 min</option><option value="300">in 5 min</option><option value="600">in 10 min</option><option value="1200">in 20 min</option></select><button data-do="fault" class="red">INJECT</button><button data-do="unfault">REMOVE</button><button data-do="clear">CLEAR ALL</button></div>
         <div class="row" style="margin-top:8px"><label style="width:120px">Bridge telegraph</label>${TELEGRAPH.map((t, i) => `<button data-tg="${i}">${t.short}</button>`).join('')}</div>
         <div class="row" style="margin-top:8px"><label style="width:120px">Bridge message</label><input id="msg" maxlength="200" style="flex:1" placeholder="Text shown on the stations"><button data-do="msg">SEND</button></div>
         <div class="row" style="margin-top:8px" id="pinrow"><label style="width:120px">Instructor PIN</label><input id="pin" type="password" style="width:120px"><button data-do="pin">SET</button><span style="color:var(--dim);font-size:12px">only needed when the server was started with --pin</span></div>
@@ -64,7 +64,7 @@ export function classroom(host, ui) {
       case 'freeze': return send({ type: 'freeze', on: 1 }, 'Freeze');
       case 'run': return send({ type: 'freeze', on: 0 }, 'Run');
       case 'push': return send({ type: 'restore', json: ui.sim.snapshot() }, 'Plant state');
-      case 'fault': return send({ type: 'fault', id: q('#fid').value, sev: +q('#sev').value / 100 }, 'Malfunction');
+      case 'fault': return send({ type: 'fault', id: q('#fid').value, sev: +q('#sev').value / 100, delay: +q('#dly').value }, 'Malfunction');
       case 'unfault': return send({ type: 'fault', id: q('#fid').value, sev: 0 }, 'Malfunction removal');
       case 'clear': return send({ type: 'clearFaults' }, 'Clear malfunctions');
       case 'msg': if (q('#msg').value.trim()) { await send({ type: 'msg', text: q('#msg').value.trim() }, 'Message'); q('#msg').value = ''; } return;

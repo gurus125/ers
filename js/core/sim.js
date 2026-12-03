@@ -46,6 +46,10 @@ export class Sim {
   // ---------------- time stepping ----------------
   step() {
     const s = this.s, dt = DT;
+    if (s.sched && s.sched.length) {                       // malfunctions armed by the instructor for a later time
+      for (const e of s.sched) if (s.t >= e.t) this.fault(e.id, e.sev);
+      s.sched = s.sched.filter((e) => s.t < e.t);
+    }
     stepAlarms(s, dt, this.log);
     stepMEC(s, dt);
     stepEL(s, dt);
@@ -154,6 +158,14 @@ export class Sim {
     if (sev) this.s.f[id] = sev; else delete this.s.f[id];
     this.log(`INSTR  Fault ${id} ${sev ? 'ON ' + Math.round(sev * 100) + ' %' : 'OFF'}`, 'instr');
   }
+
+  /** Arm a malfunction to become active after `delay` seconds of simulated time. */
+  schedule(id, sev, delay) {
+    const s = this.s; s.sched = (s.sched || []).filter((e) => e.id !== id);
+    s.sched.push({ id, sev, t: s.t + delay });
+    this.log(`INSTR  Fault ${id} armed, active in ${Math.round(delay / 60)} min (${Math.round(sev * 100)} %)`, 'instr');
+  }
+  unschedule(id) { const s = this.s; s.sched = (s.sched || []).filter((e) => e.id !== id); this.log(`INSTR  Fault ${id} disarmed`, 'instr'); }
 
   // ---------------- snapshots ----------------
   snapshot() { return JSON.stringify(this.s); }
