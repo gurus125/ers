@@ -22,6 +22,7 @@ export const STAGES = {
     sim.gen(0, 'close'); sim.run(3);
     sim.edg('auto'); sim.run(20);
     for (const id of ['fwhp', 'swp1', 'ltp1', 'erf1', 'erf2']) sim.motor(id, 'start');
+    sim.motor('sewb', 'start'); sim.set('wst.sewAuto', 1, 'Sewage discharge pump AUTO');
     sim.motor('swp2', 'stby'); sim.motor('ltp2', 'stby');
     sim.set('air.auto1', 1, 'No.1 air compressor AUTO'); sim.set('air.auto2', 1, 'No.2 air compressor AUTO');
     sim.valve('airRec2Out', 1); sim.valve('airDg', 1); sim.valve('airEmOut', 0);
@@ -32,6 +33,7 @@ export const STAGES = {
   steam(sim) {
     sim.motor('bfw1', 'start'); sim.motor('bfw2', 'stby');
     sim.set('stm.brn.auto', 1, 'Boiler burner AUTO'); sim.set('stm.brn.sw', 1, 'Boiler burner ON');
+    sim.s.wst.bio = 1;                                    // the sewage plant has been in service for days
     until(sim, (x) => x.stm.p > 1, 7200, 5); sim.valve('stmVent', 0);
     until(sim, (x) => x.stm.p > 4, 7200, 5); sim.valve('stmMain', 1);
     for (const v of ['stmSett', 'stmServ', 'stmBunk', 'stmTrace', 'stmPur', 'stmLoPur', 'stmFoH']) sim.valve(v, 1);
@@ -72,6 +74,7 @@ export const STAGES = {
     s.env.deckLoad = 0.2;
     sim.motor('sgp2', 'stop'); sim.motor('sgp2', 'stby');
     sim.set('el.pms.minGens', 1, 'PMS minimum generators');
+    sim.valve('sewOvbV', 1, 'Sewage plant overboard discharge valve');
     s.name = 'Full ahead - sea passage';
   },
 };

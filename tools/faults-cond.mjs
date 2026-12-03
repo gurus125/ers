@@ -61,4 +61,23 @@ for (const i of [0, 1, 2]) {
   T('fo_bunker_water: settling tank water rises on transfer', sim.s.fo.sett.water > w0 + 0.01, `${(w0 * 100).toFixed(1)} -> ${(sim.s.fo.sett.water * 100).toFixed(1)} %`); }
 { const sim = load('sea'); sim.fault('lo_leak', 1); sim.run(3600);
   T('lo_leak: sump level alarm within an hour', al(sim.s, 'ME-LO-SUMP'), `${sim.s.lo.sump.toFixed(1)} m3`); }
+// sewage plant and incinerator
+{ const sim = load('sea'); sim.fault('sew_block', 1); sim.run(28 * 3600);
+  T('sew_block: sewage tank level high', al(sim.s, 'SEW-LH'), `${sim.s.wst.sew.toFixed(2)} m3 after 28 h`);
+  const ok = load('sea'); ok.run(16 * 3600);
+  T('sewage plant in AUTO keeps the level without the fault', !al(ok.s, 'SEW-LH') && ok.s.wst.sewOvb > 0.5 && ok.s.wst.sewBad < 0.01, `${ok.s.wst.sew.toFixed(2)} m3, ${ok.s.wst.sewOvb.toFixed(2)} m3 discharged`); }
+{ const sim = load('sea'); sim.motor('sewb', 'stop'); sim.run(300);
+  T('aeration blower stopped: aeration failure alarm', al(sim.s, 'SEW-AIR')); sim.run(6 * 3600);
+  T('no aeration for 6 h: effluent above the 35 mg/l standard', sim.s.wst.tss > 35, `${sim.s.wst.tss.toFixed(0)} mg/l`); }
+{ const run = (f, sev) => { const sim = load('sea'); if (f) sim.fault(f, sev); sim.incin('start'); sim.run(700); sim.motor('incp', 'start'); sim.run(900); return sim; };
+  const a = run(null), inc = a.s.wst.inc;
+  T('incinerator burns sludge at 850-1150 C', inc.ph === 'fire' && inc.rate > 0 && inc.tFur > 850 && inc.tFur < 1150 && a.s.al.n === 0, `${inc.tFur.toFixed(0)} C furnace, ${inc.tFlue.toFixed(0)} C flue, ${(inc.burned * 1000).toFixed(0)} l burned`);
+  const tHot = inc.tFur; a.incin('stop'); a.run(1500);
+  T('incinerator stop: fan runs on until the furnace is cool', inc.ph === 'off' && !a.s.m.incf.on && inc.tFur < 180, `${inc.tFur.toFixed(0)} C`);
+  const b = run('inc_flame', 1);
+  T('inc_flame: incinerator trips on flame failure', b.s.wst.inc.ph === 'trip' && al(b.s, 'INC-TRIP'), b.s.wst.inc.trip);
+  const c = run('inc_water', 0.8);
+  T('inc_water: furnace temperature falls', c.s.wst.inc.tFur < tHot - 150, `${c.s.wst.inc.tFur.toFixed(0)} C`);
+  const d = run(null); d.motor('incf', 'stop'); d.run(60);
+  T('flue gas fan failure trips the incinerator', d.s.wst.inc.ph === 'trip' && al(d.s, 'INC-FLUE-TH'), `${d.s.wst.inc.trip}, flue ${d.s.wst.inc.tFlue.toFixed(0)} C`); }
 console.log(fails ? `\n${fails} FAILED` : '\nall state-dependent faults respond');

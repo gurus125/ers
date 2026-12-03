@@ -11,7 +11,7 @@ import { initLube, stepLube } from '../models/lube.js';
 import { initFuel, stepFuel } from '../models/fuel.js';
 import { initAir, stepAir } from '../models/air.js';
 import { initSteam, stepSteam, burnerReset } from '../models/steam.js';
-import { initAux, stepAux } from '../models/aux.js';
+import { initAux, initWaste, stepAux } from '../models/aux.js';
 
 export const VERSION = 3;
 export const DT = 0.05;
@@ -32,7 +32,7 @@ export function coldState() {
   for (const id in MOTORS) s.m[id] = newMotor();
   s.al = initAlarms();
   s.me = initME(); s.mec = initMEC(); s.ship = initShip(); s.el = initEL(); s.el.edg.auto = 0;
-  initSteam(s); initAux(s); initCooling(s); initLube(s); initFuel(s); initAir(s);
+  initSteam(s); initAux(s); initWaste(s); initCooling(s); initLube(s); initFuel(s); initAir(s);
   return s;
 }
 
@@ -153,6 +153,18 @@ export class Sim {
     else if (op === 'tie') { if (!e.cb) el.tie = el.tie ? 0 : 1; }
     this.log(`ACTION Emergency generator: ${op.toUpperCase()}`, 'action');
   }
+  /** Incinerator push buttons: start (pre-purge, burner), stop (cool down on the fan), reset after a trip. */
+  incin(op) {
+    const inc = this.s.wst.inc, m = this.s.m;
+    if (op === 'start') {
+      if (inc.trip) return 'reset the trip first';
+      if (inc.ph !== 'off' && inc.ph !== 'cool') return 'already in operation';
+      m.incf.cmd = 1; m.incf.lost = 0; inc.ph = 'purge'; inc.t = 0;
+    } else if (op === 'stop') { if (inc.ph === 'purge' || inc.ph === 'fire') { inc.ph = 'cool'; inc.t = 0; } }
+    else if (op === 'reset') { if (inc.trip) { inc.trip = ''; inc.ph = 'cool'; inc.t = 0; } }
+    this.log(`ACTION Incinerator: ${op.toUpperCase()}`, 'action');
+    return '';
+  }
   burnerReset() { burnerReset(this.s); this.log('ACTION Boiler burner lock-out reset', 'action'); }
   fault(id, sev) {
     if (sev) this.s.f[id] = sev; else delete this.s.f[id];
@@ -172,6 +184,9 @@ export class Sim {
   restore(json) {
     const s = typeof json === 'string' ? JSON.parse(json) : JSON.parse(JSON.stringify(json));
     if (s.ver !== VERSION) throw new Error('Snapshot is from a different simulator version');
+    // states saved before equipment was added: fill in the new parts in their stopped condition
+    for (const id in MOTORS) if (!s.m[id]) s.m[id] = newMotor();
+    if (!s.wst) initWaste(s);
     this.s = s; this.acc = 0;
   }
 }

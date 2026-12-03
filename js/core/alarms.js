@@ -63,6 +63,10 @@ def('FO-SETT-H', 'HFO settling tank level high', 'FUEL', (s) => s.fo.sett.vol, '
 def('FO-DO-L', 'MDO service tank level low', 'FUEL', (s) => s.fo.doServ.vol, 'lo', 4, 5);
 def('FO-OVF', 'FO overflow tank level high', 'FUEL', (s) => s.fo.ovf, 'hi', 8, 5);
 def('FO-SLUDGE', 'Sludge tank level high', 'FUEL', (s) => s.fo.sludge, 'hi', 8.5, 5);
+def('SEW-LH', 'Sewage treatment plant level high', 'AUX', (s) => s.wst.sew, 'hi', 3.6, 10);
+def('SEW-AIR', 'Sewage treatment plant aeration failure', 'AUX', (s) => (s.wst.airT > 120 ? 1 : 0), 'on', 1, 0, (s) => !s.el.bus.live);
+def('INC-TRIP', 'Incinerator tripped', 'AUX', (s) => (s.wst.inc.trip ? 1 : 0), 'on', 1, 0);
+def('INC-FLUE-TH', 'Incinerator flue gas temperature high', 'AUX', (s) => s.wst.inc.tFlue, 'hi', 350, 5);
 def('FO-FILT', 'FO automatic filter differential pressure high', 'FUEL', (s) => s.fo.dpFilt, 'hi', 0.9, 5);
 def('FO-WATER', 'Water in fuel oil detected', 'FUEL', (s) => s.fo.eng.water * 100, 'hi', 1.0, 10);
 def('FO-PUR1', 'No.1 HFO purifier abnormal (oil leaking / no seal)', 'FUEL', (s) => (s.fo.pur[0].ok === 2 ? 1 : 0), 'on', 1, 10);

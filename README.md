@@ -55,9 +55,9 @@ database and no internet connection.
 | Fuel | Bunker, settling and service tanks, transfer, purifiers, supply/circulation module, viscosity control, HFO ↔ MDO change-over |
 | Compressed air | Starting air compressors and receivers, control air, emergency compressor |
 | Steam | Oil-fired boiler with burner management, exhaust gas economiser, feed water, steam consumers |
-| Auxiliaries | Fresh water generator, bilge and 15 ppm separator, steering gear, provision refrigeration, fire detection, water mist, CO₂, quick-closing valves |
-| Monitoring | 157 alarms (process limits and motor trips) with delays and inhibits, trend recorder, event log, engine log book with CSV export |
-| Training | 5 initial conditions, 12 scored exercises, 182 instructor malfunctions (immediate or armed for a later time), snapshots, printable debriefing report, classroom network, engine-room sound |
+| Auxiliaries | Fresh water generator, bilge and 15 ppm separator, sewage treatment plant, sludge incinerator, steering gear, provision refrigeration, fire detection, water mist, CO₂, quick-closing valves |
+| Monitoring | 165 alarms (process limits and motor trips) with delays and inhibits, trend recorder, event log, engine log book with CSV export |
+| Training | 5 initial conditions, 12 scored exercises, 189 instructor malfunctions (immediate or armed for a later time), snapshots, printable debriefing report, classroom network, engine-room sound |
 
 ## Exercises
 

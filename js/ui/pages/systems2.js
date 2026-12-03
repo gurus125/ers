@@ -2,6 +2,7 @@
 import { Mimic } from '../svg.js';
 import { fmt, clamp } from '../../core/util.js';
 import { tSat } from '../../core/props.js';
+import { WASTE } from '../../models/aux.js';
 
 const tog = (m, x, y, w, h, label, path, o = {}) =>
   m.button(x, y, w, h, label, () => m.sim.set(path, m.sim.get(path) ? 0 : 1, o.name || label.replace('\n', ' ')), { active: (s) => m.sim.get(path), color: o.color || 'green' });
@@ -249,5 +250,65 @@ export function safety(host, ui) {
   m.val(870, 430, { label: 'Meat room set-point', fn: (s) => s.ref.spMeat, unit: '°C', dec: 0, w: 120, set: () => ui.numPopup('Meat room set-point', 'ref.spMeat', { min: -24, max: -10, unit: '°C' }) });
   m.pump(1400, 480, 'accp', { sym: 'M', symText: 'AC', r: 22, label: 'Air-conditioning compressor', ly: 40 });
   m.text(870, 500, 'Condensers are cooled by the LT fresh water system.', { cls: 'note' }); m.text(870, 518, 'High discharge pressure trips the compressors.', { cls: 'note' });
+  return m;
+}
+
+// ============================================================ sewage treatment plant & incinerator
+export function waste(host, ui) {
+  const m = new Mimic(host, ui), sim = ui.sim;
+  m.title('Sewage Treatment Plant & Incinerator', 'MARPOL Annex IV (sewage) and Annex VI (shipboard incineration)');
+  // ---------------- sewage ----------------
+  m.box(40, 100, 740, 500, 'SEWAGE TREATMENT PLANT · extended aeration, settling and chlorination');
+  m.pipe([[52, 240], [170, 240]], 'blg', () => true, { thin: true }); m.text(52, 226, 'from accommodation', { cls: 'note' });
+  m.tank(170, 160, 260, 240, { label: 'AERATION / SETTLING TANK', level: (s) => s.wst.sew / WASTE.sewCap, text: (s) => `${fmt(s.wst.sew, 2)} m³ · ${fmt((100 * s.wst.sew) / WASTE.sewCap, 0)} %`, kind: 'blg' });
+  m.pump(110, 450, 'sewb', { sym: 'fan', label: 'Aeration blower' }); m.pipe([[127, 450], [240, 450], [240, 400]], 'air', (s) => s.m.sewb.on, { thin: true });
+  m.pipe([[430, 360], [640, 360]], 'blg', (s) => s.m.sewp.on && s.v.sewOvbV && !s.f.sew_block && s.wst.sew > 0.4);
+  m.pump(500, 360, 'sewp', { label: 'Discharge pump' });
+  m.valve(590, 360, 'sewOvbV', { label: 'Overboard', name: 'Sewage plant overboard discharge valve' });
+  m.pipe([[640, 360], [730, 360]], 'sw', (s) => s.m.sewp.on && s.v.sewOvbV && !s.f.sew_block && s.wst.sew > 0.4); m.arrow(738, 360, 0, 'sw'); m.text(690, 338, 'OVERBOARD', { cls: 'note' });
+  m.button(455, 420, 110, 30, 'PUMP AUTO', () => sim.set('wst.sewAuto', sim.s.wst.sewAuto ? 0 : 1, 'Sewage discharge pump AUTO'), { active: (s) => s.wst.sewAuto, color: 'green' });
+  m.text(455, 470, 'AUTO: start at 70 %, stop at 30 %', { cls: 'note' });
+  m.val(470, 170, { label: 'Biological activity', fn: (s) => s.wst.bio * 100, unit: '%', dec: 0, w: 110 });
+  m.val(610, 170, { label: 'Effluent solids', fn: (s) => s.wst.tss, unit: 'mg/l', dec: 0, w: 110, warn: (s) => s.wst.tss > 35 });
+  m.val(470, 235, { label: 'Discharged', fn: (s) => s.wst.sewOvb, unit: 'm³', dec: 2, w: 110 });
+  m.val(610, 235, { label: 'Above standard', fn: (s) => s.wst.sewBad, unit: 'm³', dec: 2, w: 110, warn: (s) => s.wst.sewBad > 0.01 });
+  m.lamp(70, 530, { label: 'Level high', fn: (s) => s.al.st['SEW-LH'] && s.al.st['SEW-LH'].a, color: 'red' });
+  m.lamp(230, 530, { label: 'Aeration failure', fn: (s) => s.al.st['SEW-AIR'] && s.al.st['SEW-AIR'].a, color: 'red' });
+  m.text(60, 570, 'The bacteria need continuous aeration: after a stop the effluent takes hours to meet the 35 mg/l standard again.', { cls: 'note' });
+  m.text(60, 588, 'Keep the overboard valve shut in port and where local rules forbid any discharge – the tank then holds about a day.', { cls: 'note' });
+  // ---------------- incinerator ----------------
+  m.box(820, 100, 750, 500, 'INCINERATOR · sludge oil and solid waste');
+  m.tank(850, 180, 170, 150, { label: 'SLUDGE TANK', level: (s) => s.fo.sludge / 10, text: (s) => fmt(s.fo.sludge, 2) + ' m³', kind: 'blg' });
+  m.pipe([[1020, 290], [1200, 290]], 'fo', (s) => s.wst.inc.rate > 0, { thin: true }); m.pump(1100, 290, 'incp', { label: 'Sludge dosing pump' });
+  m.box(1200, 170, 170, 210, 'FURNACE', { cls: 'dark' });
+  m.bar(1220, 205, 26, 150, { min: 0, max: 1300, fn: (s) => s.wst.inc.tFur, cls: 'o', mark: 850 });
+  m.val(1262, 230, { label: 'Furnace', fn: (s) => s.wst.inc.tFur, unit: '°C', dec: 0, w: 92 });
+  m.lamp(1275, 300, { label: 'FLAME', fn: (s) => s.wst.inc.flame, color: 'amber' });
+  m.lamp(1275, 335, { label: 'FEED ON', fn: (s) => s.wst.inc.rate > 0, color: 'green' });
+  m.pipe([[1370, 230], [1440, 230], [1440, 150], [1540, 150]], 'gas', (s) => s.m.incf.on); m.pump(1440, 200, 'incf', { sym: 'fan', label: 'Flue gas fan', lx: 62, ly: 4 });
+  m.text(1500, 138, 'Funnel', { cls: 'note' });
+  m.val(1400, 290, { label: 'Flue gas', fn: (s) => s.wst.inc.tFlue, unit: '°C', dec: 0, w: 100, alarm: 'INC-FLUE-TH' });
+  m.val(1400, 345, { label: 'Feed rate', fn: (s) => s.wst.inc.rate, unit: 'l/h', dec: 0, w: 100 });
+  m.val(850, 365, { label: 'Sludge burned', fn: (s) => s.wst.inc.burned * 1000, unit: 'l', dec: 0, w: 110 });
+  const PH = { off: 'STOPPED', purge: 'PRE-PURGE', fire: 'FIRING', cool: 'COOLING DOWN', trip: 'TRIPPED' };
+  m.dyn(850, 440, (s) => { const i = s.wst.inc; return `State: ${PH[i.ph] || i.ph}${i.ph === 'fire' && i.tFur < 650 ? ' · heating up' : ''}${i.trip ? ' – ' + i.trip : ''}`; }, { cls: 'mid' });
+  m.button(850, 460, 110, 36, 'START', () => { const r = sim.incin('start'); if (r) ui.toast('Incinerator: ' + r, 'bad'); }, { active: (s) => s.wst.inc.ph === 'purge' || s.wst.inc.ph === 'fire', color: 'green' });
+  m.button(970, 460, 110, 36, 'STOP', () => sim.incin('stop'), { active: (s) => s.wst.inc.ph === 'cool', color: 'amber' });
+  m.button(1090, 460, 110, 36, 'RESET', () => sim.incin('reset'), { active: (s) => !!s.wst.inc.trip, color: 'red' });
+  m.text(850, 530, 'START: fan, 30 s pre-purge, MDO burner. Dose sludge only above 650 °C; keep the furnace at 850–1150 °C.', { cls: 'note' });
+  m.text(850, 548, 'STOP: the fan keeps running until the furnace is below 180 °C. Never stop the fan on a hot furnace.', { cls: 'note' });
+  m.text(850, 566, 'Trips: flame failure, fan failure, furnace above 1200 °C, flue gas above 380 °C. Enter every operation in the', { cls: 'note' });
+  m.text(850, 584, 'Oil Record Book (sludge) or Garbage Record Book. Many ports do not allow incineration alongside.', { cls: 'note' });
+  // ---------------- record ----------------
+  m.box(40, 630, 1530, 230, 'DISCHARGE AND DISPOSAL RECORD');
+  m.val(70, 690, { label: 'Bilge water via 15 ppm separator', fn: (s) => s.blg.ovb, unit: 'm³', dec: 2, w: 150 });
+  m.val(290, 690, { label: 'Emergency bilge discharge', fn: (s) => s.blg.ovbEmerg || 0, unit: 'm³', dec: 1, w: 150, warn: (s) => (s.blg.ovbEmerg || 0) > 0 });
+  m.val(510, 690, { label: 'Treated sewage overboard', fn: (s) => s.wst.sewOvb, unit: 'm³', dec: 2, w: 150 });
+  m.val(730, 690, { label: 'Sludge incinerated', fn: (s) => s.wst.inc.burned, unit: 'm³', dec: 3, w: 150 });
+  m.val(950, 690, { label: 'Sludge tank', fn: (s) => s.fo.sludge, unit: 'm³', dec: 2, w: 150, alarm: 'FO-SLUDGE' });
+  m.val(1170, 690, { label: 'Bilge holding tank', fn: (s) => s.blg.hold, unit: 'm³', dec: 1, w: 150 });
+  m.lamp(80, 770, { label: 'Oily water discharged in port waters – VIOLATION', fn: (s) => s.blg.illegal, color: 'red' });
+  m.lamp(520, 770, { label: 'Sewage effluent above standard discharged', fn: (s) => s.wst.sewBad > 0.01, color: 'red' });
+  m.dyn(70, 830, (s) => `Position: ${s.env.inPort ? 'in port / coastal waters' : 'at sea, en route'} · ship speed ${fmt(s.ship.kn, 1)} kn`, { cls: 'note' });
   return m;
 }

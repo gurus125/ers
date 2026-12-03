@@ -95,6 +95,9 @@ add('sg_leak', 'Auxiliaries', 'Steering gear hydraulic oil leak');
 add('sg_slow', 'Auxiliaries', 'Steering gear slow response');
 add('sg_ctl_fail', 'Auxiliaries', 'Steering follow-up control failure (bridge control lost)', false);
 add('ref_leak', 'Auxiliaries', 'Refrigerant leak, provision plant');
+add('sew_block', 'Auxiliaries', 'Sewage discharge line blocked', false, 'Pump runs, level keeps rising');
+add('inc_flame', 'Auxiliaries', 'Incinerator burner flame failure', false, 'Trip during firing');
+add('inc_water', 'Auxiliaries', 'Water in the sludge fed to the incinerator', true, 'Furnace temperature falls, unstable');
 add('fire_er', 'Fire', 'Fire in engine room (purifier room)', false);
 // motor trips
 for (const id in MOTORS) add('trip_' + id, 'Motor trips', MOTORS[id].name + ': overload trip', false);

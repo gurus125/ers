@@ -395,7 +395,7 @@
 - Before stand-by: second generator on, second steering pump, stop the fresh water generator.
 - After FWE: close the main starting valve and control air, engage the turning gear, keep LO and jacket water circulating, boiler in AUTO.
 
-## Malfunction library (182)
+## Malfunction library (189)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -582,6 +582,9 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Steering gear slow response | variable |  |
 | Steering follow-up control failure (bridge control lost) | on/off |  |
 | Refrigerant leak, provision plant | variable |  |
+| Sewage discharge line blocked | on/off | Pump runs, level keeps rising |
+| Incinerator burner flame failure | on/off | Trip during firing |
+| Water in the sludge fed to the incinerator | variable | Furnace temperature falls, unstable |
 
 ### Fire
 
@@ -633,6 +636,10 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Bilge Pump: overload trip | on/off |  |
 | Oily Water Separator Pump: overload trip | on/off |  |
 | Sludge Pump: overload trip | on/off |  |
+| Sewage Plant Aeration Blower: overload trip | on/off |  |
+| Sewage Discharge Pump: overload trip | on/off |  |
+| Incinerator Flue Gas Fan: overload trip | on/off |  |
+| Incinerator Sludge Dosing Pump: overload trip | on/off |  |
 | Fire & GS Pump: overload trip | on/off |  |
 | Emergency Fire Pump: overload trip | on/off |  |
 | No.1 Steering Gear Pump: overload trip | on/off |  |
@@ -641,7 +648,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.1 Provision Ref. Compressor: overload trip | on/off |  |
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 
-## Alarm list (157)
+## Alarm list (165)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -700,6 +707,10 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | FO-DO-L | MDO service tank level low | < 4 | 5 |
 | FO-OVF | FO overflow tank level high | > 8 | 5 |
 | FO-SLUDGE | Sludge tank level high | > 8.5 | 5 |
+| SEW-LH | Sewage treatment plant level high | > 3.6 | 10 |
+| SEW-AIR | Sewage treatment plant aeration failure | status | 0 |
+| INC-TRIP | Incinerator tripped | status | 0 |
+| INC-FLUE-TH | Incinerator flue gas temperature high | > 350 | 5 |
 | FO-FILT | FO automatic filter differential pressure high | > 0.9 | 5 |
 | FO-WATER | Water in fuel oil detected | > 1 | 10 |
 | FO-PUR1 | No.1 HFO purifier abnormal (oil leaking / no seal) | status | 10 |
@@ -795,6 +806,10 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | TRIP-BLGP | Bilge Pump tripped | status | 0 |
 | TRIP-OWSP | Oily Water Separator Pump tripped | status | 0 |
 | TRIP-SLP | Sludge Pump tripped | status | 0 |
+| TRIP-SEWB | Sewage Plant Aeration Blower tripped | status | 0 |
+| TRIP-SEWP | Sewage Discharge Pump tripped | status | 0 |
+| TRIP-INCF | Incinerator Flue Gas Fan tripped | status | 0 |
+| TRIP-INCP | Incinerator Sludge Dosing Pump tripped | status | 0 |
 | TRIP-FIREP | Fire & GS Pump tripped | status | 0 |
 | TRIP-EFP | Emergency Fire Pump tripped | status | 0 |
 | TRIP-SGP1 | No.1 Steering Gear Pump tripped | status | 0 |

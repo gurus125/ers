@@ -19,8 +19,71 @@ export function initAux(s) {
 // R134a saturation pressure [bar abs], ln p = A - B/T
 const pR134 = (tC) => Math.exp(10.954 - 2704 / (tC + 273.15));
 
+/** Sewage treatment plant and sludge incinerator (MARPOL Annex IV and VI). */
+export function initWaste(s) {
+  s.wst = {
+    sew: 1.6, bio: 0.15, tss: 250, sewAuto: 0, sewOvb: 0, sewBad: 0, airT: 0,
+    inc: { ph: 'off', t: 0, tFur: 30, tFlue: 30, flame: 0, rate: 0, burned: 0, trip: '', door: 0 },
+  };
+  Object.assign(s.v, { sewOvbV: 0 });
+}
+export const WASTE = { sewCap: 4.0, sewIn: 0.075, sewPump: 3.0, incRate: 0.045, incMdo: 14 };
+
+function stepWaste(s, dt) {
+  const f = s.f, m = s.m, v = s.v, env = s.env, w = s.wst, inc = w.inc;
+  // ---- sewage: extended aeration (activated sludge) plant with chlorination ----
+  w.sew += (WASTE.sewIn / 3600) * dt;
+  w.bio = lag(w.bio, m.sewb.on ? 1 : 0, m.sewb.on ? 5400 : 10800, dt);        // the bacteria need air for hours to recover
+  w.airT = m.sewb.on ? 0 : w.airT + dt;
+  w.tss = 20 + 300 * Math.pow(1 - w.bio, 1.5);                                // suspended solids in the effluent [mg/l]
+  if (w.sewAuto) { if (w.sew > 2.8) m.sewp.cmd = 1; else if (w.sew < 1.2) m.sewp.cmd = 0; }
+  if (m.sewp.on) {
+    const q = v.sewOvbV && !f.sew_block && w.sew > 0.4 ? WASTE.sewPump / 3600 : 0;
+    const d = Math.min(q * dt, Math.max(w.sew - 0.4, 0));
+    w.sew -= d; w.sewOvb += d;
+    if (d > 0 && w.tss > 35) w.sewBad += d;                                   // effluent above the 35 mg/l standard
+    m.sewp.lf = q ? 0.9 : 0.35;
+  }
+  if (w.sew > WASTE.sewCap) w.sew = WASTE.sewCap;                             // overflow to the bilge well
+  // ---- incinerator: MDO burner, sludge dosing above 650 C, flue gas fan ----
+  const tripInc = (why) => { inc.ph = 'trip'; inc.trip = why; inc.flame = 0; m.incp.cmd = 0; };
+  inc.t += dt; inc.rate = 0;
+  const fuelOk = v.qcDo && s.fo.doServ.vol > 0.4;
+  if (inc.ph === 'purge') {
+    if (!m.incf.on && inc.t > 8) tripInc('Flue gas fan not running');
+    else if (inc.t > 30) { inc.ph = 'fire'; inc.t = 0; }
+  } else if (inc.ph === 'fire') {
+    if (!m.incf.on) tripInc('Flue gas fan stopped');
+    else if (!fuelOk) tripInc('Flame failure - no fuel');
+    else if (f.inc_flame && inc.t > 4) tripInc('Flame failure');
+    else inc.flame = inc.t > 4 ? 1 : 0;
+  } else if (inc.ph === 'cool') {
+    inc.flame = 0; m.incp.cmd = 0;
+    if (inc.tFur < 180) { inc.ph = 'off'; m.incf.cmd = 0; }
+  } else inc.flame = 0;
+  let q = 0;                                                                   // heat release [kW]
+  if (inc.flame) {
+    const mod = clamp((980 - inc.tFur) / 130, 0.25, 1);                        // burner modulates down once the furnace is hot
+    q += 160 * mod; s.fo.doServ.vol = Math.max(0, s.fo.doServ.vol - ((WASTE.incMdo * mod) / 870 / 3600) * dt);
+    if (m.incp.on && inc.tFur > 650 && s.fo.sludge > 0.15) {
+      inc.rate = WASTE.incRate * 1000;                                         // l/h
+      const d = (WASTE.incRate / 3600) * dt; s.fo.sludge -= d; inc.burned += d;
+      q += 150 * (1 - 1.6 * (f.inc_water || 0));                               // wet sludge takes heat instead of giving it
+    }
+  }
+  m.incp.lf = inc.rate ? 1 : 0.4;
+  const air = m.incf.on ? 1 : 0.12;                                            // combustion and dilution air
+  const tEq = 30 + q / (0.045 + 0.15 * air);
+  inc.tFur = lag(inc.tFur, Math.max(tEq, env.tER), inc.flame ? 260 : m.incf.on ? 500 : 2400, dt);
+  inc.tFlue = lag(inc.tFlue, env.tER + (inc.tFur - env.tER) * (m.incf.on ? 0.27 : 0.62), 40, dt);
+  if (inc.ph === 'fire' && inc.tFur > 1200) tripInc('Furnace temperature high');
+  if (inc.ph === 'fire' && inc.tFlue > 380) tripInc('Flue gas temperature high');
+  if (inc.ph === 'trip' && !m.incf.on && inc.tFur > 400) inc.hot = 1;          // refractory damage risk: no cooling air
+}
+
 export function stepAux(s, dt) {
   const f = s.f, m = s.m, v = s.v, env = s.env;
+  stepWaste(s, dt);
 
   // ======================= engine room environment =======================
   const fans = m.erf1.on + m.erf2.on;

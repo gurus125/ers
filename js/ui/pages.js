@@ -1,7 +1,7 @@
 // Page registry: navigation groups, names, alarm groups shown as badges, builders.
 import { overview, ecr, cylinders, turbo } from './pages/propulsion.js';
 import { cooling, jacket, lube, fuel, transfer } from './pages/systems1.js';
-import { air, steam, bilge, steering, safety } from './pages/systems2.js';
+import { air, steam, bilge, steering, safety, waste } from './pages/systems2.js';
 import { msb, esb } from './pages/power.js';
 import { session, alarms, trends, eventLog, instructor, assess, help, logbook } from './pages/info.js';
 import { classroom } from './pages/classroom.js';
@@ -28,6 +28,7 @@ export const PAGES = [
   P('steam', 'Systems', 'Steam plant', steam, ['STEAM']),
   P('bilge', 'Systems', 'Bilge & OWS', bilge, ['AUX']),
   P('steering', 'Systems', 'Steering gear', steering),
+  P('waste', 'Systems', 'Sewage & incinerator', waste),
   P('safety', 'Systems', 'Fire & refrigeration', safety, ['FIRE']),
   P('alarms', 'Monitoring', 'Alarm list', alarms),
   P('trends', 'Monitoring', 'Trends', trends),
