@@ -186,7 +186,7 @@ export class Sim {
     if (s.ver !== VERSION) throw new Error('Snapshot is from a different simulator version');
     // states saved before equipment was added: fill in the new parts in their stopped condition
     for (const id in MOTORS) if (!s.m[id]) s.m[id] = newMotor();
-    if (!s.wst) initWaste(s);
+    if (!s.wst) { initWaste(s); if (s.el.bus.live) { s.m.sewb.cmd = 1; s.wst.sewAuto = 1; s.wst.bio = 1; } }   // plant in service
     this.s = s; this.acc = 0;
   }
 }
