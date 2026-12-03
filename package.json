@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node tools/serve.mjs",
     "ics": "node tools/make-ics.mjs",
-    "test": "node tools/lint-ui.mjs && node tools/coldstart.mjs && node tools/transients.mjs && node tools/faults-cond.mjs && node tools/scenarios.mjs && node tools/expert.mjs",
+    "test": "node tools/lint-ui.mjs && node tools/coldstart.mjs && node tools/transients.mjs && node tools/faults-cond.mjs && node tools/scenarios.mjs && node tools/expert.mjs && node tools/manual.mjs",
     "faults": "node tools/faults.mjs sea 10"
   }
 }

@@ -3,7 +3,7 @@ const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
 
 export const READINGS = [
   ['ME rpm', 'rpm', 1, (s) => s.me.rpm], ['ME load', '%', 0, (s) => s.me.load], ['Fuel index', '%', 1, (s) => s.me.idx], ['Shaft power', 'kW', 0, (s) => s.me.power / 1000],
-  ['Ship speed', 'kn', 1, (s) => s.ship.kn], ['Slip', '%', 1, (s) => s.ship.slip * 100],
+  ['Ship speed', 'kn', 1, (s) => s.ship.kn], ['Slip', '%', 1, (s) => s.ship.slip],
   ['Scav. air press.', 'bar', 2, (s) => s.me.pScav - 1.013], ['Scav. air temp', '°C', 0, (s) => s.me.tScav], ['TC speed', 'rpm', 0, (s) => s.me.tcRpm],
   ['Exh. mean', '°C', 0, (s) => mean(s.me.cyl.map((c) => c.texh))], ['Exh. max dev.', '°C', 0, (s) => { const t = s.me.cyl.map((c) => c.texh), m = mean(t); return Math.max(...t.map((x) => Math.abs(x - m))); }],
   ['Exh. before TC', '°C', 0, (s) => s.me.tExh], ['Pmax mean', 'bar', 0, (s) => mean(s.me.cyl.map((c) => c.pmax))], ['Pcomp mean', 'bar', 0, (s) => mean(s.me.cyl.map((c) => c.pcomp))],

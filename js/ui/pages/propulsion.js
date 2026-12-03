@@ -192,8 +192,8 @@ export function cylinders(host, ui) {
   const gx = 1100, gy = 170, gw = 440, gh = 440;
   m.el('rect', { x: gx, y: gy, width: gw, height: gh, class: 'vbox' });
   const grid = m.el('g', {}), curve = m.el('path', { class: 'pipe thin p-do', d: '' }), comp = m.el('path', { class: 'pipe thin p-lt', d: '', 'stroke-dasharray': '5 4' });
-  const info = [0, 1, 2, 3, 4, 5].map((k) => m.text(1075, 650 + k * 24, '', { cls: k < 3 ? 'mid' : 'note' }));
-  const axisL = m.text(gx + gw / 2, gy + gh + 30, '', { anchor: 'middle', cls: 'note' });
+  const info = [0, 1, 2, 3, 4, 5].map((k) => m.text(1075, 654 + k * 24, '', { cls: k < 3 ? 'mid' : 'note' }));
+  const axisL = m.text(gx + gw / 2, gy + gh + 16, '', { anchor: 'middle', cls: 'note' });
   m.text(gx + 6, gy + 14, 'bar', { cls: 'note' });
   let lastDraw = 0;
   function draw() {

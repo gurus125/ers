@@ -177,7 +177,7 @@ export function esb(host, ui) {
   m.lamp(1245, 446, { label: 'Control voltage healthy', fn: (s) => s.el.ctl24 });
   // feeder groups
   const grp = (x, y, w, title, ids, busKey, extra, cols = 2) => {
-    const cw = (w - 20) / cols, nch = Math.floor((cw - 62) / 5.6);
+    const cw = (w - 20) / cols, nch = Math.floor((cw - 74) / 5.9);
     m.box(x, y, w, 34 + Math.ceil(ids.length / cols) * 20 + 8, title);
     ids.forEach((id, k) => {
       const D = MOTORS[id] || FEEDERS[id], col = k % cols, row = Math.floor(k / cols), xx = x + 16 + col * cw, yy = y + 44 + row * 20;

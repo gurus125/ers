@@ -81,7 +81,7 @@ function cycle(P, pScav, tScavK, mAirCyc, mf, lhv, o) {
     pmax = pcomp * alpha;
   }
   const Wi = etaTh * Q;
-  return { pcomp, pmax, lam, etaComb, Q, Wi, imep: Wi / P.Vs / 1e5 };
+  return { pcomp, pmax, lam, etaComb, Q, Wi, imep: Wi / P.Vs / 1e5, L, mref };
 }
 
 export function stepME(s, dt) {
@@ -155,10 +155,13 @@ export function stepME(s, dt) {
     // unburnt fuel partly burns late in the exhaust
     const Eex = r.Q - r.Wi - Qw + 0.5 * (mfi * fo.lhv - r.Q);
     const mTot = mAirCyc + mfi;
-    const tEx = mTot > 1e-4 ? tScavK + Eex / (mTot * CP_GAS) + exv * 70 + fire * 60 : tScavK;
+    // The thermometer in the exhaust valve housing sees the blow-down gas and only part of the scavenge
+    // air that passes straight through at a high delivery ratio (auxiliary blower operation at low load).
+    const mSens = mfi + Math.min(mAirCyc, 1.4 * r.mref);
+    const tEx = mTot > 1e-4 ? tScavK + Eex / (mSens * CP_GAS) + exv * 70 + fire * 60 : tScavK;
     c.pcomp = lag(c.pcomp, rps > 0.1 ? r.pcomp : me.pScav, 0.5, dt);
     c.pmax = lag(c.pmax, rps > 0.1 ? r.pmax : me.pScav, 0.5, dt);
-    c.imep = r.imep; c.lam = r.lam; c.mf = mfi;
+    c.imep = r.imep; c.lam = r.lam; c.mf = mfi; c.L = r.L;
     // thermometer pocket lag; fades to engine-room temperature when stopped
     c.texh = lag(c.texh, rps > 0.1 ? Math.min(tEx - 273.15, 750) : Math.max(me.tMetal * 0.6, env.tER), rps > 0.1 ? 12 : 900, dt);
     c.tScav = lag(c.tScav, me.tScav + ring * 90 * sat01(me.idx / 40) + fire * 260, 20, dt);

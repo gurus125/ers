@@ -27,7 +27,7 @@ const body = (req) => new Promise((ok, fail) => {
 });
 const json = (res, code, obj) => res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify(obj));
 const clean = (v, n) => String(v ?? '').replace(/[\u0000-\u001f<>]/g, '').slice(0, n);
-const prune = () => { const now = Date.now(); for (const [id, st] of stations) if (now - st.seen > 10 * 60 * 1000) stations.delete(id); };
+const prune = () => { const now = Date.now(); for (const [id, st] of stations) if (now - st.seen > 180 * 1000) stations.delete(id); };
 
 async function api(req, res, url) {
   const p = url.pathname;

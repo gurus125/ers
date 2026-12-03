@@ -43,7 +43,7 @@ export function indicatorDiagram(s, k) {
   let res = mot, firing = c.mf > 1e-5 && Math.abs(s.me.rpm) > 8 && c.imep > 0.2;
   if (firing) {
     // heat in bar*m3 (pressure in bar): J / 1e5
-    let qLo = 0, qHi = (c.mf * s.fo.eng.lhv / 1e5) * 1.1, th0 = -2;
+    let qLo = 0, qHi = (c.mf * s.fo.eng.lhv / 1e5) * 1.6, th0 = -2;
     for (let it = 0; it < 9; it++) {
       const Q = 0.5 * (qLo + qHi);
       let a = -12, b = 14;                                            // identify start of combustion from Pmax

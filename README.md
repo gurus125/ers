@@ -23,6 +23,23 @@ because browsers block JavaScript modules on `file://`.
 
 Each trainee station is simply a browser tab; one PC per trainee or per watch team.
 
+### Classroom network
+
+`tools/serve.mjs` also contains a small relay, so that every browser that opens the simulator from
+the same server becomes a station of one classroom:
+
+```bash
+node tools/serve.mjs 8080 --pin 1234
+```
+
+Trainees browse to `http://<instructor-pc>:8080/`. On the **Classroom network** page the instructor
+sees every station (exercise, score, alarms, engine and switchboard state), can send initial
+conditions, exercises, malfunctions, bridge orders, freeze / speed and messages to selected
+stations, and can view a trainee's plant. Commands are accepted only with the PIN given on the
+command line. Without the relay (any other static host) the simulator works as a stand-alone
+station and the classroom page is simply inactive. The relay keeps everything in memory, needs no
+database and no internet connection.
+
 ## What is simulated
 
 | Area | Content |
@@ -37,8 +54,8 @@ Each trainee station is simply a browser tab; one PC per trainee or per watch te
 | Compressed air | Starting air compressors and receivers, control air, emergency compressor |
 | Steam | Oil-fired boiler with burner management, exhaust gas economiser, feed water, steam consumers |
 | Auxiliaries | Fresh water generator, bilge and 15 ppm separator, steering gear, provision refrigeration, fire detection, water mist, CO₂, quick-closing valves |
-| Monitoring | About 100 alarms with delays and inhibits, trend recorder, event log |
-| Training | 5 initial conditions, 12 scored exercises, about 180 instructor malfunctions, snapshots, printable debriefing report |
+| Monitoring | About 100 alarms with delays and inhibits, trend recorder, event log, engine log book with CSV export |
+| Training | 5 initial conditions, 12 scored exercises, 182 instructor malfunctions, snapshots, printable debriefing report, classroom network, engine-room sound |
 
 ## Exercises
 
@@ -98,12 +115,23 @@ tools/                    static server, IC generator, headless tests
 ## Development
 
 ```bash
-npm test          # cold start to sea, electrical transients, all exercises (headless, Node 18+)
-npm run ics       # regenerate initial conditions after changing a model
+npm test                    # complete headless verification (Node 18+), see below
+npm run ics                 # regenerate initial conditions after changing a model
+npm run faults              # audit: effect of every malfunction at sea
+node tools/shoptest.mjs     # main engine performance and heat balance along the propeller curve
 ```
 
 Initial conditions are produced by a scripted watch-keeper that brings the plant from dead ship to
 full sea speed using only normal operator commands, so they are always consistent with the models.
+
+`npm test` runs, without a browser:
+
+- a cross-check of every tag, valve, motor and alarm used by the pages against the plant model,
+- a cold start from dead ship to full away using operator commands only,
+- electrical transients (load steps, generator trip, preferential trips, black-out recovery),
+- the malfunctions that only show in a particular plant state,
+- all 12 exercises twice: with an idle trainee (must fail) and with a scripted expert (must pass),
+- manual synchronising and local control of the main engine.
 
 ## Limitations
 

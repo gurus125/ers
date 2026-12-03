@@ -50,6 +50,6 @@ export function stepShip(s, dt) {
   sh.dist += (Math.abs(sh.v) * dt) / 1852;
   const va = sh.v * (1 - P.w);
   sh.J = Math.abs(n) > 0.05 ? va / (Math.abs(n) * P.D) : 0;
-  // apparent slip relative to a pitch ratio of 0.72
-  sh.slip = Math.abs(n) > 0.05 ? (1 - sh.v / (Math.abs(n) * 0.72 * P.D)) * 100 : 0;
+  // apparent slip relative to a pitch ratio of 0.78
+  sh.slip = Math.abs(n) > 0.05 ? (1 - sh.v / (Math.abs(n) * 0.78 * P.D)) * 100 : 0;
 }
