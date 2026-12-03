@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { Sim } from '../js/core/sim.js';
 import { SCENARIOS, ScenarioEngine } from '../js/core/scenarios.js';
 import { STAGES, until } from '../js/core/procedures.js';
+import { takeReadings, READINGS } from '../js/core/readings.js';
 
 const verbose = process.argv.includes('-v'), only = process.argv.find((a, i) => i > 1 && !a.startsWith('-'));
 
@@ -55,11 +56,13 @@ const PLAYS = {
     wait((s) => s.fwg.pShell < 0.12, 900, 5);
     for (const x of [0.25, 0.5]) { sim.valve('fwgJw', x, 'FWG jacket water'); sim.run(120); }
     sim.motor('fwdp', 'start'); wait((s) => s.fwg.sal < 8 && s.fwg.prod > 12, 900, 5); sim.valve('fwgToTank', 1);
-    at(320);
-    // change-over HFO -> MDO in 10 % steps, the viscosity controller takes the heat off
-    for (let x = 0.1; x < 1.01; x += 0.1) { sim.set('fo.sel', Math.round(x * 10) / 10, 'FO change-over valve'); sim.run(210); }
+    at(320); takeReadings(sim.s);
+    // change-over HFO -> MDO in 5 % steps every 2.5 minutes, the viscosity controller takes the heat off
+    for (let k = 1; k <= 20; k++) { sim.set('fo.sel', k / 20, 'FO change-over valve'); sim.run(150); }
     wait((s) => s.fo.eng.x > 0.92, 2400, 5);
-    sim.valve('stmFoH', 0);
+    sim.valve('stmFoH', 0); takeReadings(sim.s);
+    if (READINGS[27][0] !== 'MDO in loop') throw new Error('readings index changed');
+    if (process.env.DBG) console.log(sim.s.readings.map((r) => [Math.round(r.t), r.v[27]]), sim.s.fo.eng.x, sim.s.scn.t0, sim.s.t);
   },
   anomalies({ sim, wait, at, report }) {
     at(170); sim.valve('swHigh', 1); sim.valve('swLow', 0); report('sw_str_low');

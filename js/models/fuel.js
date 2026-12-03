@@ -6,7 +6,7 @@
 import { clamp, lag, pid, newCtl, sat01 } from '../core/util.js';
 import { CP_FO, fuelVisc, fuelLHV, fuelRho, rhoHFO, rhoMDO, tSat, hfg } from '../core/props.js';
 
-export const FO = { capBunk: 400, capSett: 60, capServ: 40, capDoStor: 120, capDoServ: 20, capOvf: 20, capSludge: 10, mLoop: 400 };
+export const FO = { capBunk: 400, capSett: 60, capServ: 40, capDoStor: 120, capDoServ: 20, capOvf: 20, capSludge: 10, mLoop: 300 };
 
 export function initFuel(s) {
   s.fo = {

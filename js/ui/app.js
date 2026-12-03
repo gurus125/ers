@@ -5,6 +5,8 @@ import { ALARMS } from '../core/alarms.js';
 import { hms, fmt, clamp } from '../core/util.js';
 import { PAGES } from './pages.js';
 import { ScenarioEngine } from '../core/scenarios.js';
+import { net } from './net.js';
+import { sound } from './sound.js';
 
 const $ = (q) => document.querySelector(q);
 const sim = new Sim();
@@ -157,6 +159,12 @@ function buildTop() {
   $('#btnAck').addEventListener('click', () => sim.ack());
   $('#btnMute').addEventListener('click', () => { ui.muted = !ui.muted; $('#btnMute').textContent = ui.muted ? '🔕' : '🔔'; });
   $('#alarmText').addEventListener('click', () => show('alarms'));
+  sound.load();
+  const zoom = () => { const z = host.classList.toggle('zoom'); $('#btnZoom').classList.toggle('on', z); try { localStorage.setItem('ers.zoom', z ? '1' : ''); } catch (e) { /* ignore */ } };
+  $('#btnZoom').addEventListener('click', zoom); ui.zoom = zoom;
+  try { if (localStorage.getItem('ers.zoom')) zoom(); } catch (e) { /* ignore */ }
+  $('#btnSound').addEventListener('click', () => { const on = sound.toggle(); $('#btnSound').classList.toggle('on', on); $('#vol').hidden = !on; });
+  $('#vol').value = sound.level * 100; $('#vol').addEventListener('input', (e) => sound.setLevel(e.target.value / 100));
 }
 const chip = (i, txt, cls = '') => { const c = $('#chip' + i); c.lastChild.textContent = txt; c.className = 'chip ' + cls; };
 function updateTop(s) {
@@ -213,7 +221,7 @@ function tick() {
     updateTop(sim.s);
     if (curPage && curPage.update) curPage.update(sim.s);
     if (ui.dlgUpdate) ui.dlgUpdate(sim.s);
-    horn(sim.s, now);
+    horn(sim.s, now); sound.update(sim.s, sim.frozen);
   }
   if (now - lastSave > 20000) { lastSave = now; try { localStorage.setItem('ers.autosave', sim.snapshot()); } catch (e) { /* storage unavailable */ } }
 }
@@ -222,9 +230,10 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'a' || e.key === 'A') sim.ack();
   else if (e.key === ' ') { sim.frozen = !sim.frozen; e.preventDefault(); }
   else if (e.key === 'Escape') closeDlg();
+  else if (e.key === 'z' || e.key === 'Z') ui.zoom();
 });
 
-buildTop(); buildNav();
+buildTop(); buildNav(); net.init(ui);
 show((location.hash || '#session').slice(1));
 setInterval(tick, 50);
-window.ers = { sim, ui, scn };
+window.ers = { sim, ui, scn, net };

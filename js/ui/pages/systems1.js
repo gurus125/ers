@@ -216,7 +216,7 @@ export function fuel(host, ui) {
   m.dyn(330, 315, (s) => (s.fo.sel > 0.99 ? 'MDO' : s.fo.sel < 0.01 ? 'HFO' : Math.round(s.fo.sel * 100) + '% DO'), { anchor: 'middle', cls: 'mid' });
   const step = (d) => sim.set('fo.sel', Math.round(Math.min(1, Math.max(0, sim.s.fo.sel + d)) * 100) / 100, 'FO change-over valve position (MDO fraction)');
   m.button(236, 345, 46, 28, 'HFO', () => sim.set('fo.sel', 0, 'FO change-over valve to HFO'), { active: (s) => s.fo.sel < 0.01, color: 'amber' });
-  m.button(286, 345, 40, 28, '◀ 10', () => step(-0.1)); m.button(330, 345, 40, 28, '10 ▶', () => step(0.1));
+  m.button(286, 345, 40, 28, '◀ 5%', () => step(-0.05)); m.button(330, 345, 40, 28, '5% ▶', () => step(0.05));
   m.button(374, 345, 46, 28, 'MDO', () => sim.set('fo.sel', 1, 'FO change-over valve to MDO'), { active: (s) => s.fo.sel > 0.99, color: 'amber' });
   m.text(330, 282, '3-way change-over', { cls: 'devlabel', anchor: 'middle' });
   m.pipe([[370, 310], [430, 310], [430, 260]], 'fo', sup); m.pipe([[430, 360], [430, 260]], 'fo', sup);

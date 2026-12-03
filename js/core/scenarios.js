@@ -84,10 +84,10 @@ export const SCENARIOS = [
     ],
   },
   {
-    id: 'seawatch', title: '5. Sea watch: fresh water generator and fuel change-over', level: 'Operational', ic: 'sea', minutes: 75, stcw: 'A-III/1 · IMO 2.07 ex. 13-15',
-    brief: 'Routine sea watch at full ahead. Start the fresh water generator and fill the fresh water tank. The vessel will enter an emission control area: change the main engine over from HFO to MDO without thermal shock (fuel temperature gradient below 2 °C/min), then log the plant readings.',
-    hints: ['FWG: ejector pump, close vacuum breaker, feed water, wait for vacuum, then admit jacket water gradually; distillate pump and tank valve.', 'Change-over: move the three-way valve in small steps (10 % every few minutes) and watch the temperature gradient at the engine inlet; a full change takes 40-50 minutes.', 'Leave the viscosity controller in AUTO: it takes the heating off as the blend gets lighter. Shut the heater steam when the loop is on MDO.', 'Do not take more jacket water heat for the evaporator than the engine can spare.'],
-    events: [{ at: 300, run: msg('Bridge: entering the emission control area in one hour - change over to MDO.') }],
+    id: 'seawatch', title: '5. Sea watch: fresh water generator and fuel change-over', level: 'Operational', ic: 'sea', minutes: 90, stcw: 'A-III/1 · IMO 2.07 ex. 13-15',
+    brief: 'Routine sea watch at full ahead. Start the fresh water generator and fill the fresh water tank. The vessel will enter an emission control area: change the main engine over from HFO to MDO without thermal shock (fuel temperature gradient below 2 °C/min). Enter the plant readings in the engine log book before you start and when the change-over is complete. Use time acceleration.',
+    hints: ['FWG: ejector pump, close vacuum breaker, feed water, wait for vacuum, then admit jacket water gradually; distillate pump and tank valve.', 'Change-over: move the three-way valve in small steps (5 % every two to three minutes) and watch the temperature gradient at the engine inlet; a correct change-over takes about one hour.', 'Leave the viscosity controller in AUTO: it takes the heating off as the blend gets lighter. Shut the heater steam when the loop is on MDO.', 'Do not take more jacket water heat for the evaporator than the engine can spare.'],
+    events: [{ at: 300, run: msg('Bridge: entering the emission control area in 80 minutes - change over to MDO.') }],
     tasks: [
       { text: 'FWG shell vacuum established (below 0.15 bar abs)', pts: 10, check: (s) => s.fwg.pShell < 0.15 },
       { text: 'Distillate production above 15 t/day', pts: 15, check: (s) => s.fwg.prod > 15 },
@@ -97,6 +97,7 @@ export const SCENARIOS = [
       { text: 'No fuel temperature gradient (thermal shock) alarm', pts: 15, maintain: true, check: (s) => !(s.al.st['ME-FO-DT'] && s.al.st['ME-FO-DT'].a) },
       { text: 'Steam to FO heaters shut after change-over', pts: 5, check: (s) => s.fo.eng.x > 0.9 && (!s.v.stmFoH || s.ctl.visc.out < 0.05) },
       { text: 'Main engine not slowed down or shut down by the safety system', pts: 10, maintain: true, check: (s) => !s.mec.sld && !s.mec.sd },
+      { text: 'Plant readings entered in the engine log book before and after the change-over', pts: 10, check: (s) => (s.readings || []).length >= 2 && s.fo.eng.x > 0.9 && s.readings[s.readings.length - 1].v[27] > 90 && s.readings.some((r) => r.v[27] < 30) },
     ],
   },
   {

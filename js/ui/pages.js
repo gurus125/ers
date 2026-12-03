@@ -3,7 +3,8 @@ import { overview, ecr, cylinders, turbo } from './pages/propulsion.js';
 import { cooling, jacket, lube, fuel, transfer } from './pages/systems1.js';
 import { air, steam, bilge, steering, safety } from './pages/systems2.js';
 import { msb, esb } from './pages/power.js';
-import { session, alarms, trends, eventLog, instructor, assess, help } from './pages/info.js';
+import { session, alarms, trends, eventLog, instructor, assess, help, logbook } from './pages/info.js';
+import { classroom } from './pages/classroom.js';
 
 const P = (id, group, name, build, al = []) => ({ id, group, name, build, alarms: al });
 
@@ -11,6 +12,7 @@ export const PAGES = [
   P('session', 'Training', 'Session & exercises', session),
   P('assess', 'Training', 'Assessment', assess),
   P('instructor', 'Training', 'Instructor station', instructor),
+  P('class', 'Training', 'Classroom network', classroom),
   P('overview', 'Propulsion', 'Plant overview', overview),
   P('ecr', 'Propulsion', 'ME control console', ecr, ['ME']),
   P('cylinders', 'Propulsion', 'Cylinders & indicator', cylinders),
@@ -30,5 +32,6 @@ export const PAGES = [
   P('alarms', 'Monitoring', 'Alarm list', alarms),
   P('trends', 'Monitoring', 'Trends', trends),
   P('log', 'Monitoring', 'Event log', eventLog),
+  P('logbook', 'Monitoring', 'Engine log book', logbook),
   P('help', 'Monitoring', 'Procedures & model', help),
 ];

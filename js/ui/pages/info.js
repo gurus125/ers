@@ -5,6 +5,7 @@ import { SCENARIOS } from '../../core/scenarios.js';
 import { TELEGRAPH, VESSEL, MOTORS } from '../../core/plant.js';
 import { fmt, hms, clamp } from '../../core/util.js';
 import { TREND } from '../app.js';
+import { READINGS, takeReadings } from '../../core/readings.js';
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const page = (host, html) => { const d = document.createElement('div'); d.className = 'hpage'; d.innerHTML = html; host.appendChild(d); return d; };
@@ -314,4 +315,28 @@ export function help(host) {
   </div>
   <h3>Keyboard</h3><div class="card"><div class="kv"><span>A</span><div>Acknowledge alarms</div><span>Space</span><div>Freeze / run</div><span>Esc</span><div>Close pop-up</div></div></div>`);
   return { update() {} };
+}
+
+// ============================================================ engine log book
+export function logbook(host, ui) {
+  const sim = ui.sim;
+  const d = page(host, `<h2>Engine Log Book</h2><p class="lead">Record the plant readings at least once per watch and after every significant change. Compare lines to spot slow trends: fouling, wear, leaks.</p>
+    <div class="row" style="margin-bottom:10px"><button id="take" class="on">TAKE READINGS NOW</button><button id="csv">Export CSV</button><button id="clr">Clear log</button><span class="spacer"></span><span id="n" style="color:var(--dim)"></span></div>
+    <div class="card" style="padding:0;overflow:auto;max-height:calc(100vh - 220px)"><table class="tbl" id="tb"></table></div>`);
+  const tb = d.querySelector('#tb');
+  d.querySelector('#take').onclick = () => { takeReadings(sim.s); sim.log('ACTION Engine log book: readings recorded', 'action'); ui.toast('Readings recorded'); };
+  d.querySelector('#clr').onclick = () => ui.confirm('Clear all log book entries?', () => { sim.s.readings = []; });
+  d.querySelector('#csv').onclick = () => {
+    const rows = sim.s.readings || [];
+    const csv = ['Parameter,Unit,' + rows.map((r) => hms(r.c)).join(',')].concat(READINGS.map((R, i) => `"${R[0]}","${R[1]}",` + rows.map((r) => r.v[i]).join(','))).join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'ers-engine-log.csv'; a.click();
+  };
+  return {
+    update(s) {
+      const rows = (s.readings || []).slice(-10), live = READINGS.map((R) => +R[3](s));
+      d.querySelector('#n').textContent = `${(s.readings || []).length} entries (last 10 shown)`;
+      setHtml(tb, `<thead><tr><th>Parameter</th><th>Unit</th>${rows.map((r) => `<th style="text-align:right">${hms(r.c)}</th>`).join('')}<th style="text-align:right;color:#7dffb0">now</th></tr></thead><tbody>` +
+        READINGS.map((R, i) => `<tr><td>${R[0]}</td><td style="color:var(--dim)">${R[1]}</td>${rows.map((r, k) => { const prev = k ? rows[k - 1].v[i] : null, v = r.v[i], ch = prev !== null && Math.abs(v - prev) > Math.max(0.05 * Math.abs(prev), 10 ** -R[2] * 2); return `<td style="text-align:right${ch ? ';color:#ffd27a' : ''}">${v.toFixed(R[2])}</td>`; }).join('')}<td style="text-align:right;color:#7dffb0">${Number.isFinite(live[i]) ? live[i].toFixed(R[2]) : ''}</td></tr>`).join('') + '</tbody>');
+    },
+  };
 }
