@@ -139,7 +139,9 @@ full sea speed using only normal operator commands, so they are always consisten
 - electrical transients (load steps, generator trip, preferential trips, black-out recovery),
 - the malfunctions that only show in a particular plant state,
 - all 12 exercises twice: with an idle trainee (must fail) and with a scripted expert (must pass),
-- manual synchronising and local control of the main engine.
+- manual synchronising and local control of the main engine,
+- design requirements: steering gear 35°–30° in 28 s on one pump, emergency generator on load within
+  45 s, twelve consecutive main engine starts from the receivers, receivers charged within one hour.
 
 ## Limitations
 
