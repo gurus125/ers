@@ -1,0 +1,155 @@
+// Alarm and monitoring system. Each alarm: tag, text, group, value function, type, limit, delay,
+// inhibit function and safety action ('sd' shut-down, 'sld' slow-down, 'sldc' cancellable slow-down).
+const run = (s) => Math.abs(s.me.rpm) > 20;
+const bus = (s) => s.el.bus.live;
+const A = [];
+const def = (tag, text, grp, fn, type, lim, dly = 2, inh = null, act = '') => A.push({ tag, text, grp, fn, type, lim, dly, inh, act });
+
+// ---- main engine ----
+def('ME-LO-PL', 'ME LO inlet pressure low', 'ME', (s) => s.lo.pIn, 'lo', 1.8, 3, (s) => !run(s) && !s.m.lop1.on && !s.m.lop2.on);
+def('ME-LO-PLL', 'ME LO inlet pressure low-low - SHUT DOWN', 'ME', (s) => s.lo.pIn, 'lo', 1.2, 2, (s) => !run(s), 'sd');
+def('ME-LO-TH', 'ME LO inlet temperature high', 'ME', (s) => s.lo.tIn, 'hi', 55, 5, null, '');
+def('ME-LO-THH', 'ME LO inlet temperature high-high - SLOW DOWN', 'ME', (s) => s.lo.tIn, 'hi', 60, 5, (s) => !run(s), 'sldc');
+def('ME-LO-FDP', 'ME LO filter differential pressure high', 'ME', (s) => s.lo.dpFilt, 'hi', 0.8, 5);
+def('ME-LO-SUMP', 'ME LO sump tank level low', 'ME', (s) => s.lo.sump, 'lo', 9, 5);
+def('ME-LO-WAT', 'ME LO water content high', 'ME', (s) => s.lo.water, 'hi', 0.5, 10);
+def('ME-THR-TH', 'Thrust bearing temperature high - SLOW DOWN', 'ME', (s) => s.lo.tThrust, 'hi', 75, 5, null, 'sld');
+def('ME-THR-THH', 'Thrust bearing temperature high-high - SHUT DOWN', 'ME', (s) => s.lo.tThrust, 'hi', 90, 3, (s) => !run(s), 'sd');
+def('ME-BRG-TH', 'Main bearing temperature high', 'ME', (s) => Math.max(...s.lo.brg), 'hi', 75, 5, null, 'sld');
+def('ME-OMD', 'Crankcase oil mist concentration high - SLOW DOWN', 'ME', (s) => s.lo.mist, 'hi', 0.8, 3, null, 'sld');
+def('ME-JW-TH', 'ME jacket CW outlet temperature high', 'ME', (s) => s.ht.tOut, 'hi', 90, 5);
+def('ME-JW-THH', 'ME jacket CW outlet temp high-high - SLOW DOWN', 'ME', (s) => s.ht.tOut, 'hi', 95, 5, (s) => !run(s), 'sldc');
+def('ME-JW-PL', 'ME jacket CW inlet pressure low', 'ME', (s) => s.ht.p, 'lo', 1.8, 4, (s) => !run(s) && !s.m.jwp1.on && !s.m.jwp2.on, 'sldc');
+def('ME-JW-TL', 'ME jacket CW temperature low (engine not preheated)', 'ME', (s) => s.ht.tOut, 'lo', 45, 30, (s) => !bus(s) || s.mec.tgEngaged);
+def('ME-JW-EXP', 'JCW expansion tank level low', 'ME', (s) => s.ht.exp, 'lo', 0.3, 5);
+def('ME-PCO-TH', 'Piston cooling oil outlet temperature high - SLOW DOWN', 'ME', (s) => Math.max(...s.me.cyl.map((c) => c.tPco)), 'hi', 70, 5, (s) => !run(s), 'sldc');
+def('ME-PCO-NF', 'Piston cooling oil non-flow - SLOW DOWN', 'ME', (s) => Math.min(...s.me.cyl.map((c) => c.pcFlow || 0)), 'lo', 1.2, 4, (s) => !run(s), 'sld');
+def('ME-EXH-TH', 'Cylinder exhaust gas temperature high - SLOW DOWN', 'ME', (s) => Math.max(...s.me.cyl.map((c) => c.texh)), 'hi', 470, 8, null, 'sldc');
+def('ME-EXH-DEV', 'Cylinder exhaust gas temperature deviation high', 'ME', (s) => { const t = s.me.cyl.map((c) => c.texh); const a = t.reduce((x, y) => x + y, 0) / t.length; return Math.max(...t.map((x) => Math.abs(x - a))); }, 'hi', 50, 15, (s) => s.me.load < 25);
+def('ME-TC-TIN', 'Turbocharger exhaust inlet temperature high', 'ME', (s) => s.me.tExh, 'hi', 500, 8);
+def('ME-SCAV-TH', 'Scavenge air temperature high', 'ME', (s) => s.me.tScav, 'hi', 60, 10, (s) => !run(s));
+def('ME-SCAV-FIRE', 'Scavenge box fire detected - SLOW DOWN', 'ME', (s) => Math.max(...s.me.cyl.map((c) => c.tScav)), 'hi', 110, 5, null, 'sld');
+def('ME-LINER-TH', 'Cylinder liner temperature high', 'ME', (s) => Math.max(...s.me.cyl.map((c) => c.tLiner)), 'hi', 215, 10);
+def('ME-CYL-LO', 'Cylinder lubricator non-flow - SLOW DOWN', 'ME', (s) => s.lo.cylFlow, 'lo', 0.00005, 20, (s) => !run(s), 'sldc');
+def('ME-CYL-TK', 'Cylinder oil service tank level low', 'ME', (s) => s.lo.cylTank, 'lo', 0.25, 5);
+def('ME-TC-LO', 'Turbocharger LO outlet temperature high', 'ME', (s) => s.lo.tTc, 'hi', 85, 5);
+def('ME-TC-SURGE', 'Turbocharger surging', 'ME', (s) => s.me.surge, 'on', 1, 3);
+def('ME-SMOKE', 'ME exhaust smoke density high', 'ME', (s) => s.me.smoke, 'hi', 60, 10);
+def('ME-FO-PL', 'ME fuel oil inlet pressure low', 'ME', (s) => s.fo.eng.p, 'lo', 5.5, 4, (s) => !run(s) && !s.m.fcp1.on && !s.m.fcp2.on);
+def('ME-FO-VH', 'ME fuel oil viscosity high', 'ME', (s) => s.fo.viscMeas, 'hi', 20, 20, (s) => !s.m.fcp1.on && !s.m.fcp2.on);
+def('ME-FO-VL', 'ME fuel oil viscosity low', 'ME', (s) => s.fo.viscMeas, 'lo', 2.0, 20, (s) => !run(s));
+def('ME-FO-DT', 'ME fuel oil temperature gradient high (thermal shock)', 'ME', (s) => Math.abs(s.fo.dTdt), 'hi', 2.5, 30, (s) => !run(s));
+def('ME-OVSP', 'ME overspeed - SHUT DOWN', 'ME', (s) => Math.abs(s.me.rpm), 'hi', 131, 0, null, '');
+def('ME-SD', 'ME SHUT DOWN ACTIVE', 'ME', (s) => s.mec.sd, 'on', 1, 0);
+def('ME-SLD', 'ME SLOW DOWN ACTIVE', 'ME', (s) => s.mec.sld, 'on', 1, 0);
+def('ME-SLD-REQ', 'ME slow down pre-warning', 'ME', (s) => (s.mec.sldT > 0 && !s.mec.sld ? 1 : 0), 'on', 1, 0);
+def('ME-STARTFAIL', 'ME start failure', 'ME', (s) => s.mec.startFail, 'on', 1, 0);
+def('ME-GOV-LIM', 'ME governor fuel limiter active', 'ME', (s) => s.mec.limScav || s.mec.limTq, 'on', 1, 30);
+def('ME-TELEG', 'Engine telegraph - order not acknowledged', 'ME', (s) => s.mec.tgMismatch, 'on', 1, 15);
+def('ME-BLW', 'Auxiliary blower failure', 'ME', (s) => (s.m.blw1.trip || s.m.blw2.trip ? 1 : 0), 'on', 1, 1);
+def('ME-STERN-TH', 'Stern tube bearing temperature high', 'ME', (s) => s.lo.tStern, 'hi', 65, 10, null, 'sldc');
+def('ME-STERN-TK', 'Stern tube LO gravity tank level low', 'ME', (s) => s.lo.stTank, 'lo', 0.3, 5);
+// ---- cooling ----
+def('SW-PL', 'Sea water cooling pressure low', 'COOL', (s) => s.sw.p, 'lo', 1.0, 4, (s) => !bus(s));
+def('SW-STR', 'Sea chest strainer differential pressure high', 'COOL', (s) => s.sw.dpStr, 'hi', 0.5, 5);
+def('LT-TH', 'LT cooling fresh water temperature high', 'COOL', (s) => s.lt.tSup, 'hi', 42, 10);
+def('LT-PL', 'LT cooling fresh water pressure low', 'COOL', (s) => s.lt.p, 'lo', 1.4, 4, (s) => !bus(s));
+def('LT-EXP', 'LT expansion tank level low', 'COOL', (s) => s.lt.exp, 'lo', 0.3, 5);
+// ---- fuel ----
+def('FO-SERV-L', 'HFO service tank level low', 'FUEL', (s) => s.fo.serv.vol, 'lo', 10, 5);
+def('FO-SERV-TL', 'HFO service tank temperature low', 'FUEL', (s) => s.fo.serv.t, 'lo', 75, 30, (s) => s.fo.sel > 0.5);
+def('FO-SETT-L', 'HFO settling tank level low', 'FUEL', (s) => s.fo.sett.vol, 'lo', 14, 5);
+def('FO-SETT-H', 'HFO settling tank level high', 'FUEL', (s) => s.fo.sett.vol, 'hi', 57, 5);
+def('FO-DO-L', 'MDO service tank level low', 'FUEL', (s) => s.fo.doServ.vol, 'lo', 4, 5);
+def('FO-OVF', 'FO overflow tank level high', 'FUEL', (s) => s.fo.ovf, 'hi', 8, 5);
+def('FO-SLUDGE', 'Sludge tank level high', 'FUEL', (s) => s.fo.sludge, 'hi', 8.5, 5);
+def('FO-FILT', 'FO automatic filter differential pressure high', 'FUEL', (s) => s.fo.dpFilt, 'hi', 0.9, 5);
+def('FO-WATER', 'Water in fuel oil detected', 'FUEL', (s) => s.fo.eng.water * 100, 'hi', 1.0, 10);
+def('FO-PUR1', 'No.1 HFO purifier abnormal (oil leaking / no seal)', 'FUEL', (s) => (s.fo.pur[0].ok === 2 ? 1 : 0), 'on', 1, 10);
+def('FO-PUR2', 'No.2 HFO purifier abnormal (oil leaking / no seal)', 'FUEL', (s) => (s.fo.pur[1].ok === 2 ? 1 : 0), 'on', 1, 10);
+// ---- air ----
+def('AIR-ST-L', 'Starting air pressure low', 'AIR', (s) => s.air.pMain, 'lo', 15, 3);
+def('AIR-CTL-L', 'Control air pressure low', 'AIR', (s) => s.air.pCtl, 'lo', 5.5, 3);
+def('AIR-SV', 'Air receiver safety valve lifting', 'AIR', (s) => s.air.sv, 'on', 1, 1);
+// ---- electrical ----
+def('EL-BLACKOUT', 'BLACK-OUT - main switchboard dead', 'ELEC', (s) => (s.el.bus.live ? 0 : 1), 'on', 1, 0, (s) => !s.el.wasLive);
+def('EL-FL', 'Main bus frequency low', 'ELEC', (s) => s.el.bus.f, 'lo', 58, 3, (s) => !bus(s));
+def('EL-FH', 'Main bus frequency high', 'ELEC', (s) => s.el.bus.f, 'hi', 62, 3, (s) => !bus(s));
+def('EL-VL', 'Main bus voltage low', 'ELEC', (s) => s.el.bus.v * 450, 'lo', 425, 3, (s) => !bus(s));
+def('EL-VH', 'Main bus voltage high', 'ELEC', (s) => s.el.bus.v * 450, 'hi', 475, 3, (s) => !bus(s));
+def('EL-LOAD', 'Generator load high', 'ELEC', (s) => (s.el.bus.cap ? (s.el.bus.p / s.el.bus.cap) * 100 : 0), 'hi', 90, 5);
+def('EL-PREF', 'Preferential trip - non-essential consumers tripped', 'ELEC', (s) => (s.el.ne1 && s.el.ne2 ? 0 : 1), 'on', 1, 0);
+def('EL-EDG', 'Emergency generator running', 'ELEC', (s) => (s.el.edg.phase === 'run' ? 1 : 0), 'on', 1, 0);
+def('EL-EDG-FAIL', 'Emergency generator start failure', 'ELEC', (s) => s.el.edg.fail, 'on', 1, 0);
+def('EL-24V', '24 V DC battery voltage low', 'ELEC', (s) => s.el.batt, 'lo', 0.5, 5);
+for (let i = 0; i < 3; i++) {
+  const g = (s) => s.el.gen[i];
+  def(`DG${i + 1}-TRIP`, `DG${i + 1} tripped`, 'ELEC', (s) => (g(s).trip ? 1 : 0), 'on', 1, 0);
+  def(`DG${i + 1}-LO-PL`, `DG${i + 1} LO pressure low`, 'ELEC', (s) => g(s).pLo, 'lo', 2.5, 3, (s) => g(s).n < 0.8);
+  def(`DG${i + 1}-HT-TH`, `DG${i + 1} HT cooling water temperature high`, 'ELEC', (s) => g(s).tHt, 'hi', 92, 3);
+  def(`DG${i + 1}-EXH-TH`, `DG${i + 1} exhaust gas temperature high`, 'ELEC', (s) => g(s).tExh, 'hi', 520, 5);
+  def(`DG${i + 1}-OC`, `DG${i + 1} overcurrent`, 'ELEC', (s) => g(s).i, 'hi', 1443, 3);
+}
+// ---- steam ----
+def('BLR-LL', 'Boiler water level low', 'STEAM', (s) => s.stm.level, 'lo', 30, 5, (s) => s.stm.p < 0.5 && s.stm.brn.state === 'off');
+def('BLR-LLL', 'Boiler water level low-low - burner trip', 'STEAM', (s) => s.stm.level, 'lo', 15, 2, (s) => s.stm.p < 0.5 && s.stm.brn.state === 'off');
+def('BLR-LH', 'Boiler water level high', 'STEAM', (s) => s.stm.level, 'hi', 82, 5);
+def('BLR-PL', 'Steam pressure low', 'STEAM', (s) => s.stm.p, 'lo', 4.5, 20, (s) => !s.v.stmMain);
+def('BLR-PH', 'Steam pressure high', 'STEAM', (s) => s.stm.p, 'hi', 8.2, 3);
+def('BLR-TRIP', 'Boiler burner lock-out', 'STEAM', (s) => (s.stm.brn.state === 'lockout' ? 1 : 0), 'on', 1, 0);
+def('BLR-HW-L', 'Hotwell level low', 'STEAM', (s) => s.stm.hw.level, 'lo', 0.2, 5);
+def('BLR-OIL', 'Oil content in condensate high', 'STEAM', (s) => s.stm.oilCont, 'hi', 10, 5);
+def('EGE-TH', 'Exhaust gas economiser outlet temperature high (soot fire)', 'STEAM', (s) => s.stm.tEgeOut, 'hi', 360, 5);
+def('EGE-CIRC', 'EGE circulating pumps stopped with ME running', 'STEAM', (s) => (s.m.egc1.on || s.m.egc2.on ? 0 : 1), 'on', 1, 30, (s) => s.me.load < 20);
+// ---- auxiliaries ----
+def('FWG-SAL', 'Fresh water generator salinity high', 'AUX', (s) => s.fwg.sal, 'hi', 10, 5);
+def('BLG-FWD', 'Bilge well forward level high', 'AUX', (s) => s.blg.wFwd, 'hi', 1.2, 5);
+def('BLG-AFTP', 'Bilge well aft port level high', 'AUX', (s) => s.blg.wAftP, 'hi', 1.2, 5);
+def('BLG-AFTS', 'Bilge well aft starboard level high', 'AUX', (s) => s.blg.wAftS, 'hi', 1.2, 5);
+def('BLG-FLOOD', 'ENGINE ROOM FLOODING - water above tank top', 'AUX', (s) => s.blg.flood, 'hi', 1, 2);
+def('BLG-HOLD', 'Bilge holding tank level high', 'AUX', (s) => s.blg.hold, 'hi', 21, 5);
+def('OWS-15', 'OWS oil content above 15 ppm', 'AUX', (s) => s.blg.ppm, 'hi', 15, 3);
+def('SG-FAIL', 'Steering gear - no pump running', 'AUX', (s) => (s.m.sgp1.on || s.m.sgp2.on ? 0 : 1), 'on', 1, 2, (s) => !s.el.wasLive || (s.env.inPort && s.mec.state === 'stop' && s.mec.tgEngaged));
+def('SG-OIL', 'Steering gear hydraulic oil tank level low', 'AUX', (s) => s.sg.tank, 'lo', 0.4, 3);
+def('SG-DEV', 'Rudder angle deviation - steering failure', 'AUX', (s) => s.sg.devT, 'hi', 10, 0);
+def('REF-TH', 'Provision meat room temperature high', 'AUX', (s) => s.ref.tMeat, 'hi', -12, 60);
+def('FIRE-ER', 'FIRE ALARM - ENGINE ROOM', 'FIRE', (s) => s.fire.detect, 'on', 1, 0);
+def('ER-TH', 'Engine room temperature high', 'AUX', (s) => s.env.tER, 'hi', 50, 30);
+// motor trips
+import { MOTORS } from './plant.js';
+for (const id in MOTORS) def('TRIP-' + id.toUpperCase(), MOTORS[id].name + ' tripped', 'ELEC', (s) => s.m[id].trip, 'on', 1, 0);
+
+export const ALARMS = A;
+export const ALARM_BY_TAG = Object.fromEntries(A.map((a) => [a.tag, a]));
+
+export function initAlarms() { return { st: {}, n: 0, unack: 0, horn: 0, sdReq: '', sldReq: '', sldCancellable: 0, hist: 0 }; }
+
+/** Evaluate all alarms. log(text, kind) records events. */
+export function stepAlarms(s, dt, log) {
+  const al = s.al;
+  let n = 0, un = 0, sd = '', sld = '', canc = 1;
+  for (const a of A) {
+    let st = al.st[a.tag];
+    if (!st) st = al.st[a.tag] = { a: 0, k: 1, c: 0, t: 0, v: 0 };
+    const val = +a.fn(s);
+    st.v = val;
+    const inh = a.inh ? a.inh(s) : false;
+    let cond = !inh && (a.type === 'hi' ? val > a.lim : a.type === 'lo' ? val < a.lim : val >= 1);
+    // small hysteresis on return to normal
+    if (st.a && !inh && a.type === 'hi') cond = val > a.lim * 0.985;
+    if (st.a && !inh && a.type === 'lo') cond = val < a.lim * 1.015 + 1e-9;
+    if (cond) { st.c += dt; if (!st.a && st.c >= a.dly) { st.a = 1; st.k = 0; st.t = s.t; al.horn = 1; log(`ALARM  ${a.tag}  ${a.text}`, 'alarm'); } }
+    else { st.c = 0; if (st.a) { st.a = 0; log(`NORMAL ${a.tag}  ${a.text}`, 'normal'); } }
+    if (st.a) {
+      n++;
+      if (a.act === 'sd' && !sd) sd = a.text;
+      if ((a.act === 'sld' || a.act === 'sldc') && !sld) sld = a.text;
+      if (a.act === 'sld') canc = 0;
+    }
+    if (!st.k) un++;
+  }
+  al.n = n; al.unack = un; al.sdReq = sd; al.sldReq = sld; al.sldCancellable = canc;
+  if (!un) al.horn = 0;
+}
+
+export function ackAlarms(s) { for (const t in s.al.st) s.al.st[t].k = 1; s.al.horn = 0; s.al.unack = 0; }

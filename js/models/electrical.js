@@ -1,0 +1,363 @@
+// Electrical power plant: 3 diesel generators, emergency generator, shore connection, main and
+// emergency switchboards, protections and power management system (PMS).
+//
+//  Each diesel generator: swing equation 2H dn/dt = (p_mech - p_el)/n - friction, droop speed governor
+//  with fuel-rack lag and a charge-air (turbo-lag) limit on available torque. Generators on the bus
+//  rotate synchronously: one common swing equation, electrical power of each machine follows from
+//  its own mechanical power and inertia share. Reactive power is shared by AVR voltage droop.
+//  Synchronising: phase angle difference integrates the slip frequency (synchroscope).
+import { clamp, lag, ramp } from '../core/util.js';
+import { MOTORS, FEEDERS } from '../core/plant.js';
+
+export const EL = {
+  Pr: 900, Sr: 1125, Vn: 450, fn: 60, H: 1.3, droop: 0.04, dq: 0.04, Qr: 675,
+  fric: 0.05, edgPr: 250, shorePr: 350, pf: 0.82,
+};
+const TAU = 2 * Math.PI;
+
+function newGen(i) {
+  return {
+    phase: 'stop', n: 0, ref: 1.0, rack: 0, boost: 0, pm: 0, cb: 0, vref: 1.0, v: 0, p: 0, q: 0, i: 0, pf: 1,
+    th: 0, mode: 'auto', prio: i + 1, t: 0, revT: 0, ocT: 0, uvT: 0, trip: '', tHt: 30, tLo: 30, pLo: 0, tExh: 30,
+    hours: 0, unload: 0, syncReq: 0, loT: 0, mf: 0,
+  };
+}
+
+export function initEL() {
+  return {
+    bus: { live: 0, n: 0, f: 0, v: 0, p: 0, q: 0, cap: 0 },
+    esb: { live: 0, f: 0, v: 0, p: 0, src: 'none' },
+    tie: 1, gen: [newGen(0), newGen(1), newGen(2)],
+    edg: { phase: 'stop', auto: 1, cb: 0, t: 0, p: 0, fuel: 0.9, tDead: 0, tBack: 0, fail: 0 },
+    shore: { avail: 0, cb: 0, p: 0 },
+    pms: { auto: 1, minGens: 1, hiT: 0, loT: 0, boT: 0, starting: -1, startT: 0 },
+    ne1: 1, ne2: 1, prefT: 0, syncSel: -1, ctl24: 1, batt: 1, blackout: 0, boCount: 0, dgFuel: 0, dgAir: 0, pMotors: 0,
+    lastSync: '',
+  };
+}
+
+// ---------------- operator commands ----------------
+export function genStart(s, i) {
+  const g = s.el.gen[i];
+  if (g.phase !== 'stop') return 'already running';
+  if (g.trip) return 'trip not reset';
+  if (s.air.pDg < 9) return 'starting air pressure low';
+  g.phase = 'start'; g.t = 0; s.el.dgAir += 1.4;
+  return '';
+}
+export function genStop(s, i) {
+  const g = s.el.gen[i], el = s.el;
+  if (g.phase === 'stop') return;
+  const others = el.gen.filter((x, k) => k !== i && x.cb).length;
+  if (g.cb && g.mode === 'auto' && el.pms.auto && others > 0) g.unload = 1;   // PMS unloads, opens ACB, cools down
+  else { g.phase = 'cool'; g.t = g.cb ? 60 : 30; }
+}
+export function genReset(s, i) { const g = s.el.gen[i]; g.trip = ''; if (g.phase === 'trip') g.phase = 'stop'; }
+
+/** Close generator breaker. Checks synchronism; a bad closure trips and may black out the plant. */
+export function genClose(s, i, auto) {
+  const el = s.el, g = el.gen[i];
+  if (g.cb || g.phase !== 'run' || g.v < 0.85 || g.n < 0.9) return 'generator not ready';
+  if (el.shore.cb) return 'interlocked: shore connection in';
+  if (!el.bus.live) { g.cb = 1; g.th = 0; return ''; }
+  const dth = Math.atan2(Math.sin(g.th), Math.cos(g.th)) * 180 / Math.PI;
+  const df = (g.n - el.bus.n) * EL.fn, dv = g.v - el.bus.v;
+  const txt = `dPhase ${dth.toFixed(0)} deg, dF ${df.toFixed(2)} Hz, dV ${(dv * EL.Vn).toFixed(0)} V`;
+  if (Math.abs(dth) <= 20 && Math.abs(df) <= 0.45 && Math.abs(dv) <= 0.06) {
+    // synchronised: small bump proportional to the phase error
+    g.cb = 1; g.n = el.bus.n; g.th = 0;
+    el.bus.n -= 0.0004 * Math.abs(dth);
+    el.lastSync = `DG${i + 1} synchronised (${txt})`;
+    return '';
+  }
+  g.trip = 'Synchronising failure'; g.cb = 0;
+  el.lastSync = `DG${i + 1} ACB closed out of synchronism (${txt})`;
+  if (Math.abs(dth) > 60 || Math.abs(df) > 1.5) {
+    // heavy current surge: short-circuit protection trips all breakers
+    el.gen.forEach((x) => { if (x.cb) { x.cb = 0; x.trip = 'Short-circuit trip'; } });
+    el.lastSync += ' - SHORT-CIRCUIT TRIP, BLACK-OUT';
+  } else el.bus.n -= 0.02;
+  return 'SYNC FAIL: ' + txt;
+}
+export function genOpen(s, i) { s.el.gen[i].cb = 0; s.el.gen[i].unload = 0; }
+
+// ---------------- loads ----------------
+function motorsAndLoads(s, dt) {
+  const el = s.el, f = s.f;
+  let pM = 0, pE = 0;
+  for (const id in MOTORS) {
+    const D = MOTORS[id], m = s.m[id];
+    let live = D.bus === 'msb' ? el.bus.live : el.esb.live;
+    if (D.ne === 1 && !el.ne1) live = 0;
+    if (D.ne === 2 && !el.ne2) live = 0;
+    if (f['trip_' + id]) m.trip = 1;
+    if (!live) { if (m.on || m.cmd) m.lost = 1; m.on = 0; m.tSeq = 0; }
+    else if (m.trip) { m.on = 0; }
+    else if (m.cmd) {
+      if (m.lost) {
+        m.tSeq += dt;
+        if (D.seq > 0) { if (m.tSeq >= D.seq) { m.on = 1; m.lost = 0; } }
+        else { m.cmd = 0; m.lost = 0; }
+      } else m.on = 1;
+    } else { m.on = 0; m.lost = 0; }
+    if (m.on) {
+      const p = (D.kW / 0.9) * (m.lf === undefined ? 1 : m.lf);
+      if (D.bus === 'msb') pM += p; else pE += p;
+    }
+  }
+  for (const id in FEEDERS) {
+    const D = FEEDERS[id];
+    if (D.ne === 1 && !el.ne1) continue;
+    if (D.ne === 2 && !el.ne2) continue;
+    const k = id === 'deck' ? s.env.deckLoad : 1;
+    if (D.bus === 'msb') pM += D.kW * k; else pE += D.kW * k;
+  }
+  pM += (f.el_extra_load || 0) * 600;
+  return { pM, pE };
+}
+
+export function stepEL(s, dt) {
+  const el = s.el, E = EL, f = s.f, pms = el.pms;
+  const { pM, pE } = motorsAndLoads(s, dt);
+  el.pMotors = pM;
+
+  // ---------------- emergency switchboard & EDG ----------------
+  const edg = el.edg;
+  if (edg.phase === 'start') { edg.t += dt; if (edg.t > 9) { edg.phase = f.edg_fail ? 'stop' : 'run'; edg.fail = f.edg_fail ? 1 : 0; edg.t = 0; } }
+  if (edg.phase === 'run') { edg.fuel -= ((edg.p * 0.24 + 6) / 3600 / 900) * dt; if (edg.fuel <= 0) { edg.phase = 'stop'; edg.cb = 0; } }
+  if (edg.phase !== 'run') edg.cb = 0;
+  if (!el.bus.live && el.tie && !edg.cb) { /* ESB dead via tie */ }
+  if (edg.auto) {
+    if (!el.bus.live) {
+      edg.tDead += dt; edg.tBack = 0;
+      if (edg.tDead > 4 && edg.phase === 'stop' && !edg.fail) { edg.phase = 'start'; edg.t = 0; }
+      if (edg.phase === 'run' && !edg.cb) { el.tie = 0; edg.cb = 1; }
+    } else {
+      edg.tDead = 0;
+      if (edg.cb || !el.tie) { edg.tBack += dt; if (edg.tBack > 12) { edg.cb = 0; el.tie = 1; edg.tBack = 0; } }
+      else if (edg.phase === 'run') { edg.tBack += dt; if (edg.tBack > 60) { edg.phase = 'stop'; edg.tBack = 0; } }
+    }
+  }
+  if (edg.cb && el.tie && el.bus.live) edg.cb = 0;         // no paralleling with main bus
+  let pMain = pM;
+  if (edg.cb) { el.esb.live = 1; el.esb.src = 'edg'; el.esb.f = 60; el.esb.v = 1; edg.p = pE; if (pE > E.edgPr * 1.15) { edg.cb = 0; } }
+  else if (el.tie && el.bus.live) { el.esb.live = 1; el.esb.src = 'msb'; el.esb.f = el.bus.f; el.esb.v = el.bus.v; pMain += pE; edg.p = 0; }
+  else { el.esb.live = 0; el.esb.src = 'none'; el.esb.f = 0; el.esb.v = 0; edg.p = 0; }
+  el.esb.p = el.esb.live ? pE : 0;
+
+  // 24 V DC battery-backed control supply
+  el.batt = clamp(el.batt + (el.esb.live ? 0.002 : -1 / 1800) * dt, 0, 1);
+  el.ctl24 = el.batt > 0.05 || el.esb.live ? 1 : 0;
+
+  // ---------------- shore connection ----------------
+  const sh = el.shore;
+  if (!sh.avail) sh.cb = 0;
+  const nCb = el.gen.reduce((a, g) => a + g.cb, 0);
+  if (sh.cb && nCb) sh.cb = 0;
+
+  // ---------------- diesel engines ----------------
+  let dgFuel = 0;
+  const fuelOk = s.fo.dgOk;
+  for (let i = 0; i < 3; i++) {
+    const g = el.gen[i], k = i + 1;
+    if (f['dg_trip' + k] && g.phase !== 'stop' && g.phase !== 'trip') { g.trip = 'Engine shut-down (fault)'; }
+    let rackCmd = 0;
+    switch (g.phase) {
+      case 'start':
+        g.t += dt;
+        if (g.t < 2.5) g.n = Math.min(g.n + 0.12 * dt, 0.3);
+        else if (f['dg_nostart' + k] || !fuelOk) { if (g.t > 8) { g.trip = 'Start failure'; } }
+        else { g.phase = 'run'; g.t = 0; }
+        break;
+      case 'run': case 'cool': {
+        const ref = g.phase === 'cool' && !g.cb ? Math.min(g.ref, 1.0) : g.ref;
+        rackCmd = clamp((ref - g.n) / E.droop + E.fric, 0, 1.12);
+        if (g.phase === 'cool') { g.t -= dt; if (g.t <= 0) { g.phase = 'stop'; g.cb = 0; } }
+        break;
+      }
+      default: break;
+    }
+    if (!fuelOk && g.phase !== 'stop') rackCmd = 0;
+    if (g.phase === 'stop' || g.phase === 'trip') rackCmd = 0;
+    rackCmd *= 1 - 0.5 * (f['dg_fuel' + k] || 0);             // fuel rack / injection fault limits power
+    g.rack = lag(g.rack, rackCmd, 0.12, dt);
+    g.boost = lag(g.boost, g.rack, 2.5, dt);                  // charge air pressure follows load
+    g.pm = Math.min(g.rack, g.boost + 0.45);                  // smoke-limited torque
+    // governor hunting fault
+    if (f['dg_hunt' + k] && g.phase === 'run') g.pm += 0.06 * f['dg_hunt' + k] * Math.sin(s.t * 2.2 + i);
+  }
+
+  // ---------------- bus swing equation ----------------
+  const on = el.gen.filter((g) => g.cb);
+  const bus = el.bus;
+  let vTarget = 0;
+  if (sh.cb) {
+    bus.live = 1; bus.n = 1; bus.v = lag(bus.v, 1, 0.1, dt); sh.p = pMain;
+    if (pMain > E.shorePr * 1.1) sh.cb = 0;
+  } else if (on.length) {
+    sh.p = 0;
+    const pLoadPu = (pMain * Math.pow(Math.max(bus.n, 0.3), 1.5) * (0.4 + 0.6 * bus.v * bus.v)) / E.Pr;   // on generator base
+    let sumPm = 0;
+    for (const g of on) sumPm += g.pm / Math.max(bus.n, 0.2) - E.fric * bus.n / 1.0;
+    const nG = on.length;
+    const dn = (sumPm - pLoadPu / Math.max(bus.n, 0.2)) / (2 * E.H * nG);
+    if (!bus.live) { bus.n = on[0].n; bus.v = 0.5; }
+    bus.n = clamp(bus.n + dn * dt, 0, 1.3);
+    bus.live = 1;
+    for (const g of on) {
+      g.n = bus.n;
+      g.p = (g.pm - E.fric * bus.n * bus.n - 2 * E.H * dn * bus.n) * E.Pr;
+    }
+    // reactive power sharing by voltage droop
+    const qLoad = pMain * Math.tan(Math.acos(E.pf)) * bus.v * bus.v;
+    let sumV = 0;
+    for (const g of on) sumV += g.vref * Math.min(bus.n / 0.95, 1) * (1 - 0.5 * (f['dg_avr' + (el.gen.indexOf(g) + 1)] || 0));
+    vTarget = (sumV * E.Qr - E.dq * qLoad) / (nG * E.Qr);
+    bus.v = lag(bus.v, clamp(vTarget, 0, 1.2), 0.25, dt);
+    for (const g of on) {
+      const ve = g.vref * Math.min(bus.n / 0.95, 1) * (1 - 0.5 * (f['dg_avr' + (el.gen.indexOf(g) + 1)] || 0));
+      g.q = ((ve - vTarget) / E.dq) * E.Qr;
+      g.v = bus.v;
+    }
+  } else { bus.live = 0; bus.n = 0; bus.v = 0; sh.p = 0; }
+  bus.f = bus.n * E.fn; bus.p = bus.live ? pMain : 0; bus.q = bus.live ? pMain * 0.698 : 0;
+  bus.cap = on.length * E.Pr;
+
+  // ---------------- individual machines ----------------
+  for (let i = 0; i < 3; i++) {
+    const g = el.gen[i], k = i + 1;
+    if (!g.cb) {
+      if (g.phase === 'run' || g.phase === 'cool') g.n = clamp(g.n + ((g.pm / Math.max(g.n, 0.2) - E.fric * g.n) / (2 * E.H)) * dt, 0, 1.3);
+      else if (g.phase !== 'start') g.n = Math.max(0, g.n - 0.12 * dt);
+      g.p = 0; g.q = 0;
+      g.v = lag(g.v, g.n > 0.5 ? g.vref * Math.min(g.n / 0.95, 1) * (1 - 0.5 * (f['dg_avr' + k] || 0)) : 0, 0.4, dt);
+      g.th = (g.th + TAU * E.fn * (g.n - bus.n) * dt) % TAU;
+    }
+    const sKva = Math.hypot(g.p, g.q);
+    g.i = g.v > 0.1 ? (sKva * 1000) / (Math.sqrt(3) * g.v * E.Vn) : 0;
+    g.pf = sKva > 5 ? Math.abs(g.p) / sKva : 1;
+    const load = clamp(g.p / E.Pr, 0, 1.2), running = g.n > 0.3;
+    // auxiliaries: engine-driven LO pump, HT cooling against LT system, exhaust
+    const pl = (4.6 * Math.min(g.n, 1) ** 2 + (bus.live && g.phase === 'stop' ? 0.5 : 0)) * (1 - 0.8 * (f['dg_lo' + k] || 0));
+    g.pLo = lag(g.pLo, pl, 1, dt);
+    const cool = s.lt.flow > 20 ? 1 : 0;
+    const tHtT = running ? (cool ? 76 + 9 * load + 25 * (f['dg_ht' + k] || 0) : 130) : Math.max(s.env.tER, bus.live ? 45 : 0);
+    g.tHt = lag(g.tHt, tHtT, running ? (cool ? 60 : 240) : 2400, dt);
+    g.tLo = lag(g.tLo, running ? 58 + 12 * load + (cool ? 0 : 30) : s.env.tER + 5, running ? 180 : 3000, dt);
+    g.tExh = lag(g.tExh, running ? 190 + 290 * load + 60 * (f['dg_fuel' + k] || 0) : s.env.tER, running ? 15 : 900, dt);
+    if (running) {
+      g.hours += dt / 3600;
+      g.mf = ((Math.max(g.p, 0) * (192 + 45 * (1 - load) ** 2) + 9000 * g.n) / 3.6e6);      // kg/s
+      dgFuel += g.mf;
+    } else g.mf = 0;
+    // engine protections
+    if (g.phase === 'run' || g.phase === 'cool') {
+      if (g.n > 1.15) g.trip = 'Overspeed';
+      if (g.tHt > 98) g.trip = 'HT cooling water temperature high';
+      if (g.pLo < 1.5 && g.n > 0.8) { g.loT += dt; if (g.loT > 4) g.trip = 'LO pressure low'; } else g.loT = 0;
+      if (g.n < 0.3 && !g.cb && g.phase === 'run') { g.stT = (g.stT || 0) + dt; if (g.stT > 6) { g.trip = fuelOk ? 'Engine stalled' : 'Fuel starvation'; g.stT = 0; } } else g.stT = 0;
+    }
+    // breaker protections
+    if (g.cb) {
+      if (g.p < -0.08 * E.Pr) { g.revT += dt; if (g.revT > 5) { g.cb = 0; g.trip = 'Reverse power'; g.revT = 0; } } else g.revT = 0;
+      const iPu = g.i / 1443;
+      if (iPu > 1.1) { g.ocT += dt; if (g.ocT > 15) { g.cb = 0; g.trip = 'Overcurrent'; g.ocT = 0; } } else g.ocT = Math.max(0, g.ocT - dt);
+      if (bus.n < 0.92 || bus.v < 0.8) { g.uvT += dt; if (g.uvT > 4) { g.cb = 0; g.trip = bus.n < 0.92 ? 'Under-frequency' : 'Under-voltage'; g.uvT = 0; } }
+      else if (g.n > 0.3) g.uvT = 0;
+    }
+    if (g.trip && g.phase !== 'stop' && g.phase !== 'trip') {
+      g.cb = 0;
+      // electrical trips leave the engine running; engine faults stop it
+      if (/Reverse|Overcurrent|Under|Synchron|Short/.test(g.trip)) { /* engine keeps running at idle */ }
+      else g.phase = 'trip';
+    }
+  }
+  el.dgFuel = dgFuel;
+
+  // preferential trip of non-essential consumers
+  const maxI = Math.max(...el.gen.map((g) => (g.cb ? g.i / 1443 : 0)));
+  if (maxI > 1.0) { el.prefT += dt; if (el.prefT > 5) el.ne1 = 0; if (el.prefT > 10) el.ne2 = 0; } else el.prefT = Math.max(0, el.prefT - dt);
+
+  // black-out bookkeeping
+  if (!bus.live) { if (!el.blackout && s.t > 1 && el.wasLive) { el.boCount++; } el.blackout = 1; } else { el.blackout = 0; el.wasLive = 1; }
+
+  if (pms.auto) stepPMS(s, dt);
+}
+
+// ---------------- power management system ----------------
+function stepPMS(s, dt) {
+  const el = s.el, pms = el.pms, E = EL, bus = el.bus;
+  const gens = el.gen;
+  const auto = (g) => g.mode === 'auto' && !g.trip;
+  const order = [0, 1, 2].sort((a, b) => gens[a].prio - gens[b].prio);
+  const nextStandby = () => order.find((i) => auto(gens[i]) && gens[i].phase === 'stop' && s.air.pDg >= 9);
+  const online = gens.filter((g) => g.cb);
+
+  // automatic synchronising of auto-mode sets that are running off the bus
+  for (let i = 0; i < 3; i++) {
+    const g = gens[i];
+    if (g.cb) g.syncReq = 0;
+    if (!auto(g) || g.phase !== 'run' || g.cb || g.unload || !g.syncReq) continue;
+    if (el.shore.cb) continue;
+    if (g.n < 0.95 || g.v < 0.9) continue;
+    if (!bus.live) { g.t += dt; if (g.t > 1.5) { genClose(s, i, 1); g.syncReq = 0; } continue; }
+    // trim speed to a small positive slip, voltage to bus voltage
+    g.ref += clamp((bus.n + 0.0015 - g.n) * 0.6, -0.02, 0.02) * dt;
+    g.vref += clamp(bus.v - g.v, -0.02, 0.02) * dt;
+    const dth = Math.atan2(Math.sin(g.th), Math.cos(g.th));
+    const slip = (g.n - bus.n) * E.fn;
+    if (slip > 0.02 && slip < 0.25 && dth > -0.14 && dth < 0.03) { if (!genClose(s, i, 1)) g.syncReq = 0; }
+  }
+
+  // black-out start
+  if (!bus.live && !el.shore.cb) {
+    pms.boT += dt;
+    const running = order.find((i) => auto(gens[i]) && (gens[i].phase === 'run' || gens[i].phase === 'start'));
+    if (running === undefined && pms.boT > 2) { const i = nextStandby(); if (i !== undefined) { genStart(s, i); gens[i].syncReq = 1; gens[i].ref = 1.0; } }
+    else if (running !== undefined) gens[running].syncReq = 1;
+  } else pms.boT = 0;
+
+  if (!bus.live || el.shore.cb || online.length === 0) return;
+  const loadPu = bus.p / bus.cap;
+
+  // load sharing and frequency control on auto sets
+  const autoOn = online.filter((g) => auto(g) && !g.unload);
+  if (autoOn.length) {
+    const avg = autoOn.reduce((a, g) => a + g.p, 0) / autoOn.length / E.Pr;
+    for (const g of autoOn) {
+      g.ref += (0.010 * (avg - g.p / E.Pr) + 0.25 * (1 - bus.n)) * dt;
+      g.ref = clamp(g.ref, 0.96, 1.08);
+      // equalise reactive load and hold 450 V
+      const avgQ = autoOn.reduce((a, x) => a + x.q, 0) / autoOn.length;
+      g.vref += (0.01 * (avgQ - g.q) / E.Qr + 0.05 * (1 - bus.v)) * dt;
+      g.vref = clamp(g.vref, 0.9, 1.1);
+    }
+  }
+  // unloading sequence for a set that has been ordered to stop
+  for (let i = 0; i < 3; i++) {
+    const g = gens[i];
+    if (!g.unload || !g.cb) continue;
+    g.ref -= 0.004 * dt;
+    if (g.p < 0.06 * E.Pr) { g.cb = 0; g.unload = 0; g.phase = 'cool'; g.t = 45; g.ref = 1.0; }
+  }
+
+  // load-dependent start
+  const needMore = loadPu > 0.85 || online.length < pms.minGens;
+  if (needMore) pms.hiT += dt; else pms.hiT = 0;
+  const pending = gens.some((g) => g.syncReq || g.phase === 'start');
+  if (pending) pms.hiT = 0;
+  if (pms.hiT > (loadPu > 0.97 ? 2 : 10) && !pending) {
+    const i = nextStandby();
+    if (i !== undefined) { genStart(s, i); gens[i].syncReq = 1; gens[i].ref = 1.0; pms.hiT = 0; }
+  }
+  // load-dependent stop
+  const n = online.length;
+  if (n > Math.max(1, pms.minGens) && bus.p / ((n - 1) * E.Pr) < 0.62 && !pending && !gens.some((g) => g.unload)) {
+    pms.loT += dt;
+    if (pms.loT > 90) {
+      const i = [...order].reverse().find((k) => gens[k].cb && auto(gens[k]));
+      if (i !== undefined) gens[i].unload = 1;
+      pms.loT = 0;
+    }
+  } else pms.loT = 0;
+}

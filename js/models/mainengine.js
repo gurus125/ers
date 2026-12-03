@@ -1,0 +1,248 @@
+// Main engine: mean-value thermodynamic model of a turbocharged two-stroke crosshead diesel.
+//
+//  Air path      compressor (pressure ratio ~ N_tc^2) -> scavenge air cooler -> scavenge receiver
+//                -> cylinders (uniflow scavenging, compressible orifice flow) -> exhaust receiver
+//                -> turbine (choked-nozzle swallowing characteristic) -> exhaust gas economiser
+//  Turbocharger  J dw/dt = (P_turbine - P_compressor) / w
+//  Cylinders     scavenging efficiency 1 - exp(-k L); trapped excess-air ratio; Seiliger (dual) cycle
+//                efficiency from compression pressure, firing-pressure ratio and cut-off ratio;
+//                friction mean effective pressure; cylinder energy balance gives exhaust temperature
+//  Shaft         J dw/dt = Q_engine + Q_start-air - Q_propeller - Q_friction
+import { clamp, lag, psi, sat01 } from '../core/util.js';
+import { CP_AIR, CP_GAS, R_AIR } from '../core/props.js';
+import { propLoad } from './ship.js';
+
+export const ME = {
+  z: 6, bore: 0.5, stroke: 2.0,
+  Vs: (Math.PI / 4) * 0.25 * 2.0,   // swept volume per cylinder [m3]
+  rpmR: 120, pwrR: 9000e3,
+  mfMax: 0.0400,                    // fuel per injection at 100 % index [kg]
+  idxR: 89,                         // approx. index at MCR
+  eps: 13.0, kc: 1.36,              // effective compression ratio, polytropic exponent
+  Vtrap: 0.385,                     // cylinder volume at start of compression [m3]
+  kSc: 1.85,                         // scavenging model constant (uniflow)
+  afr: 14.5,
+  xv0: 0.20,                        // share of heat released at constant volume
+  kEta: 0.975,                      // cycle quality factor (real-gas / heat-loss correction)
+  pMaxLim: 152,                     // firing pressure limit [bar]
+  Aeq: 0.0390,                      // equivalent scavenging flow area [m2]
+  At: 0.0322,                       // turbine equivalent nozzle area [m2]
+  picR: 3.62,                       // compressor pressure ratio at rated TC speed
+  etaC: 0.83, etaT: 0.82, etaTm: 0.98,
+  ntcR: 15500,                      // rated TC speed [rpm]
+  Jtc: 9.0,                         // TC rotor inertia [kg m2]
+  dpCool: 0.035,                    // scavenge air cooler pressure drop at rated flow [bar]
+  mAirR: 16,
+  fw: 0.085,                        // share of fuel heat lost to cylinder walls
+  J: 85000,                         // engine + shafting + propeller + entrained water [kg m2]
+  Cmetal: 20e6,                     // thermal capacity of jacket-cooled metal [J/K]
+  UAmj: 40e3,                       // metal -> jacket water [W/K]
+  kAirTq: 5200,                     // starting air torque per bar [Nm/bar]
+  kAirFlow: 0.9,                    // starting air mass per revolution per bar [kg/(rev bar)]
+};
+
+export function initME() {
+  const cyl = [];
+  for (let i = 0; i < ME.z; i++) {
+    cyl.push({ cut: 0, pcomp: 1, pmax: 1, texh: 25, imep: 0, tLiner: 25, tPco: 25, tJw: 25, tScav: 25, lam: 9, mf: 0 });
+  }
+  return {
+    rpm: 0, ntc: 0, tcRpm: 0, pScav: 1.013, pExh: 1.013, tScav: 25, tComp: 25, tExh: 25, tTcOut: 25,
+    mAir: 0, mGas: 0, mFuel: 0, idx: 0, idxCmd: 0, startAir: 0, airFlow: 0,
+    power: 0, torque: 0, imep: 0, bmep: 0, sfoc: 0, load: 0, smoke: 0, lam: 9,
+    tMetal: 25, qJw: 0, qLo: 0, qSac: 0, pFric: 0, surge: 0, hours: 0, fuelTotal: 0,
+    cyl,
+  };
+}
+
+/** One cylinder working cycle. Returns per-cycle quantities. */
+function cycle(P, pScav, tScavK, mAirCyc, mf, lhv, o) {
+  const tTrap = tScavK + 40;
+  const pcomp = pScav * Math.pow(P.eps, P.kc) * (1 - 0.28 * o.leak);
+  const mref = (pScav * 1e5 * P.Vtrap) / (R_AIR * tTrap);
+  const L = mAirCyc / mref;                              // delivery ratio
+  const mFresh = mref * (1 - Math.exp(-P.kSc * L));     // trapped fresh charge
+  const lam = mf > 1e-6 ? mFresh / (mf * P.afr) : 99;
+  // combustion efficiency falls away below the smoke limit
+  let etaComb = lam >= 1.7 ? 1 : clamp(1 - 0.75 * (1.7 - lam), 0.25, 1);
+  etaComb *= o.comb;
+  const Q = mf * lhv * etaComb;
+  let pmax = pcomp, etaTh = 0;
+  if (mf > 1e-6) {
+    const tComp = tTrap * Math.pow(P.eps, P.kc - 1) * (1 - 0.1 * o.leak);
+    const q = Q / mref, cv = 850, cp = 1140, k = P.kc;
+    let alpha = 1 + (o.xv * q) / (cv * tComp);
+    const aLim = (P.pMaxLim / pcomp);
+    let xv = o.xv;
+    if (alpha > aLim && aLim > 1) { alpha = aLim; xv = ((alpha - 1) * cv * tComp) / q; }
+    const beta = 1 + ((1 - xv) * q) / (cp * alpha * tComp);
+    etaTh = 1 - (1 / Math.pow(P.eps, k - 1)) * ((alpha * Math.pow(beta, k) - 1) / (alpha - 1 + k * alpha * (beta - 1)));
+    etaTh *= P.kEta * (1 - 0.35 * o.leak);
+    pmax = pcomp * alpha;
+  }
+  const Wi = etaTh * Q;
+  return { pcomp, pmax, lam, etaComb, Q, Wi, imep: Wi / P.Vs / 1e5 };
+}
+
+export function stepME(s, dt) {
+  const me = s.me, P = ME, f = s.f, env = s.env, fo = s.fo.eng;
+  const rps = Math.abs(me.rpm) / 60;
+  const dir = me.rpm >= 0 ? 1 : -1;
+  const pAmb = env.pAmb, tAmbK = env.tER + 273.15;
+
+  // ---------------- fuel rack ----------------
+  me.idx = lag(me.idx, me.idxCmd, 0.25, dt);
+  const fuelAvail = sat01((fo.p - 1.5) / 2.5);                // fuel starvation at low supply pressure
+  const viscPen = fo.visc > 22 ? clamp((fo.visc - 22) / 200, 0, 0.3) : 0;
+  let water = fo.water;                                        // water in fuel -> erratic combustion
+  const misfire = water > 0.01 ? clamp(water * 6, 0, 0.6) * (0.5 + 0.5 * Math.sin(s.t * 7.3) * Math.sin(s.t * 2.1)) : 0;
+
+  // ---------------- compressor & scavenge receiver ----------------
+  const pic = 1 + (P.picR - 1) * me.ntc * me.ntc * (1 - 0.12 * (f.tc_comp_foul || 0));
+  const dpFilt = 0.012 * (1 + 8 * (f.tc_filter || 0)) * (me.mAir / P.mAirR) ** 2;
+  const dpCool = P.dpCool * (1 + 4 * (f.sac_air_foul || 0)) * (me.mAir / P.mAirR) ** 2;
+  const nBl = s.m.blw1.on + s.m.blw2.on;
+  const dpBl = nBl ? Math.max(0, 0.085 * (1 - (me.mAir / (nBl * 5.5)) ** 2)) : 0;
+  const pScav = Math.max((pAmb - dpFilt) * pic - dpCool + dpBl, 0.9);
+  me.pScav = lag(me.pScav, pScav, 0.6, dt);
+
+  const tC2 = tAmbK * (1 + (Math.pow(pic, 0.2857) - 1) / P.etaC);      // compressor outlet [K]
+  me.tComp = tC2 - 273.15;
+  const ltFlow = s.lt.fSac;                                             // cooling water availability 0..1
+  const epsSac = 0.92 * (1 - 0.6 * (f.sac_water_foul || 0)) * Math.pow(ltFlow, 0.5);
+  const tScavT = tC2 - epsSac * (tC2 - (s.lt.tSup + 273.15));
+  me.tScav = lag(me.tScav, tScavT - 273.15, 15, dt);
+  const tScavK = me.tScav + 273.15;
+  me.qSac = Math.max(0, me.mAir * CP_AIR * (tC2 - tScavT));
+
+  // ---------------- flow through engine and turbine: solve exhaust receiver pressure ----------------
+  const aEng = P.Aeq * sat01(rps / 0.25);
+  const tExhK = me.tExh + 273.15;
+  const pBack = pAmb + 0.025 * (1 + 4 * (s.stm.egeSoot || 0)) * (me.mGas / 16.4) ** 2;
+  const aT = P.At * (1 - 0.3 * (f.tc_nozzle || 0));
+  const mf = me.mFuel;
+  const flowEng = (pe) => (aEng * me.pScav * 1e5 * psi(pe / me.pScav, 1.4)) / Math.sqrt(R_AIR * tScavK);
+  const flowTurb = (pe) => (aT * pe * 1e5 * psi(pBack / pe, 1.34)) / Math.sqrt(R_AIR * tExhK);
+  let lo = pBack, hi = Math.max(me.pScav, pBack + 1e-4), pe = lo;
+  if (flowEng(lo) + mf <= flowTurb(lo) + 1e-9) pe = lo;
+  else {
+    for (let i = 0; i < 22; i++) {
+      pe = 0.5 * (lo + hi);
+      if (flowEng(pe) + mf > flowTurb(pe)) lo = pe; else hi = pe;
+    }
+  }
+  me.pExh = pe;
+  const mAir = flowEng(pe);
+  me.mAir = lag(me.mAir, mAir, 0.3, dt);
+  me.mGas = me.mAir + mf;
+
+  // ---------------- cylinders ----------------
+  let wi = 0, mfTot = 0, qWall = 0, eExh = 0, lamMin = 99, pmaxAvg = 0;
+  const mAirCyc = rps > 0.05 ? me.mAir / (P.z * rps) : 0;
+  const wallF = P.fw * clamp(1.45 - 0.45 * (me.idx / P.idxR), 1, 1.45);
+  for (let i = 0; i < P.z; i++) {
+    const c = me.cyl[i], k = i + 1;
+    const inj = f['inj' + k] || 0, fpw = f['fpw' + k] || 0, exv = f['exv' + k] || 0, ring = f['ring' + k] || 0;
+    const fire = f['scavfire' + k] || 0;
+    let mfi = c.cut ? 0 : (me.idx / 100) * P.mfMax * (1 - 0.4 * fpw) * fuelAvail * (1 - misfire);
+    if (rps < 0.12) mfi = 0;
+    const r = cycle(P, me.pScav, tScavK + ring * 30 + fire * 120, mAirCyc, mfi, fo.lhv, {
+      leak: clamp(exv + 0.8 * ring, 0, 1),
+      comb: (1 - 0.12 * inj) * (1 - viscPen) * (1 - 0.1 * fire),
+      xv: P.xv0 * (1 - 0.65 * inj) * (1 - 0.5 * (f.vit_late || 0)) * (1 - viscPen),
+    });
+    const Qw = wallF * r.Q;
+    // unburnt fuel partly burns late in the exhaust
+    const Eex = r.Q - r.Wi - Qw + 0.5 * (mfi * fo.lhv - r.Q);
+    const mTot = mAirCyc + mfi;
+    const tEx = mTot > 1e-4 ? tScavK + Eex / (mTot * CP_GAS) + exv * 70 + fire * 60 : tScavK;
+    c.pcomp = lag(c.pcomp, rps > 0.1 ? r.pcomp : me.pScav, 0.5, dt);
+    c.pmax = lag(c.pmax, rps > 0.1 ? r.pmax : me.pScav, 0.5, dt);
+    c.imep = r.imep; c.lam = r.lam; c.mf = mfi;
+    // thermometer pocket lag; fades to engine-room temperature when stopped
+    c.texh = lag(c.texh, rps > 0.1 ? Math.min(tEx - 273.15, 750) : Math.max(me.tMetal * 0.6, env.tER), rps > 0.1 ? 12 : 900, dt);
+    c.tScav = lag(c.tScav, me.tScav + ring * 90 * sat01(me.idx / 40) + fire * 260, 20, dt);
+    wi += r.Wi; mfTot += mfi; qWall += Qw; eExh += Eex;
+    if (r.lam < lamMin) lamMin = r.lam;
+    pmaxAvg += r.pmax / P.z;
+  }
+  me.mFuel = mfTot * rps;                                   // kg/s (two-stroke: one injection per rev)
+  me.lam = lamMin;
+  me.smoke = lag(me.smoke, rps > 0.1 && mfTot > 0 ? clamp((2.0 - lamMin) / 0.9, 0, 1) * 100 : 0, 1.5, dt);
+  me.fuelTotal += me.mFuel * dt;
+
+  // receiver exhaust temperature (mixing of all cylinders)
+  const mCyc = P.z * mAirCyc + mfTot;
+  const tExMix = mCyc > 1e-3 ? tScavK + eExh / (mCyc * CP_GAS) : tScavK;
+  me.tExh = lag(me.tExh, rps > 0.1 ? Math.min(tExMix - 273.15, 800) : Math.max(me.tMetal * 0.6, env.tER), rps > 0.1 ? 6 : 900, dt);
+
+  // ---------------- turbocharger ----------------
+  const etaT = P.etaT * (1 - 0.25 * (f.tc_turb_foul || 0));
+  const expT = 1 - Math.pow(Math.min(pBack / pe, 1), 0.2537);
+  const pTurb = me.mGas * CP_GAS * tExhK * expT * etaT * P.etaTm;
+  const pComp = (me.mAir * CP_AIR * tAmbK * (Math.pow(pic, 0.2857) - 1)) / P.etaC;
+  const wR = (P.ntcR * Math.PI) / 30;
+  const brgDrag = 2.0e3 * me.ntc * (1 + 30 * (f.tc_bearing || 0));     // bearing friction power at speed [W]
+  me.ntc = clamp(me.ntc + ((pTurb - pComp - brgDrag * me.ntc) / (P.Jtc * wR * wR * Math.max(me.ntc, 0.03))) * dt, 0, 1.25);
+  me.tcRpm = me.ntc * P.ntcR;
+  me.tTcOut = lag(me.tTcOut, rps > 0.1 ? tExhK * (1 - etaT * expT) - 273.15 : Math.max(me.tExh * 0.8, env.tER), 8, dt);
+  // surge indicator: low flow at high pressure ratio
+  const flowExp = P.mAirR * Math.sqrt(Math.max(pic - 1, 0) / (P.picR - 1));
+  me.surge = pic > 1.5 && me.mAir < 0.72 * flowExp ? 1 : 0;
+
+  // ---------------- torque and shaft dynamics ----------------
+  const fmep = (rps > 0.02 ? 0.5 + 0.004 * pmaxAvg + 0.3 * (rps * 60) / P.rpmR : 0.9) * (1 + 2.5 * (f.me_friction || 0));
+  const cold = 1 + clamp((45 - s.lo.tIn) / 60, 0, 0.6);     // cold oil increases friction
+  const qFric = (fmep * cold * 1e5 * P.Vs * P.z) / (2 * Math.PI);
+  const qInd = wi / (2 * Math.PI);                            // indicated torque [Nm]
+  // starting air
+  let qAir = 0; me.airFlow = 0;
+  if (me.startAir && s.air.pMe > 3) {
+    const rd = (me.rpm / 60) * me.startAir;                 // speed in the direction of the air start (negative = braking)
+    qAir = me.startAir * P.kAirTq * s.air.pMe * clamp(1.2 - rd / 0.5, 0, 1);
+    me.airFlow = P.kAirFlow * s.air.pMe * clamp(rps, 0.12, 0.3);
+  }
+  const fireDir = s.mec.dir || 1;
+  const nSub = 2, h = dt / nSub;
+  let w = (me.rpm * Math.PI) / 30;
+  let qProp = 0;
+  for (let k = 0; k < nSub; k++) {
+    qProp = propLoad(w / (2 * Math.PI), s.ship.v, f).Q;
+    const drive = fireDir * qInd + qAir - qProp;
+    if (Math.abs(w) < 0.02 && Math.abs(drive) <= qFric * 1.3) { w = 0; continue; }
+    const fr = w !== 0 ? Math.sign(w) * qFric : Math.sign(drive) * qFric;
+    const w2 = w + ((drive - fr) / P.J) * h;
+    w = w !== 0 && Math.sign(w2) !== Math.sign(w) && Math.abs(drive) <= qFric * 1.3 ? 0 : w2;
+  }
+  if (s.m.tg.on && s.mec.tgEngaged) w = 0.012 * (s.mec.tgDir || 1);          // turning gear: ~0.1 rpm
+  else if (s.mec.tgEngaged) w = 0;
+  me.rpm = (w * 30) / Math.PI;
+  const wAbs = Math.abs(w);
+  me.torque = qInd - qFric;                                   // brake torque
+  me.power = Math.max(0, me.torque * wAbs);
+  me.pFric = qFric * wAbs;
+  me.imep = (wi / P.z / P.Vs) / 1e5;
+  me.bmep = Math.max(0, me.imep - fmep * cold);
+  me.load = (me.power / P.pwrR) * 100;
+  me.sfoc = me.power > 50e3 ? (me.mFuel * 3.6e6) / (me.power / 1000) : 0;   // g/kWh
+  if (wAbs > 0.5) me.hours += dt / 3600;
+
+  // ---------------- heat rejection ----------------
+  const qW = qWall * rps;                                     // wall heat [W]
+  const qToMetal = 0.65 * qW;
+  const tJw = 0.5 * (s.ht.tIn + s.ht.tOut);
+  const ua = P.UAmj * (0.08 + 0.92 * Math.pow(sat01(s.ht.flow / 25), 0.8));
+  me.qJw = ua * (me.tMetal - tJw);
+  me.tMetal += ((qToMetal - me.qJw - 900 * (me.tMetal - env.tER)) / P.Cmetal) * dt;
+  me.qLo = me.pFric + 0.35 * qW;                              // friction + piston cooling -> lubricating oil
+  const loadF = sat01(me.idx / P.idxR);
+  for (let i = 0; i < P.z; i++) {
+    const c = me.cyl[i], k = i + 1;
+    const share = mfTot > 1e-6 ? (c.mf / mfTot) * P.z : 0;
+    c.tJw = lag(c.tJw, s.ht.tIn + (s.ht.flow > 0.5 ? (me.qJw / P.z) * (0.5 + 0.5 * share) / ((s.ht.flow / P.z) * 4190) : (me.tMetal - s.ht.tIn)) + 25 * (f['liner' + k] || 0), 20, dt);
+    c.tLiner = lag(c.tLiner, me.tMetal + 95 * loadF * share + 140 * (f['liner' + k] || 0) + 60 * (f['ring' + k] || 0), 30, dt);
+    const pcFlow = s.lo.flow / P.z * 0.45 * (1 - 0.85 * (f['pcool' + k] || 0));    // kg/s piston cooling oil
+    c.tPco = lag(c.tPco, s.lo.tIn + (pcFlow > 0.2 ? (0.35 * qW / P.z * share) / (pcFlow * 1950) : (rps > 0.1 ? 60 : 0)), 15, dt);
+    c.pcFlow = pcFlow;
+  }
+}

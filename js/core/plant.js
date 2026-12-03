@@ -1,0 +1,93 @@
+// Static plant definition: vessel particulars, electric motor list, telegraph table.
+// Generic 50 000 dwt product tanker with a 6-cylinder two-stroke crosshead main engine, fixed pitch propeller.
+
+export const VESSEL = {
+  name: 'MT TRAINING STAR',
+  type: 'Product tanker, 50 000 dwt',
+  loa: 183, beam: 32.2, draught: 11.0, displacement: 60000,
+  me: '6-cyl two-stroke crosshead diesel, 500 x 2000 mm, MCR 9000 kW @ 120 rpm',
+  dg: '3 x 900 kW, 450 V, 60 Hz, 720 rpm',
+};
+
+// Telegraph positions (index 4 = STOP)
+export const TELEGRAPH = [
+  { name: 'FULL ASTERN', short: 'F.AST', rpm: -80 },
+  { name: 'HALF ASTERN', short: 'H.AST', rpm: -65 },
+  { name: 'SLOW ASTERN', short: 'S.AST', rpm: -50 },
+  { name: 'DEAD SLOW ASTERN', short: 'D.S.AST', rpm: -35 },
+  { name: 'STOP', short: 'STOP', rpm: 0 },
+  { name: 'DEAD SLOW AHEAD', short: 'D.SLOW', rpm: 35 },
+  { name: 'SLOW AHEAD', short: 'SLOW', rpm: 50 },
+  { name: 'HALF AHEAD', short: 'HALF', rpm: 65 },
+  { name: 'FULL AHEAD', short: 'FULL', rpm: 85 },
+  { name: 'NAV. FULL', short: 'NAV.F', rpm: 112 },
+];
+export const TG_STOP = 4;
+
+/**
+ * Electric motors / starters.
+ * kW   : shaft power absorbed at rated duty
+ * bus  : 'msb' main switchboard 440 V, 'esb' emergency switchboard
+ * seq  : sequential restart group after black-out (seconds after power returns); 0 = no automatic restart
+ * ne   : preferential-trip group (1 trips first, 2 second); 0 = essential
+ */
+export const MOTORS = {
+  swp1: { name: 'No.1 Main SW Cooling Pump', kW: 55, bus: 'msb', seq: 6 },
+  swp2: { name: 'No.2 Main SW Cooling Pump', kW: 55, bus: 'msb', seq: 6 },
+  ltp1: { name: 'No.1 LT FW Cooling Pump', kW: 45, bus: 'msb', seq: 9 },
+  ltp2: { name: 'No.2 LT FW Cooling Pump', kW: 45, bus: 'msb', seq: 9 },
+  jwp1: { name: 'No.1 Jacket CW Pump', kW: 22, bus: 'msb', seq: 12 },
+  jwp2: { name: 'No.2 Jacket CW Pump', kW: 22, bus: 'msb', seq: 12 },
+  php: { name: 'JW Preheating Pump', kW: 4, bus: 'msb', seq: 0 },
+  lop1: { name: 'No.1 Main LO Pump', kW: 90, bus: 'msb', seq: 3 },
+  lop2: { name: 'No.2 Main LO Pump', kW: 90, bus: 'msb', seq: 3 },
+  lopur: { name: 'LO Purifier', kW: 9, bus: 'msb', seq: 0 },
+  stlo: { name: 'Stern Tube LO Pump', kW: 2, bus: 'msb', seq: 15 },
+  fsp1: { name: 'No.1 FO Supply Pump', kW: 3, bus: 'msb', seq: 4 },
+  fsp2: { name: 'No.2 FO Supply Pump', kW: 3, bus: 'msb', seq: 4 },
+  fcp1: { name: 'No.1 FO Circulating Pump', kW: 6, bus: 'msb', seq: 4 },
+  fcp2: { name: 'No.2 FO Circulating Pump', kW: 6, bus: 'msb', seq: 4 },
+  ftp: { name: 'HFO Transfer Pump', kW: 12, bus: 'msb', seq: 0 },
+  dtp: { name: 'MDO Transfer Pump', kW: 5, bus: 'msb', seq: 0 },
+  hpur1: { name: 'No.1 HFO Purifier', kW: 13, bus: 'msb', seq: 0 },
+  hpur2: { name: 'No.2 HFO Purifier', kW: 13, bus: 'msb', seq: 0 },
+  dpur: { name: 'MDO Purifier', kW: 8, bus: 'msb', seq: 0 },
+  mac1: { name: 'No.1 Main Air Compressor', kW: 45, bus: 'msb', seq: 20 },
+  mac2: { name: 'No.2 Main Air Compressor', kW: 45, bus: 'msb', seq: 20 },
+  eac: { name: 'Emergency Air Compressor', kW: 9, bus: 'esb', seq: 0 },
+  blw1: { name: 'No.1 Auxiliary Blower', kW: 40, bus: 'msb', seq: 14 },
+  blw2: { name: 'No.2 Auxiliary Blower', kW: 40, bus: 'msb', seq: 16 },
+  erf1: { name: 'No.1 ER Supply Fan', kW: 22, bus: 'msb', seq: 18 },
+  erf2: { name: 'No.2 ER Supply Fan', kW: 22, bus: 'msb', seq: 18 },
+  tg: { name: 'Turning Gear', kW: 5, bus: 'msb', seq: 0 },
+  bfd: { name: 'Boiler FD Fan', kW: 11, bus: 'msb', seq: 0 },
+  bfp: { name: 'Boiler FO Pump', kW: 2, bus: 'msb', seq: 0 },
+  bfw1: { name: 'No.1 Boiler Feed Pump', kW: 7, bus: 'msb', seq: 10 },
+  bfw2: { name: 'No.2 Boiler Feed Pump', kW: 7, bus: 'msb', seq: 10 },
+  egc1: { name: 'No.1 EGE Circulating Pump', kW: 9, bus: 'msb', seq: 10 },
+  egc2: { name: 'No.2 EGE Circulating Pump', kW: 9, bus: 'msb', seq: 10 },
+  fwej: { name: 'FWG Ejector Pump', kW: 22, bus: 'msb', seq: 0 },
+  fwdp: { name: 'FWG Distillate Pump', kW: 1.5, bus: 'msb', seq: 0 },
+  fwhp: { name: 'FW Hydrophore Pump', kW: 4, bus: 'msb', seq: 22 },
+  blgp: { name: 'Bilge Pump', kW: 4, bus: 'msb', seq: 0 },
+  owsp: { name: 'Oily Water Separator Pump', kW: 3, bus: 'msb', seq: 0 },
+  slp: { name: 'Sludge Pump', kW: 3, bus: 'msb', seq: 0 },
+  firep: { name: 'Fire & GS Pump', kW: 55, bus: 'msb', seq: 0 },
+  efp: { name: 'Emergency Fire Pump', kW: 30, bus: 'esb', seq: 0 },
+  sgp1: { name: 'No.1 Steering Gear Pump', kW: 30, bus: 'msb', seq: 2 },
+  sgp2: { name: 'No.2 Steering Gear Pump', kW: 30, bus: 'esb', seq: 2 },
+  accp: { name: 'Air Conditioning Compressor', kW: 60, bus: 'msb', seq: 0, ne: 1 },
+  refc1: { name: 'No.1 Provision Ref. Compressor', kW: 11, bus: 'msb', seq: 25, ne: 2 },
+  refc2: { name: 'No.2 Provision Ref. Compressor', kW: 11, bus: 'msb', seq: 25, ne: 2 },
+};
+
+/** Non-motor feeders [kW]. */
+export const FEEDERS = {
+  light: { name: 'Lighting & Accommodation 220 V', kW: 70, bus: 'msb', ne: 0 },
+  nav: { name: 'Navigation & Control (via ESB)', kW: 18, bus: 'esb', ne: 0 },
+  emlt: { name: 'Emergency Lighting', kW: 12, bus: 'esb', ne: 0 },
+  galley: { name: 'Galley & Laundry', kW: 55, bus: 'msb', ne: 1 },
+  deck: { name: 'Deck Machinery / Workshop', kW: 40, bus: 'msb', ne: 2 },
+};
+
+export const newMotor = () => ({ cmd: 0, on: 0, stby: 0, trip: 0, lost: 0, tSeq: 0 });

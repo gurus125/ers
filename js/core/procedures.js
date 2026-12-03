@@ -1,0 +1,77 @@
+// Scripted watch-keeper: brings the plant from dead ship to full sea speed using only the
+// normal operator commands. Used for automated testing and to generate the initial conditions.
+import { TELEGRAPH } from './plant.js';
+
+/** Run until cond(s) is true or timeout [s]; returns elapsed simulated seconds (or -1 on timeout). */
+export function until(sim, cond, timeout, chunk = 1) {
+  let t = 0;
+  while (t < timeout) { if (cond(sim.s)) return t; sim.run(chunk); t += chunk; }
+  return cond(sim.s) ? t : -1;
+}
+
+export const STAGES = {
+  /** Dead ship -> one generator on the board, basic services running. */
+  power(sim) {
+    const s = sim.s;
+    sim.edg('start'); until(sim, (x) => x.el.edg.phase === 'run', 30);
+    sim.edg('close'); sim.run(2);
+    sim.motor('eac', 'start'); sim.valve('airEmOut', 1); sim.valve('airDg', 0);
+    until(sim, (x) => x.air.pEm > 16, 1800);
+    sim.motor('eac', 'stop');
+    sim.gen(0, 'start'); until(sim, (x) => x.el.gen[0].phase === 'run' && x.el.gen[0].v > 0.95, 40);
+    sim.gen(0, 'close'); sim.run(3);
+    sim.edg('auto'); sim.run(20);
+    for (const id of ['fwhp', 'swp1', 'ltp1', 'erf1', 'erf2']) sim.motor(id, 'start');
+    sim.motor('swp2', 'stby'); sim.motor('ltp2', 'stby');
+    sim.set('air.auto1', 1, 'No.1 air compressor AUTO'); sim.set('air.auto2', 1, 'No.2 air compressor AUTO');
+    sim.valve('airRec2Out', 1); sim.valve('airDg', 1); sim.valve('airEmOut', 0);
+    sim.run(30);
+    s.name = 'In port - one generator running';
+  },
+  /** Raise steam, heat fuel, start purifiers. */
+  steam(sim) {
+    sim.motor('bfw1', 'start'); sim.motor('bfw2', 'stby');
+    sim.set('stm.brn.auto', 1, 'Boiler burner AUTO'); sim.set('stm.brn.sw', 1, 'Boiler burner ON');
+    until(sim, (x) => x.stm.p > 1, 7200, 5); sim.valve('stmVent', 0);
+    until(sim, (x) => x.stm.p > 4, 7200, 5); sim.valve('stmMain', 1);
+    for (const v of ['stmSett', 'stmServ', 'stmBunk', 'stmTrace', 'stmPur', 'stmLoPur', 'stmFoH']) sim.valve(v, 1);
+    sim.motor('hpur1', 'start'); sim.run(40); sim.valve('hpur1Feed', 1);
+    sim.set('fo.ftpAuto', 1, 'HFO transfer pump AUTO');
+  },
+  /** Main engine auxiliaries: LO, jacket water preheating, fuel circulation. */
+  auxiliaries(sim) {
+    sim.motor('lop1', 'start'); sim.motor('lop2', 'stby');
+    sim.motor('lopur', 'start'); sim.valve('loPurFeed', 1);
+    sim.motor('jwp1', 'start'); sim.motor('jwp2', 'stby'); sim.valve('stmPre', 1);
+    sim.motor('stlo', 'start');
+    sim.motor('fsp1', 'start'); sim.motor('fsp2', 'stby'); sim.motor('fcp1', 'start'); sim.motor('fcp2', 'stby');
+    until(sim, (x) => x.air.p1 > 28 && x.air.p2 > 28, 7200, 5);
+    until(sim, (x) => x.fo.serv.t > 86, 30000, 10);
+    sim.set('fo.sel', 0, 'FO change-over valve to HFO');
+    until(sim, (x) => x.ht.tOut > 58, 30000, 10);
+  },
+  /** Stand-by: second generator, steering gear, engine ready on starting air. */
+  standby(sim) {
+    const s = sim.s;
+    sim.set('el.pms.minGens', 2, 'PMS minimum generators');
+    until(sim, (x) => x.el.gen.filter((g) => g.cb).length >= 2, 120);
+    sim.motor('sgp1', 'start'); sim.motor('sgp2', 'start');
+    sim.motor('tg', 'stop'); sim.set('mec.tgEngaged', 0, 'Turning gear disengaged');
+    sim.valve('meStartV', 1); sim.valve('meCtlAir', 1);
+    sim.motor('egc1', 'start'); sim.motor('egc2', 'stby');
+    sim.valve('stmPre', 0);
+    s.env.inPort = 0; s.env.deckLoad = 0.6;
+    sim.run(20);
+    s.name = 'Stand-by - ready for departure';
+  },
+  /** Manoeuvre out and run up to sea speed. */
+  sea(sim, tg = 9) {
+    const s = sim.s;
+    for (const i of [5, 6, 7, 8]) { sim.bridge(i); sim.telegraph(i); until(sim, (x) => Math.abs(x.me.rpm - TELEGRAPH[i].rpm) < 2, 300); sim.run(60); }
+    if (tg > 8) { sim.bridge(9); sim.telegraph(9); until(sim, (x) => x.me.rpm > TELEGRAPH[9].rpm - 1, 3600, 5); }
+    s.env.deckLoad = 0.2;
+    sim.motor('sgp2', 'stop'); sim.motor('sgp2', 'stby');
+    sim.set('el.pms.minGens', 1, 'PMS minimum generators');
+    s.name = 'Full ahead - sea passage';
+  },
+};

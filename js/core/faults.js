@@ -1,0 +1,103 @@
+// Instructor fault library. sev: true = adjustable severity 0..100 %, false = on/off.
+import { MOTORS } from './plant.js';
+
+const F = [];
+const add = (id, sys, name, sev = true, hint = '') => F.push({ id, sys, name, sev, hint });
+
+// main engine - per cylinder
+for (let k = 1; k <= 6; k++) {
+  add('inj' + k, 'Main engine', `Cyl ${k}: fuel injector worn / dripping`, true, 'Low Pmax, high exhaust temp on the unit');
+  add('fpw' + k, 'Main engine', `Cyl ${k}: fuel pump plunger worn`, true, 'Low fuel quantity: low Pmax and exhaust temp');
+  add('exv' + k, 'Main engine', `Cyl ${k}: exhaust valve leaking`, true, 'Low Pcomp, high exhaust temp');
+  add('ring' + k, 'Main engine', `Cyl ${k}: piston ring blow-by`, true, 'Low Pcomp, scavenge box temp rising');
+  add('scavfire' + k, 'Main engine', `Cyl ${k}: scavenge space fire`, true, 'Slow down, cut fuel on unit, raise cylinder lubrication');
+  add('pcool' + k, 'Main engine', `Cyl ${k}: piston cooling oil flow restricted`, true);
+  add('liner' + k, 'Main engine', `Cyl ${k}: liner scuffing / lubrication failure`, true);
+}
+for (let k = 1; k <= 7; k++) add('brg' + k, 'Main engine', `Main bearing ${k} overheating`, true, 'Bearing temp and oil mist rise');
+add('thrust_brg', 'Main engine', 'Thrust bearing overheating');
+add('me_brg_wear', 'Main engine', 'Bearing clearances excessive (LO pressure drops)');
+add('me_friction', 'Main engine', 'Increased mechanical friction');
+add('vit_late', 'Main engine', 'Injection timing retarded (all units)');
+add('cyl_lub_fail', 'Main engine', 'Cylinder lubricator failure', false);
+add('tc_filter', 'Turbocharger', 'Air intake filter dirty');
+add('tc_comp_foul', 'Turbocharger', 'Compressor fouled');
+add('tc_turb_foul', 'Turbocharger', 'Turbine blades fouled');
+add('tc_nozzle', 'Turbocharger', 'Turbine nozzle ring fouled');
+add('tc_bearing', 'Turbocharger', 'Turbocharger bearing damage');
+add('sac_air_foul', 'Turbocharger', 'Scavenge air cooler fouled, air side');
+add('sac_water_foul', 'Turbocharger', 'Scavenge air cooler fouled, water side');
+add('prop_foul', 'Hull & propeller', 'Propeller fouled / damaged (heavy running)');
+add('hull_foul', 'Hull & propeller', 'Hull fouling');
+// cooling
+add('sw_str_low', 'Cooling', 'Low sea chest strainer blocked');
+add('sw_str_high', 'Cooling', 'High sea chest strainer blocked');
+add('swp1_wear', 'Cooling', 'No.1 SW pump impeller worn');
+add('cc_foul', 'Cooling', 'Central coolers fouled');
+add('lt_leak', 'Cooling', 'LT fresh water system leakage');
+add('jwc_foul', 'Cooling', 'Jacket water cooler fouled');
+add('ht_valve_stuck', 'Cooling', 'JCW temperature control valve stuck in bypass', false);
+add('jw_leak', 'Cooling', 'Jacket cooling water leakage');
+add('jw_gas', 'Cooling', 'Combustion gas leaking into jacket water (cracked liner/cover)');
+add('jwp_wear', 'Cooling', 'Jacket CW pump capacity reduced');
+// lubrication
+add('lop1_wear', 'Lubrication', 'No.1 main LO pump worn');
+add('lo_filter', 'Lubrication', 'LO automatic filter clogging');
+add('lo_leak', 'Lubrication', 'LO sump leakage (level falling)');
+add('lo_water', 'Lubrication', 'Water ingress into LO sump');
+add('loc_foul', 'Lubrication', 'LO cooler fouled');
+add('st_seal', 'Lubrication', 'Stern tube aft seal leaking');
+add('st_brg', 'Lubrication', 'Stern tube bearing overheating');
+// fuel
+add('fo_filter', 'Fuel', 'FO automatic filter clogging');
+add('fo_water', 'Fuel', 'Water contamination of HFO service tank');
+add('fo_bunker_water', 'Fuel', 'Water in bunker fuel');
+add('fo_heater_fail', 'Fuel', 'FO heater steam valve failed closed', false);
+add('fo_visc_sensor', 'Fuel', 'Viscosimeter reading low (drift)');
+add('fcp_wear', 'Fuel', 'FO circulating pump pressure reduced');
+add('pur_seal1', 'Fuel', 'No.1 HFO purifier water seal broken', false);
+add('pur_seal2', 'Fuel', 'No.2 HFO purifier water seal broken', false);
+// air
+add('air_leak', 'Compressed air', 'Starting air system leakage');
+add('ctl_air_leak', 'Compressed air', 'Control air leakage');
+add('mac1_wear', 'Compressed air', 'No.1 air compressor valves worn (low capacity)');
+add('mac2_wear', 'Compressed air', 'No.2 air compressor valves worn (low capacity)');
+// electrical
+for (let k = 1; k <= 3; k++) {
+  add('dg_trip' + k, 'Electrical', `DG${k}: engine shut-down`, false);
+  add('dg_nostart' + k, 'Electrical', `DG${k}: start failure`, false);
+  add('dg_fuel' + k, 'Electrical', `DG${k}: fuel rack sticking / power limited`);
+  add('dg_hunt' + k, 'Electrical', `DG${k}: governor hunting`);
+  add('dg_avr' + k, 'Electrical', `DG${k}: AVR fault (voltage low)`);
+  add('dg_lo' + k, 'Electrical', `DG${k}: LO pressure falling`);
+  add('dg_ht' + k, 'Electrical', `DG${k}: HT cooling water temperature rising`);
+}
+add('dg_fuel_block', 'Electrical', 'Fuel supply to generators interrupted (black-out)', false);
+add('edg_fail', 'Electrical', 'Emergency generator fails to start', false);
+add('el_extra_load', 'Electrical', 'Abnormal additional electrical load (0-600 kW)');
+// steam
+add('blr_flame', 'Steam', 'Boiler flame failure (photocell / fuel)', false);
+add('blr_burner_foul', 'Steam', 'Boiler burner nozzle fouled');
+add('blr_tube_foul', 'Steam', 'Boiler heating surfaces fouled');
+add('blr_feed_valve', 'Steam', 'Boiler feed control valve sticking');
+add('blr_tube_leak', 'Steam', 'Boiler tube leakage');
+add('stm_leak', 'Steam', 'Steam line leakage');
+add('stm_coil_leak', 'Steam', 'Heating coil leak - oil in condensate');
+add('ege_soot', 'Steam', 'Rapid soot build-up in exhaust gas economiser');
+add('ege_fire', 'Steam', 'Soot fire in exhaust gas economiser');
+// auxiliaries
+add('fwg_air_leak', 'Auxiliaries', 'FWG vacuum loss (air leak)');
+add('fwg_scale', 'Auxiliaries', 'FWG evaporator scaled');
+add('fwg_cond_leak', 'Auxiliaries', 'FWG condenser tube leak (salinity)');
+add('bilge_flood', 'Auxiliaries', 'Sea water pipe rupture - engine room flooding');
+add('ows_fail', 'Auxiliaries', 'Oily water separator malfunction (ppm high)');
+add('sg_leak', 'Auxiliaries', 'Steering gear hydraulic oil leak');
+add('sg_slow', 'Auxiliaries', 'Steering gear slow response');
+add('sg_ctl_fail', 'Auxiliaries', 'Steering follow-up control failure (bridge control lost)', false);
+add('ref_leak', 'Auxiliaries', 'Refrigerant leak, provision plant');
+add('fire_er', 'Fire', 'Fire in engine room (purifier room)', false);
+// motor trips
+for (const id in MOTORS) add('trip_' + id, 'Motor trips', MOTORS[id].name + ': overload trip', false);
+
+export const FAULTS = F;
+export const FAULT_BY_ID = Object.fromEntries(F.map((x) => [x.id, x]));

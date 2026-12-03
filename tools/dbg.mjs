@@ -1,0 +1,18 @@
+import { Sim } from '../js/core/sim.js';
+import { STAGES, until } from '../js/core/procedures.js';
+import fs from 'fs';
+const sim = new Sim();
+const T0=Date.now();
+STAGES.power(sim); STAGES.steam(sim); STAGES.auxiliaries(sim); STAGES.standby(sim);
+const x = sim.s;
+console.log('standby at', (x.t/60).toFixed(0), 'min; gens', x.el.gen.map(g => [g.phase, g.cb, g.p.toFixed(0), g.q.toFixed(0)].join('/')), 'stm', x.stm.p.toFixed(1));
+fs.writeFileSync('/tmp/claude-0/-home-user-ers/065c79fb-e00e-5362-8ad1-7ce62cba8f90/scratchpad/standby.json', sim.snapshot());
+STAGES.sea(sim);
+sim.run(1800);
+const row = () => { const me = x.me; return `rpm ${me.rpm.toFixed(1)} idx ${me.idx.toFixed(1)} P ${(me.power/1000).toFixed(0)} sfoc ${me.sfoc.toFixed(1)} scav ${me.pScav.toFixed(2)} exh ${me.pExh.toFixed(2)} mAir ${me.mAir.toFixed(1)} tc ${me.tcRpm.toFixed(0)} lam ${me.lam.toFixed(2)} Tsc ${me.tScav.toFixed(0)} Tcomp ${me.tComp.toFixed(0)} Texh ${me.tExh.toFixed(0)} Tout ${me.tTcOut.toFixed(0)} pc ${me.cyl[0].pcomp.toFixed(0)} pm ${me.cyl[0].pmax.toFixed(0)} imep ${me.imep.toFixed(1)} bmep ${me.bmep.toFixed(1)} kn ${x.ship.kn.toFixed(2)} J ${x.ship.J.toFixed(3)} lim ${x.mec.limScav}${x.mec.limTq} qJw ${(me.qJw/1e3).toFixed(0)} qLo ${(me.qLo/1e3).toFixed(0)} qSac ${(me.qSac/1e3).toFixed(0)} gens ${x.el.gen.filter(g=>g.cb).length}`; };
+console.log('NAVFULL', row());
+fs.writeFileSync('/tmp/claude-0/-home-user-ers/065c79fb-e00e-5362-8ad1-7ce62cba8f90/scratchpad/sea.json', sim.snapshot());
+x.mec.cancelLim = 1; x.mec.fine = 8; sim.run(1500); console.log('120rpm ', row());
+x.env.weather = 1; sim.run(900); console.log('heavy   ', row());
+console.log('alarms', Object.entries(x.al.st).filter(([k,v])=>v.a).map(([k])=>k).join(' '));
+console.log('ms', Date.now()-T0);

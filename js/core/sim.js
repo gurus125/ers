@@ -1,0 +1,164 @@
+// Simulator core: owns the (JSON-serialisable) plant state, runs the fixed-step integration and
+// exposes logged operator commands.
+import { MOTORS, newMotor, TELEGRAPH } from './plant.js';
+import { initAlarms, stepAlarms, ackAlarms } from './alarms.js';
+import { initME, stepME } from '../models/mainengine.js';
+import { initMEC, stepMEC } from '../models/mecontrol.js';
+import { initShip, stepShip } from '../models/ship.js';
+import { initEL, stepEL, genStart, genStop, genClose, genOpen, genReset } from '../models/electrical.js';
+import { initCooling, stepCooling } from '../models/cooling.js';
+import { initLube, stepLube } from '../models/lube.js';
+import { initFuel, stepFuel } from '../models/fuel.js';
+import { initAir, stepAir } from '../models/air.js';
+import { initSteam, stepSteam, burnerReset } from '../models/steam.js';
+import { initAux, stepAux } from '../models/aux.js';
+
+export const VERSION = 3;
+export const DT = 0.05;
+
+// duty / stand-by pump pairs: [a, b, pressure function, low limit]
+const PAIRS = [
+  ['swp1', 'swp2', (s) => s.sw.p, 1.0], ['ltp1', 'ltp2', (s) => s.lt.p, 1.4], ['jwp1', 'jwp2', (s) => s.ht.p, 1.8],
+  ['lop1', 'lop2', (s) => s.lo.pIn, 1.8], ['fsp1', 'fsp2', (s) => s.fo.pSup, 3.0], ['fcp1', 'fcp2', (s) => s.fo.eng.p, 5.5],
+  ['bfw1', 'bfw2', (s) => 9, 0], ['egc1', 'egc2', (s) => 9, 0], ['sgp1', 'sgp2', (s) => 9, 0],
+];
+
+export function coldState() {
+  const s = {
+    ver: VERSION, t: 0, clock: 8 * 3600, seed: 12345,
+    env: { tSea: 22, tAir: 28, tER: 30, pAmb: 1.013, weather: 0, deckLoad: 0.2, inPort: 1, accHeat: 0.5 },
+    f: {}, v: {}, m: {}, ctl: {}, sb: {}, log: [], scn: null, name: 'Cold ship',
+  };
+  for (const id in MOTORS) s.m[id] = newMotor();
+  s.al = initAlarms();
+  s.me = initME(); s.mec = initMEC(); s.ship = initShip(); s.el = initEL(); s.el.edg.auto = 0;
+  initSteam(s); initAux(s); initCooling(s); initLube(s); initFuel(s); initAir(s);
+  return s;
+}
+
+export class Sim {
+  constructor() {
+    this.s = coldState();
+    this.speed = 1; this.frozen = false; this.hooks = []; this.onLog = null;
+    this.log = this.log.bind(this);
+  }
+
+  // ---------------- time stepping ----------------
+  step() {
+    const s = this.s, dt = DT;
+    stepAlarms(s, dt, this.log);
+    stepMEC(s, dt);
+    stepEL(s, dt);
+    this.standby(dt);
+    stepAir(s, dt);
+    stepCooling(s, dt);
+    stepLube(s, dt);
+    stepFuel(s, dt);
+    stepSteam(s, dt);
+    stepAux(s, dt);
+    stepME(s, dt);
+    stepShip(s, dt);
+    for (const h of this.hooks) h(this, dt);
+    s.t += dt; s.clock = (s.clock + dt) % 86400;
+    // edge-triggered event records
+    const el = s.el;
+    if (el.lastSync) { this.log(el.lastSync, 'event'); el.lastSync = ''; }
+  }
+  /** Advance by simulated seconds. */
+  run(seconds) { const n = Math.round(seconds / DT); for (let i = 0; i < n; i++) this.step(); }
+  /** Called from the UI timer with elapsed wall-clock seconds. */
+  advance(realDt) {
+    if (this.frozen) return;
+    this.acc = (this.acc || 0) + Math.min(realDt, 0.5) * this.speed;
+    let n = Math.floor(this.acc / DT);
+    this.acc -= n * DT;
+    n = Math.min(n, 4000);
+    for (let i = 0; i < n; i++) this.step();
+  }
+
+  standby(dt) {
+    const s = this.s;
+    for (const [a, b, pf, lim] of PAIRS) {
+      for (const [sb, duty] of [[a, b], [b, a]]) {
+        const S = s.m[sb], D = s.m[duty];
+        if (!S.stby || S.cmd || S.trip) continue;
+        const live = MOTORS[sb].bus === 'msb' ? s.el.bus.live : s.el.esb.live;
+        if (!live || !D.cmd) { s.sb[sb] = 0; continue; }
+        const low = D.trip || (D.on && pf(s) < lim);
+        s.sb[sb] = low ? (s.sb[sb] || 0) + dt : 0;
+        if (s.sb[sb] > (D.trip ? 0.5 : 4)) {
+          S.cmd = 1; S.stby = 0; s.sb[sb] = 0;
+          this.log(`AUTO   Stand-by start: ${MOTORS[sb].name}`, 'event');
+        }
+      }
+    }
+  }
+
+  // ---------------- event log ----------------
+  log(text, kind = 'event') {
+    const s = this.s;
+    s.log.push({ t: s.t, c: s.clock, k: kind, x: text });
+    if (s.log.length > 3000) s.log.splice(0, 500);
+    if (this.onLog) this.onLog(text, kind);
+  }
+
+  // ---------------- operator commands (all logged for debriefing) ----------------
+  motor(id, op) {
+    const m = this.s.m[id], D = MOTORS[id];
+    if (!m) return;
+    if (op === 'start') { m.cmd = 1; m.stby = 0; m.lost = 0; }
+    else if (op === 'stop') { m.cmd = 0; m.stby = 0; }
+    else if (op === 'stby') { m.stby = m.stby ? 0 : 1; if (m.stby) m.cmd = 0; }
+    else if (op === 'reset') { m.trip = 0; }
+    this.log(`ACTION ${D.name}: ${op.toUpperCase()}`, 'action');
+  }
+  valve(id, val, label) {
+    this.s.v[id] = val;
+    this.log(`ACTION Valve ${label || id}: ${val >= 1 ? 'OPEN' : val <= 0 ? 'CLOSED' : Math.round(val * 100) + ' %'}`, 'action');
+  }
+  /** Generic setter by path, e.g. set('ctl.ltT.sp', 38, 'LT temperature set-point'). */
+  set(path, val, label) {
+    const p = path.split('.'); let o = this.s;
+    for (let i = 0; i < p.length - 1; i++) o = o[p[i]];
+    o[p[p.length - 1]] = val;
+    if (label !== null) this.log(`ACTION ${label || path} = ${val}`, 'action');
+  }
+  get(path) { let o = this.s; for (const k of path.split('.')) { if (o == null) return undefined; o = o[k]; } return o; }
+  ack() { ackAlarms(this.s); this.log('ACTION Alarms acknowledged', 'action'); }
+  telegraph(i) { this.s.mec.ecrTg = i; this.s.mec.fine = 0; this.log(`ACTION ECR telegraph / lever: ${TELEGRAPH[i].name}`, 'action'); }
+  bridge(i) { this.s.mec.bridgeOrder = i; this.log(`BRIDGE Telegraph order: ${TELEGRAPH[i].name}`, 'bridge'); }
+  gen(i, op) {
+    const s = this.s; let r = '';
+    if (op === 'start') r = genStart(s, i);
+    else if (op === 'stop') genStop(s, i);
+    else if (op === 'close') r = genClose(s, i);
+    else if (op === 'open') genOpen(s, i);
+    else if (op === 'reset') genReset(s, i);
+    else if (op === 'sync') s.el.gen[i].syncReq = 1;
+    this.log(`ACTION DG${i + 1}: ${op.toUpperCase()}${r ? ' -> ' + r : ''}`, 'action');
+    return r;
+  }
+  edg(op) {
+    const el = this.s.el, e = el.edg;
+    if (op === 'start') { if (e.phase === 'stop') { e.phase = 'start'; e.t = 0; e.fail = 0; } }
+    else if (op === 'stop') { e.phase = 'stop'; e.cb = 0; }
+    else if (op === 'close') { if (e.phase === 'run' && !(el.tie && el.bus.live)) { el.tie = 0; e.cb = 1; } }
+    else if (op === 'open') e.cb = 0;
+    else if (op === 'auto') e.auto = e.auto ? 0 : 1;
+    else if (op === 'tie') { if (!e.cb) el.tie = el.tie ? 0 : 1; }
+    this.log(`ACTION Emergency generator: ${op.toUpperCase()}`, 'action');
+  }
+  burnerReset() { burnerReset(this.s); this.log('ACTION Boiler burner lock-out reset', 'action'); }
+  fault(id, sev) {
+    if (sev) this.s.f[id] = sev; else delete this.s.f[id];
+    this.log(`INSTR  Fault ${id} ${sev ? 'ON ' + Math.round(sev * 100) + ' %' : 'OFF'}`, 'instr');
+  }
+
+  // ---------------- snapshots ----------------
+  snapshot() { return JSON.stringify(this.s); }
+  restore(json) {
+    const s = typeof json === 'string' ? JSON.parse(json) : JSON.parse(JSON.stringify(json));
+    if (s.ver !== VERSION) throw new Error('Snapshot is from a different simulator version');
+    this.s = s; this.acc = 0;
+  }
+}
