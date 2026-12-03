@@ -121,6 +121,7 @@ npm test                    # complete headless verification (Node 18+), see bel
 npm run ics                 # regenerate initial conditions after changing a model
 npm run faults              # audit: effect of every malfunction at sea
 node tools/shoptest.mjs     # main engine performance and heat balance along the propeller curve
+npm run e2e                 # optional browser check of every page and the classroom network (needs Playwright)
 ```
 
 Initial conditions are produced by a scripted watch-keeper that brings the plant from dead ship to
