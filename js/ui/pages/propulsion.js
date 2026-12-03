@@ -231,23 +231,23 @@ export function turbo(host, ui) {
   m.title('Scavenge Air, Turbocharger & Exhaust Gas', 'Air path from engine room to funnel');
   const run = (s) => s.me.mAir > 0.5;
   // air path
-  m.pipe([[80, 300], [250, 300]], 'air', run); m.text(80, 285, 'Air intake (engine room)', { cls: 'note' });
+  m.pipe([[80, 300], [250, 300]], 'air', run); m.text(70, 288, 'Air intake', { cls: 'note' });
   m.box(150, 270, 60, 60, 'Filter', { labelY: 262 });
   m.val(140, 345, { label: 'Filter Δp', fn: (s) => 12 * (1 + 8 * (s.f.tc_filter || 0)) * (s.me.mAir / 16) ** 2, unit: 'mbar', dec: 0, w: 90 });
   // turbocharger
   m.el('path', { d: 'M250 260 L330 285 L330 315 L250 340 Z', class: 'eq' }); m.text(290, 250, 'Compressor', { cls: 'devlabel', anchor: 'middle' });
-  m.el('path', { d: 'M470 285 L550 260 L550 340 L470 315 Z', class: 'eq' }); m.text(510, 250, 'Turbine', { cls: 'devlabel', anchor: 'middle' });
+  m.el('path', { d: 'M470 285 L550 260 L550 340 L470 315 Z', class: 'eq' }); m.text(560, 252, 'Turbine', { cls: 'devlabel' });
   m.el('rect', { x: 330, y: 295, width: 140, height: 10, class: 'eq' });
   m.val(350, 318, { label: '', fn: (s) => s.me.tcRpm, unit: 'rpm', dec: 0, w: 100 });
   m.val(350, 372, { label: 'TC LO outlet', fn: (s) => s.lo.tTc, unit: '°C', w: 100, alarm: 'ME-TC-LO' });
   m.lamp(365, 425, { label: 'SURGE', fn: (s) => s.me.surge, color: 'red' });
   m.pipe([[290, 340], [290, 470], [380, 470]], 'air', run);
   m.val(205, 395, { label: 'Compressor out', fn: (s) => s.me.tComp, unit: '°C', dec: 0, w: 80 });
-  m.hx(380, 440, 110, 60, 'Scavenge air cooler');
+  m.hx(380, 440, 110, 60, ''); m.text(372, 516, 'Scavenge air cooler · aux. blowers →', { cls: 'devlabel', anchor: 'end' });
   m.pipe([[435, 560], [435, 500]], 'lt', (s) => s.lt.fSac > 0.1, { thin: true }); m.pipe([[460, 500], [460, 560]], 'lt', (s) => s.lt.fSac > 0.1, { thin: true });
   m.valve(435, 575, 'ltSac', { rot: 90, label: 'LT water', ly: 34 });
   m.pipe([[490, 470], [640, 470]], 'air', run);
-  m.pump(565, 420, 'blw1', { sym: 'fan', label: 'Aux blower 1', ly: -26 }); m.pump(565, 520, 'blw2', { sym: 'fan', label: 'Aux blower 2' });
+  m.pump(565, 420, 'blw1', { sym: 'fan', label: 'Blower 1', ly: 34 }); m.pump(565, 520, 'blw2', { sym: 'fan', label: 'Blower 2', ly: -24 });
   m.pipe([[520, 470], [520, 420], [548, 420]], 'air', (s) => s.m.blw1.on, { thin: true }); m.pipe([[582, 420], [610, 420], [610, 470]], 'air', (s) => s.m.blw1.on, { thin: true });
   m.pipe([[520, 470], [520, 520], [548, 520]], 'air', (s) => s.m.blw2.on, { thin: true }); m.pipe([[582, 520], [610, 520], [610, 470]], 'air', (s) => s.m.blw2.on, { thin: true });
   // receivers & cylinders
@@ -260,7 +260,7 @@ export function turbo(host, ui) {
     m.val(x + 2, 300, { fn: (s) => s.me.cyl[i].texh, dec: 0, w: 66, alarm: 'ME-EXH-TH' });
     m.val(x + 2, 350, { fn: (s) => s.me.cyl[i].tScav, dec: 0, w: 66, alarm: 'ME-SCAV-FIRE' });
   }
-  m.text(1275, 316, '← exhaust °C', { cls: 'note' }); m.text(1275, 366, '← scav. box °C', { cls: 'note' });
+  m.text(656, 318, 'exhaust °C', { cls: 'note', anchor: 'end' }); m.text(656, 368, 'scav. box °C', { cls: 'note', anchor: 'end' });
   m.val(660, 520, { label: 'Scav. pressure', fn: (s) => s.me.pScav - 1.013, unit: 'bar', dec: 2, w: 100 });
   m.val(775, 520, { label: 'Scav. temp', fn: (s) => s.me.tScav, unit: '°C', w: 90, alarm: 'ME-SCAV-TH' });
   m.val(880, 520, { label: 'Air flow', fn: (s) => s.me.mAir, unit: 'kg/s', w: 95 });

@@ -25,14 +25,14 @@ export function cooling(host, ui) {
   m.pipe([[570, 360], [570, 520], [900, 520]], 'sw', (s) => swF(s) && s.v.swCc1); m.pipe([[740, 360], [740, 520]], 'sw', (s) => swF(s) && s.v.swCc2);
   m.pipe([[900, 520], [900, 760]], 'sw', swF); m.valve(900, 640, 'swOvb', { rot: 90, label: 'Overboard', lx: 50, ly: 4 });
   m.arrow(900, 770, 90, 'sw'); m.text(900, 795, 'OVERBOARD', { cls: 'note', anchor: 'middle' });
-  m.hx(480, 300, 120, 60, ''); m.text(540, 292, 'CENTRAL COOLER 1', { cls: 'devlabel', anchor: 'middle' });
-  m.hx(650, 300, 120, 60, ''); m.text(710, 292, 'CENTRAL COOLER 2', { cls: 'devlabel', anchor: 'middle' });
+  m.hx(480, 300, 120, 60, ''); m.text(474, 322, 'CENTRAL', { cls: 'devlabel', anchor: 'end' }); m.text(474, 336, 'COOLER 1', { cls: 'devlabel', anchor: 'end' });
+  m.hx(650, 300, 120, 60, ''); m.text(776, 322, 'CENTRAL', { cls: 'devlabel' }); m.text(776, 336, 'COOLER 2', { cls: 'devlabel' });
   m.val(60, 700, { label: 'Sea temperature', fn: (s) => s.env.tSea, unit: '°C', w: 95 });
   m.val(170, 700, { label: 'Strainer Δp', fn: (s) => s.sw.dpStr, unit: 'bar', dec: 2, w: 95, alarm: 'SW-STR' });
   m.val(390, 560, { label: 'SW pressure', fn: (s) => s.sw.p, unit: 'bar', dec: 2, w: 95, alarm: 'SW-PL' });
   m.val(500, 560, { label: 'SW flow', fn: (s) => s.sw.flow, unit: 'm³/h', dec: 0, w: 100 });
-  m.val(930, 560, { label: 'SW outlet temp', fn: (s) => s.sw.tOut, unit: '°C', w: 95 });
-  m.val(930, 615, { label: 'Heat to sea', fn: (s) => s.sw.qCc / 1000, unit: 'kW', dec: 0, w: 95 });
+  m.val(930, 545, { label: 'SW outlet temp', fn: (s) => s.sw.tOut, unit: '°C', w: 95 });
+  m.val(930, 595, { label: 'Heat to sea', fn: (s) => s.sw.qCc / 1000, unit: 'kW', dec: 0, w: 95 });
   // ---- LT circuit ----
   m.tank(50, 100, 90, 100, { label: 'LT EXP. TK', level: (s) => s.lt.exp, kind: 'fw' });
   m.pipe([[95, 200], [95, 400], [230, 400]], 'lt', null, { thin: true });
@@ -46,13 +46,13 @@ export function cooling(host, ui) {
   m.pipe([[830, 200], [830, 165]], 'lt', (s) => ltF(s) && s.ctl.ltT.out < 0.98);
   m.cvalve(830, 150, 'ltT', { label: 'TCV', ty: -38 });
   m.pipe([[850, 150], [1480, 150]], 'lt', ltF);
-  m.val(390, 215, { label: 'LT pressure', fn: (s) => s.lt.p, unit: 'bar', dec: 2, w: 95, alarm: 'LT-PL' });
+  m.val(390, 232, { label: 'LT pressure', fn: (s) => s.lt.p, unit: 'bar', dec: 2, w: 95, alarm: 'LT-PL' });
   m.val(390, 100, { label: 'LT flow', fn: (s) => s.lt.flow, unit: 'm³/h', dec: 0, w: 100 });
   m.val(600, 100, { label: 'After coolers', fn: (s) => s.lt.tCcOut, unit: '°C', w: 95 });
   m.val(880, 100, { label: 'LT SUPPLY TEMP', fn: (s) => s.lt.tSup, unit: '°C', w: 110, alarm: 'LT-TH' });
   m.val(1010, 100, { label: 'Set-point', fn: (s) => s.ctl.ltT.sp, unit: '°C', w: 90, set: () => ui.ctlPopup('ltT') });
-  m.val(700, 415, { label: 'LT return temp', fn: (s) => s.lt.tRet, unit: '°C', w: 95 });
-  m.val(810, 415, { label: 'Total heat load', fn: (s) => s.lt.q / 1000, unit: 'kW', dec: 0, w: 100 });
+  m.val(770, 432, { label: 'LT return temp', fn: (s) => s.lt.tRet, unit: '°C', w: 95 });
+  m.val(880, 432, { label: 'Total heat load', fn: (s) => s.lt.q / 1000, unit: 'kW', dec: 0, w: 100 });
   const cons = [['ME SCAV AIR\nCOOLER', 'ltSac', (s) => s.me.qSac], ['ME LO\nCOOLER', 'ltLoc', (s) => s.lo.qCool], ['JACKET WATER\nCOOLER', 'ltJwc', (s) => s.ht.qJwc],
     ['DIESEL\nGENERATORS', 'ltDg', (s) => s.el.gen.reduce((a, g) => a + (g.n > 0.3 ? (Math.max(g.p, 0) * 0.62 + 55) * 1000 : 0), 0)], ['COMPRESSORS\nAC · REF · MISC', 'ltAux', (s) => s.lt.qAux]];
   cons.forEach(([name, v, q], i) => {
@@ -87,7 +87,7 @@ export function jacket(host, ui) {
   m.val(760, 250, { label: 'Mean liner temp', fn: (s) => s.me.cyl.reduce((a, c) => a + c.tLiner, 0) / 6, unit: '°C', dec: 0, w: 100, alarm: 'ME-LINER-TH' });
   m.val(880, 250, { label: 'Jacket metal', fn: (s) => s.me.tMetal, unit: '°C', dec: 0, w: 100 });
   m.val(510, 100, { label: 'INLET temp', fn: (s) => s.ht.tIn, unit: '°C', w: 95 });
-  m.val(510, 215, { label: 'Inlet press.', fn: (s) => s.ht.p, unit: 'bar', dec: 2, w: 95, alarm: 'ME-JW-PL' });
+  m.val(510, 232, { label: 'Inlet press.', fn: (s) => s.ht.p, unit: 'bar', dec: 2, w: 95, alarm: 'ME-JW-PL' });
   m.val(1070, 130, { label: 'OUTLET temp', fn: (s) => s.ht.tOut, unit: '°C', w: 100, alarm: ['ME-JW-TH', 'ME-JW-THH', 'ME-JW-TL'] });
   m.val(1070, 240, { label: 'Flow', fn: (s) => s.ht.q, unit: 'm³/h', dec: 0, w: 100 });
   // outlet main
@@ -95,13 +95,13 @@ export function jacket(host, ui) {
   m.pipe([[980, 560], [880, 560]], 'ht', (s) => F(s) && s.ctl.htT.out < 0.98);
   m.cvalve(860, 560, 'htT', { label: 'TCV', ty: -38 });
   m.pipe([[980, 560], [980, 660], [920, 660]], 'ht', (s) => F(s) && s.ctl.htT.out > 0.02); m.pipe([[800, 660], [740, 660], [740, 560]], 'ht', (s) => F(s) && s.ctl.htT.out > 0.02);
-  m.hx(800, 630, 120, 60, 'JACKET WATER COOLER');
+  m.hx(800, 630, 120, 60, ''); m.text(792, 702, 'JACKET WATER COOLER', { cls: 'devlabel', anchor: 'end' });
   m.pipe([[830, 760], [830, 690]], 'lt', (s) => s.lt.flow > 20 && s.v.ltJwc, { thin: true }); m.pipe([[890, 690], [890, 760]], 'lt', (s) => s.lt.flow > 20 && s.v.ltJwc, { thin: true });
   m.valve(830, 775, 'ltJwc', { rot: 90, label: 'LT water', ly: 34 });
   m.val(940, 700, { label: 'Cooler duty', fn: (s) => s.ht.qJwc / 1000, unit: 'kW', dec: 0, w: 95 });
   m.val(900, 480, { label: 'Set-point', fn: (s) => s.ctl.htT.sp, unit: '°C', w: 90, set: () => ui.ctlPopup('htT') });
   m.pipe([[840, 560], [620, 560]], 'ht', F); m.pipe([[520, 560], [300, 560]], 'ht', F);
-  m.hx(520, 530, 100, 60, ''); m.text(570, 522, 'PREHEATER', { cls: 'devlabel', anchor: 'middle' });
+  m.hx(520, 530, 100, 60, ''); m.text(512, 548, 'PREHEATER', { cls: 'devlabel', anchor: 'end' });
   m.pipe([[570, 440], [570, 530]], 'stm', (s) => s.v.stmPre && s.stm.pHdr > 1, { thin: true });
   m.valve(570, 470, 'stmPre', { rot: 90, label: 'Steam', lx: -36, ly: 4, name: 'JCW preheater steam valve' });
   m.val(400, 610, { label: 'Preheater duty', fn: (s) => s.ht.qPre / 1000, unit: 'kW', dec: 0, w: 100 });
@@ -152,7 +152,7 @@ export function lube(host, ui) {
   m.val(975, 300, { label: 'Heat to oil', fn: (s) => s.me.qLo / 1000, unit: 'kW', dec: 0, w: 95 });
   m.tank(600, 440, 460, 110, { label: 'LO SUMP TANK', level: (s) => s.lo.sump / 20, text: (s) => `${fmt(s.lo.sump, 1)} m³ · ${fmt(s.lo.tSump, 1)} °C · water ${fmt(s.lo.water, 2)} %`, kind: 'lo' });
   m.pipe([[830, 370], [830, 440]], 'lo', F);
-  m.valve(1100, 520, 'loFill', { label: 'Fill from storage', name: 'LO sump filling valve' }); m.pipe([[1060, 520], [1180, 520]], 'lo', (s) => s.v.loFill, { thin: true });
+  m.valve(1100, 520, 'loFill', { label: 'Fill from storage', lx: 30, ly: 30, name: 'LO sump filling valve' }); m.pipe([[1060, 520], [1180, 520]], 'lo', (s) => s.v.loFill, { thin: true });
   // pumps -> cooler -> filter -> engine
   m.pipe([[600, 520], [470, 520], [470, 660]], 'lo', F); m.pipe([[470, 620], [330, 620]], 'lo', (s) => s.m.lop1.on); m.pipe([[470, 700], [330, 700]], 'lo', (s) => s.m.lop2.on); m.pipe([[470, 660], [470, 700]], 'lo', F);
   m.pump(400, 620, 'lop1', { label: 'Main LO pump 1', ly: -24, rot: 180 }); m.pump(400, 700, 'lop2', { label: 'Main LO pump 2', rot: 180 });
@@ -161,20 +161,20 @@ export function lube(host, ui) {
   m.pipe([[330, 430], [330, 260]], 'lo', (s) => F(s) && s.ctl.loT.out < 0.98);
   m.cvalve(330, 240, 'loT', { label: 'TCV', tx: 52, ty: 4, rot: 90 });
   m.pipe([[250, 430], [180, 430], [180, 360]], 'lo', (s) => F(s) && s.ctl.loT.out > 0.02); m.pipe([[180, 300], [180, 220], [330, 220]], 'lo', (s) => F(s) && s.ctl.loT.out > 0.02);
-  m.hx(120, 300, 120, 60, ''); m.text(180, 292, 'LO COOLER', { cls: 'devlabel', anchor: 'middle' });
+  m.hx(120, 300, 120, 60, ''); m.text(112, 292, 'LO COOLER', { cls: 'devlabel' });
   m.valve(70, 330, 'ltLoc', { label: 'LT water', name: 'LO cooler LT water valve' }); m.pipe([[40, 330], [120, 330]], 'lt', (s) => s.lt.flow > 20 && s.v.ltLoc, { thin: true });
   m.val(60, 390, { label: 'Cooler duty', fn: (s) => s.lo.qCool / 1000, unit: 'kW', dec: 0, w: 95 });
   m.pipe([[330, 220], [330, 150], [400, 150]], 'lo', F); m.pipe([[460, 150], [520, 150]], 'lo', F);
   m.box(400, 125, 60, 50, 'Filter', { labelY: 118 });
   m.val(380, 190, { label: 'Filter Δp', fn: (s) => s.lo.dpFilt, unit: 'bar', dec: 2, w: 90, alarm: 'ME-LO-FDP' });
-  m.button(400, 232, 100, 28, 'BACK-FLUSH', () => { sim.set('lo.filt', 0.04, null); sim.log('ACTION LO automatic filter back-flushed / cleaned', 'action'); });
+  m.button(424, 232, 92, 28, 'BACK-FLUSH', () => { sim.set('lo.filt', 0.04, null); sim.log('ACTION LO automatic filter back-flushed / cleaned', 'action'); });
   m.val(180, 100, { label: 'LO INLET PRESS.', fn: (s) => s.lo.pIn, unit: 'bar', dec: 2, w: 110, alarm: ['ME-LO-PL', 'ME-LO-PLL'] });
   m.val(300, 100, { label: 'LO INLET TEMP', fn: (s) => s.lo.tIn, unit: '°C', w: 100, alarm: ['ME-LO-TH', 'ME-LO-THH'] });
   m.val(60, 100, { label: 'Set-point', fn: (s) => s.ctl.loT.sp, unit: '°C', w: 90, set: () => ui.ctlPopup('loT') });
   m.val(60, 160, { label: 'Viscosity', fn: (s) => s.lo.visc, unit: 'cSt', dec: 0, w: 90 });
   m.val(60, 220, { label: 'Flow', fn: (s) => s.lo.q, unit: 'm³/h', dec: 0, w: 90 });
   // purifier
-  m.box(560, 610, 330, 250, 'LO PURIFIER');
+  m.box(560, 610, 330, 250, ''); m.text(795, 632, 'LO PURIFIER', { cls: 'eqlabel', anchor: 'middle' });
   m.pump(650, 700, 'lopur', { sym: 'M', label: 'Purifier', r: 22, ly: 40 });
   m.pipe([[700, 550], [700, 640], [672, 690]], 'lo', (s) => s.lo.purOk, { thin: true }); m.pipe([[628, 690], [610, 640], [610, 550]], 'lo', (s) => s.lo.purOk, { thin: true });
   m.valve(700, 600, 'loPurFeed', { rot: 90, label: 'Feed', lx: 34, ly: 4, name: 'LO purifier feed valve' });
@@ -306,10 +306,10 @@ export function transfer(host, ui) {
     m.pump(930, y, `hpur${i + 1}`, { sym: 'M', r: 26, label: `HFO PURIFIER ${i + 1}`, ly: 44 });
     m.val(880, y - 78, { label: 'Feed temp', fn: (s) => p(s).tFeed, unit: '°C', w: 86 });
     m.val(975, y - 78, { label: 'Flow', fn: (s) => p(s).flow, unit: 'm³/h', w: 90 });
-    m.lamp(985, y + 30, { label: 'ABNORMAL', fn: (s) => p(s).ok === 2, color: 'red', r: 6 });
+    m.lamp(985, y + 30, { label: 'ALARM', fn: (s) => p(s).ok === 2, color: 'red', r: 6 });
   }
   m.pipe([[1060, 200], [1060, 400]], 'fo', (s) => s.fo.pur.some((p) => p.ok === 1)); m.pipe([[1060, 290], [1140, 290]], 'fo', (s) => s.fo.pur.some((p) => p.ok === 1));
-  m.valve(850, 300, 'stmPur', { label: 'Heaters steam', name: 'Purifier feed heaters steam valve' });
+  m.valve(826, 300, 'stmPur', { label: 'Heaters steam', name: 'Purifier feed heaters steam valve' });
   tk(1140, 120, 170, 210, 'HFO SERVICE', (s) => s.fo.serv, FO.capServ);
   m.val(1150, 345, { label: 'Water', fn: (s) => s.fo.serv.water * 100, unit: '%', dec: 2, w: 80 });
   m.valve(1270, 362, 'foServDrain', { label: 'Drain', ly: 24, name: 'Service tank water drain' });

@@ -135,8 +135,8 @@ export function esb(host, ui) {
     if (click) r.addEventListener('click', click);
   };
   // MSB bus
-  const b1 = m.el('path', { d: 'M60 300 L1000 300', class: 'pipe p-el' }); m.text(60, 285, 'MAIN SWITCHBOARD 450 V', { cls: 'eqlabel' });
-  const b2 = m.el('path', { d: 'M1120 300 L1540 300', class: 'pipe p-el' }); m.text(1120, 285, 'EMERGENCY SWITCHBOARD 450 V', { cls: 'eqlabel' });
+  const b1 = m.el('path', { d: 'M60 300 L1000 300', class: 'pipe p-el' }); m.text(60, 322, 'MAIN SWITCHBOARD 450 V', { cls: 'eqlabel' });
+  const b2 = m.el('path', { d: 'M1120 300 L1540 300', class: 'pipe p-el' }); m.text(1120, 322, 'EMERGENCY SWITCHBOARD 450 V', { cls: 'eqlabel' });
   const tie1 = m.el('path', { d: 'M1000 300 L1040 300', class: 'pipe p-el' }), tie2 = m.el('path', { d: 'M1080 300 L1120 300', class: 'pipe p-el' });
   cb(1060, 300, '', (s) => s.el.tie, () => sim.edg('tie')); m.text(1060, 345, 'BUS TIE', { cls: 'devlabel', anchor: 'middle' });
   m.on((s) => { live(b1, s.el.bus.live); live(b2, s.el.esb.live); live(tie1, s.el.bus.live); live(tie2, s.el.esb.live); });
@@ -158,11 +158,12 @@ export function esb(host, ui) {
     if (s.el.gen.some((g) => g.cb)) return ui.toast('Interlocked: open all generator breakers first (no parallel running with shore)', 'bad');
     sim.set('el.shore.cb', 1, 'Shore connection breaker CLOSED');
   });
-  m.box(640, 80, 120, 70, 'SHORE CONNECTION'); m.dyn(700, 125, (s) => (s.el.shore.avail ? '440 V 60 Hz available' : 'not connected'), { anchor: 'middle', cls: 'note' });
-  m.val(780, 100, { label: 'Shore load', fn: (s) => s.el.shore.p, unit: 'kW', dec: 0, w: 96 }); m.text(780, 145, `max ${EL.shorePr} kW`, { cls: 'note' });
+  m.box(625, 80, 150, 70, 'SHORE CONNECTION'); m.dyn(700, 125, (s) => (s.el.shore.avail ? '440 V 60 Hz available' : 'not connected'), { anchor: 'middle', cls: 'note' });
+  m.val(795, 100, { label: 'Shore load', fn: (s) => s.el.shore.p, unit: 'kW', dec: 0, w: 96 }); m.text(795, 145, `max ${EL.shorePr} kW`, { cls: 'note' });
   // EDG
   const el2 = m.el('path', { d: 'M1330 300 L1330 150', class: 'pipe p-el' }); m.on((s) => live(el2, s.el.edg.phase === 'run'));
-  cb(1330, 225, 'EDG breaker', (s) => s.el.edg.cb, () => sim.edg(sim.s.el.edg.cb ? 'open' : 'close'));
+  m.text(1300, 229, 'EDG breaker', { cls: 'devlabel', anchor: 'end' });
+  cb(1330, 225, '', (s) => s.el.edg.cb, () => sim.edg(sim.s.el.edg.cb ? 'open' : 'close'));
   m.el('circle', { cx: 1330, cy: 130, r: 26, class: 'pbody' }); m.text(1330, 135, 'EG', { anchor: 'middle', cls: 'mid' });
   m.box(1400, 70, 170, 190, 'EMERGENCY GENERATOR');
   m.dyn(1485, 108, (s) => ({ stop: 'STOPPED', start: 'STARTING', run: 'RUNNING' }[s.el.edg.phase] || s.el.edg.phase), { anchor: 'middle', cls: 'mid' });
@@ -172,7 +173,7 @@ export function esb(host, ui) {
   m.val(1412, 215, { label: 'Load', fn: (s) => s.el.edg.p, unit: 'kW', dec: 0, w: 70 }); m.val(1488, 215, { label: 'Fuel tank', fn: (s) => s.el.edg.fuel * 100, unit: '%', dec: 0, w: 70 });
   m.text(1120, 345, `${EL.edgPr} kW · auto start 5 s after loss of the main bus`, { cls: 'note' });
   m.val(1120, 380, { label: 'ESB voltage', fn: (s) => s.el.esb.v * EL.Vn, unit: 'V', dec: 0, w: 96 }); m.val(1230, 380, { label: 'ESB load', fn: (s) => s.el.esb.p, unit: 'kW', dec: 0, w: 96 });
-  m.dyn(1340, 396, (s) => 'Fed from: ' + ({ msb: 'main switchboard', edg: 'emergency generator', none: '— dead —' }[s.el.esb.src] || s.el.esb.src), { cls: 'mid' });
+  m.text(1340, 372, 'Fed from', { cls: 'note' }); m.dyn(1340, 396, (s) => ({ msb: 'MAIN SWBD', edg: 'EM. GENERATOR', none: '— DEAD —' }[s.el.esb.src] || s.el.esb.src), { cls: 'mid' });
   m.val(1120, 435, { label: '24 V DC battery', fn: (s) => s.el.batt * 100, unit: '%', dec: 0, w: 96, alarm: 'EL-24V' });
   m.lamp(1245, 446, { label: 'Control voltage healthy', fn: (s) => s.el.ctl24 });
   // feeder groups
@@ -190,14 +191,14 @@ export function esb(host, ui) {
   const all = Object.keys(MOTORS);
   const ess = all.filter((id) => MOTORS[id].bus !== 'esb' && !MOTORS[id].ne), ne1 = all.filter((id) => MOTORS[id].ne === 1), ne2 = all.filter((id) => MOTORS[id].ne === 2), em = all.filter((id) => MOTORS[id].bus === 'esb');
   grp(40, 500, 760, 'ESSENTIAL CONSUMERS (MSB)', [...ess, 'light'], 'msb', null, 3);
-  grp(820, 500, 380, 'NON-ESSENTIAL GROUP 1', [...ne1, 'galley'], 'msb', (s) => s.el.ne1);
-  grp(820, 640, 380, 'NON-ESSENTIAL GROUP 2', [...ne2, 'deck'], 'msb', (s) => s.el.ne2);
-  grp(1220, 500, 350, 'EMERGENCY SWITCHBOARD CONSUMERS', [...em, 'nav', 'emlt'], 'esb');
-  const f0 = m.el('path', { d: 'M420 300 L420 500', class: 'pipe p-el thin' }), f1 = m.el('path', { d: 'M900 300 L900 500', class: 'pipe p-el thin' }), f2 = m.el('path', { d: 'M960 300 L960 470 L1185 470 L1185 660 L1200 660', class: 'pipe p-el thin' });
+  grp(820, 500, 380, 'NON-ESSENTIAL GROUP 1', [...ne1, 'galley'], 'msb', (s) => s.el.ne1, 1);
+  grp(820, 610, 380, 'NON-ESSENTIAL GROUP 2', [...ne2, 'deck'], 'msb', (s) => s.el.ne2, 1);
+  grp(1220, 500, 350, 'EMERGENCY SWITCHBOARD CONSUMERS', [...em, 'nav', 'emlt'], 'esb', null, 1);
+  const f0 = m.el('path', { d: 'M420 300 L420 500', class: 'pipe p-el thin' }), f1 = m.el('path', { d: 'M900 300 L900 500', class: 'pipe p-el thin' }), f2 = m.el('path', { d: 'M960 300 L960 470 L1210 470 L1210 660 L1200 660', class: 'pipe p-el thin' });
   m.on((s) => { live(f0, s.el.bus.live); live(f1, s.el.bus.live && s.el.ne1); live(f2, s.el.bus.live && s.el.ne2); });
   const pe = m.el('path', { d: 'M1500 300 L1500 500', class: 'pipe p-el thin' }); m.on((s) => live(pe, s.el.esb.live));
-  m.lamp(915, 400, { label: 'NE1 breaker', fn: (s) => s.el.ne1 }); m.lamp(975, 430, { label: 'NE2 breaker', fn: (s) => s.el.ne2 });
-  m.button(820, 790, 150, 30, 'RESET NE TRIPS', () => { sim.set('el.ne1', 1, null); sim.set('el.ne2', 1, null); sim.log('ACTION Non-essential consumer breakers reset', 'action'); });
-  m.text(820, 850, 'Click a consumer name to open its starter. Lamp = running / energised.', { cls: 'note' });
+  m.lamp(805, 400, { label: 'NE1 breaker', fn: (s) => s.el.ne1 }); m.lamp(975, 430, { label: 'NE2 breaker', fn: (s) => s.el.ne2 });
+  m.button(820, 740, 150, 30, 'RESET NE TRIPS', () => { sim.set('el.ne1', 1, null); sim.set('el.ne2', 1, null); sim.log('ACTION Non-essential consumer breakers reset', 'action'); });
+  m.text(820, 800, 'Click a consumer name to open its starter. Lamp = running / energised.', { cls: 'note' });
   return m;
 }
