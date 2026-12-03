@@ -56,7 +56,7 @@ database and no internet connection.
 | Compressed air | Starting air compressors and receivers, control air, emergency compressor |
 | Steam | Oil-fired boiler with burner management, exhaust gas economiser, feed water, steam consumers |
 | Auxiliaries | Fresh water generator, bilge and 15 ppm separator, steering gear, provision refrigeration, fire detection, water mist, CO₂, quick-closing valves |
-| Monitoring | About 100 alarms with delays and inhibits, trend recorder, event log, engine log book with CSV export |
+| Monitoring | 157 alarms (process limits and motor trips) with delays and inhibits, trend recorder, event log, engine log book with CSV export |
 | Training | 5 initial conditions, 12 scored exercises, 182 instructor malfunctions (immediate or armed for a later time), snapshots, printable debriefing report, classroom network, engine-room sound |
 
 ## Exercises
@@ -103,6 +103,10 @@ All models are first-principles or standard engineering correlations, integrated
 
 The Procedures & model page inside the simulator gives the equations and the operating check-lists.
 
+An instructor guide with every exercise (briefing, objectives, points, guidance), the malfunction
+library and the alarm list is in [`docs/instructor-guide.md`](docs/instructor-guide.md). It is
+generated from the simulator's own definitions with `npm run guide`.
+
 ## Project layout
 
 ```
@@ -111,7 +115,8 @@ js/core/                  simulation kernel, alarms, faults, exercises, scripted
 js/models/                physical models (no DOM – they also run in Node)
 js/ui/                    mimic toolkit, pages, popups, trends
 ics/                      initial conditions (generated)
-tools/                    static server, IC generator, headless tests
+tools/                    static server and classroom relay, IC generator, headless tests
+docs/                     instructor guide (generated)
 ```
 
 ## Development

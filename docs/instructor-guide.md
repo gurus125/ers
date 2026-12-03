@@ -1,0 +1,804 @@
+# Instructor Guide
+
+*Generated from the simulator definitions by `node tools/guide.mjs` – do not edit by hand.*
+
+## Running a session
+
+1. **Start the classroom.** On the instructor PC run `node tools/serve.mjs 8080 --pin <PIN>`. Trainees open
+   `http://<instructor-pc>:8080/` in Chrome, Edge or Firefox and type their name on the *Classroom network* page.
+   Enter the PIN on the instructor PC; on trainee PCs the instructor station stays hidden.
+2. **Briefing.** Explain the plant state, the task and the time allowed. Every exercise below has a briefing text that is
+   also shown to the trainee on the *Assessment* page, together with the list of objectives.
+3. **Start the exercise** from *Classroom network* (all or selected stations) or, on a single PC, from *Session & exercises*.
+   The matching initial condition is loaded automatically.
+4. **During the run** watch the station table: score, alarms, engine and switchboard state. You can freeze a station,
+   change its time factor, send bridge orders and messages, inject or arm malfunctions, or open a copy of the trainee's
+   plant with VIEW.
+5. **Debriefing.** *Assessment → Print report* gives objectives with times, penalties, fault reports and the event log.
+   The *Trends* and *Event log* pages show what happened and when.
+
+## Scoring
+
+- Each objective has points. *Action* objectives are achieved when the plant reaches the required state, some of them
+  only inside a time window. *Maintain* objectives are lost when their condition is violated at any time; their points
+  count in proportion to the action objectives achieved, so an idle trainee gains nothing from them.
+- Each malfunction to be diagnosed is worth 5 points when reported correctly on the *Assessment* page.
+- Penalties: black-out 15, main engine shut-down 10, slow-down 5, wrong fault report 3 points (not applied where the
+  event is part of the exercise).
+- The pass mark is 70 %. A scripted expert run reaches 100 % in every exercise; an idle station stays below 20 %.
+
+## Exercises
+
+### 1. Dead ship: restore electrical power
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · IMO 2.07 ex. 1-3 |
+| Initial condition | Dead ship (cold) |
+| Time allowed | 30 min (simulated) |
+
+**Briefing.** The vessel is alongside, completely dead: no generators running, starting air receivers nearly empty. Restore electrical power using the emergency generator and emergency air compressor, then establish cooling water and compressed air services.
+
+| Objective | Points | Type |
+|---|---|---|
+| Emergency switchboard energised from the emergency generator | 10 | action |
+| Emergency air receiver charged above 10 bar | 10 | action |
+| Diesel generator connected, main switchboard live | 20 | action |
+| Sea water and LT fresh water cooling in service | 15 | action |
+| Stand-by cooling pumps selected | 5 | action |
+| Main air compressors in AUTO, receivers above 25 bar | 15 | action |
+| Emergency generator returned to AUTO stand-by and stopped | 10 | action |
+| Engine room ventilation fans running | 5 | action |
+| Fresh water hydrophore in service | 5 | action |
+
+**Guidance for the trainee (shown on request):**
+
+- Start the emergency generator and close its breaker onto the emergency switchboard.
+- Run the emergency air compressor, line up the emergency receiver to the generator starting air line.
+- Start a diesel generator on MDO, close the ACB on the dead bus.
+- Start SW and LT cooling pumps, set air compressors to AUTO, return the emergency generator to AUTO.
+
+### 2. Raise steam and prepare fuel oil
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · IMO 2.07 ex. 4-6 |
+| Initial condition | In port - one generator running |
+| Time allowed | 60 min (simulated) |
+
+**Briefing.** One generator is on the board. Fire the auxiliary boiler on MDO, raise steam to working pressure, put fuel tank heating in service and start HFO purification. Use time acceleration while heating.
+
+| Objective | Points | Type |
+|---|---|---|
+| Boiler feed pump running with stand-by selected | 10 | action |
+| Burner firing in automatic | 10 | action |
+| Drum vent closed once pressure is raised | 5 | action |
+| Steam pressure above 6 bar, main stop valve open | 20 | action |
+| Tank heating and trace heating in service | 10 | action |
+| HFO purifier separating with feed temperature above 90 °C | 20 | action |
+| HFO service tank heating: temperature above 76 °C and rising | 15 | action |
+| Boiler water level kept between 30 and 80 % throughout | 10 | maintain |
+
+**Guidance for the trainee (shown on request):**
+
+- Check drum level, start a feed pump, set the burner to AUTO and switch it ON.
+- Close the drum vent at about 1 bar, open the main stop valve slowly above 4 bar.
+- Open steam to settling/service tank heating, tracing and the purifier heater.
+- Start the HFO purifier, wait for the bowl to reach speed, open the feed.
+
+### 3. Prepare main engine for departure
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · IMO 2.07 ex. 7-11 |
+| Initial condition | In port - plant warm |
+| Time allowed | 45 min (simulated) |
+
+**Briefing.** One hour notice for departure. Steam is up and fuel tanks are at temperature. Prepare the main engine and its auxiliaries, select HFO for the passage (the fuel loop flushes once the engine is running), put two generators on the board and test the steering gear. The bridge will ring DEAD SLOW AHEAD when the pilot is on board.
+
+**Programmed events** at 35:00, 35:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Main LO pump running, pressure normal, stand-by selected | 10 | action |
+| Jacket water circulating with stand-by pump selected, engine preheated above 55 °C | 15 | action |
+| Fuel circulating at the engine, HFO selected, heater steam on and viscosity controller in AUTO | 15 | action |
+| Two generators in parallel | 10 | action |
+| Both steering gear pumps running | 10 | action |
+| Starting air above 25 bar, main starting valve and control air open | 10 | action |
+| Turning gear disengaged, no start interlocks active | 10 | action |
+| Exhaust gas economiser circulating pump running | 5 | action |
+| Main engine running DEAD SLOW AHEAD on bridge order | 15 | action |
+
+**Guidance for the trainee (shown on request):**
+
+- LO pump on with stand-by; jacket water pump and preheater; fuel supply and circulating pumps.
+- Select HFO on the change-over valve, steam on the FO heaters, viscosity controller in AUTO at 12-14 cSt.
+- Disengage the turning gear, open the main starting valve and control air.
+- PMS minimum generators = 2. Start both steering gear pumps.
+
+### 4. Departure manoeuvring
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · IMO 2.07 ex. 11-12 |
+| Initial condition | Stand-by for departure |
+| Time allowed | 30 min (simulated) |
+
+**Briefing.** Stand-by engines. Answer the bridge telegraph promptly from the engine control room, monitor starting air, scavenge and exhaust parameters during manoeuvres. After full away, set the plant for sea passage.
+
+**Programmed events** at 1:00, 3:00, 5:30, 7:00, 9:00, 10:00, 12:00, 15:00, 18:00, 18:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| DEAD SLOW AHEAD answered within 20 s | 8 | within 0:20 of 1:00 |
+| Engine started ahead at first attempt | 8 | action |
+| STOP answered and engine stopped | 8 | within 1:00 of 5:30 |
+| DEAD SLOW ASTERN: engine running astern within 60 s | 12 | within 1:00 of 7:00 |
+| HALF AHEAD reached | 8 | within 2:00 of 12:00 |
+| FULL AHEAD reached | 8 | within 2:30 of 15:00 |
+| NAV. FULL ordered speed reached on load-up programme | 12 | action |
+| Starting air never below 15 bar | 8 | maintain |
+| Sea mode: one steering pump, PMS minimum one generator | 8 | action |
+| No telegraph order left unanswered for more than 30 s | 10 | maintain |
+| Boiler burner stopped with EGE holding steam pressure | 10 | action |
+
+**Guidance for the trainee (shown on request):**
+
+- Acknowledge each telegraph order by moving the ECR lever to the same position.
+- Watch starting air pressure during repeated starts.
+- At sea: PMS minimum generators 1, one steering pump, check EGE and boiler.
+
+### 5. Sea watch: fresh water generator and fuel change-over
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · IMO 2.07 ex. 13-15 |
+| Initial condition | Full away at sea |
+| Time allowed | 90 min (simulated) |
+
+**Briefing.** Routine sea watch at full ahead. Start the fresh water generator and fill the fresh water tank. The vessel will enter an emission control area: change the main engine over from HFO to MDO without thermal shock (fuel temperature gradient below 2 °C/min). Enter the plant readings in the engine log book before you start and when the change-over is complete. Use time acceleration.
+
+**Programmed events** at 5:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| FWG shell vacuum established (below 0.15 bar abs) | 10 | action |
+| Distillate production above 15 t/day | 15 | action |
+| Distillate salinity below 10 ppm, filling fresh water tank | 10 | action |
+| Jacket water outlet temperature held above 75 °C with FWG in use | 10 | maintain |
+| Engine running on MDO (more than 90 % in the fuel loop) | 25 | action |
+| No fuel temperature gradient (thermal shock) alarm | 15 | maintain |
+| Steam to FO heaters shut after change-over | 5 | action |
+| Main engine not slowed down or shut down by the safety system | 10 | maintain |
+| Plant readings entered in the engine log book before and after the change-over | 10 | action |
+
+**Guidance for the trainee (shown on request):**
+
+- FWG: ejector pump, close vacuum breaker, feed water, wait for vacuum, then admit jacket water gradually; distillate pump and tank valve.
+- Change-over: move the three-way valve in small steps (5 % every two to three minutes) and watch the temperature gradient at the engine inlet; a correct change-over takes about one hour.
+- Leave the viscosity controller in AUTO: it takes the heating off as the blend gets lighter. Shut the heater steam when the loop is on MDO.
+- Do not take more jacket water heat for the evaporator than the engine can spare.
+
+### 6. Equipment anomalies at sea (fault finding)
+
+| | |
+|---|---|
+| Level | Operational / Management |
+| STCW / model course | A-III/1, A-III/2 · IMO 2.07 fault detection |
+| Initial condition | Full away at sea |
+| Time allowed | 45 min (simulated) |
+
+**Briefing.** Sea passage at full ahead. Several machinery anomalies will develop. Read the alarms, identify the faulty equipment, take corrective action and report each diagnosed fault on the Assessment page.
+
+**Programmed events** at 2:00, 10:00, 18:00, 25:00, 32:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Sea suction changed to the high sea chest, SW pressure restored | 12 | after 2:00 |
+| LT cooling water temperature kept below 42 °C | 8 | maintain |
+| LO filter back-flushed, differential pressure below 0.5 bar | 12 | after 10:00 |
+| Main LO pressure never below 1.8 bar | 8 | maintain |
+| Engine load reduced below 70 % while cylinder 3 runs with a faulty injector | 10 | after 18:00 |
+| Jacket water outlet kept below 92 °C | 10 | maintain |
+| No automatic slow-down or shut-down | 10 | maintain |
+
+**Malfunctions to be diagnosed (5 points each):** Cooling – Low sea chest strainer blocked; Lubrication – LO automatic filter clogging; Main engine – Cyl 3: fuel injector worn / dripping; Turbocharger – Air intake filter dirty; Cooling – Jacket water cooler fouled.
+
+**Guidance for the trainee (shown on request):**
+
+- Compare cylinder exhaust temperatures, Pmax and Pcomp on the Cylinders page.
+- Check differential pressures across strainers and filters.
+- Report your diagnosis: correct reports score, wrong ones are penalised.
+
+### 7. Black-out at sea
+
+| | |
+|---|---|
+| Level | Operational / Management |
+| STCW / model course | A-III/1, A-III/2 · IMO 2.07 |
+| Initial condition | Full away at sea |
+| Time allowed | 25 min (simulated) |
+
+**Briefing.** Sea passage at full ahead with one generator on load. The stand-by generators are in MANUAL for maintenance checks. Expect a total loss of electrical power: restore the plant and propulsion as fast as safely possible and keep the bridge informed.
+
+**Programmed events** at 2:30, 2:32 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Emergency generator feeding the emergency switchboard | 10 | after 2:30 |
+| Steering gear available again (a pump unit running) | 10 | after 2:30 |
+| Main switchboard restored within 3 minutes | 20 | within 3:00 of 2:30 |
+| Main LO, cooling and fuel pumps running again | 15 | after 2:30 |
+| Main engine restarted and running ahead within 10 minutes | 25 | within 10:00 of 2:30 |
+| Second generator connected for redundancy | 10 | after 2:30 |
+| Emergency generator stopped and back in AUTO | 10 | after 2:30 |
+
+**Malfunctions to be diagnosed (5 points each):** Electrical – DG1: engine shut-down.
+
+**Guidance for the trainee (shown on request):**
+
+- Check the emergency generator has started and steering is available from the emergency switchboard.
+- Start a generator manually and close the ACB onto the dead bus.
+- Essential pumps restart in sequence; reset trips, put the telegraph to STOP to reset the shut-down, then restart the main engine.
+
+### 8. Loss of steering gear
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · SOLAS V/26 drill |
+| Initial condition | Full away at sea |
+| Time allowed | 20 min (simulated) |
+
+**Briefing.** Sea passage. The bridge will report a steering failure. Establish emergency steering from the steering gear room and follow the helm orders given by the bridge.
+
+**Programmed events** at 1:30, 1:32, 1:40, 7:00, 7:00, 10:00, 13:00, 13:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Local (emergency) steering control established | 20 | within 3:00 of 1:30 |
+| Rudder brought to STARBOARD 15 (±2°) | 20 | after 1:40 |
+| Rudder returned MIDSHIPS (±2°) | 15 | after 7:00 |
+| No.2 steering pump started after No.1 tripped | 20 | within 2:00 of 10:00 |
+| Rudder brought to PORT 10 (±2°) | 15 | after 13:00 |
+| Main engine kept available throughout | 10 | maintain |
+
+**Malfunctions to be diagnosed (5 points each):** Auxiliaries – Steering follow-up control failure (bridge control lost); Motor trips – No.1 Steering Gear Pump: overload trip.
+
+**Guidance for the trainee (shown on request):**
+
+- Check which pumps are running and the hydraulic oil level.
+- Select LOCAL control at the steering gear and use the PORT / STBD push buttons.
+- Start the second pump unit.
+
+### 9. Loss of propulsion: scavenge fire
+
+| | |
+|---|---|
+| Level | Management |
+| STCW / model course | A-III/2 · IMO 2.07 |
+| Initial condition | Full away at sea |
+| Time allowed | 30 min (simulated) |
+
+**Briefing.** Sea passage at full ahead. A main engine emergency will develop. Take the correct engine-room actions, keep the bridge informed and return the engine to service when it is safe.
+
+**Programmed events** at 2:00, 5:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Engine reduced to slow or dead slow by telegraph (below 55 rpm) | 20 | within 4:00 of 5:00 |
+| Fuel cut out on cylinder 4 | 25 | after 5:00 |
+| Bridge informed: telegraph order and ECR lever agree at reduced speed | 5 | after 5:00 |
+| Scavenge fire extinguished | 20 | after 5:00 |
+| Cylinder 4 back in service and engine above 80 rpm | 20 | after 5:00 |
+| Engine not shut down by the safety system | 10 | maintain |
+
+**Malfunctions to be diagnosed (5 points each):** Main engine – Cyl 4: piston ring blow-by; Main engine – Cyl 4: scavenge space fire.
+
+**Guidance for the trainee (shown on request):**
+
+- Scavenge fire: reduce to dead slow, cut out fuel on the affected unit, increase cylinder lubrication, do NOT stop unless necessary and never open the scavenge space until cool.
+- After the fire is out, restore the fuel pump and increase speed gradually.
+
+### 10. Engine room flooding
+
+| | |
+|---|---|
+| Level | Operational / Management |
+| STCW / model course | A-III/1 · emergency procedures |
+| Initial condition | Full away at sea |
+| Time allowed | 20 min (simulated) |
+
+**Briefing.** Sea passage. Respond to a bilge emergency: identify the affected space, use the bilge system and, if necessary, the emergency bilge suction. Remember MARPOL: normal bilge water must go through the oily water separator - direct overboard discharge is only permitted to save the ship.
+
+**Programmed events** at 1:30 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Bilge pump started on the aft starboard well | 20 | within 4:00 of 1:30 |
+| Emergency bilge suction opened | 25 | after 1:30 |
+| Flooding kept below 15 m³ above the tank top | 20 | maintain |
+| Leak isolated, well level back to normal | 20 | after 1:30 |
+| Emergency bilge suction closed after the emergency | 15 | after 1:30 |
+
+**Malfunctions to be diagnosed (5 points each):** Auxiliaries – Sea water pipe rupture - engine room flooding.
+
+**Guidance for the trainee (shown on request):**
+
+- Bilge well aft starboard: open its suction and start the bilge pump to the holding tank.
+- If the level keeps rising, open the emergency bilge suction on the main sea water pump.
+- Record the emergency discharge.
+
+### 11. Engine room fire
+
+| | |
+|---|---|
+| Level | Management |
+| STCW / model course | A-III/2 · emergency procedures |
+| Initial condition | Full away at sea |
+| Time allowed | 25 min (simulated) |
+
+**Briefing.** Sea passage. A fire will be detected in the purifier room. Attempt first-response extinguishing; if the fire is not controlled, prepare and release the fixed CO2 system: stop ventilation, close the quick-closing valves, stop the main engine on bridge agreement, muster and release.
+
+**Programmed events** at 2:00, 5:00, 5:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Fire pump started, fire main pressurised | 15 | within 3:00 of 2:00 |
+| Local water mist released in the purifier room | 10 | within 3:00 of 2:00 |
+| Purifiers and fuel transfer stopped | 10 | after 2:00 |
+| Fire extinguished | 35 | after 2:00 |
+| If CO2 was released: ventilation stopped and quick-closing valves tripped first | 20 | maintain |
+| Fire not allowed to become fully developed | 10 | maintain |
+
+**Malfunctions to be diagnosed (5 points each):** Fire – Fire in engine room (purifier room).
+
+**Guidance for the trainee (shown on request):**
+
+- A small fire can be attacked with the local water-mist system and the fire pump.
+- CO2 is only effective with ventilation stopped and fuel shut off.
+- Expect a black-out after the quick-closing valves are tripped: the emergency generator supplies the emergency fire pump.
+
+### 12. Arrival and finished with engines
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · IMO 2.07 |
+| Initial condition | Full away at sea |
+| Time allowed | 40 min (simulated) |
+
+**Briefing.** End of sea passage. Prepare the plant for manoeuvring, answer the telegraph during the approach, and after FINISHED WITH ENGINES secure the main engine.
+
+**Programmed events** at 1:00, 6:00, 12:00, 16:00, 20:00, 23:00, 24:30, 26:00, 28:00, 28:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Two generators on the board before manoeuvring | 12 | action |
+| Both steering pumps running for manoeuvring | 10 | action |
+| Fresh water generator stopped before entering port waters | 8 | action |
+| All telegraph orders answered (no unanswered order above 30 s) | 15 | maintain |
+| Astern movement achieved when ordered | 12 | within 1:10 of 24:30 |
+| After FWE: main starting valve and control air closed | 13 | after 28:00 |
+| After FWE: turning gear engaged | 10 | after 28:00 |
+| Boiler burner in automatic operation in port | 10 | after 28:00 |
+| LO and jacket water still circulating for cooling down | 10 | after 28:00 |
+
+**Guidance for the trainee (shown on request):**
+
+- Before stand-by: second generator on, second steering pump, stop the fresh water generator.
+- After FWE: close the main starting valve and control air, engage the turning gear, keep LO and jacket water circulating, boiler in AUTO.
+
+## Malfunction library (182)
+
+Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
+
+### Main engine
+
+| Malfunction | Severity | Typical symptoms |
+|---|---|---|
+| Cyl 1: fuel injector worn / dripping | variable | Low Pmax, high exhaust temp on the unit |
+| Cyl 1: fuel pump plunger worn | variable | Low fuel quantity: low Pmax and exhaust temp |
+| Cyl 1: exhaust valve leaking | variable | Low Pcomp, high exhaust temp |
+| Cyl 1: piston ring blow-by | variable | Low Pcomp, scavenge box temp rising |
+| Cyl 1: scavenge space fire | variable | Slow down, cut fuel on unit, raise cylinder lubrication |
+| Cyl 1: piston cooling oil flow restricted | variable |  |
+| Cyl 1: liner scuffing / lubrication failure | variable |  |
+| Cyl 2: fuel injector worn / dripping | variable | Low Pmax, high exhaust temp on the unit |
+| Cyl 2: fuel pump plunger worn | variable | Low fuel quantity: low Pmax and exhaust temp |
+| Cyl 2: exhaust valve leaking | variable | Low Pcomp, high exhaust temp |
+| Cyl 2: piston ring blow-by | variable | Low Pcomp, scavenge box temp rising |
+| Cyl 2: scavenge space fire | variable | Slow down, cut fuel on unit, raise cylinder lubrication |
+| Cyl 2: piston cooling oil flow restricted | variable |  |
+| Cyl 2: liner scuffing / lubrication failure | variable |  |
+| Cyl 3: fuel injector worn / dripping | variable | Low Pmax, high exhaust temp on the unit |
+| Cyl 3: fuel pump plunger worn | variable | Low fuel quantity: low Pmax and exhaust temp |
+| Cyl 3: exhaust valve leaking | variable | Low Pcomp, high exhaust temp |
+| Cyl 3: piston ring blow-by | variable | Low Pcomp, scavenge box temp rising |
+| Cyl 3: scavenge space fire | variable | Slow down, cut fuel on unit, raise cylinder lubrication |
+| Cyl 3: piston cooling oil flow restricted | variable |  |
+| Cyl 3: liner scuffing / lubrication failure | variable |  |
+| Cyl 4: fuel injector worn / dripping | variable | Low Pmax, high exhaust temp on the unit |
+| Cyl 4: fuel pump plunger worn | variable | Low fuel quantity: low Pmax and exhaust temp |
+| Cyl 4: exhaust valve leaking | variable | Low Pcomp, high exhaust temp |
+| Cyl 4: piston ring blow-by | variable | Low Pcomp, scavenge box temp rising |
+| Cyl 4: scavenge space fire | variable | Slow down, cut fuel on unit, raise cylinder lubrication |
+| Cyl 4: piston cooling oil flow restricted | variable |  |
+| Cyl 4: liner scuffing / lubrication failure | variable |  |
+| Cyl 5: fuel injector worn / dripping | variable | Low Pmax, high exhaust temp on the unit |
+| Cyl 5: fuel pump plunger worn | variable | Low fuel quantity: low Pmax and exhaust temp |
+| Cyl 5: exhaust valve leaking | variable | Low Pcomp, high exhaust temp |
+| Cyl 5: piston ring blow-by | variable | Low Pcomp, scavenge box temp rising |
+| Cyl 5: scavenge space fire | variable | Slow down, cut fuel on unit, raise cylinder lubrication |
+| Cyl 5: piston cooling oil flow restricted | variable |  |
+| Cyl 5: liner scuffing / lubrication failure | variable |  |
+| Cyl 6: fuel injector worn / dripping | variable | Low Pmax, high exhaust temp on the unit |
+| Cyl 6: fuel pump plunger worn | variable | Low fuel quantity: low Pmax and exhaust temp |
+| Cyl 6: exhaust valve leaking | variable | Low Pcomp, high exhaust temp |
+| Cyl 6: piston ring blow-by | variable | Low Pcomp, scavenge box temp rising |
+| Cyl 6: scavenge space fire | variable | Slow down, cut fuel on unit, raise cylinder lubrication |
+| Cyl 6: piston cooling oil flow restricted | variable |  |
+| Cyl 6: liner scuffing / lubrication failure | variable |  |
+| Main bearing 1 overheating | variable | Bearing temp and oil mist rise |
+| Main bearing 2 overheating | variable | Bearing temp and oil mist rise |
+| Main bearing 3 overheating | variable | Bearing temp and oil mist rise |
+| Main bearing 4 overheating | variable | Bearing temp and oil mist rise |
+| Main bearing 5 overheating | variable | Bearing temp and oil mist rise |
+| Main bearing 6 overheating | variable | Bearing temp and oil mist rise |
+| Main bearing 7 overheating | variable | Bearing temp and oil mist rise |
+| Thrust bearing overheating | variable |  |
+| Bearing clearances excessive (LO pressure drops) | variable |  |
+| Increased mechanical friction | variable |  |
+| Injection timing retarded (all units) | variable |  |
+| Cylinder lubricator failure | on/off |  |
+
+### Turbocharger
+
+| Malfunction | Severity | Typical symptoms |
+|---|---|---|
+| Air intake filter dirty | variable |  |
+| Compressor fouled | variable |  |
+| Turbine blades fouled | variable |  |
+| Turbine nozzle ring fouled | variable |  |
+| Turbocharger bearing damage | variable |  |
+| Scavenge air cooler fouled, air side | variable |  |
+| Scavenge air cooler fouled, water side | variable |  |
+
+### Hull & propeller
+
+| Malfunction | Severity | Typical symptoms |
+|---|---|---|
+| Propeller fouled / damaged (heavy running) | variable |  |
+| Hull fouling | variable |  |
+
+### Cooling
+
+| Malfunction | Severity | Typical symptoms |
+|---|---|---|
+| Low sea chest strainer blocked | variable |  |
+| High sea chest strainer blocked | variable |  |
+| No.1 SW pump impeller worn | variable |  |
+| Central coolers fouled | variable |  |
+| LT fresh water system leakage | variable |  |
+| Jacket water cooler fouled | variable |  |
+| JCW temperature control valve stuck in bypass | on/off |  |
+| Jacket cooling water leakage | variable |  |
+| Combustion gas leaking into jacket water (cracked liner/cover) | variable |  |
+| Jacket CW pump capacity reduced | variable |  |
+
+### Lubrication
+
+| Malfunction | Severity | Typical symptoms |
+|---|---|---|
+| No.1 main LO pump worn | variable |  |
+| LO automatic filter clogging | variable |  |
+| LO sump leakage (level falling) | variable |  |
+| Water ingress into LO sump | variable |  |
+| LO cooler fouled | variable |  |
+| Stern tube aft seal leaking | variable |  |
+| Stern tube bearing overheating | variable |  |
+
+### Fuel
+
+| Malfunction | Severity | Typical symptoms |
+|---|---|---|
+| FO automatic filter clogging | variable |  |
+| Water contamination of HFO service tank | variable |  |
+| Water in bunker fuel | variable |  |
+| FO heater steam valve failed closed | on/off |  |
+| Viscosimeter reading low (drift) | variable |  |
+| FO circulating pump pressure reduced | variable |  |
+| No.1 HFO purifier water seal broken | on/off |  |
+| No.2 HFO purifier water seal broken | on/off |  |
+
+### Compressed air
+
+| Malfunction | Severity | Typical symptoms |
+|---|---|---|
+| Starting air system leakage | variable |  |
+| Control air leakage | variable |  |
+| No.1 air compressor valves worn (low capacity) | variable |  |
+| No.2 air compressor valves worn (low capacity) | variable |  |
+
+### Electrical
+
+| Malfunction | Severity | Typical symptoms |
+|---|---|---|
+| DG1: engine shut-down | on/off |  |
+| DG1: start failure | on/off |  |
+| DG1: fuel rack sticking / power limited | variable |  |
+| DG1: governor hunting | variable |  |
+| DG1: AVR fault (voltage low) | variable |  |
+| DG1: LO pressure falling | variable |  |
+| DG1: HT cooling water temperature rising | variable |  |
+| DG2: engine shut-down | on/off |  |
+| DG2: start failure | on/off |  |
+| DG2: fuel rack sticking / power limited | variable |  |
+| DG2: governor hunting | variable |  |
+| DG2: AVR fault (voltage low) | variable |  |
+| DG2: LO pressure falling | variable |  |
+| DG2: HT cooling water temperature rising | variable |  |
+| DG3: engine shut-down | on/off |  |
+| DG3: start failure | on/off |  |
+| DG3: fuel rack sticking / power limited | variable |  |
+| DG3: governor hunting | variable |  |
+| DG3: AVR fault (voltage low) | variable |  |
+| DG3: LO pressure falling | variable |  |
+| DG3: HT cooling water temperature rising | variable |  |
+| Fuel supply to generators interrupted (black-out) | on/off |  |
+| Emergency generator fails to start | on/off |  |
+| Abnormal additional electrical load (0-600 kW) | variable |  |
+
+### Steam
+
+| Malfunction | Severity | Typical symptoms |
+|---|---|---|
+| Boiler flame failure (photocell / fuel) | on/off |  |
+| Boiler burner nozzle fouled | variable |  |
+| Boiler heating surfaces fouled | variable |  |
+| Boiler feed control valve sticking | variable |  |
+| Boiler tube leakage | variable |  |
+| Steam line leakage | variable |  |
+| Heating coil leak - oil in condensate | variable |  |
+| Rapid soot build-up in exhaust gas economiser | variable |  |
+| Soot fire in exhaust gas economiser | variable |  |
+
+### Auxiliaries
+
+| Malfunction | Severity | Typical symptoms |
+|---|---|---|
+| FWG vacuum loss (air leak) | variable |  |
+| FWG evaporator scaled | variable |  |
+| FWG condenser tube leak (salinity) | variable |  |
+| Sea water pipe rupture - engine room flooding | variable |  |
+| Oily water separator malfunction (ppm high) | variable |  |
+| Steering gear hydraulic oil leak | variable |  |
+| Steering gear slow response | variable |  |
+| Steering follow-up control failure (bridge control lost) | on/off |  |
+| Refrigerant leak, provision plant | variable |  |
+
+### Fire
+
+| Malfunction | Severity | Typical symptoms |
+|---|---|---|
+| Fire in engine room (purifier room) | on/off |  |
+
+### Motor trips
+
+| Malfunction | Severity | Typical symptoms |
+|---|---|---|
+| No.1 Main SW Cooling Pump: overload trip | on/off |  |
+| No.2 Main SW Cooling Pump: overload trip | on/off |  |
+| No.1 LT FW Cooling Pump: overload trip | on/off |  |
+| No.2 LT FW Cooling Pump: overload trip | on/off |  |
+| No.1 Jacket CW Pump: overload trip | on/off |  |
+| No.2 Jacket CW Pump: overload trip | on/off |  |
+| JW Preheating Pump: overload trip | on/off |  |
+| No.1 Main LO Pump: overload trip | on/off |  |
+| No.2 Main LO Pump: overload trip | on/off |  |
+| LO Purifier: overload trip | on/off |  |
+| Stern Tube LO Pump: overload trip | on/off |  |
+| No.1 FO Supply Pump: overload trip | on/off |  |
+| No.2 FO Supply Pump: overload trip | on/off |  |
+| No.1 FO Circulating Pump: overload trip | on/off |  |
+| No.2 FO Circulating Pump: overload trip | on/off |  |
+| HFO Transfer Pump: overload trip | on/off |  |
+| MDO Transfer Pump: overload trip | on/off |  |
+| No.1 HFO Purifier: overload trip | on/off |  |
+| No.2 HFO Purifier: overload trip | on/off |  |
+| MDO Purifier: overload trip | on/off |  |
+| No.1 Main Air Compressor: overload trip | on/off |  |
+| No.2 Main Air Compressor: overload trip | on/off |  |
+| Emergency Air Compressor: overload trip | on/off |  |
+| No.1 Auxiliary Blower: overload trip | on/off |  |
+| No.2 Auxiliary Blower: overload trip | on/off |  |
+| No.1 ER Supply Fan: overload trip | on/off |  |
+| No.2 ER Supply Fan: overload trip | on/off |  |
+| Turning Gear: overload trip | on/off |  |
+| Boiler FD Fan: overload trip | on/off |  |
+| Boiler FO Pump: overload trip | on/off |  |
+| No.1 Boiler Feed Pump: overload trip | on/off |  |
+| No.2 Boiler Feed Pump: overload trip | on/off |  |
+| No.1 EGE Circulating Pump: overload trip | on/off |  |
+| No.2 EGE Circulating Pump: overload trip | on/off |  |
+| FWG Ejector Pump: overload trip | on/off |  |
+| FWG Distillate Pump: overload trip | on/off |  |
+| FW Hydrophore Pump: overload trip | on/off |  |
+| Bilge Pump: overload trip | on/off |  |
+| Oily Water Separator Pump: overload trip | on/off |  |
+| Sludge Pump: overload trip | on/off |  |
+| Fire & GS Pump: overload trip | on/off |  |
+| Emergency Fire Pump: overload trip | on/off |  |
+| No.1 Steering Gear Pump: overload trip | on/off |  |
+| No.2 Steering Gear Pump: overload trip | on/off |  |
+| Air Conditioning Compressor: overload trip | on/off |  |
+| No.1 Provision Ref. Compressor: overload trip | on/off |  |
+| No.2 Provision Ref. Compressor: overload trip | on/off |  |
+
+## Alarm list (157)
+
+| Tag | Alarm | Limit | Delay s |
+|---|---|---|---|
+| ME-LO-PL | ME LO inlet pressure low | < 1.8 | 3 |
+| ME-LO-PLL | ME LO inlet pressure low-low - SHUT DOWN | < 1.2 | 2 |
+| ME-LO-TH | ME LO inlet temperature high | > 55 | 5 |
+| ME-LO-THH | ME LO inlet temperature high-high - SLOW DOWN | > 60 | 5 |
+| ME-LO-FDP | ME LO filter differential pressure high | > 0.8 | 5 |
+| ME-LO-SUMP | ME LO sump tank level low | < 9 | 5 |
+| ME-LO-WAT | ME LO water content high | > 0.5 | 10 |
+| ME-THR-TH | Thrust bearing temperature high - SLOW DOWN | > 75 | 5 |
+| ME-THR-THH | Thrust bearing temperature high-high - SHUT DOWN | > 90 | 3 |
+| ME-BRG-TH | Main bearing temperature high | > 75 | 5 |
+| ME-OMD | Crankcase oil mist concentration high - SLOW DOWN | > 0.8 | 3 |
+| ME-JW-TH | ME jacket CW outlet temperature high | > 90 | 5 |
+| ME-JW-THH | ME jacket CW outlet temp high-high - SLOW DOWN | > 95 | 5 |
+| ME-JW-PL | ME jacket CW inlet pressure low | < 1.8 | 4 |
+| ME-JW-TL | ME jacket CW temperature low (engine not preheated) | < 45 | 30 |
+| ME-JW-EXP | JCW expansion tank level low | < 0.3 | 5 |
+| ME-PCO-TH | Piston cooling oil outlet temperature high - SLOW DOWN | > 70 | 5 |
+| ME-PCO-NF | Piston cooling oil non-flow - SLOW DOWN | < 1.2 | 4 |
+| ME-EXH-TH | Cylinder exhaust gas temperature high - SLOW DOWN | > 470 | 8 |
+| ME-EXH-DEV | Cylinder exhaust gas temperature deviation high | > 50 | 15 |
+| ME-TC-TIN | Turbocharger exhaust inlet temperature high | > 500 | 8 |
+| ME-SCAV-TH | Scavenge air temperature high | > 60 | 10 |
+| ME-SCAV-FIRE | Scavenge box fire detected - SLOW DOWN | > 110 | 5 |
+| ME-LINER-TH | Cylinder liner temperature high | > 215 | 10 |
+| ME-CYL-LO | Cylinder lubricator non-flow - SLOW DOWN | < 0.00005 | 20 |
+| ME-CYL-TK | Cylinder oil service tank level low | < 0.25 | 5 |
+| ME-TC-LO | Turbocharger LO outlet temperature high | > 85 | 5 |
+| ME-TC-SURGE | Turbocharger surging | status | 3 |
+| ME-SMOKE | ME exhaust smoke density high | > 60 | 10 |
+| ME-FO-PL | ME fuel oil inlet pressure low | < 5.5 | 4 |
+| ME-FO-VH | ME fuel oil viscosity high | > 20 | 20 |
+| ME-FO-VL | ME fuel oil viscosity low | < 2 | 20 |
+| ME-FO-DT | ME fuel oil temperature gradient high (thermal shock) | > 2.5 | 30 |
+| ME-OVSP | ME overspeed - SHUT DOWN | > 131 | 0 |
+| ME-SD | ME SHUT DOWN ACTIVE | status | 0 |
+| ME-SLD | ME SLOW DOWN ACTIVE | status | 0 |
+| ME-SLD-REQ | ME slow down pre-warning | status | 0 |
+| ME-STARTFAIL | ME start failure | status | 0 |
+| ME-GOV-LIM | ME governor fuel limiter active | status | 30 |
+| ME-TELEG | Engine telegraph - order not acknowledged | status | 15 |
+| ME-BLW | Auxiliary blower failure | status | 1 |
+| ME-STERN-TH | Stern tube bearing temperature high | > 65 | 10 |
+| ME-STERN-TK | Stern tube LO gravity tank level low | < 0.3 | 5 |
+| SW-PL | Sea water cooling pressure low | < 1 | 4 |
+| SW-STR | Sea chest strainer differential pressure high | > 0.5 | 5 |
+| LT-TH | LT cooling fresh water temperature high | > 42 | 10 |
+| LT-PL | LT cooling fresh water pressure low | < 1.4 | 4 |
+| LT-EXP | LT expansion tank level low | < 0.3 | 5 |
+| FO-SERV-L | HFO service tank level low | < 10 | 5 |
+| FO-SERV-TL | HFO service tank temperature low | < 75 | 30 |
+| FO-SETT-L | HFO settling tank level low | < 14 | 5 |
+| FO-SETT-H | HFO settling tank level high | > 57 | 5 |
+| FO-DO-L | MDO service tank level low | < 4 | 5 |
+| FO-OVF | FO overflow tank level high | > 8 | 5 |
+| FO-SLUDGE | Sludge tank level high | > 8.5 | 5 |
+| FO-FILT | FO automatic filter differential pressure high | > 0.9 | 5 |
+| FO-WATER | Water in fuel oil detected | > 1 | 10 |
+| FO-PUR1 | No.1 HFO purifier abnormal (oil leaking / no seal) | status | 10 |
+| FO-PUR2 | No.2 HFO purifier abnormal (oil leaking / no seal) | status | 10 |
+| AIR-ST-L | Starting air pressure low | < 15 | 3 |
+| AIR-CTL-L | Control air pressure low | < 5.5 | 3 |
+| AIR-SV | Air receiver safety valve lifting | status | 1 |
+| EL-BLACKOUT | BLACK-OUT - main switchboard dead | status | 0 |
+| EL-FL | Main bus frequency low | < 58 | 3 |
+| EL-FH | Main bus frequency high | > 62 | 3 |
+| EL-VL | Main bus voltage low | < 425 | 3 |
+| EL-VH | Main bus voltage high | > 475 | 3 |
+| EL-LOAD | Generator load high | > 90 | 5 |
+| EL-PREF | Preferential trip - non-essential consumers tripped | status | 0 |
+| EL-EDG | Emergency generator running | status | 0 |
+| EL-EDG-FAIL | Emergency generator start failure | status | 0 |
+| EL-24V | 24 V DC battery voltage low | < 0.5 | 5 |
+| DG1-TRIP | DG1 tripped | status | 0 |
+| DG1-LO-PL | DG1 LO pressure low | < 2.5 | 3 |
+| DG1-HT-TH | DG1 HT cooling water temperature high | > 92 | 3 |
+| DG1-EXH-TH | DG1 exhaust gas temperature high | > 520 | 5 |
+| DG1-OC | DG1 overcurrent | > 1443 | 3 |
+| DG2-TRIP | DG2 tripped | status | 0 |
+| DG2-LO-PL | DG2 LO pressure low | < 2.5 | 3 |
+| DG2-HT-TH | DG2 HT cooling water temperature high | > 92 | 3 |
+| DG2-EXH-TH | DG2 exhaust gas temperature high | > 520 | 5 |
+| DG2-OC | DG2 overcurrent | > 1443 | 3 |
+| DG3-TRIP | DG3 tripped | status | 0 |
+| DG3-LO-PL | DG3 LO pressure low | < 2.5 | 3 |
+| DG3-HT-TH | DG3 HT cooling water temperature high | > 92 | 3 |
+| DG3-EXH-TH | DG3 exhaust gas temperature high | > 520 | 5 |
+| DG3-OC | DG3 overcurrent | > 1443 | 3 |
+| BLR-LL | Boiler water level low | < 30 | 5 |
+| BLR-LLL | Boiler water level low-low - burner trip | < 15 | 2 |
+| BLR-LH | Boiler water level high | > 82 | 5 |
+| BLR-PL | Steam pressure low | < 4.5 | 20 |
+| BLR-PH | Steam pressure high | > 8.2 | 3 |
+| BLR-TRIP | Boiler burner lock-out | status | 0 |
+| BLR-HW-L | Hotwell level low | < 0.2 | 5 |
+| BLR-OIL | Oil content in condensate high | > 10 | 5 |
+| EGE-TH | Exhaust gas economiser outlet temperature high (soot fire) | > 360 | 5 |
+| EGE-CIRC | EGE circulating pumps stopped with ME running | status | 30 |
+| FWG-SAL | Fresh water generator salinity high | > 10 | 5 |
+| BLG-FWD | Bilge well forward level high | > 1.2 | 5 |
+| BLG-AFTP | Bilge well aft port level high | > 1.2 | 5 |
+| BLG-AFTS | Bilge well aft starboard level high | > 1.2 | 5 |
+| BLG-FLOOD | ENGINE ROOM FLOODING - water above tank top | > 1 | 2 |
+| BLG-HOLD | Bilge holding tank level high | > 21 | 5 |
+| OWS-15 | OWS oil content above 15 ppm | > 15 | 3 |
+| SG-FAIL | Steering gear - no pump running | status | 2 |
+| SG-OIL | Steering gear hydraulic oil tank level low | < 0.4 | 3 |
+| SG-DEV | Rudder angle deviation - steering failure | > 10 | 0 |
+| REF-TH | Provision meat room temperature high | > -12 | 60 |
+| FIRE-ER | FIRE ALARM - ENGINE ROOM | status | 0 |
+| ER-TH | Engine room temperature high | > 50 | 30 |
+| TRIP-SWP1 | No.1 Main SW Cooling Pump tripped | status | 0 |
+| TRIP-SWP2 | No.2 Main SW Cooling Pump tripped | status | 0 |
+| TRIP-LTP1 | No.1 LT FW Cooling Pump tripped | status | 0 |
+| TRIP-LTP2 | No.2 LT FW Cooling Pump tripped | status | 0 |
+| TRIP-JWP1 | No.1 Jacket CW Pump tripped | status | 0 |
+| TRIP-JWP2 | No.2 Jacket CW Pump tripped | status | 0 |
+| TRIP-PHP | JW Preheating Pump tripped | status | 0 |
+| TRIP-LOP1 | No.1 Main LO Pump tripped | status | 0 |
+| TRIP-LOP2 | No.2 Main LO Pump tripped | status | 0 |
+| TRIP-LOPUR | LO Purifier tripped | status | 0 |
+| TRIP-STLO | Stern Tube LO Pump tripped | status | 0 |
+| TRIP-FSP1 | No.1 FO Supply Pump tripped | status | 0 |
+| TRIP-FSP2 | No.2 FO Supply Pump tripped | status | 0 |
+| TRIP-FCP1 | No.1 FO Circulating Pump tripped | status | 0 |
+| TRIP-FCP2 | No.2 FO Circulating Pump tripped | status | 0 |
+| TRIP-FTP | HFO Transfer Pump tripped | status | 0 |
+| TRIP-DTP | MDO Transfer Pump tripped | status | 0 |
+| TRIP-HPUR1 | No.1 HFO Purifier tripped | status | 0 |
+| TRIP-HPUR2 | No.2 HFO Purifier tripped | status | 0 |
+| TRIP-DPUR | MDO Purifier tripped | status | 0 |
+| TRIP-MAC1 | No.1 Main Air Compressor tripped | status | 0 |
+| TRIP-MAC2 | No.2 Main Air Compressor tripped | status | 0 |
+| TRIP-EAC | Emergency Air Compressor tripped | status | 0 |
+| TRIP-BLW1 | No.1 Auxiliary Blower tripped | status | 0 |
+| TRIP-BLW2 | No.2 Auxiliary Blower tripped | status | 0 |
+| TRIP-ERF1 | No.1 ER Supply Fan tripped | status | 0 |
+| TRIP-ERF2 | No.2 ER Supply Fan tripped | status | 0 |
+| TRIP-TG | Turning Gear tripped | status | 0 |
+| TRIP-BFD | Boiler FD Fan tripped | status | 0 |
+| TRIP-BFP | Boiler FO Pump tripped | status | 0 |
+| TRIP-BFW1 | No.1 Boiler Feed Pump tripped | status | 0 |
+| TRIP-BFW2 | No.2 Boiler Feed Pump tripped | status | 0 |
+| TRIP-EGC1 | No.1 EGE Circulating Pump tripped | status | 0 |
+| TRIP-EGC2 | No.2 EGE Circulating Pump tripped | status | 0 |
+| TRIP-FWEJ | FWG Ejector Pump tripped | status | 0 |
+| TRIP-FWDP | FWG Distillate Pump tripped | status | 0 |
+| TRIP-FWHP | FW Hydrophore Pump tripped | status | 0 |
+| TRIP-BLGP | Bilge Pump tripped | status | 0 |
+| TRIP-OWSP | Oily Water Separator Pump tripped | status | 0 |
+| TRIP-SLP | Sludge Pump tripped | status | 0 |
+| TRIP-FIREP | Fire & GS Pump tripped | status | 0 |
+| TRIP-EFP | Emergency Fire Pump tripped | status | 0 |
+| TRIP-SGP1 | No.1 Steering Gear Pump tripped | status | 0 |
+| TRIP-SGP2 | No.2 Steering Gear Pump tripped | status | 0 |
+| TRIP-ACCP | Air Conditioning Compressor tripped | status | 0 |
+| TRIP-REFC1 | No.1 Provision Ref. Compressor tripped | status | 0 |
+| TRIP-REFC2 | No.2 Provision Ref. Compressor tripped | status | 0 |

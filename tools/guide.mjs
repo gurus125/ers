@@ -1,0 +1,69 @@
+// Generates docs/instructor-guide.md from the exercise, malfunction and alarm definitions, so the
+// printed guide always matches the simulator.   node tools/guide.mjs
+import { writeFileSync, readFileSync } from 'node:fs';
+import { SCENARIOS } from '../js/core/scenarios.js';
+import { FAULTS, FAULT_BY_ID } from '../js/core/faults.js';
+import { ALARMS } from '../js/core/alarms.js';
+
+const IC = {};
+for (const k of ['cold', 'power', 'inport', 'standby', 'sea']) IC[k] = JSON.parse(readFileSync(new URL(`../ics/${k}.json`, import.meta.url), 'utf8')).name;
+const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2, '0')}`;
+const o = [];
+o.push(`# Instructor Guide
+
+*Generated from the simulator definitions by \`node tools/guide.mjs\` – do not edit by hand.*
+
+## Running a session
+
+1. **Start the classroom.** On the instructor PC run \`node tools/serve.mjs 8080 --pin <PIN>\`. Trainees open
+   \`http://<instructor-pc>:8080/\` in Chrome, Edge or Firefox and type their name on the *Classroom network* page.
+   Enter the PIN on the instructor PC; on trainee PCs the instructor station stays hidden.
+2. **Briefing.** Explain the plant state, the task and the time allowed. Every exercise below has a briefing text that is
+   also shown to the trainee on the *Assessment* page, together with the list of objectives.
+3. **Start the exercise** from *Classroom network* (all or selected stations) or, on a single PC, from *Session & exercises*.
+   The matching initial condition is loaded automatically.
+4. **During the run** watch the station table: score, alarms, engine and switchboard state. You can freeze a station,
+   change its time factor, send bridge orders and messages, inject or arm malfunctions, or open a copy of the trainee's
+   plant with VIEW.
+5. **Debriefing.** *Assessment → Print report* gives objectives with times, penalties, fault reports and the event log.
+   The *Trends* and *Event log* pages show what happened and when.
+
+## Scoring
+
+- Each objective has points. *Action* objectives are achieved when the plant reaches the required state, some of them
+  only inside a time window. *Maintain* objectives are lost when their condition is violated at any time; their points
+  count in proportion to the action objectives achieved, so an idle trainee gains nothing from them.
+- Each malfunction to be diagnosed is worth 5 points when reported correctly on the *Assessment* page.
+- Penalties: black-out 15, main engine shut-down 10, slow-down 5, wrong fault report 3 points (not applied where the
+  event is part of the exercise).
+- The pass mark is 70 %. A scripted expert run reaches 100 % in every exercise; an idle station stays below 20 %.
+
+## Exercises
+`);
+for (const sc of SCENARIOS) {
+  o.push(`### ${sc.title}\n`);
+  o.push(`| | |\n|---|---|\n| Level | ${sc.level} |\n| STCW / model course | ${sc.stcw} |\n| Initial condition | ${IC[sc.ic] || sc.ic} |\n| Time allowed | ${sc.minutes} min (simulated) |\n`);
+  o.push(`**Briefing.** ${sc.brief}\n`);
+  if (sc.events && sc.events.length) o.push(`**Programmed events** at ${sc.events.map((e) => mmss(e.at)).join(', ')} (min:s after the start).\n`);
+  o.push(`| Objective | Points | Type |\n|---|---|---|`);
+  for (const k of sc.tasks) {
+    const type = k.maintain ? 'maintain' : k.within ? `within ${mmss(k.within)} of ${k.from ? mmss(k.from) : 'the start'}` : k.from ? `after ${mmss(k.from)}` : 'action';
+    o.push(`| ${k.text} | ${k.pts} | ${type} |`);
+  }
+  o.push('');
+  if (sc.diag && sc.diag.length) o.push(`**Malfunctions to be diagnosed (5 points each):** ${sc.diag.map((id) => (FAULT_BY_ID[id] ? `${FAULT_BY_ID[id].sys} – ${FAULT_BY_ID[id].name}` : id)).join('; ')}.\n`);
+  if (sc.hints && sc.hints.length) o.push(`**Guidance for the trainee (shown on request):**\n\n${sc.hints.map((h) => `- ${h}`).join('\n')}\n`);
+}
+o.push(`## Malfunction library (${FAULTS.length})\n\nMalfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.\n`);
+const groups = {};
+for (const f of FAULTS) (groups[f.sys] = groups[f.sys] || []).push(f);
+for (const [g, fs] of Object.entries(groups)) {
+  o.push(`### ${g}\n\n| Malfunction | Severity | Typical symptoms |\n|---|---|---|`);
+  for (const f of fs) o.push(`| ${f.name} | ${f.sev ? 'variable' : 'on/off'} | ${f.hint || ''} |`);
+  o.push('');
+}
+o.push(`## Alarm list (${ALARMS.length})\n\n| Tag | Alarm | Limit | Delay s |\n|---|---|---|---|`);
+for (const a of ALARMS) o.push(`| ${a.tag} | ${a.text} | ${a.type === 'hi' ? '> ' + a.lim : a.type === 'lo' ? '< ' + a.lim : 'status'} | ${a.dly ?? ''} |`);
+o.push('');
+writeFileSync(new URL('../docs/instructor-guide.md', import.meta.url), o.join('\n'));
+console.log(`docs/instructor-guide.md written: ${SCENARIOS.length} exercises, ${FAULTS.length} malfunctions, ${ALARMS.length} alarms`);
