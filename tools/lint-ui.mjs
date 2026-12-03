@@ -1,0 +1,43 @@
+// Static cross-checks between the UI pages and the simulation core:
+// alarm tags, valve ids, motor ids, controller ids and fault ids referenced by pages must exist.
+import { readFileSync, readdirSync } from 'node:fs';
+import { ALARMS } from '../js/core/alarms.js';
+import { MOTORS } from '../js/core/plant.js';
+import { FAULT_BY_ID } from '../js/core/faults.js';
+import { Sim } from '../js/core/sim.js';
+import { SCENARIOS } from '../js/core/scenarios.js';
+
+const sim = new Sim(); sim.run(1); const s = sim.s; s.blg.ovbEmerg = 0;
+const tags = new Set(ALARMS.map((a) => a.tag));
+const dir = new URL('../js/ui/pages/', import.meta.url);
+let bad = 0; const err = (m) => { bad++; console.log('  ' + m); };
+for (const f of readdirSync(dir)) {
+  const src = readFileSync(new URL(f, dir), 'utf8');
+  console.log(f);
+  for (const m of src.matchAll(/alarm: (\[[^\]]*\]|'[^']*'|`[^`]*`)/g)) for (const t of m[1].matchAll(/['`]([^'`]+)['`]/g)) {
+    const names = t[1].includes('${') ? [1, 2, 3].map((k) => t[1].replace(/\$\{[^}]*\}/, k)) : [t[1]];
+    for (const n of names) if (!tags.has(n)) err(`unknown alarm tag ${n}`);
+  }
+  for (const m of src.matchAll(/\.valve\(\s*[-\d.]+,\s*[-\d.]+,\s*'([^']+)'/g)) if (!(m[1] in s.v)) err(`unknown valve ${m[1]}`);
+  for (const m of src.matchAll(/s\.v\.(\w+)/g)) if (!(m[1] in s.v)) err(`unknown valve s.v.${m[1]}`);
+  for (const m of src.matchAll(/\.pump\(\s*[-\d.]+,\s*[-\d.]+,\s*'([^']+)'/g)) if (!MOTORS[m[1]]) err(`unknown motor ${m[1]}`);
+  for (const m of src.matchAll(/s\.m\.(\w+)/g)) if (!MOTORS[m[1]]) err(`unknown motor s.m.${m[1]}`);
+  for (const m of src.matchAll(/(?:cvalve\(\s*[-\d.]+,\s*[-\d.]+,\s*|ctlPopup\()'([^']+)'/g)) if (!(m[1] in s.ctl)) err(`unknown controller ${m[1]}`);
+  for (const m of src.matchAll(/s\.ctl\.(\w+)/g)) if (!(m[1] in s.ctl)) err(`unknown controller s.ctl.${m[1]}`);
+  for (const m of src.matchAll(/s\.f\.(\w+)/g)) if (!FAULT_BY_ID[m[1]]) err(`unknown fault s.f.${m[1]}`);
+  // state paths s.a.b(.c) must resolve on a fresh state
+  for (const m of src.matchAll(/\bs\.((?:me|mec|el|sw|lt|ht|lo|fo|air|stm|fwg|fw|blg|sg|ref|fire|ship|env)(?:\.[a-zA-Z_]\w*)+)/g)) {
+    let o = s, ok = true; const parts = m[1].split('.');
+    for (const k of parts) { if (o == null || typeof o !== 'object') break; if (Array.isArray(o)) break; if (!(k in o)) { ok = ['length', 'map', 'filter', 'reduce', 'some', 'find', 'every', 'toFixed'].includes(k); break; } o = o[k]; }
+    if (!ok) err(`unknown state path s.${m[1]}`);
+  }
+}
+console.log('scenarios');
+for (const sc of SCENARIOS) for (const d of sc.diag || []) if (!FAULT_BY_ID[d]) err(`${sc.id}: unknown diag fault ${d}`);
+const src = readFileSync(new URL('../js/core/scenarios.js', import.meta.url), 'utf8');
+for (const m of src.matchAll(/fault\('([^']+)'/g)) if (!FAULT_BY_ID[m[1]]) err(`unknown fault ${m[1]} in scenarios`);
+const models = readdirSync(new URL('../js/models/', import.meta.url)).map((f) => readFileSync(new URL('../js/models/' + f, import.meta.url), 'utf8')).join('\n') + readFileSync(new URL('../js/core/alarms.js', import.meta.url), 'utf8');
+console.log('fault library vs models');
+for (const id of Object.keys(FAULT_BY_ID)) { if (id.startsWith('trip_')) continue; const base = id.replace(/\d+$/, ''); if (!models.includes(id) && !models.includes(`'${base}'`) && !models.includes(`f.${base}`) && !models.includes(`${base}' +`) && !models.includes(`'${base}`)) err(`fault ${id} is not referenced by any model`); }
+console.log(bad ? `${bad} problems` : 'no problems');
+process.exit(bad ? 1 : 0);

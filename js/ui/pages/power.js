@@ -16,8 +16,8 @@ export function msb(host, ui) {
   // bus bar
   const bar = m.el('path', { d: `M40 ${BUSY} L1180 ${BUSY}`, class: 'pipe p-el' });
   m.on((s) => bar.setAttribute('class', 'pipe ' + (s.el.bus.live ? 'p-el' : 'p-eldead')));
-  m.val(50, 95, { label: 'BUS VOLTAGE', fn: (s) => s.el.bus.v * EL.Vn, unit: 'V', dec: 0, w: 96, alarm: ['EL-V-L', 'EL-V-H'] });
-  m.val(160, 95, { label: 'FREQUENCY', fn: (s) => s.el.bus.f, unit: 'Hz', dec: 2, w: 96, alarm: ['EL-F-L', 'EL-F-H'] });
+  m.val(50, 95, { label: 'BUS VOLTAGE', fn: (s) => s.el.bus.v * EL.Vn, unit: 'V', dec: 0, w: 96, alarm: ['EL-VL', 'EL-VH'] });
+  m.val(160, 95, { label: 'FREQUENCY', fn: (s) => s.el.bus.f, unit: 'Hz', dec: 2, w: 96, alarm: ['EL-FL', 'EL-FH'] });
   m.val(270, 95, { label: 'TOTAL LOAD', fn: (s) => s.el.bus.p, unit: 'kW', dec: 0, w: 96 });
   m.val(380, 95, { label: 'CAPACITY ON LINE', fn: (s) => s.el.gen.reduce((a, g) => a + g.cb, 0) * EL.Pr, unit: 'kW', dec: 0, w: 110 });
   m.val(505, 95, { label: 'RESERVE', fn: (s) => Math.max(0, s.el.gen.reduce((a, g) => a + g.cb, 0) * EL.Pr - s.el.bus.p), unit: 'kW', dec: 0, w: 96 });
@@ -49,10 +49,10 @@ export function msb(host, ui) {
     m.val(x + 130, 455, { label: 'Reactive', fn: (s) => g(s).q, unit: 'kVAr', dec: 0, w: 100 });
     m.val(x + 244, 455, { label: 'Power factor', fn: (s) => g(s).pf, dec: 2, w: 100 });
     m.val(x + 16, 505, { label: 'Engine speed', fn: (s) => g(s).n * 720, unit: 'rpm', dec: 0, w: 100 });
-    m.val(x + 130, 505, { label: 'Exhaust temp', fn: (s) => g(s).tExh, unit: '°C', dec: 0, w: 100, alarm: `DG${i + 1}-EXH` });
+    m.val(x + 130, 505, { label: 'Exhaust temp', fn: (s) => g(s).tExh, unit: '°C', dec: 0, w: 100, alarm: `DG${i + 1}-EXH-TH` });
     m.val(x + 244, 505, { label: 'Fuel rack', fn: (s) => g(s).rack * 100, unit: '%', dec: 0, w: 100 });
-    m.val(x + 16, 555, { label: 'LO pressure', fn: (s) => g(s).pLo, unit: 'bar', w: 100, alarm: `DG${i + 1}-LO` });
-    m.val(x + 130, 555, { label: 'CW outlet', fn: (s) => g(s).tHt, unit: '°C', dec: 0, w: 100, alarm: `DG${i + 1}-HT` });
+    m.val(x + 16, 555, { label: 'LO pressure', fn: (s) => g(s).pLo, unit: 'bar', w: 100, alarm: `DG${i + 1}-LO-PL` });
+    m.val(x + 130, 555, { label: 'CW outlet', fn: (s) => g(s).tHt, unit: '°C', dec: 0, w: 100, alarm: `DG${i + 1}-HT-TH` });
     m.val(x + 244, 555, { label: 'Running hours', fn: (s) => g(s).hours, unit: 'h', w: 100 });
     // engine control
     m.text(x + 16, 606, 'ENGINE', { cls: 'vlabel' });

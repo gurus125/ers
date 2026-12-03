@@ -1,0 +1,123 @@
+// Scripted "competent trainee": plays every exercise with normal operator commands only.
+// Each play-through must reach a pass mark, which proves that every objective is achievable
+// within the time allowed and that the scoring logic recognises correct actions.
+import { readFileSync } from 'node:fs';
+import { Sim } from '../js/core/sim.js';
+import { SCENARIOS, ScenarioEngine } from '../js/core/scenarios.js';
+import { STAGES, until } from '../js/core/procedures.js';
+
+const verbose = process.argv.includes('-v'), only = process.argv.find((a, i) => i > 1 && !a.startsWith('-'));
+
+function play(id, script) {
+  const sc = SCENARIOS.find((x) => x.id === id);
+  const sim = new Sim(), eng = new ScenarioEngine(sim);
+  sim.restore(readFileSync(new URL(`../ics/${sc.ic}.json`, import.meta.url), 'utf8'));
+  eng.start(id);
+  const t0 = sim.s.t;
+  const T = () => sim.s.t - t0;
+  /** run until scenario time t [s] */
+  const at = (t) => { if (t > T()) sim.run(t - T()); };
+  const wait = (cond, timeout, chunk = 1) => until(sim, cond, timeout, chunk);
+  script({ sim, s: () => sim.s, at, wait, T, report: (f) => eng.report(f) });
+  at(sc.minutes * 60 + 2);
+  const r = eng.score(), st = sim.s.scn;
+  return { sc, r, st, sim };
+}
+
+const PLAYS = {
+  deadship({ sim, wait }) {
+    STAGES.power(sim);
+    sim.valve('airRec1In', 1); sim.valve('airRec2In', 1); sim.valve('airRec1Out', 1);
+    wait((s) => s.el.edg.phase === 'stop', 300);
+  },
+  steam({ sim, wait }) {
+    sim.motor('bfw1', 'start'); sim.motor('bfw2', 'stby');
+    sim.set('stm.brn.auto', 1, 'Burner AUTO'); sim.set('stm.brn.sw', 1, 'Burner ON');
+    wait((s) => s.stm.p > 1, 3000, 5); sim.valve('stmVent', 0);
+    wait((s) => s.stm.p > 4, 3000, 5); sim.valve('stmMain', 1);
+    for (const v of ['stmSett', 'stmServ', 'stmTrace', 'stmPur']) sim.valve(v, 1);
+    sim.motor('hpur1', 'start'); sim.run(40); sim.valve('hpur1Feed', 1);
+  },
+  prepare({ sim, wait, at }) {
+    sim.set('fo.sel', 0, 'FO change-over valve to HFO'); sim.motor('lop2', 'stby'); sim.motor('jwp2', 'stby');
+    sim.valve('stmFoH', 1); sim.set('ctl.visc.auto', 1, 'Viscosity controller AUTO');
+    STAGES.standby(sim);
+    sim.valve('stmPre', 1);
+    sim.set('mec.loc', 'bridge', 'Control to bridge');
+    at(35 * 60 + 5); sim.telegraph(5);
+  },
+  manoeuvre({ sim, at }) {
+    for (const [t, i] of [[60, 5], [180, 6], [330, 4], [420, 3], [540, 4], [600, 6], [720, 7], [900, 8], [1080, 9]]) { at(t + 6); sim.telegraph(i); }
+    at(1100); sim.motor('sgp2', 'stop'); sim.motor('sgp2', 'stby'); sim.set('el.pms.minGens', 1, 'PMS minimum generators');
+  },
+  seawatch({ sim, wait, at }) {
+    sim.motor('fwej', 'start'); sim.valve('fwgVac', 0); sim.valve('fwgFeed', 1);
+    wait((s) => s.fwg.pShell < 0.12, 900, 5);
+    for (const x of [0.25, 0.5]) { sim.valve('fwgJw', x, 'FWG jacket water'); sim.run(120); }
+    sim.motor('fwdp', 'start'); wait((s) => s.fwg.sal < 8 && s.fwg.prod > 12, 900, 5); sim.valve('fwgToTank', 1);
+    at(320);
+    // change-over HFO -> MDO in 10 % steps, the viscosity controller takes the heat off
+    for (let x = 0.1; x < 1.01; x += 0.1) { sim.set('fo.sel', Math.round(x * 10) / 10, 'FO change-over valve'); sim.run(210); }
+    wait((s) => s.fo.eng.x > 0.92, 2400, 5);
+    sim.valve('stmFoH', 0);
+  },
+  anomalies({ sim, wait, at, report }) {
+    at(170); sim.valve('swHigh', 1); sim.valve('swLow', 0); report('sw_str_low');
+    at(700); sim.set('lo.filt', 0.04, 'LO filter back-flush'); report('lo_filter');
+    at(1150); sim.telegraph(7); sim.bridge(7); report('inj3');
+    at(1600); report('tc_filter'); at(2000); report('jwc_foul'); sim.set('ctl.htT.sp', 78, 'JCW set-point');
+  },
+  blackout({ sim, wait, at, report }) {
+    at(158); sim.telegraph(4); report('dg_trip1');
+    sim.gen(1, 'start'); wait((s) => s.el.gen[1].phase === 'run' && s.el.gen[1].v > 0.95, 40); sim.gen(1, 'close');
+    sim.run(40);
+    sim.gen(2, 'start'); wait((s) => s.el.gen[2].phase === 'run' && s.el.gen[2].v > 0.95, 40);
+    sim.set('el.gen.2.mode', 'auto', 'DG3 PMS mode'); sim.gen(2, 'sync'); wait((s) => s.el.gen[2].cb, 120);
+    wait((s) => s.lo.pIn > 2 && s.ht.flow > 15 && s.fo.eng.p > 6, 120);
+    wait((s) => !s.mec.sd, 60);
+    sim.telegraph(9);
+  },
+  steering({ sim, at, wait, report }) {
+    const steer = (target) => { for (let i = 0; i < 400; i++) { const e = target - sim.s.sg.rudder; if (Math.abs(e) < 0.6) break; sim.s.sg.localCmd = Math.sign(e); sim.run(0.2); } sim.s.sg.localCmd = 0; };
+    at(110); sim.set('sg.local', 1, 'Steering control LOCAL'); report('sg_ctl_fail'); steer(15);
+    at(425); steer(0);
+    at(610); sim.motor('sgp2', 'start'); report('trip_sgp1');
+    at(785); steer(-10);
+  },
+  scavfire({ sim, at, wait, report }) {
+    at(200); report('ring4'); at(330); report('scavfire4'); sim.bridge(5); sim.telegraph(5);
+    wait((s) => Math.abs(s.me.rpm) < 50, 200);
+    sim.set('me.cyl.3.cut', 1, 'Cyl 4 fuel pump lifted');
+    wait((s) => !s.f.scavfire4, 600, 2);
+    sim.run(60); sim.set('me.cyl.3.cut', 0, 'Cyl 4 fuel pump restored');
+    sim.bridge(8); sim.telegraph(8);
+  },
+  flooding({ sim, at, wait, report }) {
+    at(130); report('bilge_flood'); sim.valve('blgAftS', 1); sim.motor('blgp', 'start');
+    at(200); sim.valve('blgEmerg', 1);
+    wait((s) => !s.f.bilge_flood, 600, 2); sim.run(30); sim.valve('blgEmerg', 0);
+  },
+  erfire({ sim, at, report }) {
+    at(135); report('fire_er'); sim.motor('firep', 'start'); sim.set('fire.mist', 1, 'Water mist released');
+    for (const m of ['hpur1', 'hpur2', 'ftp']) sim.motor(m, 'stop');
+    at(310); sim.telegraph(4);
+  },
+  arrival({ sim, at, wait }) {
+    at(90); sim.set('el.pms.minGens', 2, 'PMS minimum generators'); sim.motor('sgp2', 'start');
+    for (const [t, i] of [[360, 8], [720, 7], [960, 6], [1200, 5], [1380, 4], [1470, 3], [1560, 4]]) { at(t + 6); sim.telegraph(i); }
+    at(1700); sim.valve('meStartV', 0); sim.valve('meCtlAir', 0); sim.set('mec.tgEngaged', 1, 'Turning gear engaged');
+    sim.set('stm.brn.auto', 1, 'Burner AUTO'); sim.set('stm.brn.sw', 1, 'Burner ON');
+  },
+};
+
+let worst = 100;
+for (const id of Object.keys(PLAYS)) {
+  if (only && id !== only) continue;
+  const { sc, r, st, sim } = play(id, PLAYS[id]);
+  worst = Math.min(worst, r.pct);
+  console.log(`${id.padEnd(10)} ${String(r.pct).padStart(3)} %  (${r.got}/${r.max}, penalties ${r.pen}: BO ${st.pen.blackout} SD ${st.pen.sd} SLD ${st.pen.sld})`);
+  sc.tasks.forEach((k, i) => { const ok = st.done[i] !== undefined && !st.failed[i]; if (!ok || verbose) console.log(`     ${ok ? '✓' : '✗'} ${k.text}${st.failed[i] ? '  [failed at ' + Math.round(st.failed[i]) + ' s]' : ''}`); });
+  if (verbose) console.log(sim.s.log.filter((l) => l.k === 'alarm').slice(0, 14).map((l) => '       ' + Math.round(l.t) + ' ' + l.x).join('\n'));
+}
+console.log(`\nlowest score ${worst} %`);
+process.exit(worst >= 85 ? 0 : 1);

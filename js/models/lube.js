@@ -60,7 +60,7 @@ export function stepLube(s, dt) {
 
   // water content: ingress from jacket leak, removal by purifier
   lo.water = clamp(lo.water + ((f.lo_water || 0) * 0.004 - (lo.purOk && lo.purT > 75 ? 0.0012 * lo.water + 0.00002 : 0)) * dt, 0, 5);
-  lo.sump = clamp(lo.sump - ((f.lo_leak || 0) * 1.5 / 3600) * dt + (v.loFill ? (3 / 3600) * dt : 0), 0, 20);
+  lo.sump = clamp(lo.sump - ((f.lo_leak || 0) * 6 / 3600) * dt + (v.loFill ? (3 / 3600) * dt : 0), 0, 20);
 
   // ---- bearings, thrust block, oil mist, turbocharger ----
   const noOil = lo.pIn < 0.6 && rpmF > 0.05 ? 1 : 0;

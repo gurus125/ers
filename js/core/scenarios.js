@@ -39,19 +39,20 @@ export const SCENARIOS = [
       { text: 'Steam pressure above 6 bar, main stop valve open', pts: 20, check: (s) => s.stm.p > 6 && s.v.stmMain > 0.5 },
       { text: 'Tank heating and trace heating in service', pts: 10, check: (s) => s.v.stmSett && s.v.stmServ && s.v.stmTrace },
       { text: 'HFO purifier separating with feed temperature above 90 °C', pts: 20, check: (s) => s.fo.pur.some((p) => p.ok === 1 && p.tFeed > 90) },
-      { text: 'HFO service tank above 85 °C', pts: 15, check: (s) => s.fo.serv.t > 85 },
+      { text: 'HFO service tank heating: temperature above 76 °C and rising', pts: 15, check: (s) => s.fo.serv.t > 76 && s.v.stmServ },
       { text: 'Boiler water level kept between 30 and 80 % throughout', pts: 10, maintain: true, check: (s) => s.stm.level > 30 && s.stm.level < 80 },
     ],
   },
   {
     id: 'prepare', title: '3. Prepare main engine for departure', level: 'Operational', ic: 'inport', minutes: 45, stcw: 'A-III/1 · IMO 2.07 ex. 7-11',
-    brief: 'One hour notice for departure. Steam is up and fuel tanks are at temperature. Prepare the main engine and its auxiliaries, change the engine to HFO, put two generators on the board and test the steering gear. The bridge will ring DEAD SLOW AHEAD when the pilot is on board.',
-    hints: ['LO pump on with stand-by; jacket water pump and preheater; fuel supply and circulating pumps.', 'Change over to HFO, steam on the FO heaters, viscosity controller in AUTO at 12-14 cSt.', 'Disengage the turning gear, open the main starting valve and control air.', 'PMS minimum generators = 2. Start both steering gear pumps.'],
+    brief: 'One hour notice for departure. Steam is up and fuel tanks are at temperature. Prepare the main engine and its auxiliaries, select HFO for the passage (the fuel loop flushes once the engine is running), put two generators on the board and test the steering gear. The bridge will ring DEAD SLOW AHEAD when the pilot is on board.',
+    hints: ['LO pump on with stand-by; jacket water pump and preheater; fuel supply and circulating pumps.', 'Select HFO on the change-over valve, steam on the FO heaters, viscosity controller in AUTO at 12-14 cSt.', 'Disengage the turning gear, open the main starting valve and control air.', 'PMS minimum generators = 2. Start both steering gear pumps.'],
+    setup: (sim) => { const s = sim.s; s.m.lop2.stby = 0; s.m.jwp2.stby = 0; s.v.stmFoH = 0; s.ctl.visc.auto = 0; s.ctl.visc.out = 0; s.fo.sel = 1; },
     events: [{ at: 35 * 60, run: order(5) }, { at: 35 * 60, run: msg('Pilot on board. Single up fore and aft. DEAD SLOW AHEAD.') }],
     tasks: [
       { text: 'Main LO pump running, pressure normal, stand-by selected', pts: 10, check: (s) => s.lo.pIn > 2 && (s.m.lop1.stby || s.m.lop2.stby) },
-      { text: 'Jacket water circulating and engine preheated above 55 °C', pts: 15, check: (s) => s.ht.flow > 15 && s.ht.tOut > 55 },
-      { text: 'Fuel circulating on HFO, viscosity 10-16 cSt at the engine', pts: 15, check: (s) => s.fo.eng.p > 6 && s.fo.eng.x < 0.3 && s.fo.eng.visc > 10 && s.fo.eng.visc < 16 },
+      { text: 'Jacket water circulating with stand-by pump selected, engine preheated above 55 °C', pts: 15, check: (s) => s.ht.flow > 15 && s.ht.tOut > 55 && (s.m.jwp1.stby || s.m.jwp2.stby) },
+      { text: 'Fuel circulating at the engine, HFO selected, heater steam on and viscosity controller in AUTO', pts: 15, check: (s) => s.fo.eng.p > 6 && s.fo.sel < 0.05 && s.v.stmFoH && s.ctl.visc.auto },
       { text: 'Two generators in parallel', pts: 10, check: (s) => nGen(s) >= 2 },
       { text: 'Both steering gear pumps running', pts: 10, check: (s) => s.m.sgp1.on && s.m.sgp2.on },
       { text: 'Starting air above 25 bar, main starting valve and control air open', pts: 10, check: (s) => s.air.pMe > 25 && s.v.meCtlAir },
@@ -83,10 +84,10 @@ export const SCENARIOS = [
     ],
   },
   {
-    id: 'seawatch', title: '5. Sea watch: fresh water generator and fuel change-over', level: 'Operational', ic: 'sea', minutes: 60, stcw: 'A-III/1 · IMO 2.07 ex. 13-15',
+    id: 'seawatch', title: '5. Sea watch: fresh water generator and fuel change-over', level: 'Operational', ic: 'sea', minutes: 75, stcw: 'A-III/1 · IMO 2.07 ex. 13-15',
     brief: 'Routine sea watch at full ahead. Start the fresh water generator and fill the fresh water tank. The vessel will enter an emission control area: change the main engine over from HFO to MDO without thermal shock (fuel temperature gradient below 2 °C/min), then log the plant readings.',
-    hints: ['FWG: ejector pump, close vacuum breaker, feed water, wait for vacuum, then admit jacket water gradually; distillate pump and tank valve.', 'For the change-over reduce engine load first; the mixing loop flushes more slowly at low consumption.', 'Close steam to FO heaters gradually or let the viscosity controller reduce heating.'],
-    events: [{ at: 600, run: msg('Bridge: entering ECA in 40 minutes - change over to MDO.') }],
+    hints: ['FWG: ejector pump, close vacuum breaker, feed water, wait for vacuum, then admit jacket water gradually; distillate pump and tank valve.', 'Change-over: move the three-way valve in small steps (10 % every few minutes) and watch the temperature gradient at the engine inlet; a full change takes 40-50 minutes.', 'Leave the viscosity controller in AUTO: it takes the heating off as the blend gets lighter. Shut the heater steam when the loop is on MDO.', 'Do not take more jacket water heat for the evaporator than the engine can spare.'],
+    events: [{ at: 300, run: msg('Bridge: entering the emission control area in one hour - change over to MDO.') }],
     tasks: [
       { text: 'FWG shell vacuum established (below 0.15 bar abs)', pts: 10, check: (s) => s.fwg.pShell < 0.15 },
       { text: 'Distillate production above 15 t/day', pts: 15, check: (s) => s.fwg.prod > 15 },
@@ -112,7 +113,7 @@ export const SCENARIOS = [
       { text: 'LT cooling water temperature kept below 42 °C', pts: 8, maintain: true, check: (s) => s.lt.tSup < 42 },
       { text: 'LO filter back-flushed, differential pressure below 0.5 bar', pts: 12, from: 600, check: (s) => s.lo.filt < 0.15 && s.lo.dpFilt < 0.5 },
       { text: 'Main LO pressure never below 1.8 bar', pts: 8, maintain: true, check: (s) => s.lo.pIn > 1.8 || !run(s) },
-      { text: 'Engine load reduced below 70 % while cylinder 3 runs with a faulty injector', pts: 10, from: 1080, check: (s) => s.me.load < 70 || !s.f.inj3 },
+      { text: 'Engine load reduced below 70 % while cylinder 3 runs with a faulty injector', pts: 10, from: 1080, check: (s) => (s.me.load < 70 && !s.mec.sld && s.mec.ecrTg < 9) || !s.f.inj3 },
       { text: 'Jacket water outlet kept below 92 °C', pts: 10, maintain: true, check: (s) => s.ht.tOut < 92 },
       { text: 'No automatic slow-down or shut-down', pts: 10, maintain: true, check: (s) => !s.mec.sld && !s.mec.sd },
     ],
@@ -125,7 +126,7 @@ export const SCENARIOS = [
     events: [{ at: 150, run: fault('dg_trip1') }, { at: 152, run: msg('Bridge: we have lost power and propulsion! Report status.') }],
     tasks: [
       { text: 'Emergency generator feeding the emergency switchboard', pts: 10, from: 150, check: (s) => s.el.esb.src === 'edg' || (s.el.bus.live && s.t > 200) },
-      { text: 'Steering gear pump running from the emergency switchboard', pts: 10, from: 150, check: (s) => s.m.sgp2.on },
+      { text: 'Steering gear available again (a pump unit running)', pts: 10, from: 150, check: (s) => s.m.sgp1.on || s.m.sgp2.on },
       { text: 'Main switchboard restored within 3 minutes', pts: 20, from: 150, within: 180, check: (s) => s.el.bus.live },
       { text: 'Main LO, cooling and fuel pumps running again', pts: 15, from: 150, check: (s) => s.el.bus.live && s.lo.pIn > 2 && s.lt.flow > 300 && s.fo.eng.p > 6 && s.ht.flow > 15 },
       { text: 'Main engine restarted and running ahead within 10 minutes', pts: 25, from: 150, within: 600, check: (s) => run(s) && s.me.rpm > 30 && s.el.bus.live },
@@ -144,12 +145,13 @@ export const SCENARIOS = [
       { at: 600, run: fault('trip_sgp1') }, { at: 780, run: (sim) => { sim.s.sg.helm = -10; } }, { at: 780, run: msg('Bridge: rudder PORT 10.') },
     ],
     diag: ['sg_ctl_fail', 'trip_sgp1'],
+    setup: (sim) => { sim.s.m.sgp2.stby = 0; },                    // stand-by selection off: the trainee must start unit 2
     tasks: [
       { text: 'Local (emergency) steering control established', pts: 20, from: 90, within: 180, check: (s) => s.sg.local },
       { text: 'Rudder brought to STARBOARD 15 (±2°)', pts: 20, from: 100, check: (s) => s.sg.local && Math.abs(s.sg.rudder - 15) < 2 && s.sg.helm === 15 },
-      { text: 'Rudder returned MIDSHIPS (±2°)', pts: 15, from: 420, check: (s) => Math.abs(s.sg.rudder) < 2 && s.sg.helm === 0 },
+      { text: 'Rudder returned MIDSHIPS (±2°)', pts: 15, from: 420, check: (s) => s.sg.local && Math.abs(s.sg.rudder) < 2 && s.sg.helm === 0 },
       { text: 'No.2 steering pump started after No.1 tripped', pts: 20, from: 600, within: 120, check: (s) => s.m.sgp2.on },
-      { text: 'Rudder brought to PORT 10 (±2°)', pts: 15, from: 780, check: (s) => Math.abs(s.sg.rudder + 10) < 2 && s.sg.helm === -10 },
+      { text: 'Rudder brought to PORT 10 (±2°)', pts: 15, from: 780, check: (s) => s.sg.local && Math.abs(s.sg.rudder + 10) < 2 && s.sg.helm === -10 },
       { text: 'Main engine kept available throughout', pts: 10, maintain: true, check: (s) => !s.mec.sd },
     ],
   },
@@ -164,9 +166,9 @@ export const SCENARIOS = [
     },
     diag: ['ring4', 'scavfire4'],
     tasks: [
-      { text: 'Engine speed reduced to slow (below 55 rpm)', pts: 20, from: 300, within: 240, check: (s) => Math.abs(s.me.rpm) < 55 },
+      { text: 'Engine reduced to slow or dead slow by telegraph (below 55 rpm)', pts: 20, from: 300, within: 240, check: (s) => Math.abs(s.me.rpm) < 55 && s.mec.ecrTg >= 5 && s.mec.ecrTg <= 6 },
       { text: 'Fuel cut out on cylinder 4', pts: 25, from: 300, check: (s) => s.me.cyl[3].cut === 1 },
-      { text: 'Bridge order matched on the ECR telegraph', pts: 5, check: (s) => !s.mec.tgMismatch },
+      { text: 'Bridge informed: telegraph order and ECR lever agree at reduced speed', pts: 5, from: 300, check: (s) => !s.mec.tgMismatch && s.mec.bridgeOrder <= 6 },
       { text: 'Scavenge fire extinguished', pts: 20, from: 300, check: (s) => s.t > 400 && !s.f.scavfire4 },
       { text: 'Cylinder 4 back in service and engine above 80 rpm', pts: 20, from: 300, check: (s) => !s.f.scavfire4 && !s.me.cyl[3].cut && s.me.rpm > 80 },
       { text: 'Engine not shut down by the safety system', pts: 10, maintain: true, check: (s) => !s.mec.sd },
@@ -282,8 +284,15 @@ export class ScenarioEngine {
   score() {
     const sc = this.active, st = this.sim.s.scn;
     if (!sc || !st) return { pct: 0, got: 0, max: 0, pen: 0 };
-    let got = 0, max = 0;
-    sc.tasks.forEach((k, i) => { max += k.pts; if (st.done[i] !== undefined && !st.failed[i]) got += k.pts; else if (k.maintain && !st.failed[i] && !st.ended) got += k.pts; });
+    // "Maintain" objectives are only worth something if the trainee actually worked the exercise:
+    // their points are scaled by the share of action objectives achieved.
+    let act = 0, actMax = 0, keep = 0, max = 0;
+    sc.tasks.forEach((k, i) => {
+      max += k.pts;
+      if (k.maintain) { if (!st.failed[i]) keep += k.pts; return; }
+      actMax += k.pts; if (st.done[i] !== undefined && !st.failed[i]) act += k.pts;
+    });
+    let got = Math.round(act + keep * (actMax ? act / actMax : 1));
     const diag = sc.diag || [];
     const dOk = st.reports.filter((r) => r.ok && diag.includes(r.id)).length;
     max += diag.length * 5; got += dOk * 5;

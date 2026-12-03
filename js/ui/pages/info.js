@@ -86,7 +86,7 @@ export function alarms(host, ui) {
         rows.push({ a, st, key: act ? (st.k ? 1 : 2) : 0, t: st ? st.t : 0 });
       }
       rows.sort((x, y) => y.key - x.key || y.t - x.t);
-      setHtml(tb, rows.map(({ a, st, key }) => `<tr class="${key === 2 ? 'al-new' : key === 1 ? 'al-ack' : 'al-norm'}"><td>${st && key ? hms(st.c ?? 0) : ''}</td><td>${a.tag}</td><td>${esc(a.text)}</td><td>${a.grp}</td>
+      setHtml(tb, rows.map(({ a, st, key }) => `<tr class="${key === 2 ? 'al-new' : key === 1 ? 'al-ack' : 'al-norm'}"><td>${st && key ? hms((((s.clock - (s.t - st.t)) % 86400) + 86400) % 86400) : ''}</td><td>${a.tag}</td><td>${esc(a.text)}</td><td>${a.grp}</td>
         <td>${st ? val(st.v) : ''}</td><td>${a.type === 'on' ? '' : (a.type === 'lo' ? '&lt; ' : '&gt; ') + val(a.lim)}</td><td>${key === 2 ? (st.a ? 'ALARM' : 'RETURNED') : key === 1 ? 'ACKNOWLEDGED' : 'normal'}</td></tr>`).join('') ||
         '<tr><td colspan="7" style="color:var(--dim);padding:16px">No active alarms</td></tr>');
       cnt.textContent = `${s.al.n} active · ${s.al.unack} unacknowledged`;
@@ -237,7 +237,7 @@ export function assess(host, ui) {
       <div class="grid g2"><div>
         <div class="card"><h3 style="margin-top:0">Briefing</h3><p style="margin:0 0 8px">${esc(sc.brief)}</p>
           <details><summary style="cursor:pointer;color:var(--dim)">Procedure hints</summary><ol style="margin:8px 0 0;padding-left:20px">${(sc.hints || []).map((h) => `<li>${esc(h)}</li>`).join('')}</ol></details></div>
-        <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Objectives</h3><div id="objs"></div></div>
+        <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Objectives</h3><div id="objs"></div><p style="margin:10px 0 0;color:var(--dim);font-size:12px">● objectives must be maintained for the whole exercise; their points count in proportion to the action objectives (○) achieved. Pass mark 70 %.</p></div>
       </div><div>
         <div class="card"><div class="row"><div><div style="color:var(--dim);font-size:12px">ELAPSED / ALLOWED</div><div style="font-size:24px;font-weight:700" id="tm"></div></div><span class="spacer"></span>
           <div style="text-align:right"><div style="color:var(--dim);font-size:12px">SCORE</div><div style="font-size:24px;font-weight:700;color:#7dffb0" id="sc"></div></div></div>

@@ -209,13 +209,15 @@ export function fuel(host, ui) {
   const sup = (s) => s.fo.mCons > 0.005 && s.fo.pSup > 0.2, circ = (s) => pair(s, 'fcp1', 'fcp2');
   m.tank(50, 110, 140, 150, { label: 'HFO SERVICE', level: (s) => s.fo.serv.vol / FO.capServ, text: (s) => `${fmt(s.fo.serv.vol, 1)} m³`, text2: (s) => `${fmt(s.fo.serv.t, 0)} °C`, kind: 'fo' });
   m.tank(50, 330, 140, 130, { label: 'MDO SERVICE', level: (s) => s.fo.doServ.vol / FO.capDoServ, text: (s) => `${fmt(s.fo.doServ.vol, 1)} m³`, text2: (s) => `${fmt(s.fo.doServ.t, 0)} °C`, kind: 'do' });
-  m.pipe([[190, 230], [330, 230], [330, 290]], 'fo', (s) => sup(s) && s.fo.sel < 0.5); m.pipe([[190, 420], [330, 420], [330, 330]], 'do', (s) => sup(s) && s.fo.sel > 0.5);
+  m.pipe([[190, 230], [330, 230], [330, 290]], 'fo', (s) => sup(s) && s.fo.sel < 0.99); m.pipe([[190, 420], [330, 420], [330, 330]], 'do', (s) => sup(s) && s.fo.sel > 0.01);
   m.valve(250, 230, 'qcServ', { label: 'Quick-closing', name: 'HFO service tank quick-closing valve' }); m.valve(250, 420, 'qcDo', { label: 'Quick-closing', name: 'MDO service tank quick-closing valve' });
   // change-over valve
   m.box(290, 290, 80, 40, '', { cls: 'dark' });
-  m.dyn(330, 315, (s) => (s.fo.sel > 0.5 ? 'MDO' : 'HFO'), { anchor: 'middle', cls: 'mid' });
-  m.button(280, 345, 48, 28, 'HFO', () => sim.set('fo.sel', 0, 'FO change-over valve to HFO'), { active: (s) => s.fo.sel < 0.5, color: 'amber' });
-  m.button(334, 345, 48, 28, 'MDO', () => sim.set('fo.sel', 1, 'FO change-over valve to MDO'), { active: (s) => s.fo.sel > 0.5, color: 'amber' });
+  m.dyn(330, 315, (s) => (s.fo.sel > 0.99 ? 'MDO' : s.fo.sel < 0.01 ? 'HFO' : Math.round(s.fo.sel * 100) + '% DO'), { anchor: 'middle', cls: 'mid' });
+  const step = (d) => sim.set('fo.sel', Math.round(Math.min(1, Math.max(0, sim.s.fo.sel + d)) * 100) / 100, 'FO change-over valve position (MDO fraction)');
+  m.button(236, 345, 46, 28, 'HFO', () => sim.set('fo.sel', 0, 'FO change-over valve to HFO'), { active: (s) => s.fo.sel < 0.01, color: 'amber' });
+  m.button(286, 345, 40, 28, '◀ 10', () => step(-0.1)); m.button(330, 345, 40, 28, '10 ▶', () => step(0.1));
+  m.button(374, 345, 46, 28, 'MDO', () => sim.set('fo.sel', 1, 'FO change-over valve to MDO'), { active: (s) => s.fo.sel > 0.99, color: 'amber' });
   m.text(330, 282, '3-way change-over', { cls: 'devlabel', anchor: 'middle' });
   m.pipe([[370, 310], [430, 310], [430, 260]], 'fo', sup); m.pipe([[430, 360], [430, 260]], 'fo', sup);
   m.pipe([[430, 260], [560, 260]], 'fo', (s) => s.m.fsp1.on); m.pipe([[430, 360], [560, 360]], 'fo', (s) => s.m.fsp2.on);
