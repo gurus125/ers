@@ -1,0 +1,34 @@
+// Page registry: navigation groups, names, alarm groups shown as badges, builders.
+import { overview, ecr, cylinders, turbo } from './pages/propulsion.js';
+import { cooling, jacket, lube, fuel, transfer } from './pages/systems1.js';
+import { air, steam, bilge, steering, safety } from './pages/systems2.js';
+import { msb, esb } from './pages/power.js';
+import { session, alarms, trends, eventLog, instructor, assess, help } from './pages/info.js';
+
+const P = (id, group, name, build, al = []) => ({ id, group, name, build, alarms: al });
+
+export const PAGES = [
+  P('session', 'Training', 'Session & exercises', session),
+  P('assess', 'Training', 'Assessment', assess),
+  P('instructor', 'Training', 'Instructor station', instructor),
+  P('overview', 'Propulsion', 'Plant overview', overview),
+  P('ecr', 'Propulsion', 'ME control console', ecr, ['ME']),
+  P('cylinders', 'Propulsion', 'Cylinders & indicator', cylinders),
+  P('turbo', 'Propulsion', 'Turbocharger & air', turbo),
+  P('msb', 'Electrical', 'Main switchboard', msb, ['ELEC']),
+  P('esb', 'Electrical', 'Emergency & distribution', esb),
+  P('cooling', 'Systems', 'SW & LT cooling', cooling, ['COOL']),
+  P('jacket', 'Systems', 'Jacket water & FWG', jacket),
+  P('lube', 'Systems', 'Lubricating oil', lube),
+  P('fuel', 'Systems', 'Fuel oil service', fuel, ['FUEL']),
+  P('transfer', 'Systems', 'Fuel transfer & purifiers', transfer),
+  P('air', 'Systems', 'Compressed air', air, ['AIR']),
+  P('steam', 'Systems', 'Steam plant', steam, ['STEAM']),
+  P('bilge', 'Systems', 'Bilge & OWS', bilge, ['AUX']),
+  P('steering', 'Systems', 'Steering gear', steering),
+  P('safety', 'Systems', 'Fire & refrigeration', safety, ['FIRE']),
+  P('alarms', 'Monitoring', 'Alarm list', alarms),
+  P('trends', 'Monitoring', 'Trends', trends),
+  P('log', 'Monitoring', 'Event log', eventLog),
+  P('help', 'Monitoring', 'Procedures & model', help),
+];

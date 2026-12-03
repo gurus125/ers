@@ -1,1 +1,12 @@
-{"type":"module"}
+{
+  "name": "engine-room-simulator",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Web-based marine engine room simulator for training",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "ics": "node tools/make-ics.mjs",
+    "test": "node tools/coldstart.mjs && node tools/transients.mjs && node tools/scenarios.mjs"
+  }
+}

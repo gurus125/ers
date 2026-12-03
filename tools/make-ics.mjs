@@ -1,0 +1,20 @@
+// Generates the initial-condition files in ics/ by running the scripted watch-keeper from dead ship.
+import { writeFileSync, mkdirSync } from 'node:fs';
+import { Sim } from '../js/core/sim.js';
+import { STAGES } from '../js/core/procedures.js';
+
+const out = new URL('../ics/', import.meta.url);
+mkdirSync(out, { recursive: true });
+const sim = new Sim();
+const save = (file, name, clock) => {
+  const s = sim.s; s.name = name; if (clock !== undefined) s.clock = clock;
+  const j = JSON.parse(sim.snapshot()); j.log = []; j.t = 0; j.scn = null;
+  for (const k of Object.keys(j.al.st)) { j.al.st[k].k = 1; j.al.st[k].t = 0; }
+  writeFileSync(new URL(file + '.json', out), JSON.stringify(j));
+  console.log(file.padEnd(8), name, `alarms=${s.al.n} bus=${s.el.bus.p.toFixed(0)}kW rpm=${s.me.rpm.toFixed(0)} steam=${s.stm.p.toFixed(1)}bar`);
+};
+sim.s.name = 'Dead ship (cold)'; sim.run(5); save('cold', 'Dead ship (cold)', 6 * 3600);
+STAGES.power(sim); save('power', 'In port - one generator running', 7 * 3600);
+STAGES.steam(sim); STAGES.auxiliaries(sim); save('inport', 'In port - plant warm', 9 * 3600);
+STAGES.standby(sim); save('standby', 'Stand-by for departure', 10 * 3600);
+STAGES.sea(sim); sim.run(2400); save('sea', 'Full away at sea', 14 * 3600);

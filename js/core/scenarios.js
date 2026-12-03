@@ -1,0 +1,293 @@
+// Training exercises: briefing, timed events (bridge orders, faults), automatically checked
+// objectives and scoring for the debriefing report.
+import { TELEGRAPH } from './plant.js';
+import { FAULT_BY_ID } from './faults.js';
+
+const run = (s) => s.mec.state === 'run';
+const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
+const msg = (text) => (sim) => sim.log('BRIDGE ' + text, 'msg');
+const order = (i) => (sim) => sim.bridge(i);
+const fault = (id, sev = 1) => (sim) => sim.fault(id, sev);
+const answered = (i) => (s) => s.mec.ecrTg === i || s.mec.loc === 'bridge';
+const atRpm = (i) => (s) => (TELEGRAPH[i].rpm === 0 ? Math.abs(s.me.rpm) < 12 && s.mec.state === 'stop' : Math.abs(s.me.rpm - TELEGRAPH[i].rpm) < 4);
+
+export const SCENARIOS = [
+  {
+    id: 'deadship', title: '1. Dead ship: restore electrical power', level: 'Operational', ic: 'cold', minutes: 30, stcw: 'A-III/1 · IMO 2.07 ex. 1-3',
+    brief: 'The vessel is alongside, completely dead: no generators running, starting air receivers nearly empty. Restore electrical power using the emergency generator and emergency air compressor, then establish cooling water and compressed air services.',
+    hints: ['Start the emergency generator and close its breaker onto the emergency switchboard.', 'Run the emergency air compressor, line up the emergency receiver to the generator starting air line.', 'Start a diesel generator on MDO, close the ACB on the dead bus.', 'Start SW and LT cooling pumps, set air compressors to AUTO, return the emergency generator to AUTO.'],
+    tasks: [
+      { text: 'Emergency switchboard energised from the emergency generator', pts: 10, check: (s) => s.el.esb.src === 'edg' || s.el.bus.live },
+      { text: 'Emergency air receiver charged above 10 bar', pts: 10, check: (s) => s.air.pEm > 10 || s.el.bus.live },
+      { text: 'Diesel generator connected, main switchboard live', pts: 20, check: (s) => s.el.bus.live && nGen(s) >= 1 },
+      { text: 'Sea water and LT fresh water cooling in service', pts: 15, check: (s) => s.sw.flow > 300 && s.lt.flow > 300 },
+      { text: 'Stand-by cooling pumps selected', pts: 5, check: (s) => (s.m.swp1.stby || s.m.swp2.stby) && (s.m.ltp1.stby || s.m.ltp2.stby) },
+      { text: 'Main air compressors in AUTO, receivers above 25 bar', pts: 15, check: (s) => s.air.auto1 && s.air.auto2 && s.air.p1 > 25 },
+      { text: 'Emergency generator returned to AUTO stand-by and stopped', pts: 10, check: (s) => s.el.edg.auto && s.el.edg.phase === 'stop' && s.el.bus.live },
+      { text: 'Engine room ventilation fans running', pts: 5, check: (s) => s.m.erf1.on && s.m.erf2.on },
+      { text: 'Fresh water hydrophore in service', pts: 5, check: (s) => s.fw.p > 3 },
+    ],
+  },
+  {
+    id: 'steam', title: '2. Raise steam and prepare fuel oil', level: 'Operational', ic: 'power', minutes: 60, stcw: 'A-III/1 · IMO 2.07 ex. 4-6',
+    brief: 'One generator is on the board. Fire the auxiliary boiler on MDO, raise steam to working pressure, put fuel tank heating in service and start HFO purification. Use time acceleration while heating.',
+    hints: ['Check drum level, start a feed pump, set the burner to AUTO and switch it ON.', 'Close the drum vent at about 1 bar, open the main stop valve slowly above 4 bar.', 'Open steam to settling/service tank heating, tracing and the purifier heater.', 'Start the HFO purifier, wait for the bowl to reach speed, open the feed.'],
+    tasks: [
+      { text: 'Boiler feed pump running with stand-by selected', pts: 10, check: (s) => (s.m.bfw1.on && s.m.bfw2.stby) || (s.m.bfw2.on && s.m.bfw1.stby) },
+      { text: 'Burner firing in automatic', pts: 10, check: (s) => s.stm.brn.auto && s.stm.brn.state === 'fire' },
+      { text: 'Drum vent closed once pressure is raised', pts: 5, check: (s) => s.stm.p > 1 && !s.v.stmVent },
+      { text: 'Steam pressure above 6 bar, main stop valve open', pts: 20, check: (s) => s.stm.p > 6 && s.v.stmMain > 0.5 },
+      { text: 'Tank heating and trace heating in service', pts: 10, check: (s) => s.v.stmSett && s.v.stmServ && s.v.stmTrace },
+      { text: 'HFO purifier separating with feed temperature above 90 °C', pts: 20, check: (s) => s.fo.pur.some((p) => p.ok === 1 && p.tFeed > 90) },
+      { text: 'HFO service tank above 85 °C', pts: 15, check: (s) => s.fo.serv.t > 85 },
+      { text: 'Boiler water level kept between 30 and 80 % throughout', pts: 10, maintain: true, check: (s) => s.stm.level > 30 && s.stm.level < 80 },
+    ],
+  },
+  {
+    id: 'prepare', title: '3. Prepare main engine for departure', level: 'Operational', ic: 'inport', minutes: 45, stcw: 'A-III/1 · IMO 2.07 ex. 7-11',
+    brief: 'One hour notice for departure. Steam is up and fuel tanks are at temperature. Prepare the main engine and its auxiliaries, change the engine to HFO, put two generators on the board and test the steering gear. The bridge will ring DEAD SLOW AHEAD when the pilot is on board.',
+    hints: ['LO pump on with stand-by; jacket water pump and preheater; fuel supply and circulating pumps.', 'Change over to HFO, steam on the FO heaters, viscosity controller in AUTO at 12-14 cSt.', 'Disengage the turning gear, open the main starting valve and control air.', 'PMS minimum generators = 2. Start both steering gear pumps.'],
+    events: [{ at: 35 * 60, run: order(5) }, { at: 35 * 60, run: msg('Pilot on board. Single up fore and aft. DEAD SLOW AHEAD.') }],
+    tasks: [
+      { text: 'Main LO pump running, pressure normal, stand-by selected', pts: 10, check: (s) => s.lo.pIn > 2 && (s.m.lop1.stby || s.m.lop2.stby) },
+      { text: 'Jacket water circulating and engine preheated above 55 °C', pts: 15, check: (s) => s.ht.flow > 15 && s.ht.tOut > 55 },
+      { text: 'Fuel circulating on HFO, viscosity 10-16 cSt at the engine', pts: 15, check: (s) => s.fo.eng.p > 6 && s.fo.eng.x < 0.3 && s.fo.eng.visc > 10 && s.fo.eng.visc < 16 },
+      { text: 'Two generators in parallel', pts: 10, check: (s) => nGen(s) >= 2 },
+      { text: 'Both steering gear pumps running', pts: 10, check: (s) => s.m.sgp1.on && s.m.sgp2.on },
+      { text: 'Starting air above 25 bar, main starting valve and control air open', pts: 10, check: (s) => s.air.pMe > 25 && s.v.meCtlAir },
+      { text: 'Turning gear disengaged, no start interlocks active', pts: 10, check: (s) => !s.mec.tgEngaged && s.mec.blocked.length === 0 },
+      { text: 'Exhaust gas economiser circulating pump running', pts: 5, check: (s) => s.m.egc1.on || s.m.egc2.on },
+      { text: 'Main engine running DEAD SLOW AHEAD on bridge order', pts: 15, check: (s) => s.mec.bridgeOrder === 5 && run(s) && s.me.rpm > 28 },
+    ],
+  },
+  {
+    id: 'manoeuvre', title: '4. Departure manoeuvring', level: 'Operational', ic: 'standby', minutes: 30, stcw: 'A-III/1 · IMO 2.07 ex. 11-12',
+    brief: 'Stand-by engines. Answer the bridge telegraph promptly from the engine control room, monitor starting air, scavenge and exhaust parameters during manoeuvres. After full away, set the plant for sea passage.',
+    hints: ['Acknowledge each telegraph order by moving the ECR lever to the same position.', 'Watch starting air pressure during repeated starts.', 'At sea: PMS minimum generators 1, one steering pump, check EGE and boiler.'],
+    events: [
+      { at: 60, run: order(5) }, { at: 180, run: order(6) }, { at: 330, run: order(4) }, { at: 420, run: order(3) }, { at: 540, run: order(4) },
+      { at: 600, run: order(6) }, { at: 720, run: order(7) }, { at: 900, run: order(8) }, { at: 1080, run: order(9) }, { at: 1080, run: msg('Pilot away. Full away on sea passage.') },
+    ],
+    tasks: [
+      { text: 'DEAD SLOW AHEAD answered within 20 s', pts: 8, from: 60, within: 20, check: answered(5) },
+      { text: 'Engine started ahead at first attempt', pts: 8, check: (s) => run(s) && s.me.rpm > 25 && s.mec.starts <= 1 },
+      { text: 'STOP answered and engine stopped', pts: 8, from: 330, within: 60, check: (s) => s.mec.bridgeOrder === 4 && atRpm(4)(s) },
+      { text: 'DEAD SLOW ASTERN: engine running astern within 60 s', pts: 12, from: 420, within: 60, check: (s) => run(s) && s.me.rpm < -25 },
+      { text: 'HALF AHEAD reached', pts: 8, from: 720, within: 120, check: atRpm(7) },
+      { text: 'FULL AHEAD reached', pts: 8, from: 900, within: 150, check: atRpm(8) },
+      { text: 'NAV. FULL ordered speed reached on load-up programme', pts: 12, check: (s) => s.mec.bridgeOrder === 9 && s.me.rpm > 108 },
+      { text: 'Starting air never below 15 bar', pts: 8, maintain: true, check: (s) => s.air.pMain > 15 },
+      { text: 'Sea mode: one steering pump, PMS minimum one generator', pts: 8, check: (s) => s.mec.bridgeOrder === 9 && s.m.sgp1.on + s.m.sgp2.on === 1 && s.el.pms.minGens === 1 },
+      { text: 'No telegraph order left unanswered for more than 30 s', pts: 10, maintain: true, check: (s) => !(s.al.st['ME-TELEG'] && s.al.st['ME-TELEG'].a && s.al.st['ME-TELEG'].c > 30) },
+      { text: 'Boiler burner stopped with EGE holding steam pressure', pts: 10, check: (s) => s.me.rpm > 100 && s.stm.brn.state === 'off' && s.stm.p > 6 },
+    ],
+  },
+  {
+    id: 'seawatch', title: '5. Sea watch: fresh water generator and fuel change-over', level: 'Operational', ic: 'sea', minutes: 60, stcw: 'A-III/1 · IMO 2.07 ex. 13-15',
+    brief: 'Routine sea watch at full ahead. Start the fresh water generator and fill the fresh water tank. The vessel will enter an emission control area: change the main engine over from HFO to MDO without thermal shock (fuel temperature gradient below 2 °C/min), then log the plant readings.',
+    hints: ['FWG: ejector pump, close vacuum breaker, feed water, wait for vacuum, then admit jacket water gradually; distillate pump and tank valve.', 'For the change-over reduce engine load first; the mixing loop flushes more slowly at low consumption.', 'Close steam to FO heaters gradually or let the viscosity controller reduce heating.'],
+    events: [{ at: 600, run: msg('Bridge: entering ECA in 40 minutes - change over to MDO.') }],
+    tasks: [
+      { text: 'FWG shell vacuum established (below 0.15 bar abs)', pts: 10, check: (s) => s.fwg.pShell < 0.15 },
+      { text: 'Distillate production above 15 t/day', pts: 15, check: (s) => s.fwg.prod > 15 },
+      { text: 'Distillate salinity below 10 ppm, filling fresh water tank', pts: 10, check: (s) => s.fwg.prod > 10 && s.fwg.sal < 10 && s.v.fwgToTank && s.m.fwdp.on },
+      { text: 'Jacket water outlet temperature held above 75 °C with FWG in use', pts: 10, maintain: true, check: (s) => s.fwg.prod < 5 || s.ht.tOut > 75 },
+      { text: 'Engine running on MDO (more than 90 % in the fuel loop)', pts: 25, check: (s) => s.fo.eng.x > 0.9 && run(s) },
+      { text: 'No fuel temperature gradient (thermal shock) alarm', pts: 15, maintain: true, check: (s) => !(s.al.st['ME-FO-DT'] && s.al.st['ME-FO-DT'].a) },
+      { text: 'Steam to FO heaters shut after change-over', pts: 5, check: (s) => s.fo.eng.x > 0.9 && (!s.v.stmFoH || s.ctl.visc.out < 0.05) },
+      { text: 'Main engine not slowed down or shut down by the safety system', pts: 10, maintain: true, check: (s) => !s.mec.sld && !s.mec.sd },
+    ],
+  },
+  {
+    id: 'anomalies', title: '6. Equipment anomalies at sea (fault finding)', level: 'Operational / Management', ic: 'sea', minutes: 45, stcw: 'A-III/1, A-III/2 · IMO 2.07 fault detection',
+    brief: 'Sea passage at full ahead. Several machinery anomalies will develop. Read the alarms, identify the faulty equipment, take corrective action and report each diagnosed fault on the Assessment page.',
+    hints: ['Compare cylinder exhaust temperatures, Pmax and Pcomp on the Cylinders page.', 'Check differential pressures across strainers and filters.', 'Report your diagnosis: correct reports score, wrong ones are penalised.'],
+    events: [
+      { at: 120, run: fault('sw_str_low', 0.75) }, { at: 600, run: fault('lo_filter', 0.6) }, { at: 1080, run: fault('inj3', 0.8) },
+      { at: 1500, run: fault('tc_filter', 0.9) }, { at: 1920, run: fault('jwc_foul', 0.85) },
+    ],
+    diag: ['sw_str_low', 'lo_filter', 'inj3', 'tc_filter', 'jwc_foul'],
+    tasks: [
+      { text: 'Sea suction changed to the high sea chest, SW pressure restored', pts: 12, from: 120, check: (s) => s.v.swHigh && s.sw.p > 1.3 },
+      { text: 'LT cooling water temperature kept below 42 °C', pts: 8, maintain: true, check: (s) => s.lt.tSup < 42 },
+      { text: 'LO filter back-flushed, differential pressure below 0.5 bar', pts: 12, from: 600, check: (s) => s.lo.filt < 0.15 && s.lo.dpFilt < 0.5 },
+      { text: 'Main LO pressure never below 1.8 bar', pts: 8, maintain: true, check: (s) => s.lo.pIn > 1.8 || !run(s) },
+      { text: 'Engine load reduced below 70 % while cylinder 3 runs with a faulty injector', pts: 10, from: 1080, check: (s) => s.me.load < 70 || !s.f.inj3 },
+      { text: 'Jacket water outlet kept below 92 °C', pts: 10, maintain: true, check: (s) => s.ht.tOut < 92 },
+      { text: 'No automatic slow-down or shut-down', pts: 10, maintain: true, check: (s) => !s.mec.sld && !s.mec.sd },
+    ],
+  },
+  {
+    id: 'blackout', title: '7. Black-out at sea', level: 'Operational / Management', ic: 'sea', minutes: 25, stcw: 'A-III/1, A-III/2 · IMO 2.07',
+    brief: 'Sea passage at full ahead with one generator on load. The stand-by generators are in MANUAL for maintenance checks. Expect a total loss of electrical power: restore the plant and propulsion as fast as safely possible and keep the bridge informed.',
+    hints: ['Check the emergency generator has started and steering is available from the emergency switchboard.', 'Start a generator manually and close the ACB onto the dead bus.', 'Essential pumps restart in sequence; reset trips, put the telegraph to STOP to reset the shut-down, then restart the main engine.'],
+    setup: (sim) => { sim.s.el.gen[1].mode = 'man'; sim.s.el.gen[2].mode = 'man'; },
+    events: [{ at: 150, run: fault('dg_trip1') }, { at: 152, run: msg('Bridge: we have lost power and propulsion! Report status.') }],
+    tasks: [
+      { text: 'Emergency generator feeding the emergency switchboard', pts: 10, from: 150, check: (s) => s.el.esb.src === 'edg' || (s.el.bus.live && s.t > 200) },
+      { text: 'Steering gear pump running from the emergency switchboard', pts: 10, from: 150, check: (s) => s.m.sgp2.on },
+      { text: 'Main switchboard restored within 3 minutes', pts: 20, from: 150, within: 180, check: (s) => s.el.bus.live },
+      { text: 'Main LO, cooling and fuel pumps running again', pts: 15, from: 150, check: (s) => s.el.bus.live && s.lo.pIn > 2 && s.lt.flow > 300 && s.fo.eng.p > 6 && s.ht.flow > 15 },
+      { text: 'Main engine restarted and running ahead within 10 minutes', pts: 25, from: 150, within: 600, check: (s) => run(s) && s.me.rpm > 30 && s.el.bus.live },
+      { text: 'Second generator connected for redundancy', pts: 10, from: 150, check: (s) => nGen(s) >= 2 },
+      { text: 'Emergency generator stopped and back in AUTO', pts: 10, from: 150, check: (s) => s.el.bus.live && s.el.edg.phase === 'stop' && s.el.edg.auto },
+    ],
+    diag: ['dg_trip1'],
+  },
+  {
+    id: 'steering', title: '8. Loss of steering gear', level: 'Operational', ic: 'sea', minutes: 20, stcw: 'A-III/1 · SOLAS V/26 drill',
+    brief: 'Sea passage. The bridge will report a steering failure. Establish emergency steering from the steering gear room and follow the helm orders given by the bridge.',
+    hints: ['Check which pumps are running and the hydraulic oil level.', 'Select LOCAL control at the steering gear and use the PORT / STBD push buttons.', 'Start the second pump unit.'],
+    events: [
+      { at: 90, run: fault('sg_ctl_fail') }, { at: 92, run: (sim) => { sim.s.sg.src = 'helm'; sim.s.sg.helm = 15; } }, { at: 100, run: msg('Bridge: rudder not following the helm! Take local control. Rudder STARBOARD 15.') },
+      { at: 420, run: (sim) => { sim.s.sg.helm = 0; } }, { at: 420, run: msg('Bridge: rudder MIDSHIPS.') },
+      { at: 600, run: fault('trip_sgp1') }, { at: 780, run: (sim) => { sim.s.sg.helm = -10; } }, { at: 780, run: msg('Bridge: rudder PORT 10.') },
+    ],
+    diag: ['sg_ctl_fail', 'trip_sgp1'],
+    tasks: [
+      { text: 'Local (emergency) steering control established', pts: 20, from: 90, within: 180, check: (s) => s.sg.local },
+      { text: 'Rudder brought to STARBOARD 15 (±2°)', pts: 20, from: 100, check: (s) => s.sg.local && Math.abs(s.sg.rudder - 15) < 2 && s.sg.helm === 15 },
+      { text: 'Rudder returned MIDSHIPS (±2°)', pts: 15, from: 420, check: (s) => Math.abs(s.sg.rudder) < 2 && s.sg.helm === 0 },
+      { text: 'No.2 steering pump started after No.1 tripped', pts: 20, from: 600, within: 120, check: (s) => s.m.sgp2.on },
+      { text: 'Rudder brought to PORT 10 (±2°)', pts: 15, from: 780, check: (s) => Math.abs(s.sg.rudder + 10) < 2 && s.sg.helm === -10 },
+      { text: 'Main engine kept available throughout', pts: 10, maintain: true, check: (s) => !s.mec.sd },
+    ],
+  },
+  {
+    id: 'scavfire', title: '9. Loss of propulsion: scavenge fire', level: 'Management', ic: 'sea', minutes: 30, stcw: 'A-III/2 · IMO 2.07',
+    brief: 'Sea passage at full ahead. A main engine emergency will develop. Take the correct engine-room actions, keep the bridge informed and return the engine to service when it is safe.',
+    hints: ['Scavenge fire: reduce to dead slow, cut out fuel on the affected unit, increase cylinder lubrication, do NOT stop unless necessary and never open the scavenge space until cool.', 'After the fire is out, restore the fuel pump and increase speed gradually.'],
+    events: [{ at: 120, run: fault('ring4', 0.7) }, { at: 300, run: fault('scavfire4', 0.9) }],
+    tick: (sim, st) => {
+      const s = sim.s;   // the fire burns out once the unit has been cut out at low load for three minutes
+      if (s.f.scavfire4) { if (s.me.cyl[3].cut && Math.abs(s.me.rpm) < 50) { st.x = (st.x || 0) + 0.5; if (st.x > 180) { sim.fault('scavfire4', 0); sim.fault('ring4', 0.15); sim.log('BRIDGE Engine room reports scavenge fire extinguished.', 'msg'); } } else st.x = 0; }
+    },
+    diag: ['ring4', 'scavfire4'],
+    tasks: [
+      { text: 'Engine speed reduced to slow (below 55 rpm)', pts: 20, from: 300, within: 240, check: (s) => Math.abs(s.me.rpm) < 55 },
+      { text: 'Fuel cut out on cylinder 4', pts: 25, from: 300, check: (s) => s.me.cyl[3].cut === 1 },
+      { text: 'Bridge order matched on the ECR telegraph', pts: 5, check: (s) => !s.mec.tgMismatch },
+      { text: 'Scavenge fire extinguished', pts: 20, from: 300, check: (s) => s.t > 400 && !s.f.scavfire4 },
+      { text: 'Cylinder 4 back in service and engine above 80 rpm', pts: 20, from: 300, check: (s) => !s.f.scavfire4 && !s.me.cyl[3].cut && s.me.rpm > 80 },
+      { text: 'Engine not shut down by the safety system', pts: 10, maintain: true, check: (s) => !s.mec.sd },
+    ],
+  },
+  {
+    id: 'flooding', title: '10. Engine room flooding', level: 'Operational / Management', ic: 'sea', minutes: 20, stcw: 'A-III/1 · emergency procedures',
+    brief: 'Sea passage. Respond to a bilge emergency: identify the affected space, use the bilge system and, if necessary, the emergency bilge suction. Remember MARPOL: normal bilge water must go through the oily water separator - direct overboard discharge is only permitted to save the ship.',
+    hints: ['Bilge well aft starboard: open its suction and start the bilge pump to the holding tank.', 'If the level keeps rising, open the emergency bilge suction on the main sea water pump.', 'Record the emergency discharge.'],
+    events: [{ at: 90, run: fault('bilge_flood', 0.8) }],
+    tick: (sim, st) => { const s = sim.s; if (s.f.bilge_flood && s.v.blgEmerg && s.blg.wAftS < 1.0 && s.blg.flood < 0.1) { st.x = (st.x || 0) + 0.5; if (st.x > 90) { sim.fault('bilge_flood', 0); sim.log('BRIDGE Leaking sea water pipe isolated and clamped by the crew.', 'msg'); } } },
+    diag: ['bilge_flood'],
+    tasks: [
+      { text: 'Bilge pump started on the aft starboard well', pts: 20, from: 90, within: 240, check: (s) => s.m.blgp.on && s.v.blgAftS },
+      { text: 'Emergency bilge suction opened', pts: 25, from: 90, check: (s) => s.v.blgEmerg },
+      { text: 'Flooding kept below 15 m³ above the tank top', pts: 20, maintain: true, check: (s) => s.blg.flood < 15 },
+      { text: 'Leak isolated, well level back to normal', pts: 20, from: 90, check: (s) => s.t > 200 && !s.f.bilge_flood && s.blg.wAftS < 1.0 },
+      { text: 'Emergency bilge suction closed after the emergency', pts: 15, from: 90, check: (s) => s.t > 200 && !s.f.bilge_flood && !s.v.blgEmerg },
+    ],
+  },
+  {
+    id: 'erfire', title: '11. Engine room fire', level: 'Management', ic: 'sea', minutes: 25, stcw: 'A-III/2 · emergency procedures',
+    brief: 'Sea passage. A fire will be detected in the purifier room. Attempt first-response extinguishing; if the fire is not controlled, prepare and release the fixed CO2 system: stop ventilation, close the quick-closing valves, stop the main engine on bridge agreement, muster and release.',
+    hints: ['A small fire can be attacked with the local water-mist system and the fire pump.', 'CO2 is only effective with ventilation stopped and fuel shut off.', 'Expect a black-out after the quick-closing valves are tripped: the emergency generator supplies the emergency fire pump.'],
+    events: [{ at: 120, run: fault('fire_er') }, { at: 300, run: msg('Bridge: reduce to STOP when ready, crew mustering.') }, { at: 300, run: order(4) }],
+    diag: ['fire_er'],
+    tasks: [
+      { text: 'Fire pump started, fire main pressurised', pts: 15, from: 120, within: 180, check: (s) => s.fire.fmP > 5 },
+      { text: 'Local water mist released in the purifier room', pts: 10, from: 120, within: 180, check: (s) => s.fire.mist },
+      { text: 'Purifiers and fuel transfer stopped', pts: 10, from: 120, check: (s) => !s.m.hpur1.on && !s.m.hpur2.on && !s.m.ftp.on },
+      { text: 'Fire extinguished', pts: 35, from: 120, check: (s) => s.fire.out === 1 || (s.t > 200 && s.fire.er === 0 && !s.f.fire_er) },
+      { text: 'If CO2 was released: ventilation stopped and quick-closing valves tripped first', pts: 20, maintain: true, check: (s) => !s.fire.co2 || (s.fire.qcv && !s.m.erf1.on && !s.m.erf2.on) },
+      { text: 'Fire not allowed to become fully developed', pts: 10, maintain: true, check: (s) => s.fire.er < 0.8 },
+    ],
+  },
+  {
+    id: 'arrival', title: '12. Arrival and finished with engines', level: 'Operational', ic: 'sea', minutes: 40, stcw: 'A-III/1 · IMO 2.07',
+    brief: 'End of sea passage. Prepare the plant for manoeuvring, answer the telegraph during the approach, and after FINISHED WITH ENGINES secure the main engine.',
+    hints: ['Before stand-by: second generator on, second steering pump, stop the fresh water generator.', 'After FWE: close the main starting valve and control air, engage the turning gear, keep LO and jacket water circulating, boiler in AUTO.'],
+    events: [
+      { at: 60, run: msg('Bridge: one hour notice - end of passage. Stand-by engines in 5 minutes.') }, { at: 360, run: order(8) }, { at: 720, run: order(7) }, { at: 960, run: order(6) },
+      { at: 1200, run: order(5) }, { at: 1380, run: order(4) }, { at: 1470, run: order(3) }, { at: 1560, run: order(4) }, { at: 1680, run: msg('Bridge: all fast. FINISHED WITH ENGINES.') },
+      { at: 1680, run: (sim) => { sim.s.env.inPort = 1; } },
+    ],
+    tasks: [
+      { text: 'Two generators on the board before manoeuvring', pts: 12, check: (s) => nGen(s) >= 2 && s.t < 100000 && s.mec.bridgeOrder <= 8 },
+      { text: 'Both steering pumps running for manoeuvring', pts: 10, check: (s) => s.m.sgp1.on && s.m.sgp2.on },
+      { text: 'Fresh water generator stopped before entering port waters', pts: 8, check: (s) => s.fwg.prod < 1 && s.mec.bridgeOrder <= 7 },
+      { text: 'All telegraph orders answered (no unanswered order above 30 s)', pts: 15, maintain: true, check: (s) => !(s.al.st['ME-TELEG'] && s.al.st['ME-TELEG'].a && s.al.st['ME-TELEG'].c > 30) },
+      { text: 'Astern movement achieved when ordered', pts: 12, from: 1470, within: 70, check: (s) => s.me.rpm < -25 },
+      { text: 'After FWE: main starting valve and control air closed', pts: 13, from: 1680, check: (s) => !s.v.meStartV && !s.v.meCtlAir },
+      { text: 'After FWE: turning gear engaged', pts: 10, from: 1680, check: (s) => s.mec.tgEngaged === 1 },
+      { text: 'Boiler burner in automatic operation in port', pts: 10, from: 1680, check: (s) => s.stm.brn.auto && s.stm.brn.sw && s.stm.p > 5 },
+      { text: 'LO and jacket water still circulating for cooling down', pts: 10, from: 1680, check: (s) => s.lo.pIn > 2 && s.ht.flow > 10 && s.mec.tgEngaged === 1 },
+    ],
+  },
+];
+
+export class ScenarioEngine {
+  constructor(sim) { this.sim = sim; this.active = null; this.acc = 0; sim.hooks.push((sm, dt) => this.hook(dt)); }
+  /** Start an exercise on the currently loaded initial condition. */
+  start(id) {
+    const sc = SCENARIOS.find((x) => x.id === id); if (!sc) return;
+    const s = this.sim.s;
+    this.active = sc;
+    s.scn = { id, t0: s.t, fired: 0, done: {}, failed: {}, x: 0, reports: [], pen: { blackout: 0, sd: 0, sld: 0, wrong: 0 }, bo0: s.el.boCount, sd: 0, sld: 0, ended: 0 };
+    if (sc.setup) sc.setup(this.sim);
+    this.sim.log(`SCORE  Exercise started: ${sc.title}`, 'score');
+  }
+  stop() { this.active = null; this.sim.s.scn = null; }
+  /** Re-attach after a snapshot restore. */
+  attach() { const st = this.sim.s.scn; this.active = st ? SCENARIOS.find((x) => x.id === st.id) || null : null; }
+  hook(dt) {
+    const sc = this.active, s = this.sim.s, st = s.scn;
+    if (!sc || !st || st.ended) return;
+    this.acc += dt; if (this.acc < 0.5) return; this.acc = 0;
+    const t = s.t - st.t0;
+    const ev = sc.events || [];
+    while (st.fired < ev.length && ev[st.fired].at <= t) { ev[st.fired].run(this.sim); st.fired++; }
+    if (sc.tick) sc.tick(this.sim, st);
+    sc.tasks.forEach((k, i) => {
+      if (st.done[i] !== undefined || st.failed[i]) { if (k.maintain && !st.failed[i] && !k.check(s)) { st.failed[i] = t; delete st.done[i]; this.sim.log(`SCORE  Objective violated: ${k.text}`, 'score'); } return; }
+      if (k.maintain) { if (!k.check(s)) { st.failed[i] = t; this.sim.log(`SCORE  Objective violated: ${k.text}`, 'score'); } return; }
+      if (k.from !== undefined && t < k.from + 3) return;                 // let the triggering event take effect first
+      if (k.within !== undefined && t > (k.from || 0) + k.within) { st.failed[i] = t; this.sim.log(`SCORE  Objective missed (time limit): ${k.text}`, 'score'); return; }
+      if (k.check(s)) { st.done[i] = t; this.sim.log(`SCORE  Objective achieved: ${k.text}`, 'score'); }
+    });
+    // penalties
+    if (s.el.boCount > st.bo0 + st.pen.blackout) st.pen.blackout = s.el.boCount - st.bo0;
+    if (s.mec.sd && !st.sd) st.pen.sd++; st.sd = s.mec.sd;
+    if (s.mec.sld && !st.sld) st.pen.sld++; st.sld = s.mec.sld;
+    if (t > sc.minutes * 60) this.finish();
+  }
+  /** Trainee reports a diagnosed fault. */
+  report(faultId) {
+    const sc = this.active, st = this.sim.s.scn; if (!sc || !st) return false;
+    if (st.reports.find((r) => r.id === faultId)) return true;
+    const ok = !!this.sim.s.f[faultId] || (sc.diag || []).includes(faultId) && st.reports.length >= 0 && this.wasInjected(faultId);
+    st.reports.push({ id: faultId, ok, t: this.sim.s.t - st.t0 });
+    if (!ok) st.pen.wrong++;
+    this.sim.log(`SCORE  Fault report "${FAULT_BY_ID[faultId] ? FAULT_BY_ID[faultId].name : faultId}": ${ok ? 'CORRECT' : 'not confirmed'}`, 'score');
+    return ok;
+  }
+  wasInjected(id) { return this.sim.s.log.some((l) => l.k === 'instr' && l.x.includes(`Fault ${id} ON`)); }
+  finish() {
+    const st = this.sim.s.scn; if (!st || st.ended) return;
+    const sc = this.active;
+    // maintained objectives that were never violated count as achieved
+    sc.tasks.forEach((k, i) => { if (k.maintain && !st.failed[i]) st.done[i] = this.sim.s.t - st.t0; });
+    st.ended = this.sim.s.t;
+    this.sim.log(`SCORE  Exercise finished. Score ${this.score().pct} %`, 'score');
+  }
+  score() {
+    const sc = this.active, st = this.sim.s.scn;
+    if (!sc || !st) return { pct: 0, got: 0, max: 0, pen: 0 };
+    let got = 0, max = 0;
+    sc.tasks.forEach((k, i) => { max += k.pts; if (st.done[i] !== undefined && !st.failed[i]) got += k.pts; else if (k.maintain && !st.failed[i] && !st.ended) got += k.pts; });
+    const diag = sc.diag || [];
+    const dOk = st.reports.filter((r) => r.ok && diag.includes(r.id)).length;
+    max += diag.length * 5; got += dOk * 5;
+    const pen = st.pen.blackout * (sc.id === 'blackout' || sc.id === 'erfire' ? 0 : 15) + st.pen.sd * (sc.id === 'blackout' ? 0 : 10) + st.pen.sld * (sc.id === 'scavfire' ? 0 : 5) + st.pen.wrong * 3;
+    return { got, max, pen, pct: Math.max(0, Math.round(((got - pen) / max) * 100)) };
+  }
+}

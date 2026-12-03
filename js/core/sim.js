@@ -84,7 +84,8 @@ export class Sim {
         if (!S.stby || S.cmd || S.trip) continue;
         const live = MOTORS[sb].bus === 'msb' ? s.el.bus.live : s.el.esb.live;
         if (!live || !D.cmd) { s.sb[sb] = 0; continue; }
-        const low = D.trip || (D.on && pf(s) < lim);
+        const lostFeed = !D.on && MOTORS[duty].bus !== MOTORS[sb].bus;          // duty pump dead, stand-by fed from the other board
+        const low = D.trip || lostFeed || (D.on && pf(s) < lim);
         s.sb[sb] = low ? (s.sb[sb] || 0) + dt : 0;
         if (s.sb[sb] > (D.trip ? 0.5 : 4)) {
           S.cmd = 1; S.stby = 0; s.sb[sb] = 0;

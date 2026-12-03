@@ -1,0 +1,317 @@
+// HTML pages: session / exercises, alarms, trends, event log, instructor station, assessment, help.
+import { ALARMS } from '../../core/alarms.js';
+import { FAULTS, FAULT_BY_ID } from '../../core/faults.js';
+import { SCENARIOS } from '../../core/scenarios.js';
+import { TELEGRAPH, VESSEL, MOTORS } from '../../core/plant.js';
+import { fmt, hms, clamp } from '../../core/util.js';
+import { TREND } from '../app.js';
+
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const page = (host, html) => { const d = document.createElement('div'); d.className = 'hpage'; d.innerHTML = html; host.appendChild(d); return d; };
+/** Replace innerHTML only when the content changed (keeps hover / click targets stable). */
+const setHtml = (el, html) => { if (el._h !== html) { el.innerHTML = html; el._h = html; } };
+
+export const ICS = [
+  ['cold', 'Dead ship (cold)', 'Alongside, everything stopped, air receivers nearly empty, no shore power. Start from the emergency generator.'],
+  ['power', 'In port - one generator', 'One diesel generator on MDO, cooling and air services running. Boiler cold, fuel not heated.'],
+  ['inport', 'In port - plant warm', 'Steam raised, HFO heated and purified, main engine preheated. Ready to prepare the main engine.'],
+  ['standby', 'Stand-by for departure', 'Main engine prepared and tested, two generators, bridge control. Waiting for the first telegraph order.'],
+  ['sea', 'Full away at sea', 'Navigation full ahead on HFO, economiser carrying the steam load, one generator, UMS mode.'],
+];
+
+// ============================================================ session
+export function session(host, ui) {
+  const sim = ui.sim;
+  const d = page(host, `
+    <h2>Engine Room Simulator</h2>
+    <p class="lead">${VESSEL.name} · 50,000 dwt product tanker · slow-speed two-stroke main engine ${VESSEL.mcr || 9000} kW · 3 × 900 kW diesel generators. Choose an initial condition for free practice, or start an assessed exercise.</p>
+    <h3>Initial conditions</h3>
+    <div class="grid g3" id="ics">${ICS.map(([f, n, t]) => `<div class="card scn" data-ic="${f}"><h4>${n}</h4><p>${t}</p></div>`).join('')}
+      <div class="card scn" id="resume"><h4>Resume last session</h4><p>Continue from the automatic save kept in this browser (saved every 20 s).</p></div></div>
+    <h3>Exercises (objectives checked automatically, scored for debriefing)</h3>
+    <div class="grid g3">${SCENARIOS.map((x) => `<div class="card scn" data-scn="${x.id}"><h4>${esc(x.title)}</h4><p>${esc(x.brief)}</p>
+      <p style="margin-top:8px"><span class="tag">${x.minutes} min</span> <span class="tag">${esc(x.level)}</span> <span class="tag instr">${esc(x.stcw)}</span></p></div>`).join('')}</div>
+    <h3>Snapshots</h3>
+    <div class="card"><div class="row"><button id="save">Save snapshot to file</button><button id="load">Load snapshot file…</button><input type="file" id="file" accept=".json" hidden>
+      <span class="spacer"></span><span id="sinfo" style="color:var(--dim)"></span></div></div>
+    <h3>How to use</h3>
+    <div class="card"><div class="kv">
+      <span>Navigation</span><div>System mimics are listed on the left. A red badge shows the number of alarms in that system.</div>
+      <span>Operate</span><div>Click a pump, fan or compressor to open its starter (start / stop / stand-by / reset). Click a valve to open or close it. Click a blue control valve or a set-point box to open the controller faceplate.</div>
+      <span>Alarms</span><div>The newest alarm is shown in the top bar. <b>A</b> or the ACK button acknowledges; the horn can be silenced with the bell.</div>
+      <span>Time</span><div>Use 1× … 60× to accelerate slow processes (heating, tank filling). <b>Space</b> freezes the simulation.</div>
+      <span>Instructor</span><div>The Instructor page injects faults, changes weather and sea temperature and gives bridge orders. Assessment shows objectives, score and the debriefing record.</div>
+    </div></div>`);
+  d.querySelectorAll('[data-ic]').forEach((c) => c.addEventListener('click', async () => { await ui.loadIC(c.dataset.ic); ui.go('overview'); }));
+  d.querySelectorAll('[data-scn]').forEach((c) => c.addEventListener('click', async () => {
+    const sc = SCENARIOS.find((x) => x.id === c.dataset.scn);
+    await ui.loadIC(sc.ic); ui.scn.start(sc.id); ui.go('assess');
+  }));
+  d.querySelector('#resume').addEventListener('click', () => {
+    let j = null; try { j = localStorage.getItem('ers.autosave'); } catch (e) { /* unavailable */ }
+    if (!j) return ui.toast('No saved session found in this browser', 'bad');
+    try { ui.restore(j); ui.scn.attach(); ui.toast('Session resumed'); ui.go('overview'); } catch (e) { ui.toast(e.message, 'bad'); }
+  });
+  d.querySelector('#save').addEventListener('click', () => {
+    const blob = new Blob([sim.snapshot()], { type: 'application/json' }), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = `ers-snapshot-${hms(sim.s.clock).replace(/:/g, '')}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    sim.log('INSTR  Snapshot saved', 'instr');
+  });
+  const file = d.querySelector('#file');
+  d.querySelector('#load').addEventListener('click', () => file.click());
+  file.addEventListener('change', async () => {
+    if (!file.files[0]) return;
+    try { ui.restore(await file.files[0].text()); ui.scn.attach(); ui.toast('Snapshot loaded: ' + sim.s.name); } catch (e) { ui.toast('Cannot load snapshot: ' + e.message, 'bad'); }
+    file.value = '';
+  });
+  const info = d.querySelector('#sinfo');
+  return { update(s) { info.textContent = `Current: ${s.name || '—'} · simulated time ${hms(s.t)}`; } };
+}
+
+// ============================================================ alarms
+export function alarms(host, ui) {
+  const sim = ui.sim;
+  const d = page(host, `<h2>Alarm & Monitoring System</h2><p class="lead">Unacknowledged alarms flash. Alarms marked SLOW DOWN / SHUT DOWN act on the main engine safety system.</p>
+    <div class="row" style="margin-bottom:10px"><button id="ack" class="on">ACKNOWLEDGE ALL (A)</button><label><input type="checkbox" id="all"> show the complete alarm list with limits</label><span class="spacer"></span><b id="cnt"></b></div>
+    <div class="card" style="padding:0"><table class="tbl"><thead><tr><th>Time</th><th>Tag</th><th>Description</th><th>Group</th><th>Value</th><th>Limit</th><th>State</th></tr></thead><tbody id="tb"></tbody></table></div>`);
+  d.querySelector('#ack').onclick = () => sim.ack();
+  const tb = d.querySelector('#tb'), all = d.querySelector('#all'), cnt = d.querySelector('#cnt');
+  const val = (v) => (typeof v === 'number' ? (Math.abs(v) < 0.01 && v !== 0 ? v.toExponential(1) : fmt(v, Math.abs(v) < 10 ? 2 : 1)) : '');
+  return {
+    update(s) {
+      const rows = [];
+      for (const a of ALARMS) {
+        const st = s.al.st[a.tag]; const act = st && (st.a || !st.k);
+        if (!act && !all.checked) continue;
+        rows.push({ a, st, key: act ? (st.k ? 1 : 2) : 0, t: st ? st.t : 0 });
+      }
+      rows.sort((x, y) => y.key - x.key || y.t - x.t);
+      setHtml(tb, rows.map(({ a, st, key }) => `<tr class="${key === 2 ? 'al-new' : key === 1 ? 'al-ack' : 'al-norm'}"><td>${st && key ? hms(st.c ?? 0) : ''}</td><td>${a.tag}</td><td>${esc(a.text)}</td><td>${a.grp}</td>
+        <td>${st ? val(st.v) : ''}</td><td>${a.type === 'on' ? '' : (a.type === 'lo' ? '&lt; ' : '&gt; ') + val(a.lim)}</td><td>${key === 2 ? (st.a ? 'ALARM' : 'RETURNED') : key === 1 ? 'ACKNOWLEDGED' : 'normal'}</td></tr>`).join('') ||
+        '<tr><td colspan="7" style="color:var(--dim);padding:16px">No active alarms</td></tr>');
+      cnt.textContent = `${s.al.n} active · ${s.al.unack} unacknowledged`;
+    },
+  };
+}
+
+// ============================================================ trends
+const COLORS = ['#35b6ff', '#ffb020', '#2fd67b', '#ff6b6b'];
+const DEF = [[0, 1, 2, 3], [4, 5, 6, 7], [8, 9, 10, 11], [12, 13, 16, 17]];
+export function trends(host, ui) {
+  let sel = DEF.map((x) => x.slice());
+  try { const j = JSON.parse(localStorage.getItem('ers.trends')); if (Array.isArray(j) && j.length === 4) sel = j; } catch (e) { /* default */ }
+  const opts = (v) => TREND.sig.map((sg, i) => `<option value="${i}" ${i === v ? 'selected' : ''}>${sg[0]} [${sg[2]}]</option>`).join('');
+  const d = page(host, `<h2>Trend Recorder</h2><p class="lead">One sample every 2 s of simulated time, last hour. Each pen is scaled to its own range (shown in the legend).</p>
+    <div class="grid g2">${sel.map((g, k) => `<div class="card"><div class="row" style="margin-bottom:6px">${g.map((v, j) => `<select data-k="${k}" data-j="${j}" style="border-left:4px solid ${COLORS[j]};max-width:24%">${opts(v)}</select>`).join('')}</div>
+      <canvas class="trend" data-c="${k}"></canvas><div class="row" id="lg${k}" style="font-size:12px;margin-top:6px"></div></div>`).join('')}</div>`);
+  d.querySelectorAll('select').forEach((x) => x.addEventListener('change', () => { sel[+x.dataset.k][+x.dataset.j] = +x.value; try { localStorage.setItem('ers.trends', JSON.stringify(sel)); } catch (e) { /* ignore */ } }));
+  const cvs = [...d.querySelectorAll('canvas')];
+  let lastDraw = 0;
+  const draw = (k, s) => {
+    const c = cvs[k], dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
+    if (c.width !== W * dpr) { c.width = W * dpr; c.height = H * dpr; }
+    const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    g.strokeStyle = '#1c2732'; g.lineWidth = 1; g.beginPath();
+    for (let i = 1; i < 6; i++) { g.moveTo(0, (H * i) / 6); g.lineTo(W, (H * i) / 6); } for (let i = 1; i < 6; i++) { g.moveTo((W * i) / 6, 0); g.lineTo((W * i) / 6, H); } g.stroke();
+    const n = TREND.count, lg = [];
+    const span = 3600, tNow = s.t;
+    sel[k].forEach((si, j) => {
+      const data = TREND.data[si], sg = TREND.sig[si]; if (!data || n < 2) { lg.push(''); return; }
+      let lo = Infinity, hi = -Infinity;
+      for (let q = 0; q < n; q++) { const v = data[(TREND.i - 1 - q + TREND.n) % TREND.n]; if (v < lo) lo = v; if (v > hi) hi = v; }
+      const pad = Math.max((hi - lo) * 0.08, Math.abs(hi) * 0.02, 0.05); lo -= pad; hi += pad;
+      g.strokeStyle = COLORS[j]; g.lineWidth = 1.6; g.beginPath();
+      for (let q = n - 1; q >= 0; q--) {
+        const ix = (TREND.i - 1 - q + TREND.n) % TREND.n, x = W - ((tNow - TREND.t[ix]) / span) * W, y = H - ((data[ix] - lo) / (hi - lo)) * (H - 8) - 4;
+        if (q === n - 1) g.moveTo(x, y); else g.lineTo(x, y);
+      }
+      g.stroke();
+      const cur = data[(TREND.i - 1 + TREND.n) % TREND.n];
+      lg.push(`<span style="color:${COLORS[j]}">■ ${sg[0]}: <b>${fmt(cur, Math.abs(cur) < 100 ? 2 : 0)}</b> ${sg[2]} <span style="color:var(--dim)">(${fmt(lo, 1)} … ${fmt(hi, 1)})</span></span>`);
+    });
+    g.fillStyle = '#5d7083'; g.font = '10px sans-serif'; for (let i = 0; i <= 6; i++) g.fillText(i === 6 ? 'now' : `-${60 - i * 10} min`, Math.min((W * i) / 6 + 3, W - 24), H - 3);
+    setHtml(d.querySelector('#lg' + k), lg.join('<span class="spacer"></span>'));
+  };
+  return { update(s) { const now = performance.now(); if (now - lastDraw < 500) return; lastDraw = now; for (let k = 0; k < 4; k++) draw(k, s); } };
+}
+
+// ============================================================ event log
+export function eventLog(host, ui) {
+  const KINDS = [['alarm', 'Alarms'], ['normal', 'Returns'], ['action', 'Operator actions'], ['event', 'Automatic events'], ['bridge', 'Bridge'], ['msg', 'Messages'], ['instr', 'Instructor'], ['score', 'Assessment']];
+  const d = page(host, `<h2>Event Log</h2><p class="lead">Every alarm, automatic action and operator command is recorded for debriefing.</p>
+    <div class="row" style="margin-bottom:10px">${KINDS.map(([k, n]) => `<label><input type="checkbox" data-k="${k}" checked> ${n}</label>`).join('')}<span class="spacer"></span><button id="exp">Export as text</button></div>
+    <div class="card log" id="lg" style="max-height:calc(100vh - 230px);overflow:auto"></div>`);
+  const lg = d.querySelector('#lg'); let n = -1, first = null; const on = {};
+  KINDS.forEach(([k]) => { on[k] = true; });
+  d.querySelectorAll('[data-k]').forEach((c) => c.addEventListener('change', () => { on[c.dataset.k] = c.checked; n = -1; }));
+  const line = (l) => `${hms(l.c)}  ${l.x}`;
+  d.querySelector('#exp').onclick = () => {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ui.sim.s.log.map(line).join('\n')], { type: 'text/plain' })); a.download = 'ers-event-log.txt'; a.click();
+  };
+  return {
+    update(s) {
+      if (s.log.length === n && s.log[0] === first) return;
+      n = s.log.length; first = s.log[0];
+      const rows = s.log.filter((l) => on[l.k] !== false).slice(-600).reverse();
+      lg.innerHTML = rows.map((l) => `<div class="${l.k}">${esc(line(l))}</div>`).join('') || '<div>No entries</div>';
+    },
+  };
+}
+
+// ============================================================ instructor
+export function instructor(host, ui) {
+  const sim = ui.sim;
+  const groups = {};
+  for (const f of FAULTS) (groups[f.sys] = groups[f.sys] || []).push(f);
+  const d = page(host, `<h2>Instructor Station</h2><p class="lead">Malfunctions, environment and bridge commands. All instructor actions are logged.</p>
+    <div class="grid g2">
+      <div class="card"><h3 style="margin-top:0">Bridge telegraph order</h3><div class="row" id="tg">${TELEGRAPH.map((t, i) => `<button data-i="${i}">${t.short}</button>`).join('')}</div>
+        <h3>Steering</h3><div class="row"><button id="hand">HAND</button><button id="auto">AUTOPILOT</button><label>Helm</label><input type="range" id="helm" min="-35" max="35" step="1" style="width:160px"><b id="helmv"></b>
+          <label>Course</label><input type="number" id="course" min="0" max="359" style="width:70px"><button id="setc">SET</button></div>
+        <h3>Time</h3><div class="row"><button data-ff="60">+1 min</button><button data-ff="300">+5 min</button><button data-ff="900">+15 min</button><button data-ff="3600">+1 h</button><span style="color:var(--dim)">fast-forward (computed instantly)</span></div></div>
+      <div class="card"><h3 style="margin-top:0">Environment</h3><div class="kv" id="env"></div>
+        <div class="row" style="margin-top:10px"><button id="port">IN PORT</button><button id="atsea">AT SEA</button><button id="shore">SHORE POWER AVAILABLE</button><button id="fire">ENGINE ROOM FIRE</button><button id="leak">HULL LEAK (flooding)</button></div>
+        <h3>Active malfunctions</h3><div id="act" style="font-size:13px"></div><div class="row" style="margin-top:8px"><button id="clr" class="red">CLEAR ALL MALFUNCTIONS</button></div></div>
+    </div>
+    <h3>Malfunction library (${FAULTS.length})</h3>
+    <div class="row" style="margin-bottom:8px"><input id="q" placeholder="Search…" style="width:260px"><label>Severity for new faults</label><input type="range" id="sev" min="10" max="100" step="10" value="60"><b id="sevv">60 %</b></div>
+    <div id="lib">${Object.entries(groups).map(([g, fs]) => `<details class="card" style="margin-bottom:8px"><summary style="cursor:pointer;font-weight:600">${esc(g)} <span style="color:var(--dim);font-weight:400">(${fs.length})</span></summary>
+      <table class="tbl" style="margin-top:8px"><tbody>${fs.map((f) => `<tr data-f="${f.id}" data-t="${esc((f.name + ' ' + g).toLowerCase())}"><td style="width:70px"><button data-tog="${f.id}">OFF</button></td><td>${esc(f.name)}</td><td style="color:var(--dim)">${esc(f.hint || '')}</td><td style="width:60px" data-sv="${f.id}"></td></tr>`).join('')}</tbody></table></details>`).join('')}</div>`);
+  const q = (x) => d.querySelector(x);
+  q('#tg').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => sim.bridge(+b.dataset.i)));
+  q('#hand').onclick = () => sim.set('sg.src', 'hand', 'Bridge steering mode');
+  q('#auto').onclick = () => { sim.set('sg.course', Math.round(sim.s.ship.heading), null); sim.set('sg.src', 'auto', 'Bridge steering mode'); };
+  q('#helm').oninput = (e) => { sim.s.sg.helm = +e.target.value; };
+  q('#helm').onchange = (e) => sim.log(`BRIDGE Helm order ${Math.abs(e.target.value)}° ${+e.target.value > 0 ? 'starboard' : +e.target.value < 0 ? 'port' : 'midships'}`, 'instr');
+  q('#setc').onclick = () => { const c = ((+q('#course').value % 360) + 360) % 360; sim.set('sg.course', c, 'Autopilot course'); };
+  d.querySelectorAll('[data-ff]').forEach((b) => b.addEventListener('click', () => { sim.run(+b.dataset.ff); sim.log(`INSTR  Fast-forward ${b.dataset.ff / 60} min`, 'instr'); }));
+  const ENV = [['tSea', 'Sea water temperature', '°C', 0, 34, 1], ['tAir', 'Ambient air temperature', '°C', -10, 45, 1], ['weather', 'Weather / sea state (0 calm … 1 storm)', '', 0, 1, 0.1], ['deckLoad', 'Deck & hotel electrical load factor', '', 0, 1, 0.1], ['accHeat', 'Accommodation heating demand', '', 0, 1, 0.1]];
+  q('#env').innerHTML = ENV.map(([k, n, u, lo, hi, st]) => `<span>${n}</span><div class="row"><input type="range" data-env="${k}" min="${lo}" max="${hi}" step="${st}" style="width:200px"><b data-envv="${k}"></b> ${u}</div>`).join('');
+  d.querySelectorAll('[data-env]').forEach((r) => { r.oninput = () => { sim.s.env[r.dataset.env] = +r.value; }; r.onchange = () => sim.log(`INSTR  Environment ${r.dataset.env} = ${r.value}`, 'instr'); });
+  q('#port').onclick = () => sim.set('env.inPort', 1, 'Vessel in port');
+  q('#atsea').onclick = () => sim.set('env.inPort', 0, 'Vessel at sea');
+  q('#shore').onclick = () => sim.set('el.shore.avail', sim.s.el.shore.avail ? 0 : 1, 'Shore power cable connected');
+  q('#fire').onclick = () => sim.fault('fire_er', sim.s.f.fire_er ? 0 : 1);
+  q('#leak').onclick = () => sim.fault('bilge_flood', sim.s.f.bilge_flood ? 0 : 0.6);
+  q('#clr').onclick = () => { for (const id of Object.keys(sim.s.f)) sim.fault(id, 0); };
+  q('#sev').oninput = (e) => { q('#sevv').textContent = e.target.value + ' %'; };
+  q('#lib').addEventListener('click', (e) => {
+    const id = e.target.dataset.tog; if (!id) return;
+    const F = FAULT_BY_ID[id]; sim.fault(id, sim.s.f[id] ? 0 : F.sev ? +q('#sev').value / 100 : 1);
+  });
+  q('#q').oninput = (e) => {
+    const t = e.target.value.trim().toLowerCase();
+    d.querySelectorAll('#lib tr').forEach((r) => { r.hidden = !!t && !r.dataset.t.includes(t); });
+    d.querySelectorAll('#lib details').forEach((x) => { x.open = !!t && [...x.querySelectorAll('tr')].some((r) => !r.hidden); });
+  };
+  q('#act').addEventListener('click', (e) => { if (e.target.dataset.off) sim.fault(e.target.dataset.off, 0); });
+  const togs = [...d.querySelectorAll('[data-tog]')], svs = {};
+  d.querySelectorAll('[data-sv]').forEach((x) => { svs[x.dataset.sv] = x; });
+  return {
+    update(s) {
+      q('#tg').querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', s.mec.bridgeOrder === i));
+      q('#hand').classList.toggle('on', s.sg.src !== 'auto'); q('#auto').classList.toggle('on', s.sg.src === 'auto');
+      if (document.activeElement !== q('#helm')) q('#helm').value = s.sg.helm; q('#helmv').textContent = `${fmt(s.sg.helm, 0)}°`;
+      if (document.activeElement !== q('#course')) q('#course').value = Math.round(s.sg.course);
+      for (const [k] of ENV) { const r = d.querySelector(`[data-env="${k}"]`); if (document.activeElement !== r) r.value = s.env[k]; d.querySelector(`[data-envv="${k}"]`).textContent = fmt(s.env[k], 1); }
+      q('#port').classList.toggle('on', !!s.env.inPort); q('#atsea').classList.toggle('on', !s.env.inPort); q('#shore').classList.toggle('on', !!s.el.shore.avail);
+      q('#fire').classList.toggle('on', !!s.f.fire_er); q('#leak').classList.toggle('on', !!s.f.bilge_flood);
+      for (const b of togs) { const v = s.f[b.dataset.tog]; const t = v ? 'ON' : 'OFF'; if (b.textContent !== t) { b.textContent = t; b.className = v ? 'red' : ''; } const c = svs[b.dataset.tog], tx = v ? Math.round(v * 100) + ' %' : ''; if (c.textContent !== tx) c.textContent = tx; }
+      const ids = Object.keys(s.f).filter((id) => s.f[id]);
+      setHtml(q('#act'), ids.length ? ids.map((id) => `<div class="row" style="padding:3px 0"><span class="tag trip">${Math.round(s.f[id] * 100)} %</span> ${esc(FAULT_BY_ID[id] ? FAULT_BY_ID[id].sys + ': ' + FAULT_BY_ID[id].name : id)}<span class="spacer"></span><button data-off="${id}">remove</button></div>`).join('') : '<span style="color:var(--dim)">None</span>');
+    },
+  };
+}
+
+// ============================================================ assessment
+export function assess(host, ui) {
+  const sim = ui.sim, scn = ui.scn;
+  const d = page(host, `<h2>Exercise & Assessment</h2><div id="body"></div>`);
+  const body = d.querySelector('#body');
+  let built = null, el = {};
+  const build = (sc) => {
+    built = sc ? sc.id : '';
+    if (!sc) { body.innerHTML = `<p class="lead">No exercise is running. Start one from the Session page; free practice is not scored.</p><button id="gos" class="on">Go to exercises</button>`; body.querySelector('#gos').onclick = () => ui.go('session'); return; }
+    const sysOf = {}; for (const f of FAULTS) (sysOf[f.sys] = sysOf[f.sys] || []).push(f);
+    body.innerHTML = `<p class="lead">${esc(sc.title)} · ${esc(sc.level)} · ${esc(sc.stcw)}</p>
+      <div class="grid g2"><div>
+        <div class="card"><h3 style="margin-top:0">Briefing</h3><p style="margin:0 0 8px">${esc(sc.brief)}</p>
+          <details><summary style="cursor:pointer;color:var(--dim)">Procedure hints</summary><ol style="margin:8px 0 0;padding-left:20px">${(sc.hints || []).map((h) => `<li>${esc(h)}</li>`).join('')}</ol></details></div>
+        <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Objectives</h3><div id="objs"></div></div>
+      </div><div>
+        <div class="card"><div class="row"><div><div style="color:var(--dim);font-size:12px">ELAPSED / ALLOWED</div><div style="font-size:24px;font-weight:700" id="tm"></div></div><span class="spacer"></span>
+          <div style="text-align:right"><div style="color:var(--dim);font-size:12px">SCORE</div><div style="font-size:24px;font-weight:700;color:#7dffb0" id="sc"></div></div></div>
+          <div class="kv" id="pen" style="margin-top:10px"></div>
+          <div class="row" style="margin-top:12px"><button id="fin" class="red">FINISH EXERCISE</button><button id="prt">Print debriefing report</button><button id="quit">Abandon</button></div></div>
+        <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Fault report (diagnosis)</h3>
+          <p style="margin:0 0 8px;color:var(--dim);font-size:12.5px">When you have identified the cause of an abnormal condition, report it. Correct reports score, wrong reports cost 3 points.</p>
+          <div class="row"><select id="fsys">${Object.keys(sysOf).map((g) => `<option>${esc(g)}</option>`).join('')}</select><select id="fid" style="max-width:340px"></select><button id="rep" class="on">REPORT</button></div><div id="reps" style="margin-top:8px;font-size:13px"></div></div>
+        <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Record of events</h3><div class="log" id="rec" style="max-height:300px;overflow:auto"></div></div>
+      </div></div>`;
+    const q = (x) => body.querySelector(x);
+    const fill = () => { q('#fid').innerHTML = sysOf[q('#fsys').value].map((f) => `<option value="${f.id}">${esc(f.name)}</option>`).join(''); };
+    q('#fsys').onchange = fill; fill();
+    q('#rep').onclick = () => { const ok = scn.report(q('#fid').value); ui.toast(ok ? 'Fault report confirmed' : 'Fault report not confirmed', ok ? '' : 'bad'); };
+    q('#fin').onclick = () => scn.finish();
+    q('#quit').onclick = () => ui.confirm('Abandon the exercise? The score will be lost.', () => { scn.stop(); });
+    q('#prt').onclick = () => report(sc);
+    el = { objs: q('#objs'), tm: q('#tm'), sc: q('#sc'), pen: q('#pen'), reps: q('#reps'), rec: q('#rec') };
+  };
+  const report = (sc) => {
+    const s = sim.s, st = s.scn, r = scn.score(), w = window.open('', '_blank');
+    if (!w) return ui.toast('Pop-up blocked: allow pop-ups to print the report', 'bad');
+    const t = (x) => (x === undefined ? '' : hms(x));
+    w.document.write(`<title>Debriefing report</title><style>body{font:13px Arial;margin:30px;color:#111}h1{font-size:20px}h2{font-size:15px;margin-top:22px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px 8px;text-align:left}pre{font-size:11px;white-space:pre-wrap}</style>
+      <h1>Engine Room Simulator – Debriefing Report</h1><p><b>${esc(sc.title)}</b><br>${esc(sc.level)} · ${esc(sc.stcw)}<br>Trainee: ____________________ &nbsp; Assessor: ____________________ &nbsp; Date: ${new Date().toLocaleDateString()}</p>
+      <h2>Result: ${r.pct} % (${r.got} of ${r.max} points, penalties ${r.pen})</h2>
+      <table><tr><th>Objective</th><th>Points</th><th>Result</th><th>Time</th></tr>${sc.tasks.map((k, i) => `<tr><td>${esc(k.text)}</td><td>${k.pts}</td><td>${st.failed[i] ? 'NOT MET' : st.done[i] !== undefined ? 'Achieved' : 'Open'}</td><td>${t(st.failed[i] || st.done[i])}</td></tr>`).join('')}</table>
+      <p>Black-outs: ${st.pen.blackout} · ME shut-downs: ${st.pen.sd} · ME slow-downs: ${st.pen.sld} · wrong fault reports: ${st.pen.wrong}</p>
+      <h2>Fault reports</h2><p>${st.reports.map((x) => `${t(x.t)} ${esc(FAULT_BY_ID[x.id] ? FAULT_BY_ID[x.id].name : x.id)}: ${x.ok ? 'correct' : 'not confirmed'}`).join('<br>') || 'none'}</p>
+      <h2>Event record</h2><pre>${esc(s.log.filter((l) => l.t >= st.t0).map((l) => `${hms(l.c)}  ${l.x}`).join('\n'))}</pre>`);
+    w.document.close(); w.focus(); w.print();
+  };
+  return {
+    update(s) {
+      const sc = scn.active;
+      if ((sc ? sc.id : '') !== built) build(sc);
+      if (!sc || !s.scn) return;
+      const st = s.scn, t = (st.ended || s.t) - st.t0, r = scn.score();
+      el.tm.textContent = `${hms(t)} / ${hms(sc.minutes * 60)}${st.ended ? '  FINISHED' : ''}`; el.sc.textContent = r.pct + ' %';
+      setHtml(el.objs, sc.tasks.map((k, i) => {
+        const f = st.failed[i], dn = st.done[i] !== undefined && !f, pend = k.from !== undefined && t < k.from && !dn;
+        return `<div class="obj ${f ? 'fail' : dn ? 'done' : ''}"><b>${f ? '✗' : dn ? '✓' : k.maintain ? '●' : '○'}</b><span>${esc(k.text)}${k.maintain ? ' <i style="color:var(--dim)">(maintain throughout)</i>' : ''}${pend ? ' <i style="color:var(--dim)">(later)</i>' : ''}</span>
+          <small>${f ? 'failed ' + hms(f) : dn ? hms(st.done[i]) : k.within !== undefined ? 'within ' + Math.round(((k.from || 0) + k.within) / 60) + ' min' : ''} · ${k.pts} pts</small></div>`;
+      }).join(''));
+      setHtml(el.pen, `<span>Points</span><b>${r.got} / ${r.max}</b><span>Black-outs</span><b>${st.pen.blackout}</b><span>ME shut-downs / slow-downs</span><b>${st.pen.sd} / ${st.pen.sld}</b><span>Penalty points</span><b>${r.pen}</b>`);
+      setHtml(el.reps, st.reports.map((x) => `<div><span class="tag ${x.ok ? 'run' : 'trip'}">${x.ok ? 'correct' : 'not confirmed'}</span> ${esc(FAULT_BY_ID[x.id] ? FAULT_BY_ID[x.id].name : x.id)}</div>`).join(''));
+      const rows = s.log.filter((l) => l.t >= st.t0 && (l.k === 'score' || l.k === 'bridge' || l.k === 'msg' || l.k === 'alarm')).slice(-80).reverse();
+      setHtml(el.rec, rows.map((l) => `<div class="${l.k}">${esc(hms(l.c) + '  ' + l.x)}</div>`).join(''));
+    },
+  };
+}
+
+// ============================================================ help
+export function help(host) {
+  const P = (title, steps) => `<div class="card"><h3 style="margin-top:0">${title}</h3><ol style="margin:0;padding-left:20px;line-height:1.6">${steps.map((x) => `<li>${x}</li>`).join('')}</ol></div>`;
+  page(host, `<h2>Operating Procedures & Model Notes</h2><p class="lead">Condensed check-lists for this plant. They follow normal engine-room practice; company and maker instructions always take precedence on board.</p>
+  <div class="grid g2">
+  ${P('1 · Dead ship to electrical power', ['Emergency switchboard: start the emergency generator, close its breaker.', 'Compressed air: start the emergency compressor, open the emergency receiver to the generator start line.', 'At about 15 bar: start a diesel generator (MDO), check voltage and frequency, close the ACB on the dead bus.', 'Start SW and LT cooling pumps, select stand-by pumps, start engine-room fans.', 'Main air compressors to AUTO, open receiver filling and outlet valves. Emergency generator back to AUTO.'])}
+  ${P('2 · Raising steam and heating fuel', ['Check boiler level, drum vent open, main stop valve shut. Start a feed pump, level controller in AUTO.', 'Burner AUTO and ON: pre-purge, ignition, firing. Close the vent at about 1 bar.', 'Above 4 bar open the main stop valve; open heating to settling, service and bunker tanks and trace heating.', 'Start an HFO purifier when the settling tank is above 60 °C; open its feed valve.', 'Drain water from settling and service tanks.'])}
+  ${P('3 · Preparing the main engine', ['Jacket water pump running, preheater steam on: bring the engine to 60 °C or more.', 'Main LO pump running with stand-by selected; LO purifier in service. Stern tube LO pump on.', 'Fuel: supply and circulating pumps on, viscosity controller in AUTO (heat HFO to 12-15 cSt) or run on MDO.', 'Start air: main starting valve and control air open, both receivers at 30 bar. Auxiliary blowers AUTO.', 'Second generator on line, both steering pumps running. Disengage the turning gear, open indicator cocks, slow-turn on air.', 'Test ahead and astern from the ECR, then transfer control to the bridge.'])}
+  ${P('4 · Manoeuvring and full away', ['Answer every telegraph order at once; watch starting air pressure and the number of starts.', 'Do not run in the barred speed range (52-60 rpm) – pass through it quickly.', 'After full away the load-up programme raises speed gradually above 90 rpm to limit thermal stress.', 'At sea: economiser carries the steam load, start the fresh water generator, one generator may be stopped (PMS).', 'Change over to HFO/MDO slowly: temperature gradient no more than about 2 °C per minute.'])}
+  ${P('5 · Black-out', ['Stand-by generator starts and closes automatically (PMS AUTO); the emergency generator feeds the ESB after 5 s.', 'Telegraph to STOP / inform the bridge; reset the main engine shut-down once LO and cooling are restored.', 'Check sequential restart of essential pumps; restart what did not come back; reset tripped breakers.', 'Find and correct the cause before paralleling a second generator; reset non-essential consumers last.'])}
+  ${P('6 · Scavenge fire', ['Signs: scavenge temperature and exhaust temperature of one unit rise, smoke, turbocharger surging.', 'Inform the bridge, reduce to slow / dead slow; cut the fuel to the affected unit, increase cylinder lubrication.', 'Keep cooling and lubrication running. If it does not die out: stop the engine, keep the scavenge space closed.', 'Never open the scavenge space until it has cooled down.'])}
+  </div>
+  <h3>Mathematical model</h3>
+  <div class="card" style="line-height:1.65">
+  <b>Integration.</b> All sub-models are advanced with a fixed 50 ms step; pressures and flows in the networks are solved quasi-statically each step, temperatures, speeds, levels and masses are integrated states.<br>
+  <b>Main engine.</b> Mean-value two-stroke model: compressor map π<sub>c</sub> = 1 + (π<sub>R</sub> − 1)(n<sub>TC</sub>/n<sub>R</sub>)², turbocharger rotor J·dω/dt = (P<sub>T</sub> − P<sub>C</sub>)/ω, exhaust receiver pressure from the balance of engine through-flow (orifice equation between receivers) and choked turbine flow, scavenging purity 1 − e<sup>−kΛ</sup>, air-excess dependent combustion efficiency, dual (Seiliger) cycle indicated efficiency corrected for injection timing and fuel quality, friction mean effective pressure as a function of speed and load, cylinder energy balance giving exhaust, liner, piston-cooling and jacket heat flows.<br>
+  <b>Shaft, propeller and hull.</b> I·dω/dt = Q<sub>eng</sub> − Q<sub>prop</sub> − Q<sub>fric</sub>; four-quadrant propeller with K<sub>T</sub>, K<sub>Q</sub> functions of the advance ratio J = V<sub>a</sub>/(nD); surge equation (m + m<sub>a</sub>)·dV/dt = T(1 − t) − R(V), R ∝ V² with weather and fouling; first-order Nomoto steering model.<br>
+  <b>Electrical plant.</b> Swing equation 2H·dn/dt = (p<sub>m</sub> − p<sub>e</sub>)/n per set, 4 % droop governors with fuel-rack lag and charge-air torque limit, AVR voltage droop for reactive load sharing, synchroscope angle θ = ∫2πΔf dt, sync-check consequences, reverse-power, over-current, under-frequency and under-voltage protection, preferential trips, PMS with load-dependent start/stop.<br>
+  <b>Fluid systems.</b> Centrifugal pump curves p = p<sub>0</sub>(1 − (Q/Q<sub>max</sub>)²) intersected with quadratic system curves; heat exchangers by the ε-NTU method; PI controllers with anti-wind-up acting on three-way valves; fuel viscosity from the Walther (ASTM D341) equation; lubricating oil viscosity–temperature and filter fouling.<br>
+  <b>Steam.</b> Drum mass and energy balance with saturation properties (Antoine vapour pressure, Watson latent heat), burner sequence with flame supervision, exhaust-gas economiser with soot fouling, consumers computed from heating-coil UA values.<br>
+  <b>Auxiliaries.</b> Ideal-gas air receivers with compressor volumetric efficiency; vacuum evaporator fresh water generator with boiling point from shell pressure and salinity from carry-over; R134a refrigeration cycle; bilge / 15 ppm separator logic; electro-hydraulic steering gear rate limits.
+  </div>
+  <h3>Keyboard</h3><div class="card"><div class="kv"><span>A</span><div>Acknowledge alarms</div><span>Space</span><div>Freeze / run</div><span>Esc</span><div>Close pop-up</div></div></div>`);
+  return { update() {} };
+}

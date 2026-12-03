@@ -1,6 +1,6 @@
 import { Sim } from '../js/core/sim.js';
 import fs from 'fs';
-const S='/tmp/claude-0/-home-user-ers/065c79fb-e00e-5362-8ad1-7ce62cba8f90/scratchpad/';
+const S = new URL('../ics/', import.meta.url).pathname;
 const load = (n) => { const sim = new Sim(); sim.restore(fs.readFileSync(S+n+'.json','utf8')); return sim; };
 const al = (x) => Object.entries(x.al.st).filter(([k,v])=>v.a).map(([k])=>k).join(' ');
 // 1. crash astern from sea speed

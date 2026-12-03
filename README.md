@@ -1,0 +1,112 @@
+# Engine Room Simulator
+
+A web-based, full-mission style engine room simulator for marine engineering training.
+It models the machinery plant of a generic 50,000 dwt product tanker (**MT TRAINING STAR**) with a
+slow-speed two-stroke main engine, and runs entirely in the browser – no installation, no server-side
+code, no external libraries.
+
+The exercise structure follows IMO Model Course 2.07 (Engine-Room Simulator) and the STCW
+A-III/1 and A-III/2 competences. The vessel, the models and the graphics are original.
+
+## Running it
+
+The simulator is a static web site. Serve the folder with any web server and open it in a current
+Chrome, Edge or Firefox:
+
+```bash
+node tools/serve.mjs 8080
+```
+
+then browse to `http://localhost:8080/`. Any other static host works as well (nginx, IIS,
+GitHub Pages, `python3 -m http.server`). Opening `index.html` directly from disk does not work,
+because browsers block JavaScript modules on `file://`.
+
+Each trainee station is simply a browser tab; one PC per trainee or per watch team.
+
+## What is simulated
+
+| Area | Content |
+|---|---|
+| Main engine | 6-cylinder 500 × 2000 mm two-stroke, 9000 kW @ 120 rpm, turbocharger, scavenge air cooler, auxiliary blowers, per-cylinder pressures and temperatures, indicator diagram |
+| Remote control | Bridge / ECR / local control, telegraph, start sequence on air, governor, scavenge-air and torque limiters, load-up programme, barred speed range, slow-down and shut-down system |
+| Ship | Fixed-pitch propeller (four quadrants), hull resistance with weather and fouling, steering and heading |
+| Electrical | 3 diesel generators, emergency generator, shore connection, synchroscope and manual synchronising, load sharing, protections, preferential trips, power management, sequential restart |
+| Cooling | Sea water, central LT fresh water and jacket (HT) circuits with three-way temperature control, preheating |
+| Lubrication | Main LO, filter, cooler, purifier, bearings, piston cooling, cylinder lubrication, stern tube |
+| Fuel | Bunker, settling and service tanks, transfer, purifiers, supply/circulation module, viscosity control, HFO ↔ MDO change-over |
+| Compressed air | Starting air compressors and receivers, control air, emergency compressor |
+| Steam | Oil-fired boiler with burner management, exhaust gas economiser, feed water, steam consumers |
+| Auxiliaries | Fresh water generator, bilge and 15 ppm separator, steering gear, provision refrigeration, fire detection, water mist, CO₂, quick-closing valves |
+| Monitoring | About 100 alarms with delays and inhibits, trend recorder, event log |
+| Training | 5 initial conditions, 12 scored exercises, about 180 instructor malfunctions, snapshots, printable debriefing report |
+
+## Exercises
+
+1. Dead ship: restore electrical power
+2. Raise steam and prepare fuel oil
+3. Prepare main engine for departure
+4. Departure manoeuvring
+5. Sea watch: fresh water generator and fuel change-over
+6. Equipment anomalies at sea (fault finding)
+7. Black-out at sea
+8. Loss of steering gear
+9. Loss of propulsion: scavenge fire
+10. Engine room flooding
+11. Engine room fire
+12. Arrival and finished with engines
+
+Objectives are checked automatically against the plant state; the Assessment page shows the score,
+penalties (black-outs, shut-downs, wrong fault reports) and the record of events.
+
+## Physics and mathematics
+
+All models are first-principles or standard engineering correlations, integrated with a fixed
+50 ms step. The complete plant state is one plain JSON object, so snapshots are exact.
+
+- **Main engine** – mean-value model: compressor pressure ratio as a function of turbocharger speed,
+  rotor dynamics from turbine and compressor power, exhaust receiver pressure solved from engine
+  through-flow against choked turbine flow, uniflow scavenging efficiency, air-excess-dependent
+  combustion, dual (Seiliger) cycle efficiency, friction mean effective pressure and a cylinder
+  energy balance that yields exhaust, liner, piston-cooling and jacket heat flows.
+- **Indicator diagram** – crank-angle-resolved single-zone cylinder with Wiebe heat release, fitted
+  to the firing pressure and IMEP of the mean-value model.
+- **Shaft and ship** – shaft torque balance, propeller thrust and torque coefficients as functions
+  of the advance ratio, surge equation of motion, Nomoto steering model.
+- **Electrical plant** – swing equation per generating set, droop governors with fuel-rack lag and
+  charge-air torque limit, AVR voltage droop for reactive sharing, phase-angle integration for the
+  synchroscope, protection relays and power management logic.
+- **Fluid systems** – pump curves intersected with quadratic system curves, ε-NTU heat exchangers,
+  PI controllers with anti-wind-up, Walther (ASTM D341) viscosity–temperature relation for fuels.
+- **Steam** – drum mass and energy balance with saturation properties, burner sequence, economiser
+  with soot fouling.
+- **Auxiliaries** – ideal-gas air receivers, vacuum evaporator, R134a refrigeration cycle,
+  electro-hydraulic steering gear.
+
+The Procedures & model page inside the simulator gives the equations and the operating check-lists.
+
+## Project layout
+
+```
+index.html, css/          application shell and theme
+js/core/                  simulation kernel, alarms, faults, exercises, scripted procedures
+js/models/                physical models (no DOM – they also run in Node)
+js/ui/                    mimic toolkit, pages, popups, trends
+ics/                      initial conditions (generated)
+tools/                    static server, IC generator, headless tests
+```
+
+## Development
+
+```bash
+npm test          # cold start to sea, electrical transients, all exercises (headless, Node 18+)
+npm run ics       # regenerate initial conditions after changing a model
+```
+
+Initial conditions are produced by a scripted watch-keeper that brings the plant from dead ship to
+full sea speed using only normal operator commands, so they are always consistent with the models.
+
+## Limitations
+
+This is a training aid for procedures, system understanding and fault finding. It is a generic
+plant, not a replica of a specific ship or maker's engine, and it is not type-approved to a
+classification society simulator standard. Numerical values are representative, not guaranteed.
