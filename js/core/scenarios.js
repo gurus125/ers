@@ -292,6 +292,22 @@ export const SCENARIOS = [
       { text: 'No trip of the shaft generator or the turbo generator', pts: 15, maintain: true, check: (s) => !s.el.sg.trip && !s.el.tg.trip },
     ],
   },
+  {
+    id: 'eca', title: '17. Entering an emission control area', level: 'Management', ic: 'sea', minutes: 60, stcw: 'A-III/2 pollution prevention · MARPOL Annex VI regulations 13 and 14',
+    brief: 'Sea passage on high-sulphur fuel with the scrubber in open loop on one wash water pump. In 35 minutes the vessel crosses into an emission control area: equivalent fuel sulphur 0.10 % (SO2/CO2 ratio 4.3) and NOx Tier III (3.4 g/kWh). Have the scrubber at full performance and the SCR reactor warm and dosing before the boundary, and keep the ship compliant afterwards, whatever the sea does. Report the cause of any loss of performance.',
+    hints: ['Scrubber: one pump meets the open-sea limit only. Start the second wash water pump and watch the SO2/CO2 ratio fall below 4.3.', 'SCR: ENGAGE early - the reactor needs more than 20 minutes at this load to reach 310 °C. Start the urea dosing unit and select DOSING AUTO; dosing starts by itself when the catalyst is warm.', 'While the reactor warms up the turbocharger gets less energy: scavenge pressure dips and exhaust temperatures rise a little. This is normal.', 'Open loop depends on the alkalinity of the sea water. In brackish water change to CLOSED LOOP: recirculation valve open, sea suction and overboard closed, alkali dosing pump running.'],
+    events: [{ at: 20, run: msg('Bridge: emission control area boundary in 35 minutes. Confirm when scrubber and SCR are ready.') }, { at: 2100, run: (sim) => { sim.set('env.eca', 2, 'Sea area (emission control)'); sim.log('BRIDGE Vessel has entered the emission control area', 'msg'); } }, { at: 2520, run: (sim) => { sim.fault('scr_alk', 0.9); sim.log('BRIDGE Pilot station ahead: we are entering the river estuary', 'msg'); } }],
+    diag: ['scr_alk'],
+    tasks: [
+      { text: 'Scrubber at emission-control-area performance before the boundary (SO2/CO2 ratio 4.3 or below)', pts: 15, within: 2100, check: (s) => s.egc.wash > 350 && s.egc.ratio <= 4.3 },
+      { text: 'SCR reactor engaged and warmed through to 310 °C before the boundary', pts: 15, within: 2100, check: (s) => s.egc.scrOn && s.egc.tCat >= 310 },
+      { text: 'Urea dosing in automatic, NOx at or below 3.4 g/kWh before the boundary', pts: 15, within: 2100, check: (s) => s.egc.doseAuto && s.egc.nox <= 3.4 },
+      { text: 'Compliant with both limits when crossing the boundary', pts: 15, from: 2100, within: 60, check: (s) => s.egc.ratio <= 4.3 && s.egc.nox <= 3.4 },
+      { text: 'Scrubber changed to closed loop with alkali dosing, ratio back to 4.3 or below', pts: 20, from: 2520, within: 900, check: (s) => s.egc.mode === 'closed' && s.m.naohp.on && s.egc.wash > 350 && s.egc.procPh > 6.5 && s.egc.ratio <= 4.3 },
+      { text: 'No overboard discharge of wash water after the change to closed loop', pts: 10, from: 2520, within: 900, check: (s) => s.egc.mode === 'closed' && !s.v.scrOvb && !s.v.scrSea },
+      { text: 'No ammonia slip alarm and no scrubber trip', pts: 10, maintain: true, check: (s) => !(s.al.st['SCR-NH3'] && s.al.st['SCR-NH3'].a) && !s.egc.trip },
+    ],
+  },
 ];
 
 export class ScenarioEngine {

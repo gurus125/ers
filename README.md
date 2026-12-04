@@ -57,8 +57,9 @@ database and no internet connection.
 | Steam | Oil-fired boiler with burner management, exhaust gas economiser, feed water, steam consumers |
 | Auxiliaries | Fresh water generator, bilge and 15 ppm separator, sewage treatment plant, sludge incinerator, steering gear, provision refrigeration, fire detection, water mist, CO₂, quick-closing valves |
 | Hull and deck | Ballast system with six tanks and UV treatment plant, draught / trim / heel, deck hydraulic power pack for mooring and anchoring |
-| Monitoring | 191 alarms (process limits and motor trips) with delays and inhibits, trend recorder, event log, engine log book with CSV export |
-| Training | 5 initial conditions, 16 scored exercises, 205 instructor malfunctions (immediate or armed for a later time), snapshots, exercise replay at ¼× to 30× with restart from any moment, printable debriefing report, classroom network with messages and collected results, trainee kiosk mode, engine-room sound |
+| Emissions | Continuous emission monitoring (CO₂, SO₂/CO₂ ratio, NOx), wet SOx scrubber in open or closed loop with wash water monitoring, SCR reactor with urea dosing, sea areas with sulphur and NOx limits |
+| Monitoring | 210 alarms (process limits and motor trips) with delays and inhibits, dead-man alarm and unattended-machinery (UMS) mode, trend recorder, event log, engine log book with CSV export |
+| Training | 5 initial conditions, 17 scored exercises, 215 instructor malfunctions (immediate or armed for a later time), snapshots, exercise replay at ¼× to 30× with restart from any moment, printable debriefing report, classroom network with messages and collected results, trainee kiosk mode, engine-room sound |
 
 ## Exercises
 
@@ -78,6 +79,7 @@ database and no internet connection.
 14. Bunkering heavy fuel oil
 15. Ballasting through the treatment plant
 16. Shaft generator and turbo generator at sea
+17. Entering an emission control area
 
 Objectives are checked automatically against the plant state; the Assessment page shows the score,
 penalties (black-outs, shut-downs, wrong fault reports) and the record of events.
@@ -153,12 +155,12 @@ full sea speed using only normal operator commands, so they are always consisten
 - a cold start from dead ship to full away using operator commands only,
 - electrical transients (load steps, generator trip, preferential trips, black-out recovery),
 - the malfunctions that only show in a particular plant state,
-- all 16 exercises twice: with an idle trainee (must fail) and with a scripted expert (must pass),
+- all 17 exercises twice: with an idle trainee (must fail) and with a scripted expert (must pass),
 - manual synchronising and local control of the main engine,
 - design requirements: steering gear 35°–30° in 28 s on one pump, emergency generator on load within
   45 s, twelve consecutive main engine starts from the receivers, receivers charged within one hour,
 - exact reproduction of a recorded exercise by the replay,
-- the 20 functional tests of the certification test programme.
+- the 22 functional tests of the certification test programme.
 
 ## Simulator standard (DNV-ST-0033)
 

@@ -191,7 +191,7 @@ export function bunker(host, ui) {
   const bk = (s) => s.bk, flow = (s) => s.bk.rate > 1;
   m.box(40, 90, 920, 780, 'BUNKER STATION');
   m.box(60, 150, 150, 110, 'BUNKER BARGE', { cls: 'dark' });
-  m.dyn(135, 200, (s) => (bk(s).grade === 'hfo' ? 'HFO (VLSFO 0.5 % S)' : 'MDO / MGO'), { anchor: 'middle', cls: 'note' });
+  m.dyn(135, 200, (s) => (bk(s).grade === 'hfo' ? 'HFO (2.7 % S, for scrubber)' : 'MDO / MGO'), { anchor: 'middle', cls: 'note' });
   m.dyn(135, 225, (s) => (bk(s).conn ? 'HOSE CONNECTED' : 'not connected'), { anchor: 'middle', cls: 'note' });
   m.pipe([[210, 205], [420, 205]], 'fo', flow);
   m.valve(310, 205, 'bkMan', { label: 'Manifold valve', name: 'Bunker manifold valve' });

@@ -1,6 +1,6 @@
 # Operation Manual
 
-*Engine Room Simulator 1.1.0. Document required by DNV-ST-0033 [1.8.2.6] and [2.2.1.3], for regular
+*Engine Room Simulator 1.2.0. Document required by DNV-ST-0033 [1.8.2.6] and [2.2.1.3], for regular
 use at the simulator centre. The plant procedures for the trainee are on the* Procedures & model
 *page of every station; exercises, malfunctions and alarms are listed in* `../instructor-guide.md`.
 
@@ -61,7 +61,7 @@ selected station loads the initial condition and shows the briefing. During the 
 | Play the bridge | Telegraph orders and messages from *Classroom network* or *Instructor station* |
 | Talk with trainees | Communication panel (text); voice by the centre's intercom or conferencing tool |
 | Introduce a malfunction | *Instructor station*: find it in the library, set the severity, switch it ON or arm it with a delay; or send it to selected stations from *Classroom network* |
-| Change sea or air temperature, weather, ice, hotel load | *Instructor station*, Environment |
+| Change sea or air temperature, weather, ice, hotel load, sea area (emission limits) | *Instructor station*, Environment |
 | See what a trainee is doing | VIEW in the station table opens a copy of that plant |
 | Set back and repeat | Load a snapshot or the initial condition, or use replay and RESUME FROM HERE |
 
@@ -106,7 +106,7 @@ control.
 |---|---|---|
 | Daily | Start-up table of section 2 | – |
 | After every software update | `npm test`; release number on all stations; entry in `CHANGELOG.md` | Change-log |
-| Annually (to retain a certificate) | `npm run dnv` – the 20 functional tests – and a manual run of tests P-02, P-07, P-09 and I-02 on one station following `test-programme.md`; sound and kiosk mode on every station | Signed copy of `test-report.md` |
+| Annually (to retain a certificate) | `npm run dnv` – the 22 functional tests – and a manual run of tests P-02, P-07, P-09 and I-02 on one station following `test-programme.md`; sound and kiosk mode on every station | Signed copy of `test-report.md` |
 | Before renewal | All of the above; documents brought up to date; change-log since the last certificate | Submission to the certifying body |
 
 A change to the models, alarm limits, malfunctions or exercises is a change to the simulator: it gets

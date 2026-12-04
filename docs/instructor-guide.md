@@ -524,7 +524,39 @@
 - When the bridge gives notice: start and synchronise a diesel generator at once. Do not wait for the automatic start.
 - Answer the telegraph when the order comes.
 
-## Malfunction library (205)
+### 17. Entering an emission control area
+
+| | |
+|---|---|
+| Level | Management |
+| STCW / model course | A-III/2 pollution prevention · MARPOL Annex VI regulations 13 and 14 |
+| Initial condition | Full away at sea |
+| Time allowed | 60 min (simulated) |
+
+**Briefing.** Sea passage on high-sulphur fuel with the scrubber in open loop on one wash water pump. In 35 minutes the vessel crosses into an emission control area: equivalent fuel sulphur 0.10 % (SO2/CO2 ratio 4.3) and NOx Tier III (3.4 g/kWh). Have the scrubber at full performance and the SCR reactor warm and dosing before the boundary, and keep the ship compliant afterwards, whatever the sea does. Report the cause of any loss of performance.
+
+**Programmed events** at 0:20, 35:00, 42:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Scrubber at emission-control-area performance before the boundary (SO2/CO2 ratio 4.3 or below) | 15 | within 35:00 of the start |
+| SCR reactor engaged and warmed through to 310 °C before the boundary | 15 | within 35:00 of the start |
+| Urea dosing in automatic, NOx at or below 3.4 g/kWh before the boundary | 15 | within 35:00 of the start |
+| Compliant with both limits when crossing the boundary | 15 | within 1:00 of 35:00 |
+| Scrubber changed to closed loop with alkali dosing, ratio back to 4.3 or below | 20 | within 15:00 of 42:00 |
+| No overboard discharge of wash water after the change to closed loop | 10 | within 15:00 of 42:00 |
+| No ammonia slip alarm and no scrubber trip | 10 | maintain |
+
+**Malfunctions to be diagnosed (5 points each):** Emissions – Sea water alkalinity low (brackish water).
+
+**Guidance for the trainee (shown on request):**
+
+- Scrubber: one pump meets the open-sea limit only. Start the second wash water pump and watch the SO2/CO2 ratio fall below 4.3.
+- SCR: ENGAGE early - the reactor needs more than 20 minutes at this load to reach 310 °C. Start the urea dosing unit and select DOSING AUTO; dosing starts by itself when the catalyst is warm.
+- While the reactor warms up the turbocharger gets less energy: scavenge pressure dips and exhaust temperatures rise a little. This is normal.
+- Open loop depends on the alkalinity of the sea water. In brackish water change to CLOSED LOOP: recirculation valve open, sea suction and overboard closed, alkali dosing pump running.
+
+## Malfunction library (215)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -723,6 +755,17 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Ballast water filter clogging quickly (muddy harbour water) | variable |  |
 | Deck machinery hydraulic oil leak | variable |  |
 
+### Emissions
+
+| Malfunction | Severity | Typical symptoms |
+|---|---|---|
+| Scrubber spray nozzles clogging | variable | Wash water flow falls, SO2/CO2 ratio rises |
+| Sea water alkalinity low (brackish water) | variable | Open loop: efficiency and discharge pH fall |
+| Scrubber demister fouled | variable | Differential pressure high, engine back pressure |
+| SCR catalyst fouling (ammonium bisulphate / soot) | variable | Reactor differential pressure rises, NOx conversion falls |
+| SCR urea injection nozzle partly blocked | variable | Dosing demand rises, NOx stays high |
+| NOx analyser reading high (drift) | variable | Over-dosing: ammonia slip, urea consumption |
+
 ### Fire
 
 | Malfunction | Severity | Typical symptoms |
@@ -789,11 +832,15 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.1 Deck Hydraulic Pump: overload trip | on/off |  |
 | No.2 Deck Hydraulic Pump: overload trip | on/off |  |
 | Local Water Mist Pump: overload trip | on/off |  |
+| No.1 Scrubber Wash Water Pump: overload trip | on/off |  |
+| No.2 Scrubber Wash Water Pump: overload trip | on/off |  |
+| Scrubber Alkali Dosing Pump: overload trip | on/off |  |
+| SCR Urea Dosing Unit: overload trip | on/off |  |
 | Air Conditioning Compressor: overload trip | on/off |  |
 | No.1 Provision Ref. Compressor: overload trip | on/off |  |
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 
-## Alarm list (191)
+## Alarm list (210)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -929,6 +976,21 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | DECK-HYD-PL | Deck machinery hydraulic pressure low | status | 4 |
 | DECK-HYD-TH | Deck machinery hydraulic oil temperature high | > 65 | 20 |
 | DECK-HYD-L | Deck machinery hydraulic oil tank level low | < 0.4 | 3 |
+| EGC-SO2 | Exhaust SO2/CO2 ratio above the limit for the sea area | > 1 | 90 |
+| EGC-PH | Scrubber wash water discharge pH low | < 6.5 | 30 |
+| EGC-PAH | Scrubber wash water PAH high | > 50 | 60 |
+| EGC-TURB | Scrubber wash water turbidity high | > 25 | 60 |
+| EGC-DP | Scrubber differential pressure high | > 2.6 | 10 |
+| EGC-TRIP | Scrubber by-passed: outlet temperature high (no wash water) | status | 0 |
+| EGC-PROC | Scrubber process water pH low (closed loop) | < 6 | 30 |
+| EGC-NAOH | Caustic soda tank level low | < 1.5 | 5 |
+| EGC-HOLD | Scrubber bleed-off holding tank level high | > 0.85 | 5 |
+| SCR-NOX | NOx emission above the Tier III limit in the NOx control area | > 3.4 | 120 |
+| SCR-NH3 | SCR ammonia slip high | > 10 | 30 |
+| SCR-DP | SCR reactor differential pressure high | > 4 | 10 |
+| SCR-UREA | Urea tank level low | < 4 | 5 |
+| WATCH-DM | DEAD MAN ALARM - engineer in the engine room does not respond | status | 0 |
+| WATCH-CALL | Alarm not acknowledged in UMS mode - all engineers called | status | 0 |
 | TRIP-SWP1 | No.1 Main SW Cooling Pump tripped | status | 0 |
 | TRIP-SWP2 | No.2 Main SW Cooling Pump tripped | status | 0 |
 | TRIP-LTP1 | No.1 LT FW Cooling Pump tripped | status | 0 |
@@ -985,6 +1047,10 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | TRIP-DHP1 | No.1 Deck Hydraulic Pump tripped | status | 0 |
 | TRIP-DHP2 | No.2 Deck Hydraulic Pump tripped | status | 0 |
 | TRIP-WMP | Local Water Mist Pump tripped | status | 0 |
+| TRIP-SCRP1 | No.1 Scrubber Wash Water Pump tripped | status | 0 |
+| TRIP-SCRP2 | No.2 Scrubber Wash Water Pump tripped | status | 0 |
+| TRIP-NAOHP | Scrubber Alkali Dosing Pump tripped | status | 0 |
+| TRIP-URP | SCR Urea Dosing Unit tripped | status | 0 |
 | TRIP-ACCP | Air Conditioning Compressor tripped | status | 0 |
 | TRIP-REFC1 | No.1 Provision Ref. Compressor tripped | status | 0 |
 | TRIP-REFC2 | No.2 Provision Ref. Compressor tripped | status | 0 |

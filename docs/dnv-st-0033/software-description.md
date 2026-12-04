@@ -1,6 +1,6 @@
 # Description of Functions Covered by Software
 
-*Engine Room Simulator 1.1.0. Document required by DNV-ST-0033 [1.8.2.5].*
+*Engine Room Simulator 1.2.0. Document required by DNV-ST-0033 [1.8.2.5].*
 
 ## 1. Software modules and versions
 
@@ -11,9 +11,9 @@ separately versioned modules: every station loads the same files from the server
 | Hardware unit | Software | Version |
 |---|---|---|
 | Trainee and instructor station | Web browser (Chrome, Edge or Firefox, current release) | as installed – record in the equipment list |
-| | Engine Room Simulator application (`index.html`, `css/`, `js/`, `ics/`) | 1.1.0 |
+| | Engine Room Simulator application (`index.html`, `css/`, `js/`, `ics/`) | 1.2.0 |
 | Server | Node.js runtime | 18 or later |
-| | `tools/serve.mjs` – file server, classroom relay, results store | 1.1.0 |
+| | `tools/serve.mjs` – file server, classroom relay, results store | 1.2.0 |
 
 The application uses no third-party libraries. Its parts:
 
@@ -21,12 +21,12 @@ The application uses no third-party libraries. Its parts:
 |---|---|---|
 | Simulation kernel | `js/core/sim.js` | Plant state, fixed-step integration, operator command interface, freeze and time factor, snapshot and restore |
 | Plant definition | `js/core/plant.js` | Vessel particulars, motors, feeders, telegraph |
-| Physical models | `js/models/*.js` | Twelve model groups, see section 3 |
-| Alarm system | `js/core/alarms.js` | 191 alarm points with limits, delays, inhibits and safety actions |
-| Malfunctions | `js/core/faults.js` | Library of 205 malfunctions and their scheduling |
+| Physical models | `js/models/*.js` | Thirteen model groups, see section 3 |
+| Alarm system | `js/core/alarms.js` | 210 alarm points with limits, delays, inhibits and safety actions; dead-man alarm and unattended-machinery functions |
+| Malfunctions | `js/core/faults.js` | Library of 215 malfunctions and their scheduling |
 | Exercises | `js/core/scenarios.js` | Exercise definitions, programmed events, scoring |
 | Recorder | `js/core/recorder.js` | Key frames, action journal, replay, recording files |
-| User interface | `js/ui/*.js`, `js/ui/pages/*.js` | Mimic toolkit, 29 pages, pop-up panels, trends, sound |
+| User interface | `js/ui/*.js`, `js/ui/pages/*.js` | Mimic toolkit, 30 pages, pop-up panels, trends, sound |
 | Classroom client | `js/ui/net.js` | Station status, instructor commands, messages, results |
 | Initial conditions | `ics/*.json` | Five complete plant states |
 
@@ -39,7 +39,8 @@ exactly the software the trainee uses.
 **Time stepping.** The plant state is advanced in steps of 0.05 s. In real time the kernel runs
 20 steps per second; with a time factor of N it runs 20·N steps per second. Freeze stops stepping.
 One step calls the model groups in a fixed order: environment and electrical supply, main engine and
-remote control, ship, electrical plant, cooling, lubrication, fuel, air, steam, auxiliaries, hull;
+remote control, ship, electrical plant, cooling, lubrication, fuel, air, steam, auxiliaries, hull,
+emissions;
 then alarms, malfunction schedule and exercise assessment.
 
 **State.** The whole plant is one data tree (about 2 500 values) that is saved as text. A snapshot
@@ -94,6 +95,7 @@ J moment of inertia, V volume, c specific heat. Units are SI with bar, °C, kW, 
 | Steam (`steam.js`) | Drum mass and energy balance at saturation; burner management sequence (purge, ignition, flame supervision, trips); firing rate under PI pressure control; feed under PI level control with shrink and swell; exhaust gas economiser with soot fouling; consumers as heat demands; dump condenser |
 | Auxiliaries (`aux.js`) | Bilge wells and 15 ppm separator with oil content monitor; sewage plant; incinerator; electro-hydraulic steering gear (rudder rate from the number of running pumps, hydraulic pressure from rudder torque, follow-up and local non-follow-up control); provision refrigeration cycle; fire detection, fire main, water mist, CO₂ |
 | Hull, ballast, bunkers, deck (`hull.js`) | Tank volume balances; ballast pump flow divided between open tanks; treatment plant with filter loading, back-flush and UV intensity; draught from tonnes per centimetre, trim from longitudinal moment and MCT, heel from transverse moment and GM; bunker delivery with line pressure, overflow and spill; deck hydraulic power pack: pressure against the demand of mooring or anchoring, oil temperature and tank level |
+| Emissions and exhaust gas cleaning (`emission.js`) | SO₂/CO₂ ratio = 43.3 × fuel sulphur of the blend at the engine; CO₂ from fuel and gas flow; specific NOx from load, scavenge temperature and combustion. Scrubber: removal 1 − e^(−NTU), NTU proportional to wash water / gas ratio, alkalinity and nozzle condition; discharge pH from SO₂ absorbed per m³; closed loop with process water pH balance and alkali dosing; gas-side pressure drop added to the engine back pressure; dry-running protection. SCR: reactor as a thermal mass before the turbine (lowers turbine inlet temperature while warming), conversion = min(dosing ratio, catalyst efficiency by temperature and fouling), ammonia slip from the surplus, PI control of dosing on measured NOx, release at 310 °C |
 
 ## 4. Tools for set-up and configuration
 
@@ -113,9 +115,9 @@ is entered in `CHANGELOG.md`, and the tests are run again.
 
 `npm test` runs without a browser: consistency of every tag used by the pages; cold start from dead
 ship to full away by operator commands only; electrical transients; every state-dependent
-malfunction; all 16 exercises with an idle trainee (must fail) and a scripted expert (must reach
+malfunction; all 17 exercises with an idle trainee (must fail) and a scripted expert (must reach
 100 %); manual synchronising and local engine control; design requirements from SOLAS and class
-rules; determinism of replay; and the 20 tests of the functional test programme. `npm run e2e`
+rules; determinism of replay; and the 22 tests of the functional test programme. `npm run e2e`
 opens every page in a browser and exercises the classroom network.
 
 Main engine performance along the propeller curve (power, specific fuel consumption, pressures,

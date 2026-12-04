@@ -44,8 +44,9 @@ const ABOUT = {
   waste: 'Sewage treatment plant (aeration, chlorination, discharge) and sludge / garbage incinerator.',
   ballast: 'Six ballast tanks, two pumps, sea suction, overboard and tank valves, treatment plant (filter with back-flush, UV reactor, by-pass), draught, trim and heel.',
   bunker: 'Bunker station (manifold connection, grade, agreed rate, tank valves, line pressure, overflow), deck hydraulic power pack for mooring winches and windlass.',
+  emis: 'Exhaust path with SCR reactor and scrubber; SCR engage / by-pass, urea dosing unit with NOx set-point, soot blowing; scrubber damper, open / closed loop, wash water pumps and valves, alkali dosing, process and holding tanks; discharge monitoring (pH, PAH, turbidity); continuous emission monitoring with the limits of the sea area.',
   safety: 'Fire detection zones, fire and emergency fire pumps, fire main, local water mist system, CO₂ release with pre-alarm, quick-closing valves, ventilation stops, provision refrigeration plant.',
-  alarms: 'Alarm list with tag, text, group, value, limit, time, state (unacknowledged / acknowledged / returned), acknowledgement, filter by group.',
+  alarms: 'Alarm list with tag, text, group, value, limit, time, state (unacknowledged / acknowledged / returned), acknowledgement; watch-keeping panel: attended / unattended (UMS) with readiness check, dead-man alarm.',
   trends: 'Trend recorder: freely selected plant variables against time, several time bases.',
   log: 'Alarm and event log: every alarm, return to normal, acknowledgement, operator action, bridge order and instructor action with its time; filter by kind, export as a text file for printing.',
   logbook: 'Engine log book: watch readings of the plant taken manually or automatically, CSV export.',
@@ -100,7 +101,7 @@ ui.push(`
 | Load an initial condition, start / freeze / time factor, save and load snapshots | Session & exercises |
 | Start an exercise on one or all stations | Session & exercises, Classroom network |
 | Insert, arm for a later time and remove malfunctions | Instructor station, Classroom network |
-| Change the operating environment | Instructor station |
+| Change the operating environment, sea area | Instructor station |
 | Bridge orders (telegraph, control transfer, messages) and two-way text communication | Instructor station, Classroom network |
 | Monitor all stations, view a trainee plant | Classroom network |
 | Replay, also slow and fast, restart from a replay position, save a recording | Replay bar |
@@ -139,6 +140,7 @@ the same folder is placed on a web server reachable by the students; see the ope
 | Diesel generators | ${VESSEL.dg} |
 | Shaft generator | 800 kW with frequency converter, full output from 86 rpm |
 | Turbo generator | 300 kW condensing steam turbine on the exhaust gas economiser |
+| Exhaust gas cleaning | Wet SOx scrubber (open / closed loop, two wash water pumps), SCR reactor before the turbocharger with urea dosing |
 | Emergency generator | Automatic start on black-out, emergency switchboard |
 | Telegraph | ${TELEGRAPH.map((t) => t.short).join(' · ')} |
 
@@ -175,7 +177,7 @@ const COMP = {
 const MAP = {
   deadship: ['1.6', '1.4'], steam: ['4.2', '1.5', '1.4'], prepare: ['1.4', '1.5'], manoeuvre: ['1.4'], seawatch: ['1.4', '1.5', '2.4'],
   anomalies: ['1.4', '1.5'], blackout: ['1.6', '1.4'], steering: ['1.4', '1.6'], scavfire: ['1.4'], flooding: ['1.5'], erfire: ['1.4', '1.6'],
-  arrival: ['1.4', '4.2'], marpol: ['1.5'], bunker: ['1.5', '2.4'], ballast: ['1.5', '2.4'], sgops: ['1.6', '1.4'],
+  arrival: ['1.4', '4.2'], marpol: ['1.5'], bunker: ['1.5', '2.4'], ballast: ['1.5', '2.4'], sgops: ['1.6', '1.4'], eca: ['1.4', '1.5'],
 };
 const missing = SCENARIOS.filter((s) => !MAP[s.id]).map((s) => s.id);
 if (missing.length) { console.error('docs.mjs: no competence mapping for exercise(s) ' + missing.join(', ')); process.exit(1); }
@@ -201,14 +203,15 @@ and which STCW competences its exercises address.
 - ${SCENARIOS.length} exercises with briefing, objectives, automatic scoring and debriefing report; ${Object.keys(IC).length} initial conditions; snapshots.
 - Recording of every exercise with replay at ¼× to 30×, restart from any replay position, recordings saved to a file.
 - Classroom network: monitoring and control of all stations by the instructor, text communication, collection of results.
-- Environment: sea water temperature 0–34 °C, air temperature −10 to +45 °C, weather, ice concentration, electrical hotel load.
+- Environment: sea water temperature 0–34 °C, air temperature −10 to +45 °C, weather, ice concentration, electrical hotel load, sea area with its sulphur and NOx limits.
+- Exhaust gas cleaning (scrubber, SCR) with emission monitoring; unattended-machinery mode and dead-man alarm.
 
 ## 3. Limitations
 
 - The plant is generic. Values are representative for a ship of this size and are not those of a particular engine maker or ship.
 - Panels are emulated on screens (graphics); there is no physical console, no machinery-space mock-up and no 3D walk-through.
 - Control is by mouse or touch. Sound is synthesised and its level is not calibrated.
-- Not simulated: gas or other low-flashpoint fuels, exhaust gas cleaning (scrubber, SCR, EGR), cargo systems, inert gas, high voltage, battery systems.
+- Not simulated: gas or other low-flashpoint fuels, exhaust gas recirculation, emissions of the diesel generators and the boiler, cargo systems, inert gas, high voltage, battery systems.
 - Communication between stations is by text; voice communication is arranged by the training centre.
 - The kiosk mode and the instructor PIN keep trainees to their role; they are not a security boundary against a determined user.
 
@@ -239,7 +242,7 @@ pd.push(`### Knowledge, understanding and proficiency covered
 
 The exercises also give practice in competences that the standard assigns to class A and B only – keeping an
 engineering watch (A-III/1.1), detecting and identifying the cause of malfunctions (A-III/2.8), pollution
-prevention (A-III/2.11) and recovery from dead ship. They are mentioned for the training provider's course design
+prevention under MARPOL Annex I, IV and VI (A-III/2.11), unattended-machinery routines and recovery from dead ship. They are mentioned for the training provider's course design
 and are not part of the class C / D claim.
 
 ## 6. Exercises, initial conditions and assessment

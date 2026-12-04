@@ -7,6 +7,23 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.2.0 – 2026-12-04
+
+Purpose: close the remaining plant item of DNV-ST-0033 Table 4-3 (systems for NOx and SOx
+reduction) and add watch-keeping functions.
+
+| Action | Alteration achieved |
+|---|---|
+| Added emission model and monitoring | CO₂, SO₂, SO₂/CO₂ ratio and NOx of the main engine from fuel blend, load and combustion; sea areas (open sea, emission control area, NOx Tier III area) set by the instructor |
+| Added SOx scrubber | Two wash water pumps, open loop with discharge monitoring (pH, PAH, turbidity), closed loop with process tank, alkali dosing and bleed-off holding tank; by-pass damper; back pressure on the engine; dry-running trip |
+| Added SCR reactor | Reactor before the turbocharger with warm-up, urea dosing unit with NOx control, ammonia slip, catalyst fouling and soot blowing |
+| Changed fuel grade | Heavy fuel is now high-sulphur fuel (2.7 % S) used with the scrubber; distillate 0.08 % S |
+| Added watch-keeping functions | Dead-man alarm with pre-warning; unattended-machinery mode with readiness check, engineer call after three minutes and automatic dead-man start |
+| Added exercise 17 | Entering an emission control area |
+| Added page, alarms, malfunctions, motors | Page *Exhaust gas cleaning* (30 pages); 210 alarm points (was 191); 215 malfunctions (was 205); 63 motor starters (was 59) |
+| Extended functional test programme | Tests P-13 (exhaust gas cleaning) and P-14 (UMS and dead-man alarm): 22 tests |
+| Regenerated initial conditions | At sea the scrubber is in service on one pump; older snapshots are upgraded when loaded |
+
 ## 1.1.0 – 2026-12-04
 
 Purpose: bring the simulator to the requirements of DNV-ST-0033 (April 2025) for machinery

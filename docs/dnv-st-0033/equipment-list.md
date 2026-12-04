@@ -1,6 +1,6 @@
 # Instrument and Equipment List
 
-*Engine Room Simulator 1.1.0 (2026-12-04) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.2.0 (2026-12-04) · MT TRAINING STAR · two-stroke diesel product tanker*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.2.4]. Part A lists what the training centre installs; part B lists the
@@ -16,7 +16,7 @@ simulated machinery, which is identical on every station because it is part of t
 | Server | Any PC with Node.js 18 or later running `tools/serve.mjs` (static files and classroom relay); or any static web host for stand-alone stations | |
 | Network | Local network or internet between stations and server; about 5 kbit/s per station | |
 | Printer (optional) | Any printer of the instructor PC for the alarm and event log and the debriefing report | |
-| Software release | Engine Room Simulator 1.1.0 of 2026-12-04 | |
+| Software release | Engine Room Simulator 1.2.0 of 2026-12-04 | |
 
 The simulator needs no licence dongle, no database and no connection to the internet. For remote (cloud) delivery
 the same folder is placed on a web server reachable by the students; see the operation manual.
@@ -31,10 +31,11 @@ the same folder is placed on a web server reachable by the students; see the ope
 | Diesel generators | 3 x 900 kW, 450 V, 60 Hz, 720 rpm |
 | Shaft generator | 800 kW with frequency converter, full output from 86 rpm |
 | Turbo generator | 300 kW condensing steam turbine on the exhaust gas economiser |
+| Exhaust gas cleaning | Wet SOx scrubber (open / closed loop, two wash water pumps), SCR reactor before the turbocharger with urea dosing |
 | Emergency generator | Automatic start on black-out, emergency switchboard |
 | Telegraph | F.AST · H.AST · S.AST · D.S.AST · STOP · D.SLOW · SLOW · HALF · FULL · NAV.F |
 
-### Electric motors with starters (59)
+### Electric motors with starters (63)
 
 | Motor | Rating kW | Supplied from | Restart sequence step | Preferential trip stage |
 |---|---|---|---|---|
@@ -94,6 +95,10 @@ the same folder is placed on a web server reachable by the students; see the ope
 | No.1 Deck Hydraulic Pump | 75 | Main switchboard 450 V | – | 2 |
 | No.2 Deck Hydraulic Pump | 75 | Main switchboard 450 V | – | 2 |
 | Local Water Mist Pump | 15 | Emergency switchboard 450 V | – | – |
+| No.1 Scrubber Wash Water Pump | 25 | Main switchboard 450 V | – | – |
+| No.2 Scrubber Wash Water Pump | 25 | Main switchboard 450 V | – | – |
+| Scrubber Alkali Dosing Pump | 1.5 | Main switchboard 450 V | – | – |
+| SCR Urea Dosing Unit | 3 | Main switchboard 450 V | – | – |
 | Air Conditioning Compressor | 60 | Main switchboard 450 V | – | 1 |
 | No.1 Provision Ref. Compressor | 11 | Main switchboard 450 V | 25 | 2 |
 | No.2 Provision Ref. Compressor | 11 | Main switchboard 450 V | 25 | 2 |
@@ -108,22 +113,22 @@ the same folder is placed on a web server reachable by the students; see the ope
 | Galley & Laundry | 55 | Main switchboard 450 V | 1 |
 | Deck Machinery / Workshop | 40 | Main switchboard 450 V | 2 |
 
-### Alarm and monitoring system (191 alarm points)
+### Alarm and monitoring system (210 alarm points)
 
 | Group | Points | With automatic action (slow-down, shut-down, trip) |
 |---|---|---|
 | Main engine and remote control | 43 | 14 |
 | Cooling water | 5 | 0 |
 | Fuel oil | 16 | 0 |
-| Auxiliary systems, hull and deck | 24 | 0 |
+| Auxiliary systems, hull and deck | 39 | 0 |
 | Compressed air | 3 | 0 |
-| Electrical power plant | 89 | 0 |
+| Electrical power plant | 93 | 0 |
 | Steam plant | 10 | 0 |
 | Fire and safety | 1 | 0 |
 
 The complete alarm list with limits and delays is printed in the instructor guide (`docs/instructor-guide.md`).
 
-### Malfunction library (205)
+### Malfunction library (215)
 
 | System | Malfunctions | Of which with variable severity |
 |---|---|---|
@@ -137,8 +142,9 @@ The complete alarm list with limits and delays is printed in the instructor guid
 | Electrical | 29 | 20 |
 | Steam | 9 | 8 |
 | Auxiliaries | 15 | 12 |
+| Emissions | 6 | 6 |
 | Fire | 1 | 0 |
-| Motor trips | 59 | 0 |
+| Motor trips | 63 | 0 |
 
 ### Initial conditions
 

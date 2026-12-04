@@ -1,7 +1,7 @@
 // Simulator core: owns the (JSON-serialisable) plant state, runs the fixed-step integration and
 // exposes logged operator commands.
 import { MOTORS, newMotor, TELEGRAPH } from './plant.js';
-import { initAlarms, stepAlarms, ackAlarms } from './alarms.js';
+import { initAlarms, stepAlarms, ackAlarms, initWatch, stepWatch } from './alarms.js';
 import { initME, stepME } from '../models/mainengine.js';
 import { initMEC, stepMEC } from '../models/mecontrol.js';
 import { initShip, stepShip } from '../models/ship.js';
@@ -14,6 +14,7 @@ import { initSteam, stepSteam, burnerReset } from '../models/steam.js';
 import { initAux, initWaste, stepAux } from '../models/aux.js';
 import { initPTO, sgCmd, tgCmd } from '../models/pto.js';
 import { initHull, stepHull, bunkerCmd } from '../models/hull.js';
+import { initEmission, stepEmission } from '../models/emission.js';
 
 export const VERSION = 3;
 export const DT = 0.05;
@@ -32,9 +33,9 @@ export function coldState() {
     f: {}, v: {}, m: {}, ctl: {}, sb: {}, log: [], scn: null, name: 'Cold ship',
   };
   for (const id in MOTORS) s.m[id] = newMotor();
-  s.al = initAlarms();
+  s.al = initAlarms(); initWatch(s);
   s.me = initME(); s.mec = initMEC(); s.ship = initShip(); s.el = initEL(); s.el.edg.auto = 0;
-  initSteam(s); initAux(s); initWaste(s); initCooling(s); initLube(s); initFuel(s); initAir(s); initPTO(s); initHull(s);
+  initSteam(s); initAux(s); initWaste(s); initCooling(s); initLube(s); initFuel(s); initAir(s); initPTO(s); initHull(s); initEmission(s);
   return s;
 }
 
@@ -52,6 +53,7 @@ export class Sim {
       for (const e of s.sched) if (s.t >= e.t) this.fault(e.id, e.sev);
       s.sched = s.sched.filter((e) => s.t < e.t);
     }
+    stepWatch(s, dt);
     stepAlarms(s, dt, this.log);
     stepMEC(s, dt);
     stepEL(s, dt);
@@ -63,6 +65,7 @@ export class Sim {
     stepSteam(s, dt);
     stepAux(s, dt);
     stepHull(s, dt);
+    stepEmission(s, dt);
     stepME(s, dt);
     stepShip(s, dt);
     for (const h of this.hooks) h(this, dt);
@@ -199,6 +202,8 @@ export class Sim {
     if (!s.wst) { initWaste(s); if (s.el.bus.live) { s.m.sewb.cmd = 1; s.wst.sewAuto = 1; s.wst.bio = 1; } }   // plant in service
     if (!s.el.sg) initPTO(s);
     if (!s.bal) initHull(s);
+    if (!s.egc) initEmission(s);
+    if (!s.watch) initWatch(s);
     this.s = s; this.acc = 0;
   }
 }

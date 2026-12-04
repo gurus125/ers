@@ -6,6 +6,7 @@
 //   node tools/dnv.mjs            run, print, write both documents
 //   node tools/dnv.mjs --check    run and print only (used by npm test)
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { umsReady } from '../js/core/alarms.js';
 import { Sim } from '../js/core/sim.js';
 import { Recorder } from '../js/core/recorder.js';
 import { SCENARIOS, ScenarioEngine } from '../js/core/scenarios.js';
@@ -168,6 +169,38 @@ test('P-12', 'Table 4-3 item 1.1.1 (fire pump, water mist, bilge and oily water 
     sim.set('sg.src', 'helm', 'Steering'); sim.set('sg.helm', 20, 'Helm'); sim.run(40); const rud = s.sg.rudder; sim.set('sg.helm', 0, 'Helm'); sim.set('sg.src', 'auto', 'Steering');
     sim.motor('dhp1', 'start'); sim.set('deck.op', 'anchor', 'Deck'); sim.run(20);
     return { pass: fm > 7 && out && ovb < 0.001 && ppm > 15 && Math.abs(rud - 20) < 1 && alarm(s, 'DECK-HYD-PL'), obs: `fire main ${f1(fm)} bar; fire out after ${Math.round(r)} s of mist; separator at ${f1(ppm)} ppm discharged ${f2(ovb)} m³; rudder ${f1(rud)}°; deck hydraulics ${f1(s.deck.p)} bar with alarm` };
+  });
+
+
+test('P-13', 'Table 4-3 item 1.1.1 (systems for NOx and SOx reduction: scrubber, SCR reactor)', 'Exhaust gas cleaning and emission monitoring',
+  'At NAV. FULL on high-sulphur fuel: by-pass the scrubber, then run it on one and on two wash water pumps. Engage the SCR reactor with urea dosing in automatic and wait for the catalyst temperature. Stop the wash water with gas passing.',
+  'SO2/CO2 ratio: above 21.7 by-passed with the alarm for the sea area, below 21.7 on one pump, below 4.3 on two pumps; discharge pH not below 6.5. Dosing is blocked below 310 °C and afterwards brings NOx from the Tier II level to 3.4 g/kWh or less; scavenge pressure dips while the reactor warms up. A dry scrubber by-passes itself on high outlet temperature.',
+  'Limits of MARPOL Annex VI regulations 13 and 14 and the scrubber guidelines (ratio 43.3 x % sulphur). The interlocks are those of real installations.',
+  () => {
+    const sim = ic('sea'), s = sim.s, g = s.egc;
+    sim.set('egc.damper', 0); sim.run(240); const r0 = g.ratio, a0 = alarm(s, 'EGC-SO2');
+    sim.set('egc.damper', 1); sim.run(300); const r1 = g.ratio, ph1 = g.pH;
+    sim.motor('scrp2', 'start'); sim.run(300); const r2 = g.ratio;
+    const n0 = g.nox, p0 = s.me.pScav;
+    sim.set('egc.scrOn', 1); sim.motor('urp', 'start'); sim.set('egc.doseAuto', 1); sim.run(300); const blocked = g.dose === 0 && g.tCat < 310, p1 = s.me.pScav;
+    let guard = 0; while ((g.tCat < 320 || g.nox > 3.4) && guard++ < 400) sim.run(10); const n1 = g.nox, tWarm = guard * 10 + 300;
+    sim.motor('scrp1', 'stop'); sim.motor('scrp2', 'stop'); sim.run(200); const trip = !!g.trip && !g.damper && alarm(s, 'EGC-TRIP');
+    const ok = r0 > 21.7 && a0 && r1 < 21.7 && r1 > 4.3 && r2 < 4.3 && ph1 >= 6.5 && n0 > 10 && blocked && p1 < p0 - 0.05 && n1 <= 3.4 && trip;
+    return { pass: ok, obs: `ratio ${f1(r0)} by-passed (alarm ${a0 ? 'raised' : 'MISSING'}), ${f1(r1)} on one pump (pH ${f2(ph1)}), ${f1(r2)} on two pumps; NOx ${f1(n0)} g/kWh, dosing blocked while cold, scavenge pressure ${f2(p0 - 1.013)}→${f2(p1 - 1.013)} bar during warm-up, ${f1(n1)} g/kWh after ${Math.round(tWarm / 60)} min; dry scrubber ${trip ? 'by-passed itself with alarm' : 'DID NOT TRIP'}` };
+  });
+
+
+test('P-14', 'Table 4-3 items 1.1.8 and 1.1.19 (required for class A and B; provided in addition)', 'Unattended machinery space functions and dead-man alarm',
+  'At sea: check the readiness list for UMS, transfer engine control to the bridge and select UMS. Trip the running main LO pump and leave the alarm unacknowledged, then acknowledge. Separately switch the dead-man alarm on and do not reset it.',
+  'UMS is refused while a condition is missing and accepted when all are met. The unacknowledged alarm calls all engineers after three minutes; acknowledging starts the dead-man timer. The dead-man timer warns after 27 minutes and alarms after 30 minutes.',
+  'Functions required by the class rules for periodically unattended machinery spaces; times as commonly set on board.',
+  () => {
+    const sim = ic('sea'), s = sim.s; sim.ack();
+    const r0 = umsReady(s); sim.set('mec.loc', 'bridge'); const r1 = umsReady(s); sim.set('watch.ums', 1);
+    sim.fault('trip_lop1', 1); sim.run(150); const early = alarm(s, 'WATCH-CALL'); sim.run(60); const called = alarm(s, 'WATCH-CALL');
+    sim.ack(); sim.run(2); const dmAuto = s.watch.dm === 1;
+    sim.set('watch.dmT', 0); sim.run(1700); const warn = s.watch.warn === 1 && !alarm(s, 'WATCH-DM'); sim.run(120); const dm = alarm(s, 'WATCH-DM');
+    return { pass: r0.length > 0 && r1.length === 0 && !early && called && dmAuto && warn && dm, obs: `not ready with engine control in the control room ("${r0.join('; ')}"), ready on bridge control; engineers called ${called && !early ? 'after 3 min' : 'WRONG'}; dead-man timer started by the acknowledgement: ${dmAuto ? 'yes' : 'NO'}; warning at 27 min: ${warn ? 'yes' : 'NO'}; alarm at 30 min: ${dm ? 'yes' : 'NO'}` };
   });
 
 // ------------------------------------------------------------------ Table 4-4 behavioural realism

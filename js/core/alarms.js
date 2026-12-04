@@ -141,12 +141,60 @@ def('BK-SPILL', 'OIL SPILL - fuel overflow on deck', 'FUEL', (s) => s.bk.spill, 
 def('DECK-HYD-PL', 'Deck machinery hydraulic pressure low', 'AUX', (s) => s.deck.low, 'on', 1, 4);
 def('DECK-HYD-TH', 'Deck machinery hydraulic oil temperature high', 'AUX', (s) => s.deck.tOil, 'hi', 65, 20);
 def('DECK-HYD-L', 'Deck machinery hydraulic oil tank level low', 'AUX', (s) => s.deck.tank, 'lo', 0.4, 3);
+// ---- exhaust gas cleaning and emission monitoring ----
+const egOn = (s) => s.me.mFuel > 0.005 && s.me.load > 15;
+def('EGC-SO2', 'Exhaust SO2/CO2 ratio above the limit for the sea area', 'AUX', (s) => s.egc.ratio / ratioLimit(s), 'hi', 1, 90, (s) => !egOn(s));
+def('EGC-PH', 'Scrubber wash water discharge pH low', 'AUX', (s) => s.egc.pH, 'lo', 6.5, 30, (s) => s.egc.mode !== 'open' || s.egc.wash < 10);
+def('EGC-PAH', 'Scrubber wash water PAH high', 'AUX', (s) => s.egc.pah, 'hi', 50, 60);
+def('EGC-TURB', 'Scrubber wash water turbidity high', 'AUX', (s) => s.egc.turb, 'hi', 25, 60);
+def('EGC-DP', 'Scrubber differential pressure high', 'AUX', (s) => s.egc.dp, 'hi', 2.6, 10);
+def('EGC-TRIP', 'Scrubber by-passed: outlet temperature high (no wash water)', 'AUX', (s) => (s.egc.trip ? 1 : 0), 'on', 1, 0);
+def('EGC-PROC', 'Scrubber process water pH low (closed loop)', 'AUX', (s) => s.egc.procPh, 'lo', 6, 30, (s) => s.egc.mode !== 'closed' || s.egc.wash < 10);
+def('EGC-NAOH', 'Caustic soda tank level low', 'AUX', (s) => s.egc.naoh, 'lo', 1.5, 5);
+def('EGC-HOLD', 'Scrubber bleed-off holding tank level high', 'AUX', (s) => s.egc.hold / EGC.capHold, 'hi', 0.85, 5);
+def('SCR-NOX', 'NOx emission above the Tier III limit in the NOx control area', 'AUX', (s) => s.egc.nox, 'hi', EGC.noxTier3, 120, (s) => (s.env.eca || 0) < 2 || !egOn(s) || s.me.load < 25);
+def('SCR-NH3', 'SCR ammonia slip high', 'AUX', (s) => s.egc.slip, 'hi', 10, 30);
+def('SCR-DP', 'SCR reactor differential pressure high', 'AUX', (s) => s.egc.dpScr, 'hi', 4, 10);
+def('SCR-UREA', 'Urea tank level low', 'AUX', (s) => s.egc.urea, 'lo', 4, 5);
+// ---- watch-keeping: engineer's dead-man alarm, unattended machinery space ----
+def('WATCH-DM', 'DEAD MAN ALARM - engineer in the engine room does not respond', 'AUX', (s) => (s.watch && s.watch.dm && s.watch.dmT > WATCH.period ? 1 : 0), 'on', 1, 0);
+def('WATCH-CALL', 'Alarm not acknowledged in UMS mode - all engineers called', 'AUX', (s) => (s.watch && s.watch.call ? 1 : 0), 'on', 1, 0);
 // motor trips
 import { MOTORS } from './plant.js';
+import { EGC, ratioLimit } from '../models/emission.js';
 for (const id in MOTORS) def('TRIP-' + id.toUpperCase(), MOTORS[id].name + ' tripped', 'ELEC', (s) => s.m[id].trip, 'on', 1, 0);
 
 export const ALARMS = A;
 export const ALARM_BY_TAG = Object.fromEntries(A.map((a) => [a.tag, a]));
+
+// Watch-keeping functions of the alarm system (class rules for periodically unattended machinery spaces):
+//  - dead-man alarm: with one engineer alone in the engine room the timer must be reset at intervals;
+//    a pre-warning sounds in the engine room, then the alarm goes to the bridge and the accommodation;
+//  - UMS: an alarm not acknowledged within three minutes calls all engineers; acknowledging an alarm in
+//    the engine room starts the dead-man timer automatically.
+export const WATCH = { period: 1800, warn: 1620, call: 180 };
+export function initWatch(s) { s.watch = { ums: 0, dm: 0, dmT: 0, warn: 0, callT: 0, call: 0 }; }
+export function stepWatch(s, dt) {
+  const w = s.watch;
+  if (w.dm) { w.dmT += dt; w.warn = w.dmT > WATCH.warn ? 1 : 0; } else { w.dmT = 0; w.warn = 0; }
+  if (w.ums && s.al.unack > 0) w.callT += dt; else w.callT = 0;
+  w.call = w.callT > WATCH.call ? 1 : 0;
+}
+/** Reasons why the machinery space may not be left unattended (empty list = ready for UMS). */
+export function umsReady(s) {
+  const r = [], m = s.m;
+  if (s.al.n > 0) r.push(`${s.al.n} alarm(s) standing`);
+  if (s.mec.loc !== 'bridge') r.push('main engine control not on the bridge');
+  if (!s.el.pms.auto) r.push('power management not in AUTO');
+  if (!s.el.gen.some((g) => g.mode === 'auto' && g.phase === 'stop' && !g.trip) && !(s.el.gen.filter((g) => g.cb).length > 1)) r.push('no stand-by generator in AUTO');
+  if (!s.el.edg.auto) r.push('emergency generator not in AUTO');
+  for (const [a, b, n] of [['swp1', 'swp2', 'sea water'], ['ltp1', 'ltp2', 'LT cooling'], ['jwp1', 'jwp2', 'jacket water'], ['lop1', 'lop2', 'main LO'], ['fsp1', 'fsp2', 'FO supply'], ['fcp1', 'fcp2', 'FO circulating'], ['sgp1', 'sgp2', 'steering gear']]) {
+    if (!((m[a].on && (m[b].stby || m[b].on)) || (m[b].on && (m[a].stby || m[a].on)))) r.push(`no stand-by ${n} pump`);
+  }
+  if (Math.max(s.blg.wFwd, s.blg.wAftP, s.blg.wAftS) > 0.4) r.push('bilge wells not empty');
+  if (s.fire.detect) r.push('fire alarm');
+  return r;
+}
 
 export function initAlarms() { return { st: {}, n: 0, unack: 0, horn: 0, sdReq: '', sldReq: '', sldCancellable: 0, hist: 0 }; }
 
@@ -178,4 +226,8 @@ export function stepAlarms(s, dt, log) {
   if (!un) al.horn = 0;
 }
 
-export function ackAlarms(s) { for (const t in s.al.st) s.al.st[t].k = 1; s.al.horn = 0; s.al.unack = 0; }
+export function ackAlarms(s) {
+  const had = s.al.unack > 0;
+  for (const t in s.al.st) s.al.st[t].k = 1; s.al.horn = 0; s.al.unack = 0;
+  if (s.watch) { if (s.watch.ums && had) s.watch.dm = 1; s.watch.dmT = 0; }     // UMS: the engineer answering the alarm is alone below
+}

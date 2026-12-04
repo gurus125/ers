@@ -75,6 +75,8 @@ export const STAGES = {
     sim.motor('sgp2', 'stop'); sim.motor('sgp2', 'stby');
     sim.set('el.pms.minGens', 1, 'PMS minimum generators');
     sim.valve('sewOvbV', 1, 'Sewage plant overboard discharge valve');
+    // high-sulphur fuel at sea: scrubber in open loop on one wash water pump
+    sim.valve('scrSea', 1); sim.valve('scrOvb', 1); sim.motor('scrp1', 'start'); sim.run(30); sim.set('egc.damper', 1, 'Scrubber damper: gas through scrubber'); sim.run(240);
     s.name = 'Full ahead - sea passage';
   },
 };

@@ -106,6 +106,12 @@ add('inc_water', 'Auxiliaries', 'Water in the sludge fed to the incinerator', tr
 add('bwts_uv', 'Auxiliaries', 'Ballast water treatment: UV lamps ageing (intensity low)');
 add('bwts_filter', 'Auxiliaries', 'Ballast water filter clogging quickly (muddy harbour water)');
 add('deck_hyd_leak', 'Auxiliaries', 'Deck machinery hydraulic oil leak');
+add('scr_nozzle', 'Emissions', 'Scrubber spray nozzles clogging', true, 'Wash water flow falls, SO2/CO2 ratio rises');
+add('scr_alk', 'Emissions', 'Sea water alkalinity low (brackish water)', true, 'Open loop: efficiency and discharge pH fall');
+add('scr_demist', 'Emissions', 'Scrubber demister fouled', true, 'Differential pressure high, engine back pressure');
+add('scr_foul', 'Emissions', 'SCR catalyst fouling (ammonium bisulphate / soot)', true, 'Reactor differential pressure rises, NOx conversion falls');
+add('scr_urea_nozzle', 'Emissions', 'SCR urea injection nozzle partly blocked', true, 'Dosing demand rises, NOx stays high');
+add('scr_nox_sensor', 'Emissions', 'NOx analyser reading high (drift)', true, 'Over-dosing: ammonia slip, urea consumption');
 add('fire_er', 'Fire', 'Fire in engine room (purifier room)', false);
 // motor trips
 for (const id in MOTORS) add('trip_' + id, 'Motor trips', MOTORS[id].name + ': overload trip', false);

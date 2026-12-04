@@ -9,6 +9,7 @@ import { net } from './net.js';
 import { sound } from './sound.js';
 import { Recorder } from '../core/recorder.js';
 import { RELEASE } from '../core/version.js';
+import { WATCH } from '../core/alarms.js';
 
 const $ = (q) => document.querySelector(q);
 const sim = new Sim();
@@ -178,6 +179,7 @@ function buildTop() {
   $('#bFreeze').addEventListener('click', () => { sim.frozen = !sim.frozen; });
   $('#chips').innerHTML = ['Bridge order', 'ME rpm', 'ME load', 'Speed', 'Bus', 'Generators'].map((n, i) => `<div class="chip" id="chip${i}"><small>${n}</small><b>-</b></div>`).join('');
   $('#btnAck').addEventListener('click', () => sim.ack());
+  $('#btnDm').addEventListener('click', () => sim.set('watch.dmT', 0, 'Dead man alarm reset'));
   $('#btnMute').addEventListener('click', () => { ui.muted = !ui.muted; $('#btnMute').textContent = ui.muted ? '🔕' : '🔔'; });
   $('#alarmText').addEventListener('click', () => show('alarms'));
   sound.load();
@@ -211,6 +213,10 @@ function updateTop(s) {
   const bar = $('#alarmbar');
   $('#alarmCount').textContent = al.n; $('#alarmText').textContent = best ? `${best.tag}  ${best.text}` : 'No active alarms';
   bar.classList.toggle('active', al.n > 0); bar.classList.toggle('unack', unack);
+  // dead-man timer of the engineer on watch
+  const w = s.watch, dmB = $('#btnDm');
+  if (w && w.dm) { const left = Math.max(0, WATCH.period - w.dmT); dmB.hidden = false; dmB.textContent = `DEAD MAN ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`; dmB.className = w.warn ? 'red on blink' : ''; }
+  else if (!dmB.hidden) dmB.hidden = true;
   // per-page alarm badges
   const cnt = {}, un = {};
   for (const a of ALARMS) { const st = al.st[a.tag]; if (st && (st.a || !st.k)) { cnt[a.grp] = (cnt[a.grp] || 0) + 1; if (!st.k) un[a.grp] = 1; } }

@@ -1,5 +1,5 @@
 // HTML pages: session / exercises, alarms, trends, event log, instructor station, assessment, help.
-import { ALARMS } from '../../core/alarms.js';
+import { ALARMS, WATCH, umsReady } from '../../core/alarms.js';
 import { FAULTS, FAULT_BY_ID } from '../../core/faults.js';
 import { SCENARIOS } from '../../core/scenarios.js';
 import { TELEGRAPH, VESSEL, MOTORS } from '../../core/plant.js';
@@ -75,12 +75,26 @@ export function alarms(host, ui) {
   const sim = ui.sim;
   const d = page(host, `<h2>Alarm & Monitoring System</h2><p class="lead">Unacknowledged alarms flash. Alarms marked SLOW DOWN / SHUT DOWN act on the main engine safety system.</p>
     <div class="row" style="margin-bottom:10px"><button id="ack" class="on">ACKNOWLEDGE ALL (A)</button><label><input type="checkbox" id="all"> show the complete alarm list with limits</label><span class="spacer"></span><b id="cnt"></b></div>
+    <div class="card" style="margin-bottom:10px"><h3 style="margin-top:0">Watch-keeping</h3>
+      <div class="row"><label style="width:150px">Machinery space</label><button id="wAtt">ATTENDED</button><button id="wUms">UNATTENDED (UMS)</button><span id="wRdy" style="color:var(--dim);font-size:12.5px"></span></div>
+      <div class="row" style="margin-top:8px"><label style="width:150px">Dead-man alarm</label><button id="dmOn">ON</button><button id="dmOff">OFF</button><button id="dmRst" class="amber">RESET TIMER</button><span id="dmTxt" style="color:var(--dim);font-size:12.5px"></span></div>
+      <p style="margin:8px 0 0;color:var(--dim);font-size:12.5px">Alone in the engine room: dead-man alarm ON and reset within 30 minutes (warning 3 minutes before). In UMS mode an alarm not acknowledged within 3 minutes calls all engineers, and acknowledging an alarm starts the dead-man timer.</p></div>
     <div class="card" style="padding:0"><table class="tbl"><thead><tr><th>Time</th><th>Tag</th><th>Description</th><th>Group</th><th>Value</th><th>Limit</th><th>State</th></tr></thead><tbody id="tb"></tbody></table></div>`);
   d.querySelector('#ack').onclick = () => sim.ack();
+  const qq = (x) => d.querySelector(x);
+  qq('#wAtt').onclick = () => sim.set('watch.ums', 0, 'Machinery space ATTENDED');
+  qq('#wUms').onclick = () => { const r = umsReady(sim.s); if (r.length) return ui.toast('Not ready for UMS: ' + r.join('; '), 'bad'); sim.set('watch.ums', 1, 'Machinery space UNATTENDED (UMS)'); sim.set('watch.dm', 0, null); };
+  qq('#dmOn').onclick = () => { sim.set('watch.dm', 1, 'Dead man alarm ON'); sim.set('watch.dmT', 0, null); };
+  qq('#dmOff').onclick = () => sim.set('watch.dm', 0, 'Dead man alarm OFF');
+  qq('#dmRst').onclick = () => sim.set('watch.dmT', 0, 'Dead man alarm reset');
   const tb = d.querySelector('#tb'), all = d.querySelector('#all'), cnt = d.querySelector('#cnt');
   const val = (v) => (typeof v === 'number' ? (Math.abs(v) < 0.01 && v !== 0 ? v.toExponential(1) : fmt(v, Math.abs(v) < 10 ? 2 : 1)) : '');
   return {
     update(s) {
+      const w = s.watch, rdy = w.ums ? [] : umsReady(s);
+      qq('#wAtt').classList.toggle('on', !w.ums); qq('#wUms').classList.toggle('on', !!w.ums); qq('#dmOn').classList.toggle('on', !!w.dm); qq('#dmOff').classList.toggle('on', !w.dm);
+      qq('#wRdy').textContent = w.ums ? (w.call ? 'ALL ENGINEERS CALLED' : 'duty engineer on call') : rdy.length ? 'not ready for UMS: ' + rdy.slice(0, 3).join('; ') + (rdy.length > 3 ? ` … (${rdy.length})` : '') : 'ready for UMS';
+      qq('#dmTxt').textContent = w.dm ? `time left ${hms(Math.max(0, WATCH.period - w.dmT))}${w.warn ? ' - RESET NOW' : ''}` : '';
       const rows = [];
       for (const a of ALARMS) {
         const st = s.al.st[a.tag]; const act = st && (st.a || !st.k);
@@ -173,6 +187,7 @@ export function instructor(host, ui) {
         <h3>Time</h3><div class="row"><button data-ff="60">+1 min</button><button data-ff="300">+5 min</button><button data-ff="900">+15 min</button><button data-ff="3600">+1 h</button><span style="color:var(--dim)">fast-forward (computed instantly)</span></div></div>
       <div class="card"><h3 style="margin-top:0">Environment</h3><div class="kv" id="env"></div>
         <div class="row" style="margin-top:10px"><button id="port">IN PORT</button><button id="atsea">AT SEA</button><button id="shore">SHORE POWER AVAILABLE</button><button id="fire">ENGINE ROOM FIRE</button><button id="leak">HULL LEAK (flooding)</button></div>
+        <div class="row" style="margin-top:8px"><label>Sea area</label><button data-eca="0">OPEN SEA 0.5 % S</button><button data-eca="1">ECA 0.1 % S</button><button data-eca="2">ECA + NOx TIER III</button></div>
         <div class="row" style="margin-top:8px"><label>Deck</label><button data-deck="idle">NO OPERATION</button><button data-deck="moor">MOORING</button><button data-deck="anchor">ANCHOR</button><label style="margin-left:10px">Cargo</label><button data-cargo="1">LOADED</button><button data-cargo="0.4">PART</button><button data-cargo="0">BALLAST</button><span class="spacer"></span><button id="rply" class="amber">REPLAY EXERCISE</button></div>
         <h3>Active malfunctions</h3><div id="act" style="font-size:13px"></div><div class="row" style="margin-top:8px"><button id="clr" class="red">CLEAR ALL MALFUNCTIONS</button></div></div>
     </div>
@@ -198,6 +213,7 @@ export function instructor(host, ui) {
   q('#shore').onclick = () => sim.set('el.shore.avail', sim.s.el.shore.avail ? 0 : 1, 'Shore power cable connected');
   q('#fire').onclick = () => sim.fault('fire_er', sim.s.f.fire_er ? 0 : 1);
   q('#leak').onclick = () => sim.fault('bilge_flood', sim.s.f.bilge_flood ? 0 : 0.6);
+  d.querySelectorAll('[data-eca]').forEach((b) => { b.onclick = () => sim.set('env.eca', +b.dataset.eca, 'Sea area (emission control)'); });
   d.querySelectorAll('[data-deck]').forEach((b) => { b.onclick = () => sim.set('deck.op', b.dataset.deck, 'Deck operation'); });
   d.querySelectorAll('[data-cargo]').forEach((b) => { b.onclick = () => sim.set('bal.cargo', +b.dataset.cargo, 'Cargo on board (fraction)'); });
   q('#rply').onclick = () => ui.replay();
@@ -225,6 +241,7 @@ export function instructor(host, ui) {
       q('#hand').classList.toggle('on', s.sg.src !== 'auto'); q('#auto').classList.toggle('on', s.sg.src === 'auto');
       if (document.activeElement !== q('#helm')) q('#helm').value = s.sg.helm; q('#helmv').textContent = `${fmt(s.sg.helm, 0)}°`;
       if (document.activeElement !== q('#course')) q('#course').value = Math.round(s.sg.course);
+      d.querySelectorAll('[data-eca]').forEach((b) => b.classList.toggle('on', (s.env.eca || 0) === +b.dataset.eca)); d.querySelectorAll('[data-deck]').forEach((b) => b.classList.toggle('on', s.deck.op === b.dataset.deck)); d.querySelectorAll('[data-cargo]').forEach((b) => b.classList.toggle('on', s.bal.cargo === +b.dataset.cargo));
       for (const [k] of ENV) { const r = d.querySelector(`[data-env="${k}"]`); if (document.activeElement !== r) r.value = s.env[k] || 0; d.querySelector(`[data-envv="${k}"]`).textContent = fmt(s.env[k] || 0, 1); }
       q('#port').classList.toggle('on', !!s.env.inPort); q('#atsea').classList.toggle('on', !s.env.inPort); q('#shore').classList.toggle('on', !!s.el.shore.avail);
       q('#fire').classList.toggle('on', !!s.f.fire_er); q('#leak').classList.toggle('on', !!s.f.bilge_flood);
@@ -331,6 +348,8 @@ export function help(host) {
   ${P('18 · Ballasting and deballasting', ['Start the treatment plant and wait for the UV intensity (about two minutes).', 'Ballasting: sea suction and discharge-to-tanks valves open, tank valves of the tanks to be filled open, start a ballast pump. All water passes filter and UV reactor.', 'Deballasting: tank suction and overboard valves open instead; the water passes the UV reactor a second time, so the plant must be running here too.', 'Fill and empty port and starboard tanks in pairs and watch heel and trim; use the fore and aft peak for trim.', 'Filter differential pressure 0.5 bar: the plant back-flushes for 30 seconds at reduced flow; reduce to one pump if it does not recover.', 'The by-pass is for emergencies only: untreated water is counted and must be entered in the ballast water record book.'])}
   ${P('19 · Bunkering', ['Before: agree quantity, grade and pumping rate with the barge, sound the tanks, plug the scuppers, check the overflow tank is empty and the high-level alarms work.', 'Connect the hose, select the grade, open the manifold valve and the valve of the first tank. Never start against closed valves.', 'Start at a low rate, check the hose and the tank being filled, then order the agreed rate.', 'Change tanks by opening the next tank BEFORE closing the full one. Fill to 90 % at most (high-level alarm at 90 %, high-high at 95 %, overflow to the overflow tank at 98 %).', 'Top off the last tank at a reduced rate, order STOP, close the manifold valve, drain and disconnect the hose.', 'A manifold pressure alarm (7 bar) means a closed valve somewhere: the relief valve is lifting to the overflow tank - stop the delivery at once.'])}
   ${P('20 · Replay for debriefing', ['REPLAY in the top bar (or on the Assessment page) freezes the exercise and shows the recording from its start.', 'Move with the time slider, the previous / next action buttons or PLAY at ¼× to 30× speed. Every page shows the plant as it was at that moment.', 'RESUME FROM HERE continues the exercise from the displayed moment - use it to let the trainee try again from the point where it went wrong.', 'SAVE writes the recording to a file that can be opened later on any station; EXIT returns to the interrupted exercise.'])}
+  ${P('21 · Scrubber and SCR (emission control areas)', ['The ship burns high-sulphur fuel. At sea the exhaust passes the scrubber: open the sea suction and overboard valves, start a wash water pump, THEN select GAS THROUGH. Never send hot gas through a dry scrubber - it by-passes itself on high outlet temperature.', 'One pump meets the open-sea limit (SO2/CO2 ratio 21.7, equal to 0.50 % sulphur). In an emission control area the limit is 4.3 (0.10 %): run both pumps, or change over to distillate fuel in good time.', 'Watch the discharge: pH not below 6.5, PAH and turbidity within limits. Heavy smoke during manoeuvres shows as PAH and turbidity.', 'Brackish or harbour water: change to CLOSED LOOP - recirculation valve open, sea suction and overboard closed, alkali dosing pump running, process water pH about 7.5. The bleed-off collects in the holding tank for discharge ashore.', 'NOx Tier III: ENGAGE the SCR reactor at least 30 minutes before the area. The reactor warms up slowly; meanwhile scavenge pressure is a little lower. Start the urea dosing unit and select DOSING AUTO - dosing is released at 310 °C.', 'Ammonia slip means over-dosing or a tired catalyst: check the NOx analyser, soot-blow the reactor. Dosing below 310 °C fouls the catalyst.', 'Leaving the area: stop the dosing, by-pass the reactor, soot-blow. Stopping the engine: by-pass the scrubber, then stop the pumps.'])}
+  ${P('22 · Watch-keeping: dead-man alarm and unattended machinery space', ['Alarm list page, Watch-keeping panel. Alone in the engine room: dead-man alarm ON. Reset it with the DEAD MAN button in the top bar before 30 minutes have passed; it flashes 3 minutes before the alarm.', 'Before leaving the machinery space unattended: no standing alarms, engine control on the bridge, power management and emergency generator in AUTO with a stand-by generator, a stand-by pump selected for every essential service, bilge wells empty. The panel lists what is missing.', 'Select UNATTENDED (UMS). An alarm must be acknowledged within 3 minutes, otherwise all engineers are called.', 'Acknowledging an alarm in UMS mode starts the dead-man timer: the duty engineer is alone below. Switch it off when leaving, after the fault is dealt with.'])}
   </div>
   <h3>Using the simulator</h3>
   <div class="card" style="line-height:1.65">
@@ -338,7 +357,7 @@ export function help(host) {
   <b>Time.</b> 1× to 60× speed in the top bar; freeze with the pause button or the space bar. Slow processes (heating fuel, raising steam, change-over) are meant to be run faster than real time.<br>
   <b>Engine log book.</b> TAKE READINGS stores a line of about 30 plant values; compare the columns for trends and export the log as CSV.<br>
   <b>Trends.</b> Any four signals over 2 minutes to 2 hours – use them for controller tuning and fault finding.<br>
-  <b>Instructor station.</b> Initial conditions, snapshots, about 200 malfunctions with adjustable severity, weather, ice, sea temperature, deck operation, cargo condition and bridge orders. Exercises are started from the Session page and scored on the Assessment page (print for the debriefing).<br>
+  <b>Instructor station.</b> Initial conditions, snapshots, about 215 malfunctions with adjustable severity, weather, ice, sea temperature, sea area (emission limits), deck operation, cargo condition and bridge orders. Exercises are started from the Session page and scored on the Assessment page (print for the debriefing).<br>
   <b>Classroom network.</b> When the simulator is served with <code>node tools/serve.mjs 8080 --pin 1234</code> every browser is a station. The instructor sees all stations on the Classroom page and can send conditions, exercises, malfunctions, bridge orders and messages to selected stations, or view a trainee plant. With a PIN the Instructor station page is hidden on trainee PCs until the PIN is entered.<br>
   <b>Trainee stations.</b> Open the simulator with <code>?kiosk=1</code> at the end of the address: full screen, no instructor functions, browser short-cuts blocked. The slider next to REPLAY dims the panels for night watches.<br>
   <b>Sound and zoom.</b> The loudspeaker button switches the engine-room sound on; the arrow button (or Z) fits the mimic to the window width.
@@ -351,6 +370,7 @@ export function help(host) {
   <b>Electrical plant.</b> Swing equation 2H·dn/dt = (p<sub>m</sub> − p<sub>e</sub>)/n per set, 4 % droop governors with fuel-rack lag and charge-air torque limit, AVR voltage droop for reactive load sharing, synchroscope angle θ = ∫2πΔf dt, sync-check consequences, reverse-power, over-current, under-frequency and under-voltage protection, preferential trips, PMS with load-dependent start/stop.<br>
   <b>Shaft and turbo generator.</b> Shaft generator with frequency converter: P<sub>shaft</sub> = P<sub>el</sub>/η added to the propeller torque, capacity proportional to shaft speed between 72 and 86 rpm. Condensing turbine: steam flow ṁ = ṁ<sub>idle</sub> + SSC·P<sub>el</sub> drawn from the steam header, condenser pressure from vacuum pump, sea temperature and load.<br>
   <b>Hull, ballast and bunkers.</b> Tank levels by volume balance; pump flow shared between open tanks; draught from tonnes per centimetre, trim and heel from longitudinal and transverse moments (MCT, GM); UV dose from lamp intensity and flow; bunker line pressure from the delivery rate against the open valve area.<br>
+  <b>Emissions.</b> SO<sub>2</sub>/CO<sub>2</sub> ratio = 43.3 × fuel sulphur [%]; scrubber removal η = 1 − e<sup>−NTU</sup> with NTU proportional to the wash water / gas ratio and the alkalinity; discharge pH from the absorbed SO<sub>2</sub> per m³ of wash water. Specific NO<sub>x</sub> from load, scavenge temperature and combustion; SCR conversion = min(NH<sub>3</sub>/NO<sub>x</sub> dosing ratio, catalyst efficiency(T, fouling)), the surplus appears as ammonia slip; the reactor is a thermal mass before the turbine.<br>
   <b>Fluid systems.</b> Centrifugal pump curves p = p<sub>0</sub>(1 − (Q/Q<sub>max</sub>)²) intersected with quadratic system curves; heat exchangers by the ε-NTU method; PI controllers with anti-wind-up acting on three-way valves; fuel viscosity from the Walther (ASTM D341) equation; lubricating oil viscosity–temperature and filter fouling.<br>
   <b>Steam.</b> Drum mass and energy balance with saturation properties (Antoine vapour pressure, Watson latent heat), burner sequence with flame supervision, exhaust-gas economiser with soot fouling, consumers computed from heating-coil UA values.<br>
   <b>Auxiliaries.</b> Ideal-gas air receivers with compressor volumetric efficiency; vacuum evaporator fresh water generator with boiling point from shell pressure and salinity from carry-over; R134a refrigeration cycle; bilge / 15 ppm separator logic; electro-hydraulic steering gear rate limits.

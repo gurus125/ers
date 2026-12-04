@@ -146,6 +146,11 @@ const PLAYS = {
     at(1510); const i = sim.s.el.gen.findIndex((g) => g.phase === 'stop'); sim.gen(i, 'start'); sim.gen(i, 'sync');
     at(1805); sim.telegraph(7);
   },
+  eca({ sim, at, report }) {
+    at(30); sim.motor('scrp2', 'start'); sim.set('egc.scrOn', 1, 'SCR reactor engaged'); sim.motor('urp', 'start'); sim.set('egc.doseAuto', 1, 'Urea dosing AUTO');
+    at(2640); sim.set('egc.mode', 'closed', 'Scrubber mode'); sim.valve('scrRec', 1); sim.valve('scrSea', 0); sim.valve('scrOvb', 0); sim.motor('naohp', 'start');
+    at(2700); report('scr_alk');
+  },
 };
 
 let worst = 100;

@@ -1,6 +1,6 @@
 # Performance Description and STCW Cross-Reference
 
-*Engine Room Simulator 1.1.0 (2026-12-04) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.2.0 (2026-12-04) · MT TRAINING STAR · two-stroke diesel product tanker*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.3]. It states what the simulator can be used for, within which limits,
@@ -18,20 +18,21 @@ and which STCW competences its exercises address.
 
 ## 2. Capabilities
 
-- Complete plant operation from dead ship to full sea speed and back, with 59 motor starters, 191 alarm points and 29 operating pages.
+- Complete plant operation from dead ship to full sea speed and back, with 63 motor starters, 210 alarm points and 30 operating pages.
 - Deterministic, first-principles models (mass, energy and momentum balances; see the software description) computed with a fixed time step of 0.05 s; time factor 1× to 60×, freeze.
-- 205 malfunctions, with severity where physically meaningful, activated at once, at a set time or from the exercise programme.
-- 16 exercises with briefing, objectives, automatic scoring and debriefing report; 5 initial conditions; snapshots.
+- 215 malfunctions, with severity where physically meaningful, activated at once, at a set time or from the exercise programme.
+- 17 exercises with briefing, objectives, automatic scoring and debriefing report; 5 initial conditions; snapshots.
 - Recording of every exercise with replay at ¼× to 30×, restart from any replay position, recordings saved to a file.
 - Classroom network: monitoring and control of all stations by the instructor, text communication, collection of results.
-- Environment: sea water temperature 0–34 °C, air temperature −10 to +45 °C, weather, ice concentration, electrical hotel load.
+- Environment: sea water temperature 0–34 °C, air temperature −10 to +45 °C, weather, ice concentration, electrical hotel load, sea area with its sulphur and NOx limits.
+- Exhaust gas cleaning (scrubber, SCR) with emission monitoring; unattended-machinery mode and dead-man alarm.
 
 ## 3. Limitations
 
 - The plant is generic. Values are representative for a ship of this size and are not those of a particular engine maker or ship.
 - Panels are emulated on screens (graphics); there is no physical console, no machinery-space mock-up and no 3D walk-through.
 - Control is by mouse or touch. Sound is synthesised and its level is not calibrated.
-- Not simulated: gas or other low-flashpoint fuels, exhaust gas cleaning (scrubber, SCR, EGR), cargo systems, inert gas, high voltage, battery systems.
+- Not simulated: gas or other low-flashpoint fuels, exhaust gas recirculation, emissions of the diesel generators and the boiler, cargo systems, inert gas, high voltage, battery systems.
 - Communication between stations is by text; voice communication is arranged by the training centre.
 - The kiosk mode and the instructor PIN keep trainees to their role; they are not a security boundary against a determined user.
 
@@ -55,14 +56,15 @@ and which STCW competences its exercises address.
 | 14. Bunkering heavy fuel oil | Operational | 150 min |  | ● |  | ○ |  |
 | 15. Ballasting through the treatment plant | Operational | 240 min |  | ● |  | ○ |  |
 | 16. Shaft generator and turbo generator at sea | Management | 45 min | ○ |  | ● |  |  |
+| 17. Entering an emission control area | Management | 60 min | ● | ○ |  |  |  |
 
 ● main competence of the exercise · ○ also exercised
 
 ### Exercises per competence
 
-**Table A-III/1.4 Operate main and auxiliary machinery and associated control systems.** 12 exercises: 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 16.
+**Table A-III/1.4 Operate main and auxiliary machinery and associated control systems.** 13 exercises: 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 16, 17.
 
-**Table A-III/1.5 Operate fuel, lubrication, ballast and other pumping systems and associated control systems.** 8 exercises: 2, 3, 5, 6, 10, 13, 14, 15.
+**Table A-III/1.5 Operate fuel, lubrication, ballast and other pumping systems and associated control systems.** 9 exercises: 2, 3, 5, 6, 10, 13, 14, 15, 17.
 
 **Table A-III/1.6 Operate electrical, electronic and control systems.** 5 exercises: 1, 7, 8, 11, 16.
 
@@ -86,7 +88,7 @@ and which STCW competences its exercises address.
 
 The exercises also give practice in competences that the standard assigns to class A and B only – keeping an
 engineering watch (A-III/1.1), detecting and identifying the cause of malfunctions (A-III/2.8), pollution
-prevention (A-III/2.11) and recovery from dead ship. They are mentioned for the training provider's course design
+prevention under MARPOL Annex I, IV and VI (A-III/2.11), unattended-machinery routines and recovery from dead ship. They are mentioned for the training provider's course design
 and are not part of the class C / D claim.
 
 ## 6. Exercises, initial conditions and assessment
@@ -109,5 +111,6 @@ and are not part of the class C / D claim.
 | 14. Bunkering heavy fuel oil | In port - plant warm | 8 | 100 | – |
 | 15. Ballasting through the treatment plant | In port - plant warm | 7 | 100 | – |
 | 16. Shaft generator and turbo generator at sea | Full away at sea | 7 | 100 | – |
+| 17. Entering an emission control area | Full away at sea | 7 | 105 | 1 |
 
 The pass mark is 70 %. Briefings, objectives and guidance of every exercise are printed in the instructor guide.

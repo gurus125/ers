@@ -1,6 +1,6 @@
 # Description of the User Interface
 
-*Engine Room Simulator 1.1.0 (2026-12-04) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.2.0 (2026-12-04) · MT TRAINING STAR · two-stroke diesel product tanker*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.2.3].
@@ -13,7 +13,7 @@ one or several monitors by opening further windows of the same address. All oper
 | Area of the screen | Function |
 |---|---|
 | Top bar | Ship time and exercise time, plant state (RUN / FREEZE, time factor), alarm counter with acknowledge and horn silence, replay button, panel dimmer, zoom, sound on/off and volume |
-| Navigation column | The 29 pages in 5 groups; a badge on a page shows alarms standing in that system |
+| Navigation column | The 30 pages in 5 groups; a badge on a page shows alarms standing in that system |
 | Page | Mimic diagram or panel. Pumps, fans, valves, breakers and controllers are operated by clicking the symbol; values are shown next to the measuring point; colours follow the state (running green, tripped red flashing, stand-by amber) |
 | Alarm line | Latest alarm with tag and time, always visible |
 | Replay bar | Shown in replay mode: start, previous / next action, play / pause, time slider, speed ¼× … 30×, resume from here, save and open recording, exit |
@@ -70,13 +70,14 @@ classroom relay additionally accepts instructor commands only with the PIN of th
 | Sewage & incinerator | Sewage treatment plant (aeration, chlorination, discharge) and sludge / garbage incinerator. |
 | Ballast & water treatment | Six ballast tanks, two pumps, sea suction, overboard and tank valves, treatment plant (filter with back-flush, UV reactor, by-pass), draught, trim and heel. |
 | Bunkering & deck machinery | Bunker station (manifold connection, grade, agreed rate, tank valves, line pressure, overflow), deck hydraulic power pack for mooring winches and windlass. |
+| Exhaust gas cleaning | Exhaust path with SCR reactor and scrubber; SCR engage / by-pass, urea dosing unit with NOx set-point, soot blowing; scrubber damper, open / closed loop, wash water pumps and valves, alkali dosing, process and holding tanks; discharge monitoring (pH, PAH, turbidity); continuous emission monitoring with the limits of the sea area. |
 | Fire & refrigeration | Fire detection zones, fire and emergency fire pumps, fire main, local water mist system, CO₂ release with pre-alarm, quick-closing valves, ventilation stops, provision refrigeration plant. |
 
 ### Monitoring
 
 | Page | Content and controls |
 |---|---|
-| Alarm list | Alarm list with tag, text, group, value, limit, time, state (unacknowledged / acknowledged / returned), acknowledgement, filter by group. |
+| Alarm list | Alarm list with tag, text, group, value, limit, time, state (unacknowledged / acknowledged / returned), acknowledgement; watch-keeping panel: attended / unattended (UMS) with readiness check, dead-man alarm. |
 | Trends | Trend recorder: freely selected plant variables against time, several time bases. |
 | Event log | Alarm and event log: every alarm, return to normal, acknowledgement, operator action, bridge order and instructor action with its time; filter by kind, export as a text file for printing. |
 | Engine log book | Engine log book: watch readings of the plant taken manually or automatically, CSV export. |
@@ -99,7 +100,7 @@ classroom relay additionally accepts instructor commands only with the PIN of th
 | Load an initial condition, start / freeze / time factor, save and load snapshots | Session & exercises |
 | Start an exercise on one or all stations | Session & exercises, Classroom network |
 | Insert, arm for a later time and remove malfunctions | Instructor station, Classroom network |
-| Change the operating environment | Instructor station |
+| Change the operating environment, sea area | Instructor station |
 | Bridge orders (telegraph, control transfer, messages) and two-way text communication | Instructor station, Classroom network |
 | Monitor all stations, view a trainee plant | Classroom network |
 | Replay, also slow and fast, restart from a replay position, save a recording | Replay bar |

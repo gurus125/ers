@@ -117,8 +117,9 @@ export function stepME(s, dt) {
 
   // ---------------- flow through engine and turbine: solve exhaust receiver pressure ----------------
   const aEng = P.Aeq * sat01(rps / 0.25);
-  const tExhK = me.tExh + 273.15;
-  const pBack = pAmb + 0.025 * (1 + 4 * (s.stm.egeSoot || 0)) * (me.mGas / 16.4) ** 2;
+  const egc = s.egc || { dpBar: 0, dpScr: 0, dTTurb: 0 };              // scrubber back pressure, SCR reactor before the turbine
+  const tExhK = me.tExh + 273.15 - egc.dTTurb;                        // turbine inlet (the SCR reactor takes heat while warming up)
+  const pBack = pAmb + 0.025 * (1 + 4 * (s.stm.egeSoot || 0)) * (me.mGas / 16.4) ** 2 + egc.dpBar;
   const aT = P.At * (1 - 0.3 * (f.tc_nozzle || 0));
   const mf = me.mFuel;
   const flowEng = (pe) => (aEng * me.pScav * 1e5 * psi(pe / me.pScav, 1.4)) / Math.sqrt(R_AIR * tScavK);

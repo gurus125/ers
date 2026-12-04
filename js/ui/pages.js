@@ -5,6 +5,7 @@ import { air, steam, bilge, steering, safety, waste } from './pages/systems2.js'
 import { msb, esb } from './pages/power.js';
 import { session, alarms, trends, eventLog, instructor, assess, help, logbook } from './pages/info.js';
 import { sgtg, ballast, bunker } from './pages/systems3.js';
+import { emission } from './pages/systems4.js';
 import { classroom } from './pages/classroom.js';
 
 const P = (id, group, name, build, al = []) => ({ id, group, name, build, alarms: al });
@@ -33,6 +34,7 @@ export const PAGES = [
   P('waste', 'Systems', 'Sewage & incinerator', waste),
   P('ballast', 'Systems', 'Ballast & water treatment', ballast),
   P('bunker', 'Systems', 'Bunkering & deck machinery', bunker),
+  P('emis', 'Systems', 'Exhaust gas cleaning', emission),
   P('safety', 'Systems', 'Fire & refrigeration', safety, ['FIRE']),
   P('alarms', 'Monitoring', 'Alarm list', alarms),
   P('trends', 'Monitoring', 'Trends', trends),
