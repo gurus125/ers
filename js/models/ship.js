@@ -37,7 +37,7 @@ export function stepShip(s, dt) {
   const sh = s.ship, P = SHIP, env = s.env;
   const n = s.me.rpm / 60;
   const { T, Q } = propLoad(n, sh.v, s.f);
-  const rf = 1 + env.weather * 0.35 + (s.f.hull_foul || 0) * 0.3;
+  const rf = (1 + env.weather * 0.35 + (s.f.hull_foul || 0) * 0.3) * (s.bal ? 0.78 + 0.22 * Math.min(s.bal.draft / 10.7, 1.1) : 1);
   const rud = (s.sg.rudder * Math.PI) / 180;
   const R = P.kR * rf * sh.v * Math.abs(sh.v) * (1 + 1.5 * rud * rud);
   sh.v += ((T * (1 - P.t) - R) / P.mass) * dt;

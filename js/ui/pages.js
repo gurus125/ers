@@ -4,6 +4,7 @@ import { cooling, jacket, lube, fuel, transfer } from './pages/systems1.js';
 import { air, steam, bilge, steering, safety, waste } from './pages/systems2.js';
 import { msb, esb } from './pages/power.js';
 import { session, alarms, trends, eventLog, instructor, assess, help, logbook } from './pages/info.js';
+import { sgtg, ballast, bunker } from './pages/systems3.js';
 import { classroom } from './pages/classroom.js';
 
 const P = (id, group, name, build, al = []) => ({ id, group, name, build, alarms: al });
@@ -19,6 +20,7 @@ export const PAGES = [
   P('turbo', 'Propulsion', 'Turbocharger & air', turbo),
   P('msb', 'Electrical', 'Main switchboard', msb, ['ELEC']),
   P('esb', 'Electrical', 'Emergency & distribution', esb),
+  P('sgtg', 'Electrical', 'Shaft & turbo generator', sgtg),
   P('cooling', 'Systems', 'SW & LT cooling', cooling, ['COOL']),
   P('jacket', 'Systems', 'Jacket water & FWG', jacket),
   P('lube', 'Systems', 'Lubricating oil', lube),
@@ -29,6 +31,8 @@ export const PAGES = [
   P('bilge', 'Systems', 'Bilge & OWS', bilge, ['AUX']),
   P('steering', 'Systems', 'Steering gear', steering),
   P('waste', 'Systems', 'Sewage & incinerator', waste),
+  P('ballast', 'Systems', 'Ballast & water treatment', ballast),
+  P('bunker', 'Systems', 'Bunkering & deck machinery', bunker),
   P('safety', 'Systems', 'Fire & refrigeration', safety, ['FIRE']),
   P('alarms', 'Monitoring', 'Alarm list', alarms),
   P('trends', 'Monitoring', 'Trends', trends),

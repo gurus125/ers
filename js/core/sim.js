@@ -12,6 +12,8 @@ import { initFuel, stepFuel } from '../models/fuel.js';
 import { initAir, stepAir } from '../models/air.js';
 import { initSteam, stepSteam, burnerReset } from '../models/steam.js';
 import { initAux, initWaste, stepAux } from '../models/aux.js';
+import { initPTO, sgCmd, tgCmd } from '../models/pto.js';
+import { initHull, stepHull, bunkerCmd } from '../models/hull.js';
 
 export const VERSION = 3;
 export const DT = 0.05;
@@ -32,7 +34,7 @@ export function coldState() {
   for (const id in MOTORS) s.m[id] = newMotor();
   s.al = initAlarms();
   s.me = initME(); s.mec = initMEC(); s.ship = initShip(); s.el = initEL(); s.el.edg.auto = 0;
-  initSteam(s); initAux(s); initWaste(s); initCooling(s); initLube(s); initFuel(s); initAir(s);
+  initSteam(s); initAux(s); initWaste(s); initCooling(s); initLube(s); initFuel(s); initAir(s); initPTO(s); initHull(s);
   return s;
 }
 
@@ -60,6 +62,7 @@ export class Sim {
     stepFuel(s, dt);
     stepSteam(s, dt);
     stepAux(s, dt);
+    stepHull(s, dt);
     stepME(s, dt);
     stepShip(s, dt);
     for (const h of this.hooks) h(this, dt);
@@ -124,6 +127,7 @@ export class Sim {
   /** Generic setter by path, e.g. set('ctl.ltT.sp', 38, 'LT temperature set-point'). */
   set(path, val, label) {
     const p = path.split('.'); let o = this.s;
+    if (p.some((k) => k === '__proto__' || k === 'constructor' || k === 'prototype')) return;
     for (let i = 0; i < p.length - 1; i++) o = o[p[i]];
     o[p[p.length - 1]] = val;
     if (label !== null) this.log(`ACTION ${label || path} = ${val}`, 'action');
@@ -165,6 +169,12 @@ export class Sim {
     this.log(`ACTION Incinerator: ${op.toUpperCase()}`, 'action');
     return '';
   }
+  /** Shaft generator panel: on, off, close, open, reset, mode. */
+  sgen(op) { const r = sgCmd(this.s, op); this.log(`ACTION Shaft generator: ${op.toUpperCase()}${r ? ' -> ' + r : ''}`, 'action'); return r; }
+  /** Turbo generator panel: start, stop, close, open, reset, mode. */
+  tgen(op) { const r = tgCmd(this.s, op); this.log(`ACTION Turbo generator: ${op.toUpperCase()}${r ? ' -> ' + r : ''}`, 'action'); return r; }
+  /** Bunker station: connect, disconnect, rate (m3/h), grade. */
+  bunker(op, val) { const r = bunkerCmd(this.s, op, val); this.log(`ACTION Bunker station: ${op.toUpperCase()}${val !== undefined ? ' ' + val : ''}${r ? ' -> ' + r : ''}`, 'action'); return r; }
   burnerReset() { burnerReset(this.s); this.log('ACTION Boiler burner lock-out reset', 'action'); }
   fault(id, sev) {
     if (sev) this.s.f[id] = sev; else delete this.s.f[id];
@@ -187,6 +197,8 @@ export class Sim {
     // states saved before equipment was added: fill in the new parts in their stopped condition
     for (const id in MOTORS) if (!s.m[id]) s.m[id] = newMotor();
     if (!s.wst) { initWaste(s); if (s.el.bus.live) { s.m.sewb.cmd = 1; s.wst.sewAuto = 1; s.wst.bio = 1; } }   // plant in service
+    if (!s.el.sg) initPTO(s);
+    if (!s.bal) initHull(s);
     this.s = s; this.acc = 0;
   }
 }

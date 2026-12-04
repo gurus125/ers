@@ -75,6 +75,11 @@ for (let k = 1; k <= 3; k++) {
 add('dg_fuel_block', 'Electrical', 'Fuel supply to generators interrupted (black-out)', false);
 add('edg_fail', 'Electrical', 'Emergency generator fails to start', false);
 add('el_extra_load', 'Electrical', 'Abnormal additional electrical load (0-600 kW)');
+add('sg_conv', 'Electrical', 'Shaft generator frequency converter fault (trip)', false, 'Black-out if the shaft generator is alone on the bus');
+add('sg_cool', 'Electrical', 'Shaft generator converter cooling reduced (capacity limited)');
+add('tg_vac', 'Electrical', 'Turbo generator condenser air leak (vacuum falling)');
+add('tg_vib', 'Electrical', 'Turbo generator rotor vibration (trips above 50 %)');
+add('tg_nozzle', 'Electrical', 'Turbo generator nozzles fouled (output limited)');
 // steam
 add('blr_flame', 'Steam', 'Boiler flame failure (photocell / fuel)', false);
 add('blr_burner_foul', 'Steam', 'Boiler burner nozzle fouled');
@@ -98,6 +103,9 @@ add('ref_leak', 'Auxiliaries', 'Refrigerant leak, provision plant');
 add('sew_block', 'Auxiliaries', 'Sewage discharge line blocked', false, 'Pump runs, level keeps rising');
 add('inc_flame', 'Auxiliaries', 'Incinerator burner flame failure', false, 'Trip during firing');
 add('inc_water', 'Auxiliaries', 'Water in the sludge fed to the incinerator', true, 'Furnace temperature falls, unstable');
+add('bwts_uv', 'Auxiliaries', 'Ballast water treatment: UV lamps ageing (intensity low)');
+add('bwts_filter', 'Auxiliaries', 'Ballast water filter clogging quickly (muddy harbour water)');
+add('deck_hyd_leak', 'Auxiliaries', 'Deck machinery hydraulic oil leak');
 add('fire_er', 'Fire', 'Fire in engine room (purifier room)', false);
 // motor trips
 for (const id in MOTORS) add('trip_' + id, 'Motor trips', MOTORS[id].name + ': overload trip', false);

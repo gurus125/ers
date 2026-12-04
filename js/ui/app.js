@@ -7,10 +7,14 @@ import { PAGES } from './pages.js';
 import { ScenarioEngine } from '../core/scenarios.js';
 import { net } from './net.js';
 import { sound } from './sound.js';
+import { Recorder } from '../core/recorder.js';
+import { RELEASE } from '../core/version.js';
 
 const $ = (q) => document.querySelector(q);
 const sim = new Sim();
 const scn = new ScenarioEngine(sim);
+const rec = new Recorder(sim);
+{ const start = scn.start.bind(scn); scn.start = (id) => { start(id); rec.reset(); }; }      // an exercise is recorded from its start
 
 export const CTL = {
   ltT: { name: 'LT cooling water temperature controller', unit: '°C', min: 28, max: 45, step: 1, pv: (s) => s.lt.tSup },
@@ -61,7 +65,7 @@ pop.addEventListener('mousedown', (e) => { if (e.target === pop) closeDlg(); });
 document.addEventListener('mousedown', (e) => { ui.lastClick = { x: e.clientX, y: e.clientY }; }, true);
 
 export const ui = {
-  sim, scn, lastClick: null, dlgUpdate: null, muted: false,
+  sim, scn, rec, lastClick: null, dlgUpdate: null, muted: false,
   toast(text, cls = '') {
     const d = document.createElement('div'); d.textContent = text; d.className = cls;
     $('#toast').appendChild(d); setTimeout(() => d.remove(), 7000);
@@ -118,11 +122,12 @@ export const ui = {
   go(id) { show(id); },
   async loadIC(file, name) {
     const r = await fetch(`ics/${file}.json`); if (!r.ok) { ui.toast('Cannot load initial condition ' + file, 'bad'); return; }
-    sim.restore(await r.text()); sim.s.log = []; TREND.reset(); scn.stop();
+    sim.restore(await r.text()); sim.s.log = []; TREND.reset(); scn.stop(); rec.reset(); replayBar();
     sim.log(`INSTR  Initial condition loaded: ${sim.s.name}`, 'instr'); ui.toast('Loaded: ' + sim.s.name);
     rebuild();
   },
-  restore(json) { sim.restore(json); TREND.reset(); rebuild(); },
+  restore(json) { sim.restore(json); TREND.reset(); rec.reset(); replayBar(); rebuild(); },
+  replay() { openReplay(); },
 };
 
 // ---------------- navigation ----------------
@@ -175,13 +180,19 @@ function buildTop() {
   const zoom = () => { const z = host.classList.toggle('zoom'); $('#btnZoom').classList.toggle('on', z); try { localStorage.setItem('ers.zoom', z ? '1' : ''); } catch (e) { /* ignore */ } };
   $('#btnZoom').addEventListener('click', zoom); ui.zoom = zoom;
   try { if (localStorage.getItem('ers.zoom')) zoom(); } catch (e) { /* ignore */ }
+  $('#btnReplay').addEventListener('click', () => (rec.replaying ? closeReplay() : openReplay()));
+  const dim = (v) => { $('#shell').style.filter = v < 100 ? `brightness(${v / 100})` : ''; };
+  let d0 = 100; try { d0 = +localStorage.getItem('ers.dim') || 100; } catch (e) { /* ignore */ }
+  $('#dim').value = d0; dim(d0);
+  $('#dim').addEventListener('input', (e) => { dim(+e.target.value); try { localStorage.setItem('ers.dim', e.target.value); } catch (x) { /* ignore */ } });
+  $('.brand-mark').title = `Engine Room Simulator ${RELEASE.version} (${RELEASE.date})`;
   $('#btnSound').addEventListener('click', () => { const on = sound.toggle(); $('#btnSound').classList.toggle('on', on); $('#vol').hidden = !on; });
   $('#vol').value = sound.level * 100; $('#vol').addEventListener('input', (e) => sound.setLevel(e.target.value / 100));
 }
 const chip = (i, txt, cls = '') => { const c = $('#chip' + i); c.lastChild.textContent = txt; c.className = 'chip ' + cls; };
 function updateTop(s) {
   $('#clock').textContent = hms(s.clock); $('#elapsed').textContent = 'T+ ' + hms(s.t);
-  $('#icName').textContent = (scn.active ? scn.active.title : s.name) || '';
+  $('#icName').textContent = (rec.replaying ? 'REPLAY · ' : '') + ((scn.active ? scn.active.title : s.name) || '');
   $('#bFreeze').classList.toggle('on', sim.frozen);
   $('#speed').querySelectorAll('[data-x]').forEach((b) => b.classList.toggle('on', !sim.frozen && +b.dataset.x === sim.speed));
   chip(0, TELEGRAPH[s.mec.bridgeOrder].short, s.mec.tgMismatch ? 'warn' : '');
@@ -226,27 +237,84 @@ sim.onLog = (text, kind) => { if (kind === 'bridge') ui.toast(text.replace('BRID
 let lastT = performance.now(), lastUi = 0, lastSave = 0;
 function tick() {
   const now = performance.now();
-  sim.advance((now - lastT) / 1000); lastT = now;
+  if (rec.replaying) rec.play((now - lastT) / 1000); else sim.advance((now - lastT) / 1000);
+  lastT = now;
   TREND.sample(sim.s);
   if (now - lastUi > 110) {
     lastUi = now;
     updateTop(sim.s);
     if (curPage && curPage.update) curPage.update(sim.s);
     if (ui.dlgUpdate) ui.dlgUpdate(sim.s);
-    horn(sim.s, now); sound.update(sim.s, sim.frozen);
+    horn(sim.s, now); sound.update(sim.s, sim.frozen || (rec.replaying && !rec.playing));
+    if (rec.replaying) updateReplay();
     if (cur && cur.instr && curLocked !== net.locked()) rebuild();
   }
-  if (now - lastSave > 20000) { lastSave = now; try { localStorage.setItem('ers.autosave', sim.snapshot()); } catch (e) { /* storage unavailable */ } }
+  if (now - lastSave > 20000 && !rec.replaying) { lastSave = now; try { localStorage.setItem('ers.autosave', sim.snapshot()); } catch (e) { /* storage unavailable */ } }
 }
 document.addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
   if (e.key === 'a' || e.key === 'A') sim.ack();
-  else if (e.key === ' ') { sim.frozen = !sim.frozen; e.preventDefault(); }
+  else if (e.key === ' ') { if (rec.replaying) rec.playing = !rec.playing; else sim.frozen = !sim.frozen; e.preventDefault(); }
   else if (e.key === 'Escape') closeDlg();
   else if (e.key === 'z' || e.key === 'Z') ui.zoom();
 });
 
+// ---------------- replay (debriefing) ----------------
+const RSPEED = [0.25, 0.5, 1, 2, 5, 10, 30];
+const rbar = $('#replay');
+function replayBar() { rbar.hidden = !rec.replaying; document.body.classList.toggle('replaying', rec.replaying); }
+function openReplay() {
+  if (rec.replaying) return;
+  if (rec.duration < 5) { ui.toast('Nothing recorded yet: the recording starts when an initial condition or exercise is loaded.'); return; }
+  rec.enter(); scn.attach(); TREND.reset(); buildReplay(); replayBar(); rebuild();
+}
+function closeReplay() { rec.exit(); scn.attach(); TREND.reset(); replayBar(); rebuild(); }
+function buildReplay() {
+  rbar.innerHTML = `<b>REPLAY</b><button id="rpStart" title="Back to the start">⏮</button><button id="rpPrev" title="Previous operator action">◀ action</button><button id="rpPlay" class="on"></button><button id="rpNext" title="Next operator action">action ▶</button>
+    <input id="rpPos" type="range" min="0" max="1000" step="1"><span id="rpTime"></span>
+    <span class="rps">${RSPEED.map((x) => `<button data-x="${x}">${x < 1 ? (x === 0.25 ? '¼' : '½') : x}×</button>`).join('')}</span>
+    <button id="rpResume" class="amber" title="Discard the rest of the recording and let the trainee continue from this moment">RESUME FROM HERE</button>
+    <button id="rpSave" title="Save the recording to a file">SAVE</button><button id="rpLoad" title="Open a recording file">OPEN</button><button id="rpExit" class="red">EXIT REPLAY</button><input id="rpFile" type="file" accept=".json,.ersrec" hidden>`;
+  const q = (x) => rbar.querySelector(x);
+  const seek = (t) => { rec.seek(t); TREND.reset(); };
+  q('#rpStart').onclick = () => seek(rec.t0);
+  q('#rpPlay').onclick = () => { if (!rec.playing && sim.s.t >= rec.tEnd - 0.1) seek(rec.t0); rec.playing = !rec.playing; };
+  q('#rpPrev').onclick = () => { const m = rec.marks().filter((t) => t < sim.s.t - 3); seek(m.length ? m[m.length - 1] - 2 : rec.t0); };
+  q('#rpNext').onclick = () => { const m = rec.marks().find((t) => t > sim.s.t + 2.5); if (m !== undefined) seek(m - 2); };
+  q('#rpPos').oninput = (e) => { rec.playing = false; seek(rec.t0 + (rec.duration * e.target.value) / 1000); };
+  rbar.querySelectorAll('[data-x]').forEach((b) => { b.onclick = () => { rec.speed = +b.dataset.x; }; });
+  q('#rpExit').onclick = closeReplay;
+  q('#rpResume').onclick = () => ui.confirm('Continue the exercise from this replay position? The later part of the recording is discarded.', () => { rec.resumeHere(); scn.attach(); sim.frozen = true; replayBar(); rebuild(); ui.toast('Exercise resumed from the replay position – simulation is frozen, press run to continue.'); });
+  q('#rpSave').onclick = () => {
+    const blob = new Blob([rec.export({ station: net.name, exercise: scn.active ? scn.active.title : sim.s.name, release: RELEASE.version, saved: new Date().toISOString() })], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `ers-recording-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '')}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  };
+  q('#rpLoad').onclick = () => q('#rpFile').click();
+  q('#rpFile').onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try { const meta = rec.import(await f.text()); scn.attach(); TREND.reset(); rebuild(); ui.toast(`Recording opened${meta.station ? ': ' + meta.station : ''}${meta.exercise ? ' · ' + meta.exercise : ''}. EXIT REPLAY returns to the end of that recording.`); }
+    catch (err) { ui.toast('Cannot open recording: ' + err.message, 'bad'); }
+    e.target.value = '';
+  };
+}
+function updateReplay() {
+  const q = (x) => rbar.querySelector(x); if (!q('#rpPlay')) return;
+  q('#rpPlay').textContent = rec.playing ? '❚❚ pause' : '▶ play';
+  if (document.activeElement !== q('#rpPos')) q('#rpPos').value = rec.duration > 0 ? Math.round(((sim.s.t - rec.t0) / rec.duration) * 1000) : 0;
+  q('#rpTime').textContent = `${hms(sim.s.t - rec.t0)} / ${hms(rec.duration)}`;
+  rbar.querySelectorAll('[data-x]').forEach((b) => b.classList.toggle('on', +b.dataset.x === rec.speed));
+}
+
+// ---------------- kiosk mode (trainee stations): index.html?kiosk=1 ----------------
+if (/[?&]kiosk=1/.test(location.search)) {
+  document.body.classList.add('kiosk');
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
+  document.addEventListener('keydown', (e) => { if (e.key === 'F5' || e.key === 'F1' || e.key === 'F3' || e.key === 'F12' || ((e.ctrlKey || e.metaKey) && /^[rRpPsSuUoOnNtTwW]$/.test(e.key))) e.preventDefault(); }, true);
+  window.addEventListener('beforeunload', (e) => { e.preventDefault(); e.returnValue = ''; });
+  document.addEventListener('click', () => { const el = document.documentElement; if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {}); }, true);
+}
+
 buildTop(); buildNav(); net.init(ui);
 show((location.hash || '#session').slice(1));
 setInterval(tick, 50);
-window.ers = { sim, ui, scn, net };
+window.ers = { sim, ui, scn, net, rec };

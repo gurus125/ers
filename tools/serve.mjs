@@ -13,7 +13,7 @@ const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const args = process.argv.slice(2);
 const pinAt = args.indexOf('--pin');
 const PIN = pinAt >= 0 ? String(args[pinAt + 1] || '') : '';
-const port = +(args.find((a, i) => /^\d+$/.test(a) && i !== pinAt + 1) || 8080);
+const port = +(args.find((a, i) => /^\d+$/.test(a) && (pinAt < 0 || i !== pinAt + 1)) || 8080);
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 
 const stations = new Map();       // id -> { id, name, seen, summary, queue: [], snapshot, snapT }

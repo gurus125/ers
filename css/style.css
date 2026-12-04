@@ -128,3 +128,12 @@ svg.mimic { min-width: 960px; min-height: 540px; }
 @media (max-width: 1180px) { .chips { display: none; } }
 @media (max-width: 900px) { .speed button:nth-child(n+4):not(:last-child) { display: none; } .brand div { display: none; } .brand { flex: none; } .snd input { display: none; } }
 @media (max-width: 1560px) { .speed button { padding: 4px 5px; } .brand { flex-basis: 150px; } }
+
+/* replay bar, dimmer, kiosk */
+#replay { position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: #2b2208; border-top: 2px solid var(--amber); font-size: 13px; }
+#replay[hidden] { display: none; }
+#replay b { color: var(--amber); letter-spacing: 1px; } #replay #rpPos { flex: 1; min-width: 120px; } #replay #rpTime { font-variant-numeric: tabular-nums; min-width: 132px; text-align: center; }
+#replay .rps button { min-width: 34px; padding: 4px 5px; }
+body.replaying #shell { padding-bottom: 50px; } body.replaying #top { box-shadow: inset 0 -3px 0 var(--amber); }
+#dim { width: 60px; }
+body.kiosk { user-select: none; }

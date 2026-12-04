@@ -199,7 +199,7 @@ export function stepAux(s, dt) {
     fi.detect = 1;
     const vent = (m.erf1.on || m.erf2.on) ? 1 : 0, fuelFeed = fi.qcv ? 0 : 1;
     let grow = 0.0025 * (0.4 + 0.6 * vent) * (0.3 + 0.7 * fuelFeed);
-    if (fi.mist && fi.er < 0.35) grow -= 0.012;                              // local water-mist effective on a small fire
+    if (fi.mistOn && fi.er < 0.35) grow -= 0.012;                              // local water-mist effective on a small fire
     if (fi.co2) { fi.co2T += dt; grow -= vent ? 0.002 : 0.03; }
     fi.er = clamp(fi.er + grow * dt, 0, 1);
     if (fi.er <= 0) { fi.er = 0; fi.out = 1; delete f.fire_er; }

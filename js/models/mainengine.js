@@ -210,7 +210,7 @@ export function stepME(s, dt) {
   let w = (me.rpm * Math.PI) / 30;
   let qProp = 0;
   for (let k = 0; k < nSub; k++) {
-    qProp = propLoad(w / (2 * Math.PI), s.ship.v, f).Q;
+    qProp = propLoad(w / (2 * Math.PI), s.ship.v, f).Q + (s.el.sg.pShaft * 1000) / Math.max(Math.abs(w), 6) * Math.sign(w || 1);
     const drive = fireDir * qInd + qAir - qProp;
     if (Math.abs(w) < 0.02 && Math.abs(drive) <= qFric * 1.3) { w = 0; continue; }
     const fr = w !== 0 ? Math.sign(w) * qFric : Math.sign(drive) * qFric;

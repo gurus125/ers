@@ -19,8 +19,8 @@ export function msb(host, ui) {
   m.val(50, 95, { label: 'BUS VOLTAGE', fn: (s) => s.el.bus.v * EL.Vn, unit: 'V', dec: 0, w: 96, alarm: ['EL-VL', 'EL-VH'] });
   m.val(160, 95, { label: 'FREQUENCY', fn: (s) => s.el.bus.f, unit: 'Hz', dec: 2, w: 96, alarm: ['EL-FL', 'EL-FH'] });
   m.val(270, 95, { label: 'TOTAL LOAD', fn: (s) => s.el.bus.p, unit: 'kW', dec: 0, w: 96 });
-  m.val(380, 95, { label: 'CAPACITY ON LINE', fn: (s) => s.el.gen.reduce((a, g) => a + g.cb, 0) * EL.Pr, unit: 'kW', dec: 0, w: 110 });
-  m.val(505, 95, { label: 'RESERVE', fn: (s) => Math.max(0, s.el.gen.reduce((a, g) => a + g.cb, 0) * EL.Pr - s.el.bus.p), unit: 'kW', dec: 0, w: 96 });
+  m.val(380, 95, { label: 'CAPACITY ON LINE', fn: (s) => s.el.bus.cap + (s.el.tg.cb ? s.el.tg.p : 0), unit: 'kW', dec: 0, w: 110 });
+  m.val(505, 95, { label: 'RESERVE', fn: (s) => Math.max(0, s.el.bus.cap + (s.el.tg.cb ? s.el.tg.p : 0) - s.el.bus.p), unit: 'kW', dec: 0, w: 96 });
   m.lamp(640, 106, { label: 'BLACK-OUT', fn: (s) => !s.el.bus.live, color: 'red', r: 9 });
   m.lamp(760, 106, { label: 'Non-essential 1 tripped', fn: (s) => !s.el.ne1, color: 'amber' });
   m.lamp(940, 106, { label: 'Non-essential 2 tripped', fn: (s) => !s.el.ne2, color: 'amber' });
@@ -115,9 +115,11 @@ export function msb(host, ui) {
   m.button(sx + 122, 550, 100, 34, 'PMS MANUAL', () => sim.set('el.pms.auto', 0, 'Power management MANUAL'), { active: (s) => !s.el.pms.auto, color: 'amber' });
   m.text(sx + 16, 612, 'Minimum generators on line', { cls: 'note' });
   [1, 2, 3].forEach((n) => m.button(sx + 190 + (n - 1) * 40, 594, 36, 28, String(n), () => sim.set('el.pms.minGens', n, 'PMS minimum generators'), { active: (s) => s.el.pms.minGens === n }));
-  m.dyn(sx + 16, 650, (s) => { const p = s.el.pms; return p.starting >= 0 ? `Starting stand-by generator DG${p.starting + 1}` : p.hiT > 1 ? `High load: start in ${fmt(Math.max(0, 15 - p.hiT), 0)} s` : p.loT > 5 ? 'Low load: stop timer running' : 'Load within limits'; }, { cls: 'mid' });
+  [['sym', 'ISOCHRONOUS'], ['asym', 'ASYMMETRIC'], ['droop', 'DROOP']].forEach(([k, n], i) => m.button(sx + 16 + i * 112, 656, 106, 26, n, () => sim.set('el.pms.share', k, 'PMS load sharing mode'), { active: (s) => (s.el.pms.share || 'sym') === k, color: 'green' }));
+  m.lamp(sx + 250, 567, { label: 'SG', fn: (s) => s.el.sg.cb, color: 'green' }); m.lamp(sx + 305, 567, { label: 'TG', fn: (s) => s.el.tg.cb, color: 'green' });
+  m.dyn(sx + 16, 644, (s) => { const p = s.el.pms; return p.starting >= 0 ? `Starting stand-by generator DG${p.starting + 1}` : p.hiT > 1 ? `High load: start in ${fmt(Math.max(0, 15 - p.hiT), 0)} s` : p.loT > 5 ? 'Low load: stop timer running' : 'Load within limits'; }, { cls: 'mid' });
   ['Start: load above 85 % for 15 s, or 100 % at once', 'Stop: remaining sets below 60 % for 5 min', 'Black-out: stand-by set starts, closes on the dead bus;', 'essential pumps restart sequentially',
-    'Preferential trip at 100 % current: NE1 5 s, NE2 10 s', 'Protection: reverse power · overcurrent ·', 'under-frequency · under-voltage'].forEach((t, i) => m.text(sx + 16, 690 + i * 18, t, { cls: 'note' }));
+    'Preferential trip at 100 % current: NE1 5 s, NE2 10 s', 'Protection: reverse power · overcurrent ·', 'under-frequency · under-voltage'].forEach((t, i) => m.text(sx + 16, 704 + i * 17, t, { cls: 'note' }));
   m.dyn(sx + 16, 840, (s) => `Fuel: ${s.fo.dgSel ? 'HFO' : 'MDO'} · start air ${fmt(s.air.pDg, 1)} bar · 24 V DC ${s.el.ctl24 ? 'OK' : 'LOST'}`, { cls: 'note' });
   return m;
 }

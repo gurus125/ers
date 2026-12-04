@@ -2,6 +2,8 @@
 // inhibit function and safety action ('sd' shut-down, 'sld' slow-down, 'sldc' cancellable slow-down).
 const run = (s) => Math.abs(s.me.rpm) > 20;
 const bus = (s) => s.el.bus.live;
+import { BAL } from '../models/hull.js';
+import { FO } from '../models/fuel.js';
 const A = [];
 const def = (tag, text, grp, fn, type, lim, dly = 2, inh = null, act = '') => A.push({ tag, text, grp, fn, type, lim, dly, inh, act });
 
@@ -119,6 +121,26 @@ def('SG-DEV', 'Rudder angle deviation - steering failure', 'AUX', (s) => s.sg.de
 def('REF-TH', 'Provision meat room temperature high', 'AUX', (s) => s.ref.tMeat, 'hi', -12, 60);
 def('FIRE-ER', 'FIRE ALARM - ENGINE ROOM', 'FIRE', (s) => s.fire.detect, 'on', 1, 0);
 def('ER-TH', 'Engine room temperature high', 'AUX', (s) => s.env.tER, 'hi', 50, 30);
+// ---- shaft and turbo generator ----
+def('SG-TRIP', 'Shaft generator tripped', 'ELEC', (s) => (s.el.sg.trip ? 1 : 0), 'on', 1, 0);
+def('SG-RPM', 'Shaft generator: shaft speed low - prepare diesel generator', 'ELEC', (s) => (s.el.sg.cb && s.me.rpm < 82 ? 1 : 0), 'on', 1, 2);
+def('SG-OVL', 'Shaft generator load above converter capacity', 'ELEC', (s) => (s.el.sg.cb && s.el.sg.p > s.el.sg.cap ? 1 : 0), 'on', 1, 3);
+def('TG-TRIP', 'Turbo generator tripped', 'ELEC', (s) => (s.el.tg.phase === 'trip' || /Island/.test(s.el.tg.trip) ? 1 : 0), 'on', 1, 0);
+def('TG-VAC', 'Turbo generator condenser vacuum low', 'ELEC', (s) => s.el.tg.vac, 'hi', 0.3, 5, (s) => s.el.tg.phase === 'stop' || s.el.tg.phase === 'trip');
+// ---- ballast, bunkering, deck machinery ----
+def('BAL-HEEL', 'Vessel list above 3 degrees', 'AUX', (s) => Math.abs(s.bal.heel), 'hi', 3, 10);
+def('BAL-TKH', 'Ballast tank level high (98 %)', 'AUX', (s) => (BAL.tanks.some((t) => s.bal.t[t.id] > 0.98 * t.cap) && s.bal.dir > 0 ? 1 : 0), 'on', 1, 2);
+def('BWTS-UV', 'Ballast water treatment: UV intensity low', 'AUX', (s) => (s.bal.flow > 20 && !s.v.balByp && s.bal.uvi < BAL.uvMin ? 1 : 0), 'on', 1, 5);
+def('BWTS-BYP', 'Ballast water treatment plant by-passed', 'AUX', (s) => (s.bal.flow > 20 && s.v.balByp ? 1 : 0), 'on', 1, 2);
+def('BWTS-FDP', 'Ballast water filter differential pressure high', 'AUX', (s) => s.bal.dpF, 'hi', 0.7, 5);
+def('BK-TKH', 'Fuel bunker tank level high (90 %)', 'FUEL', (s) => Math.max(s.fo.bunkP.vol, s.fo.bunkS.vol) / FO.capBunk, 'hi', 0.9, 2, (s) => s.bk.rate < 1);
+def('BK-TKHH', 'Fuel bunker tank level high-high (95 %)', 'FUEL', (s) => Math.max(s.fo.bunkP.vol, s.fo.bunkS.vol) / FO.capBunk, 'hi', 0.95, 1, (s) => s.bk.rate < 1);
+def('BK-DOH', 'MDO storage tank level high (90 %)', 'FUEL', (s) => s.fo.doStor.vol / FO.capDoStor, 'hi', 0.9, 2, (s) => s.bk.rate < 1);
+def('BK-PH', 'Bunker manifold pressure high', 'FUEL', (s) => s.bk.pLine, 'hi', 7, 1);
+def('BK-SPILL', 'OIL SPILL - fuel overflow on deck', 'FUEL', (s) => s.bk.spill, 'hi', 0.001, 0);
+def('DECK-HYD-PL', 'Deck machinery hydraulic pressure low', 'AUX', (s) => s.deck.low, 'on', 1, 4);
+def('DECK-HYD-TH', 'Deck machinery hydraulic oil temperature high', 'AUX', (s) => s.deck.tOil, 'hi', 65, 20);
+def('DECK-HYD-L', 'Deck machinery hydraulic oil tank level low', 'AUX', (s) => s.deck.tank, 'lo', 0.4, 3);
 // motor trips
 import { MOTORS } from './plant.js';
 for (const id in MOTORS) def('TRIP-' + id.toUpperCase(), MOTORS[id].name + ' tripped', 'ELEC', (s) => s.m[id].trip, 'on', 1, 0);

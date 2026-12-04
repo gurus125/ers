@@ -8,6 +8,7 @@
 //  Synchronising: phase angle difference integrates the slip frequency (synchroscope).
 import { clamp, lag, ramp } from '../core/util.js';
 import { MOTORS, FEEDERS } from '../core/plant.js';
+import { stepPTO, PTO } from './pto.js';
 
 export const EL = {
   Pr: 900, Sr: 1125, Vn: 450, fn: 60, H: 1.3, droop: 0.04, dq: 0.04, Qr: 675,
@@ -30,7 +31,7 @@ export function initEL() {
     tie: 1, gen: [newGen(0), newGen(1), newGen(2)],
     edg: { phase: 'stop', auto: 1, cb: 0, t: 0, p: 0, fuel: 0.9, tDead: 0, tBack: 0, fail: 0 },
     shore: { avail: 0, cb: 0, p: 0 },
-    pms: { auto: 1, minGens: 1, hiT: 0, loT: 0, boT: 0, starting: -1, startT: 0 },
+    pms: { auto: 1, share: 'sym', minGens: 1, hiT: 0, loT: 0, boT: 0, starting: -1, startT: 0 },
     ne1: 1, ne2: 1, prefT: 0, syncSel: -1, ctl24: 1, batt: 1, blackout: 0, boCount: 0, dgFuel: 0, dgAir: 0, pMotors: 0,
     lastSync: '',
   };
@@ -48,7 +49,7 @@ export function genStart(s, i) {
 export function genStop(s, i) {
   const g = s.el.gen[i], el = s.el;
   if (g.phase === 'stop') return;
-  const others = el.gen.filter((x, k) => k !== i && x.cb).length;
+  const others = el.gen.filter((x, k) => k !== i && x.cb).length + (el.sg && el.sg.cb ? 1 : 0);
   if (g.cb && g.mode === 'auto' && el.pms.auto && others > 0) g.unload = 1;   // PMS unloads, opens ACB, cools down
   else { g.phase = 'cool'; g.t = g.cb ? 60 : 30; }
 }
@@ -153,7 +154,7 @@ export function stepEL(s, dt) {
   const sh = el.shore;
   if (!sh.avail) sh.cb = 0;
   const nCb = el.gen.reduce((a, g) => a + g.cb, 0);
-  if (sh.cb && nCb) sh.cb = 0;
+  if (sh.cb && (nCb || el.sg.cb)) sh.cb = 0;
 
   // ---------------- diesel engines ----------------
   let dgFuel = 0;
@@ -191,12 +192,16 @@ export function stepEL(s, dt) {
   const on = el.gen.filter((g) => g.cb);
   const bus = el.bus;
   let vTarget = 0;
+  // shaft and turbo generator take their share; the diesel generators carry the remainder
+  const pOther = sh.cb ? (stepPTO(s, dt, 0, []), 0) : stepPTO(s, dt, pMain, on);
+  const pDg = Math.max(0, pMain - pOther);
+  el.pDg = pDg;
   if (sh.cb) {
     bus.live = 1; bus.n = 1; bus.v = lag(bus.v, 1, 0.1, dt); sh.p = pMain;
     if (pMain > E.shorePr * 1.1) sh.cb = 0;
   } else if (on.length) {
     sh.p = 0;
-    const pLoadPu = (pMain * Math.pow(Math.max(bus.n, 0.3), 1.5) * (0.4 + 0.6 * bus.v * bus.v)) / E.Pr;   // on generator base
+    const pLoadPu = (pDg * Math.pow(Math.max(bus.n, 0.3), 1.5) * (0.4 + 0.6 * bus.v * bus.v)) / E.Pr;   // on generator base
     let sumPm = 0;
     for (const g of on) sumPm += g.pm / Math.max(bus.n, 0.2) - E.fric * bus.n / 1.0;
     const nG = on.length;
@@ -209,7 +214,7 @@ export function stepEL(s, dt) {
       g.p = (g.pm - E.fric * bus.n * bus.n - 2 * E.H * dn * bus.n) * E.Pr;
     }
     // reactive power sharing by voltage droop
-    const qLoad = pMain * Math.tan(Math.acos(E.pf)) * bus.v * bus.v;
+    const qLoad = pDg * Math.tan(Math.acos(E.pf)) * bus.v * bus.v;
     let sumV = 0;
     for (const g of on) sumV += g.vref * Math.min(bus.n / 0.95, 1) * (1 - 0.5 * (f['dg_avr' + (el.gen.indexOf(g) + 1)] || 0));
     vTarget = (sumV * E.Qr - E.dq * qLoad) / (nG * E.Qr);
@@ -219,9 +224,12 @@ export function stepEL(s, dt) {
       g.q = ((ve - vTarget) / E.dq) * E.Qr;
       g.v = bus.v;
     }
+  } else if (el.sg.cb) {
+    // shaft generator alone: the frequency converter holds 60 Hz / 450 V
+    sh.p = 0; bus.live = 1; bus.n = lag(bus.n || 0.97, 1, 0.4, dt); bus.v = lag(bus.v || 0.9, 1, 0.3, dt);
   } else { bus.live = 0; bus.n = 0; bus.v = 0; sh.p = 0; }
   bus.f = bus.n * E.fn; bus.p = bus.live ? pMain : 0; bus.q = bus.live ? pMain * 0.698 : 0;
-  bus.cap = on.length * E.Pr;
+  bus.cap = on.length * E.Pr + (el.sg.cb ? el.sg.cap : 0);
 
   // ---------------- individual machines ----------------
   for (let i = 0; i < 3; i++) {
@@ -275,7 +283,7 @@ export function stepEL(s, dt) {
   el.dgFuel = dgFuel;
 
   // preferential trip of non-essential consumers
-  const maxI = Math.max(...el.gen.map((g) => (g.cb ? g.i / 1443 : 0)));
+  const maxI = Math.max(...el.gen.map((g) => (g.cb ? g.i / 1443 : 0)), el.sg.cb && el.sg.cap > 1 ? el.sg.p / el.sg.cap : 0);
   if (maxI > 1.0) { el.prefT += dt; if (el.prefT > 5) el.ne1 = 0; if (el.prefT > 10) el.ne2 = 0; } else el.prefT = Math.max(0, el.prefT - dt);
 
   // black-out bookkeeping
@@ -317,15 +325,30 @@ function stepPMS(s, dt) {
     else if (running !== undefined) gens[running].syncReq = 1;
   } else pms.boT = 0;
 
+  // shaft generator alone on the bus: bring in a diesel generator before the shaft speed or the
+  // converter capacity becomes insufficient (manoeuvring, slow-down, heavy load)
+  const sg = el.sg;
+  if (bus.live && sg.cb && online.length === 0 && (s.me.rpm < 88 || s.mec.sp < 92 || sg.p > 0.92 * sg.cap || s.mec.sld || s.mec.sd)) {
+    if (!gens.some((g) => g.syncReq || g.phase === 'start' || (g.phase === 'run' && auto(g)))) {
+      const i = nextStandby(); if (i !== undefined) { genStart(s, i); gens[i].syncReq = 1; gens[i].ref = 1.0; }
+    } else gens.forEach((g) => { if (auto(g) && g.phase === 'run' && !g.cb) g.syncReq = 1; });
+  }
   if (!bus.live || el.shore.cb || online.length === 0) return;
-  const loadPu = bus.p / bus.cap;
+  const loadPu = el.pDg / (online.length * E.Pr);
 
   // load sharing and frequency control on auto sets
   const autoOn = online.filter((g) => auto(g) && !g.unload);
   if (autoOn.length) {
-    const avg = autoOn.reduce((a, g) => a + g.p, 0) / autoOn.length / E.Pr;
+    const tot = autoOn.reduce((a, g) => a + g.p, 0) / E.Pr, avg = tot / autoOn.length;
+    // load sharing mode: 'sym' equal load at constant frequency, 'asym' the first-priority set is held
+    // at 80 % (best fuel economy) and the others take the swing, 'droop' governors left to their droop.
+    const mode = pms.share || 'sym';
+    const lead = mode === 'asym' && autoOn.length > 1 ? order.map((i) => gens[i]).find((g) => autoOn.includes(g)) : null;
+    const base = lead ? clamp(tot - 0.2 * (autoOn.length - 1), 0.2, 0.8) : 0;
     for (const g of autoOn) {
-      g.ref += (0.010 * (avg - g.p / E.Pr) + 0.25 * (1 - bus.n)) * dt;
+      if (mode === 'droop') break;
+      const tgt = lead ? (g === lead ? base : (tot - base) / (autoOn.length - 1)) : avg;
+      g.ref += (0.010 * (tgt - g.p / E.Pr) + 0.25 * (1 - bus.n)) * dt;
       g.ref = clamp(g.ref, 0.96, 1.08);
       // equalise reactive load and hold 450 V
       const avgQ = autoOn.reduce((a, x) => a + x.q, 0) / autoOn.length;
@@ -342,7 +365,7 @@ function stepPMS(s, dt) {
   }
 
   // load-dependent start
-  const needMore = loadPu > 0.85 || online.length < pms.minGens;
+  const needMore = loadPu > 0.85 || (online.length < pms.minGens && !sg.cb);
   if (needMore) pms.hiT += dt; else pms.hiT = 0;
   const pending = gens.some((g) => g.syncReq || g.phase === 'start');
   if (pending) pms.hiT = 0;
@@ -352,7 +375,7 @@ function stepPMS(s, dt) {
   }
   // load-dependent stop
   const n = online.length;
-  if (n > Math.max(1, pms.minGens) && bus.p / ((n - 1) * E.Pr) < 0.62 && !pending && !gens.some((g) => g.unload)) {
+  if (n > Math.max(1, pms.minGens) && el.pDg / ((n - 1) * E.Pr) < 0.62 && !pending && !gens.some((g) => g.unload)) {
     pms.loT += dt;
     if (pms.loT > 90) {
       const i = [...order].reverse().find((k) => gens[k].cb && auto(gens[k]));
