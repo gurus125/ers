@@ -78,7 +78,7 @@ export function stepSteam(s, dt) {
   st.egeSoot = clamp(st.egeSoot + (me.mGas > 1 ? (0.000002 + 0.00001 * (me.smoke / 100) + 0.0008 * (f.ege_soot || 0)) : 0) * dt, 0, 1);
   if (st.sootBlow > 0) { st.sootBlow -= dt; if (st.pHdr > 4) st.egeSoot = Math.max(0.02, st.egeSoot - 0.02 * dt); }
   let qE = 0;
-  if (circ && me.mGas > 0.5) qE = 0.68 * (1 - 0.6 * st.egeSoot) * me.mGas * CP_GAS * (me.tTcOut - T - 8);
+  if (circ && me.mGas > 0.5) qE = 0.84 * (1 - 0.6 * st.egeSoot) * me.mGas * CP_GAS * (me.tTcOut - T - 8);
   if (qE < 0) qE = Math.max(qE, -30e3);
   st.egeQ = qE;
   st.tEgeOut = lag(st.tEgeOut, me.mGas > 0.5 ? me.tTcOut - Math.max(qE, 0) / (me.mGas * CP_GAS) + 250 * (f.ege_fire || 0) : Math.max(env.tER, st.tEgeOut - 0.02), 10, dt);

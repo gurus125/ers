@@ -7,6 +7,21 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.4.0 – 2026-12-04
+
+Purpose: bring the behaviour of the main engine closer to a real engine of its size, after an audit
+of the model against published two-stroke engine data, and give the trainee the tools an engineer
+uses to judge engine condition.
+
+| Action | Alteration achieved |
+|---|---|
+| Recalibrated main engine and turbocharger | At 120 rpm: scavenge pressure 2.4 bar (was 2.1), compression / maximum pressure 124 / 150 bar (was 103 / 133), exhaust gas amount 8.0 kg/kWh (was 6.1), temperature after turbocharger 243 °C (was 291 °C), efficiency 49.7 %; heat balance now cooler 15 %, jacket water 5 %, lubricating oil 4 % of the fuel heat |
+| Adjusted dependent systems | Exhaust gas economiser sized for the cooler exhaust, scavenge air limiter of the governor, exhaust back pressure and scrubber gas flow constants; initial conditions regenerated |
+| Added cylinder-to-cylinder differences | Each cylinder has its own small fixed offset in fuel, compression and exhaust temperature, as on a real engine; a worn injector now also raises that cylinder's exhaust temperature by after-burning |
+| Added page *Load diagram & performance* | Engine load diagram with the live operating point and track; table of eleven readings against the shop-trial reference at equal power with deviations and guidance for diagnosis |
+| Added reference curves and checks | `tools/shoptest.mjs --write` stores the shop-trial curves; `tools/perfcheck.mjs` (in `npm test`) checks the engine against typical figures and the direction of deviations with a fouled turbine and worn rings |
+| Page address | Typing or opening a page address (`#perf`, …) now changes the page without reloading |
+
 ## 1.3.0 – 2026-12-04
 
 Purpose: let the training centre set up its own exercises and scoring (DNV-ST-0033 [2.2.1.5]).

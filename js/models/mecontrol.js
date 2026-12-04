@@ -142,7 +142,7 @@ export function stepMEC(s, dt) {
         // PI governor
         const err = mec.sp - rd;
         let lim = 100;
-        const limS = mec.cancelLim ? 100 : 38 + 62 * clamp((me.pScav - 1.0) / 1.55, 0, 1);
+        const limS = mec.cancelLim ? 100 : 38 + 62 * clamp((me.pScav - 1.0) / 2.0, 0, 1);
         const limT = mec.cancelLim ? 100 : 42 + 58 * clamp(rd / 112, 0, 1);
         lim = Math.min(limS, limT);
         mec.gi = clamp(mec.gi + C.ki * err * dt, 0, lim);

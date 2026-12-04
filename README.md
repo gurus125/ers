@@ -46,7 +46,7 @@ database and no internet connection.
 
 | Area | Content |
 |---|---|
-| Main engine | 6-cylinder 500 × 2000 mm two-stroke, 9000 kW @ 120 rpm, turbocharger, scavenge air cooler, auxiliary blowers, per-cylinder pressures and temperatures, indicator diagram |
+| Main engine | 6-cylinder 500 × 2000 mm two-stroke, 9000 kW @ 120 rpm, turbocharger, scavenge air cooler, auxiliary blowers, per-cylinder pressures and temperatures (each cylinder slightly different), indicator diagram, load diagram with live operating point, performance monitoring against shop-trial curves |
 | Remote control | Bridge / ECR / local control, telegraph, start sequence on air, governor, scavenge-air and torque limiters, load-up programme, barred speed range, slow-down and shut-down system |
 | Ship | Fixed-pitch propeller (four quadrants), hull resistance with weather, fouling, draught and ice, steering and heading |
 | Electrical | 3 diesel generators, shaft generator with converter, steam turbo generator, emergency generator, shore connection, synchroscope and manual synchronising, load-sharing modes, protections, preferential trips, power management, sequential restart |
@@ -107,6 +107,10 @@ All models are first-principles or standard engineering correlations, integrated
   through-flow against choked turbine flow, uniflow scavenging efficiency, air-excess-dependent
   combustion, dual (Seiliger) cycle efficiency, friction mean effective pressure and a cylinder
   energy balance that yields exhaust, liner, piston-cooling and jacket heat flows.
+  Calibrated against published data of engines of this size: at 120 rpm scavenge pressure 2.4 bar,
+  compression / maximum pressure 124 / 150 bar, 8 kg/kWh exhaust gas at 243 °C after the turbocharger,
+  heat balance about 50 % shaft, 23 % exhaust, 15 % air cooler, 5 % jacket water, 4 % lubricating oil
+  (`node tools/shoptest.mjs`, checked by `tools/perfcheck.mjs`).
 - **Indicator diagram** – crank-angle-resolved single-zone cylinder with Wiebe heat release, fitted
   to the firing pressure and IMEP of the mean-value model.
 - **Shaft and ship** – shaft torque balance, propeller thrust and torque coefficients as functions

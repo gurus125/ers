@@ -326,5 +326,7 @@ if (/[?&]kiosk=1/.test(location.search)) {
 
 buildTop(); buildNav(); net.init(ui);
 show((location.hash || '#session').slice(1));
+// typed address, bookmarks and links between pages
+window.addEventListener('hashchange', () => { const id = location.hash.slice(1); if (cur && id && id !== cur.id) show(id); });
 setInterval(tick, 50);
 window.ers = { sim, ui, scn, net, rec };

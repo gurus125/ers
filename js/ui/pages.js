@@ -8,6 +8,7 @@ import { sgtg, ballast, bunker } from './pages/systems3.js';
 import { emission } from './pages/systems4.js';
 import { classroom } from './pages/classroom.js';
 import { editor } from './pages/editor.js';
+import { perf } from './pages/perf.js';
 
 const P = (id, group, name, build, al = []) => ({ id, group, name, build, alarms: al });
 
@@ -21,6 +22,7 @@ export const PAGES = [
   P('ecr', 'Propulsion', 'ME control console', ecr, ['ME']),
   P('cylinders', 'Propulsion', 'Cylinders & indicator', cylinders),
   P('turbo', 'Propulsion', 'Turbocharger & air', turbo),
+  P('perf', 'Propulsion', 'Load diagram & performance', perf),
   P('msb', 'Electrical', 'Main switchboard', msb, ['ELEC']),
   P('esb', 'Electrical', 'Emergency & distribution', esb),
   P('sgtg', 'Electrical', 'Shaft & turbo generator', sgtg),

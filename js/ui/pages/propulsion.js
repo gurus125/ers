@@ -233,7 +233,7 @@ export function turbo(host, ui) {
   // air path
   m.pipe([[80, 300], [250, 300]], 'air', run); m.text(70, 288, 'Air intake', { cls: 'note' });
   m.box(150, 270, 60, 60, 'Filter', { labelY: 262 });
-  m.val(140, 345, { label: 'Filter Δp', fn: (s) => 12 * (1 + 8 * (s.f.tc_filter || 0)) * (s.me.mAir / 16) ** 2, unit: 'mbar', dec: 0, w: 90 });
+  m.val(140, 345, { label: 'Filter Δp', fn: (s) => 12 * (1 + 8 * (s.f.tc_filter || 0)) * (s.me.mAir / 20) ** 2, unit: 'mbar', dec: 0, w: 90 });
   // turbocharger
   m.el('path', { d: 'M250 260 L330 285 L330 315 L250 340 Z', class: 'eq' }); m.text(290, 250, 'Compressor', { cls: 'devlabel', anchor: 'middle' });
   m.el('path', { d: 'M470 285 L550 260 L550 340 L470 315 Z', class: 'eq' }); m.text(560, 252, 'Turbine', { cls: 'devlabel' });
@@ -282,7 +282,7 @@ export function turbo(host, ui) {
   m.button(1385, 590, 110, 34, 'SOOT BLOW', () => { sim.set('stm.sootBlow', 60, 'EGE soot blowing started'); }, { active: (s) => s.stm.sootBlow > 0, color: 'amber' });
   // performance table
   m.box(30, 690, 1540, 185, 'TURBOCHARGER & ENGINE PERFORMANCE');
-  const P = [['Compressor pressure ratio', (s) => (s.me.pScav + 0.035 * (s.me.mAir / 16) ** 2) / s.env.pAmb, '', 2], ['Turbine expansion ratio', (s) => s.me.pExh / s.env.pAmb, '', 2], ['Scav − exhaust Δp', (s) => (s.me.pScav - s.me.pExh) * 1000, 'mbar', 0],
+  const P = [['Compressor pressure ratio', (s) => (s.me.pScav + 0.035 * (s.me.mAir / 20) ** 2) / s.env.pAmb, '', 2], ['Turbine expansion ratio', (s) => s.me.pExh / s.env.pAmb, '', 2], ['Scav − exhaust Δp', (s) => (s.me.pScav - s.me.pExh) * 1000, 'mbar', 0],
     ['Specific air consumption', (s) => (s.me.power > 5e4 ? (s.me.mAir * 3600) / (s.me.power / 1000) : 0), 'kg/kWh', 2], ['Indicated MEP', (s) => s.me.imep, 'bar', 2], ['Brake MEP', (s) => s.me.bmep, 'bar', 2],
     ['Friction power', (s) => s.me.pFric / 1000, 'kW', 0], ['Heat to jacket water', (s) => s.me.qJw / 1000, 'kW', 0], ['Heat to lub. oil', (s) => s.me.qLo / 1000, 'kW', 0], ['Fuel heat input', (s) => (s.me.mFuel * s.fo.eng.lhv) / 1000, 'kW', 0],
     ['Brake thermal efficiency', (s) => (s.me.mFuel > 0.01 ? (s.me.power / (s.me.mFuel * s.fo.eng.lhv)) * 100 : 0), '%', 1], ['Engine room temp', (s) => s.env.tER, '°C', 1]];

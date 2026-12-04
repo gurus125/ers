@@ -1,6 +1,6 @@
 # Compliance Matrix – DNV-ST-0033 (April 2025), Machinery Operation, Class C and Class D
 
-*Engine Room Simulator 1.3.0 · MT TRAINING STAR · low-speed two-stroke diesel plant*
+*Engine Room Simulator 1.4.0 · MT TRAINING STAR · low-speed two-stroke diesel plant*
 
 This matrix is the developer's **self-assessment** against the standard. It is not a certificate and
 not a statement by DNV. Only DNV can issue a statement of compliance (to a simulator maker) or a

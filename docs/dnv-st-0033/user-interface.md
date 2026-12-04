@@ -1,6 +1,6 @@
 # Description of the User Interface
 
-*Engine Room Simulator 1.3.0 (2026-12-04) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.4.0 (2026-12-04) · MT TRAINING STAR · two-stroke diesel product tanker*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.2.3].
@@ -13,7 +13,7 @@ one or several monitors by opening further windows of the same address. All oper
 | Area of the screen | Function |
 |---|---|
 | Top bar | Ship time and exercise time, plant state (RUN / FREEZE, time factor), alarm counter with acknowledge and horn silence, replay button, panel dimmer, zoom, sound on/off and volume |
-| Navigation column | The 31 pages in 5 groups; a badge on a page shows alarms standing in that system |
+| Navigation column | The 32 pages in 5 groups; a badge on a page shows alarms standing in that system |
 | Page | Mimic diagram or panel. Pumps, fans, valves, breakers and controllers are operated by clicking the symbol; values are shown next to the measuring point; colours follow the state (running green, tripped red flashing, stand-by amber) |
 | Alarm line | Latest alarm with tag and time, always visible |
 | Replay bar | Shown in replay mode: start, previous / next action, play / pause, time slider, speed ¼× … 30×, resume from here, save and open recording, exit |
@@ -46,6 +46,7 @@ classroom relay additionally accepts instructor commands only with the PIN of th
 | ME control console | Main engine remote control console: telegraph, control position (bridge / control room / local), start, stop, speed setting, limiters, load programme, slow-down and shut-down panel with reset and cancel, emergency stop. |
 | Cylinders & indicator | Per-cylinder exhaust, cooling and piston-cooling temperatures, maximum and compression pressure, indicator diagram (p–V and p–α) with mean indicated pressure and power. |
 | Turbocharger & air | Turbocharger speed, compressor map with operating point, scavenge air cooler, auxiliary blowers, exhaust receiver, economiser. |
+| Load diagram & performance | Engine load diagram (propeller curves at trial and through MCR, limits for continuous operation, barred speed range) with the live operating point and its track; performance monitoring table: eleven readings compared with the shop-trial reference at equal power, deviation with tolerance colouring and guidance for diagnosis. |
 
 ### Electrical
 

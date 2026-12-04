@@ -1,6 +1,6 @@
 # Description of Functions Covered by Software
 
-*Engine Room Simulator 1.3.0. Document required by DNV-ST-0033 [1.8.2.5].*
+*Engine Room Simulator 1.4.0. Document required by DNV-ST-0033 [1.8.2.5].*
 
 ## 1. Software modules and versions
 
@@ -11,9 +11,9 @@ separately versioned modules: every station loads the same files from the server
 | Hardware unit | Software | Version |
 |---|---|---|
 | Trainee and instructor station | Web browser (Chrome, Edge or Firefox, current release) | as installed – record in the equipment list |
-| | Engine Room Simulator application (`index.html`, `css/`, `js/`, `ics/`) | 1.3.0 |
+| | Engine Room Simulator application (`index.html`, `css/`, `js/`, `ics/`) | 1.4.0 |
 | Server | Node.js runtime | 18 or later |
-| | `tools/serve.mjs` – file server, classroom relay, results store | 1.3.0 |
+| | `tools/serve.mjs` – file server, classroom relay, results store | 1.4.0 |
 
 The application uses no third-party libraries. Its parts:
 
@@ -27,7 +27,7 @@ The application uses no third-party libraries. Its parts:
 | Exercises | `js/core/scenarios.js` | Exercise definitions, programmed events, scoring |
 | Instructor exercises | `js/core/custom.js` | Library of plant conditions, validation and compilation of instructor-defined exercises |
 | Recorder | `js/core/recorder.js` | Key frames, action journal, replay, recording files |
-| User interface | `js/ui/*.js`, `js/ui/pages/*.js` | Mimic toolkit, 31 pages, pop-up panels, trends, sound |
+| User interface | `js/ui/*.js`, `js/ui/pages/*.js` | Mimic toolkit, 32 pages, pop-up panels, trends, sound |
 | Classroom client | `js/ui/net.js` | Station status, instructor commands, messages, results |
 | Initial conditions | `ics/*.json` | Five complete plant states |
 
@@ -126,9 +126,10 @@ ship to full away by operator commands only; electrical transients; every state-
 malfunction; all 17 exercises with an idle trainee (must fail) and a scripted expert (must reach
 100 %); manual synchronising and local engine control; design requirements from SOLAS and class
 rules; determinism of replay; instructor-defined exercises (every library condition on every initial
-condition, scoring, rejection of malformed definitions); and the 22 tests of the functional test programme. `npm run e2e`
+condition, scoring, rejection of malformed definitions); main engine figures at full speed against typical values of a real engine and against the stored shop-trial curves; and the 22 tests of the functional test programme. `npm run e2e`
 opens every page in a browser and exercises the classroom network.
 
 Main engine performance along the propeller curve (power, specific fuel consumption, pressures,
 temperatures, heat balance) is printed by `node tools/shoptest.mjs` for comparison with published
-data of engines of this size.
+data of engines of this size; with `--write` it stores the curves used as reference by the
+*Load diagram & performance* page (to be repeated after any change to the engine model).

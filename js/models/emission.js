@@ -17,7 +17,7 @@ export const EGC = {
   sHfo: 2.7, sMdo: 0.08,            // fuel sulphur, % by mass
   ratioGlobal: 21.7, ratioEca: 4.3,
   washPump: 230,                    // m3/h per pump
-  washNom: 385, gasNom: 16.4, k: 3.2,
+  washNom: 385, gasNom: 18.5, k: 3.2,
   noxTier3: 3.4, noxTier2: 14.4,    // g/kWh at 120 rpm rated speed
   tDose: 310,                       // C, minimum catalyst temperature for urea injection
   ureaNom: 0.21,                    // m3/h of 40 % urea solution at MCR for alpha = 1
