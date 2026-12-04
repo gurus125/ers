@@ -2,6 +2,7 @@
 // network with remote control (initial conditions, exercises, malfunctions, bridge orders).
 import { net } from '../net.js';
 import { SCENARIOS } from '../../core/scenarios.js';
+import { customList } from './editor.js';
 import { FAULTS } from '../../core/faults.js';
 import { TELEGRAPH } from '../../core/plant.js';
 import { hms } from '../../core/util.js';
@@ -30,7 +31,7 @@ export function classroom(host, ui) {
     <div class="grid g2">
       <div class="card">
         <div class="row"><label style="width:120px">Initial condition</label><select id="ic">${ICS.map(([f, n]) => `<option value="${f}">${esc(n)}</option>`).join('')}</select><button data-do="ic">LOAD</button></div>
-        <div class="row" style="margin-top:8px"><label style="width:120px">Exercise</label><select id="sc" style="max-width:300px">${SCENARIOS.map((x) => `<option value="${x.id}">${esc(x.title)}</option>`).join('')}</select><button data-do="sc" class="on">START</button><button data-do="finish">FINISH</button></div>
+        <div class="row" style="margin-top:8px"><label style="width:120px">Exercise</label><select id="sc" style="max-width:300px">${SCENARIOS.map((x) => `<option value="${x.id}">${esc(x.title)}</option>`).join('')}${customList().map((x) => `<option value="${esc(x.id)}">★ ${esc(x.title)}</option>`).join('')}</select><button data-do="sc" class="on">START</button><button data-do="finish">FINISH</button></div>
         <div class="row" style="margin-top:8px"><label style="width:120px">Simulation</label><button data-do="freeze">FREEZE</button><button data-do="run">RUN</button>${[1, 2, 5, 10, 30, 60].map((x) => `<button data-speed="${x}">${x}×</button>`).join('')}</div>
         <div class="row" style="margin-top:8px"><label style="width:120px">My plant state</label><button data-do="push">SEND MY CURRENT STATE</button><span style="color:var(--dim);font-size:12px">all selected stations continue from the plant shown on this PC</span></div>
       </div>
@@ -81,7 +82,7 @@ export function classroom(host, ui) {
     }
     switch (b.dataset.do) {
       case 'ic': return send({ type: 'loadIC', ic: q('#ic').value }, 'Initial condition');
-      case 'sc': return send({ type: 'scenario', id: q('#sc').value }, 'Exercise start');
+      case 'sc': { const id = q('#sc').value, def = customList().find((x) => x.id === id); return send(def ? { type: 'scenario', id, def } : { type: 'scenario', id }, 'Exercise start'); }
       case 'finish': return send({ type: 'finish' }, 'Finish exercise');
       case 'freeze': return send({ type: 'freeze', on: 1 }, 'Freeze');
       case 'run': return send({ type: 'freeze', on: 0 }, 'Run');

@@ -2,6 +2,7 @@
 // objectives and scoring for the debriefing report.
 import { TELEGRAPH } from './plant.js';
 import { FAULT_BY_ID } from './faults.js';
+import { compile } from './custom.js';
 
 const run = (s) => s.mec.state === 'run';
 const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
@@ -321,9 +322,21 @@ export class ScenarioEngine {
     if (sc.setup) sc.setup(this.sim);
     this.sim.log(`SCORE  Exercise started: ${sc.title}`, 'score');
   }
+  /** Start an instructor-defined exercise (see custom.js); the definition is kept in the plant state. */
+  startCustom(def) {
+    const sc = compile(def), s = this.sim.s;
+    this.active = sc;
+    s.scn = { id: sc.id, def: sc.def, t0: s.t, fired: 0, done: {}, failed: {}, x: 0, reports: [], pen: { blackout: 0, sd: 0, sld: 0, wrong: 0 }, bo0: s.el.boCount, sd: 0, sld: 0, ended: 0 };
+    this.sim.log(`SCORE  Exercise started: ${sc.title}`, 'score');
+    return sc;
+  }
   stop() { this.active = null; this.sim.s.scn = null; }
   /** Re-attach after a snapshot restore. */
-  attach() { const st = this.sim.s.scn; this.active = st ? SCENARIOS.find((x) => x.id === st.id) || null : null; }
+  attach() {
+    const st = this.sim.s.scn;
+    if (st && st.def) { try { this.active = compile(st.def); } catch (e) { this.active = null; } return; }
+    this.active = st ? SCENARIOS.find((x) => x.id === st.id) || null : null;
+  }
   hook(dt) {
     const sc = this.active, s = this.sim.s, st = s.scn;
     if (!sc || !st || st.ended) return;

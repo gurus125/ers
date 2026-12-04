@@ -10,6 +10,8 @@ import { FAULTS } from '../js/core/faults.js';
 import { ALARMS } from '../js/core/alarms.js';
 import { VESSEL, MOTORS, FEEDERS, TELEGRAPH } from '../js/core/plant.js';
 import { RELEASE } from '../js/core/version.js';
+import { CONDITIONS } from '../js/core/custom.js';
+const CONDS = CONDITIONS.length;
 
 const dir = new URL('../docs/dnv-st-0033/', import.meta.url);
 mkdirSync(dir, { recursive: true });
@@ -25,6 +27,7 @@ const ABOUT = {
   assess: 'Objectives of the running exercise with their state and time of achievement, score, penalties, fault report form for diagnosed malfunctions, printable debriefing report, replay.',
   instructor: 'Instructor only. Malfunction library with severity, immediate or timed activation, list of active and armed malfunctions; environment (sea and air temperature, weather, ice, deck and hotel load); bridge orders; deck operation and cargo condition; replay.',
   class: 'Stations of the classroom with exercise, score, alarms and plant state; sending of initial conditions, exercises, malfunctions, orders, freeze and time factor to selected stations; view of a trainee plant; two-way text communication; exercise results of all stations with CSV download.',
+  editor: 'Instructor only. Builds exercises without programming: initial condition, time allowed, briefing and guidance; programme of timed events (malfunction on / off with severity, telegraph order, bridge message, change of environment); objectives chosen from a library of plant conditions with points and scoring rule (reached, reached within a time, kept throughout); malfunctions to be diagnosed. Exercises are kept on the PC, saved to and opened from files, started locally or on trainee stations.',
   overview: 'Mimic of the whole plant with the key parameters of every system, ship speed, weather and ice, navigation to the system pages.',
   ecr: 'Main engine remote control console: telegraph, control position (bridge / control room / local), start, stop, speed setting, limiters, load programme, slow-down and shut-down panel with reset and cancel, emergency stop.',
   cylinders: 'Per-cylinder exhaust, cooling and piston-cooling temperatures, maximum and compression pressure, indicator diagram (p–V and p–α) with mean indicated pressure and power.',
@@ -105,6 +108,7 @@ ui.push(`
 | Bridge orders (telegraph, control transfer, messages) and two-way text communication | Instructor station, Classroom network |
 | Monitor all stations, view a trainee plant | Classroom network |
 | Replay, also slow and fast, restart from a replay position, save a recording | Replay bar |
+| Set up own exercises and their scoring | Exercise editor |
 | Scoring, results of all stations, debriefing report | Assessment, Classroom network |
 `);
 writeFileSync(new URL('user-interface.md', dir), ui.join('\n'));
@@ -202,6 +206,7 @@ and which STCW competences its exercises address.
 - ${FAULTS.length} malfunctions, with severity where physically meaningful, activated at once, at a set time or from the exercise programme.
 - ${SCENARIOS.length} exercises with briefing, objectives, automatic scoring and debriefing report; ${Object.keys(IC).length} initial conditions; snapshots.
 - Recording of every exercise with replay at ¼× to 30×, restart from any replay position, recordings saved to a file.
+- Exercise editor: instructors define further exercises (events, objectives, scoring) from a library of ${CONDS} plant conditions; they are scored, recorded and reported like the built-in ones.
 - Classroom network: monitoring and control of all stations by the instructor, text communication, collection of results.
 - Environment: sea water temperature 0–34 °C, air temperature −10 to +45 °C, weather, ice concentration, electrical hotel load, sea area with its sulphur and NOx limits.
 - Exhaust gas cleaning (scrubber, SCR) with emission monitoring; unattended-machinery mode and dead-man alarm.

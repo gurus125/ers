@@ -7,6 +7,7 @@ import { session, alarms, trends, eventLog, instructor, assess, help, logbook } 
 import { sgtg, ballast, bunker } from './pages/systems3.js';
 import { emission } from './pages/systems4.js';
 import { classroom } from './pages/classroom.js';
+import { editor } from './pages/editor.js';
 
 const P = (id, group, name, build, al = []) => ({ id, group, name, build, alarms: al });
 
@@ -15,6 +16,7 @@ export const PAGES = [
   P('assess', 'Training', 'Assessment', assess),
   { ...P('instructor', 'Training', 'Instructor station', instructor), instr: true },
   P('class', 'Training', 'Classroom network', classroom),
+  { ...P('editor', 'Training', 'Exercise editor', editor), instr: true },
   P('overview', 'Propulsion', 'Plant overview', overview),
   P('ecr', 'Propulsion', 'ME control console', ecr, ['ME']),
   P('cylinders', 'Propulsion', 'Cylinders & indicator', cylinders),

@@ -5,6 +5,7 @@ import { SCENARIOS } from '../core/scenarios.js';
 import { FAULT_BY_ID } from '../core/faults.js';
 import { TELEGRAPH } from '../core/plant.js';
 import { RELEASE } from '../core/version.js';
+import { validate } from '../core/custom.js';
 
 const rndId = () => 'st-' + Math.random().toString(36).slice(2, 10);
 const store = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k) || localStorage.getItem(k); sessionStorage.setItem(k, v); localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } return null; };
@@ -61,11 +62,12 @@ export const net = {
     const who = 'Instructor';
     switch (c.type) {
       case 'loadIC': if (/^[a-z]+$/.test(c.ic || '')) ui.loadIC(c.ic).then(() => ui.go('overview')); break;
-      case 'scenario': { const sc = SCENARIOS.find((x) => x.id === c.id); if (sc) ui.loadIC(sc.ic).then(() => { scn.start(sc.id); ui.go('assess'); ui.toast(`${who} started: ${sc.title}`, 'bridge'); }); break; }
+      case 'scenario': { if (c.def) { try { const d = validate(c.def); ui.loadIC(d.ic).then(() => { scn.startCustom(d); ui.go('assess'); ui.toast(`${who} started: ${d.title}`, 'bridge'); }); } catch (e) { ui.toast('Exercise not accepted: ' + e.message, 'bad'); } break; }
+        const sc = SCENARIOS.find((x) => x.id === c.id); if (sc) ui.loadIC(sc.ic).then(() => { scn.start(sc.id); ui.go('assess'); ui.toast(`${who} started: ${sc.title}`, 'bridge'); }); break; }
       case 'finish': if (scn.active) scn.finish(); break;
       case 'freeze': sim.frozen = !!c.on; ui.toast(c.on ? `${who}: simulation frozen` : `${who}: simulation running`, 'bridge'); break;
       case 'speed': if ([1, 2, 5, 10, 30, 60].includes(c.x)) sim.speed = c.x; break;
-      case 'fault': if (FAULT_BY_ID[c.id]) { const sev = Math.max(0, Math.min(1, +c.sev || 0)), dly = Math.max(0, Math.min(7200, +c.delay || 0)); if (sev && dly) sim.schedule(c.id, sev, dly); else sim.fault(c.id, sev); } break;
+      case 'fault': if (Object.prototype.hasOwnProperty.call(FAULT_BY_ID, c.id)) { const sev = Math.max(0, Math.min(1, +c.sev || 0)), dly = Math.max(0, Math.min(7200, +c.delay || 0)); if (sev && dly) sim.schedule(c.id, sev, dly); else sim.fault(c.id, sev); } break;
       case 'clearFaults': for (const id of Object.keys(sim.s.f)) sim.fault(id, 0); sim.s.sched = []; break;
       case 'bridge': if (TELEGRAPH[c.i]) sim.bridge(c.i); break;
       case 'msg': sim.log('BRIDGE ' + String(c.text || '').slice(0, 200), 'msg'); break;

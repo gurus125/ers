@@ -1,6 +1,6 @@
 # Compliance Matrix – DNV-ST-0033 (April 2025), Machinery Operation, Class C and Class D
 
-*Engine Room Simulator 1.2.0 · MT TRAINING STAR · low-speed two-stroke diesel plant*
+*Engine Room Simulator 1.3.0 · MT TRAINING STAR · low-speed two-stroke diesel plant*
 
 This matrix is the developer's **self-assessment** against the standard. It is not a certificate and
 not a statement by DNV. Only DNV can issue a statement of compliance (to a simulator maker) or a
@@ -40,7 +40,7 @@ No applicable requirement is open on the software side. The remarks (◐) and th
 | 2.1.1.5 a–c | Emulated instruments grouped realistically, proportions and ranges as real, lamps and readings can be dimmed | ✔ | Panels grouped by function (engine console, switchboard sections, local starters); panel dimmer 20–100 % in the top bar | UI |
 | 2.1.1.5 d | Computer-generated sound signals with adequate loudness and realistic tone | ◐ | Alarm horn, machinery sound and volume control are synthesised in the browser. Loudness depends on the loudspeakers of the station: to be set and checked at installation | I-installation check |
 | 2.1.1.6 a–f | Screen-based instruments: easy start, no access to other applications, hot keys disabled, closing controlled, window fixed, no access to configuration | ○ | The software part: one address starts the simulator; `?kiosk=1` runs full screen, hides instructor functions, blocks the context menu and the browser short-cuts for reload, print, save, open, new tab and close, and asks before leaving. **Operating-system keys (Alt+Tab, Alt+F4, Ctrl+Esc) cannot be blocked by a web page**: the training centre starts the browser in its kiosk mode (`chrome --kiosk`, Edge kiosk mode, or Windows assigned access). Described in the operation manual, section 3 | Operation manual |
-| 2.1.1.7 | Cloud-based simulation: remote use, instructor and students plan, assign and perform exercises, runs on a personal computer | ✔ | Static web application: runs on any PC with a browser, from a local server, an intranet or a cloud web host. Instructor assigns exercises to stations over the classroom relay; students run assigned or self-chosen exercises; results return to the instructor | I-03, classroom |
+| 2.1.1.7 | Cloud-based simulation: remote use, instructor and students plan, assign and perform exercises, runs on a personal computer | ✔ | Static web application: runs on any PC with a browser, from a local server, an intranet or a cloud web host. Instructor assigns exercises to stations over the classroom relay; students run assigned or self-chosen exercises, including those built by the instructor in the Exercise editor; results return to the instructor | I-03, classroom |
 | 2.1.1.8 | Synthetic (virtual reality) environment | – | Not used | |
 | 2.1.1.9 | Digital twin | – | Not used | |
 
@@ -58,7 +58,7 @@ No applicable requirement is open on the software side. The remarks (◐) and th
 | 2.2.1.2 g | Activate failures in all equipment used | ✔ | 215 malfunctions covering every system, with severity, immediate or timed, on one or several stations; removal at any time | B-03 |
 | 2.2.1.3 | Operation manual for instructor and assessor | ✔ | `operation-manual.md`, `docs/instructor-guide.md` | Documents |
 | 2.2.1.4 | Replay of a full exercise with the learner's actions, slower and faster than real time | ✔ | Recorder: key frames every 10 s and a journal of all actions; replay at ¼× to 30×, jump to previous / next action, all pages show the replayed plant; recordings saved to file | I-02, `tools/replay.mjs` |
-| 2.2.1.5 | Scoring or grading method | ✔ | Objectives with points, time windows, "maintain" conditions, penalties, fault reports; pass mark; debriefing report. New exercises are defined in `js/core/scenarios.js` | I-03 |
+| 2.2.1.5 | Scoring or grading method | ✔ | Objectives with points, time windows, "maintain" conditions, penalties, fault reports; pass mark; debriefing report. The instructor sets up further exercises and their scoring in the *Exercise editor* (events, objectives from a library of plant conditions, points, time windows) without programming | I-03 |
 | 2.2.1.6 | (should) Set the exercise to any replay position and let the learner start over | ✔ | RESUME FROM HERE in the replay bar | I-02 |
 | 2.2.1.7 (1) | Asynchronous: automated scoring | ✔ | All 17 exercises are scored without an instructor, with programmed events in place of instructor actions | I-03 |
 | 2.2.1.7 (2) | Asynchronous: result available to instructor and assessor after completion | ○ | Results (station, name, exercise, score, pass, objectives, time) are stored on the station and sent to the server, listed on the Classroom page and downloadable as CSV. The centre must run the supplied server (`tools/serve.mjs`) or connect its learning-management system; a plain static host without it keeps results on the student's PC only | I-03, operation manual 5 |

@@ -33,6 +33,7 @@ export function session(host, ui) {
     <h3>Exercises (objectives checked automatically, scored for debriefing)</h3>
     <div class="grid g3">${SCENARIOS.map((x) => `<div class="card scn" data-scn="${x.id}"><h4>${esc(x.title)}</h4><p>${esc(x.brief)}</p>
       <p style="margin-top:8px"><span class="tag">${x.minutes} min</span> <span class="tag">${esc(x.level)}</span> <span class="tag instr">${esc(x.stcw)}</span></p></div>`).join('')}</div>
+    <div id="cust"></div>
     <h3>Snapshots</h3>
     <div class="card"><div class="row"><button id="save">Save snapshot to file</button><button id="load">Load snapshot file…</button><input type="file" id="file" accept=".json" hidden>
       <span class="spacer"></span><span id="sinfo" style="color:var(--dim)"></span></div></div>
@@ -49,6 +50,15 @@ export function session(host, ui) {
     const sc = SCENARIOS.find((x) => x.id === c.dataset.scn);
     await ui.loadIC(sc.ic); ui.scn.start(sc.id); ui.go('assess');
   }));
+  // instructor-defined exercises kept in this browser (Exercise editor)
+  let custom = []; try { custom = JSON.parse(localStorage.getItem('ers.custom') || '[]') || []; } catch (e) { custom = []; }
+  if (custom.length) {
+    d.querySelector('#cust').innerHTML = `<h3>Exercises of this training centre</h3><div class="grid g3">${custom.map((x, i) => `<div class="card scn" data-cust="${i}"><h4>${esc(x.title)}</h4><p>${esc(x.brief || '')}</p><p style="margin-top:8px"><span class="tag">${esc(x.minutes)} min</span> <span class="tag instr">${esc(x.stcw || 'Instructor-defined')}</span></p></div>`).join('')}</div>`;
+    d.querySelectorAll('[data-cust]').forEach((c) => c.addEventListener('click', async () => {
+      const def = custom[+c.dataset.cust];
+      try { await ui.loadIC(def.ic); ui.scn.startCustom(def); ui.go('assess'); } catch (e) { ui.toast('Cannot start: ' + e.message, 'bad'); }
+    }));
+  }
   d.querySelector('#resume').addEventListener('click', () => {
     let j = null; try { j = localStorage.getItem('ers.autosave'); } catch (e) { /* unavailable */ }
     if (!j) return ui.toast('No saved session found in this browser', 'bad');
@@ -358,6 +368,7 @@ export function help(host) {
   <b>Engine log book.</b> TAKE READINGS stores a line of about 30 plant values; compare the columns for trends and export the log as CSV.<br>
   <b>Trends.</b> Any four signals over 2 minutes to 2 hours – use them for controller tuning and fault finding.<br>
   <b>Instructor station.</b> Initial conditions, snapshots, about 215 malfunctions with adjustable severity, weather, ice, sea temperature, sea area (emission limits), deck operation, cargo condition and bridge orders. Exercises are started from the Session page and scored on the Assessment page (print for the debriefing).<br>
+  <b>Exercise editor.</b> The instructor builds further exercises without programming: initial condition, programme of timed events (malfunctions, telegraph orders, bridge messages, environment) and objectives picked from a list of plant conditions with points and scoring rule. Saved exercises appear on the Session page and, marked ★, in the Classroom exercise list; they can be saved to a file for colleagues.<br>
   <b>Classroom network.</b> When the simulator is served with <code>node tools/serve.mjs 8080 --pin 1234</code> every browser is a station. The instructor sees all stations on the Classroom page and can send conditions, exercises, malfunctions, bridge orders and messages to selected stations, or view a trainee plant. With a PIN the Instructor station page is hidden on trainee PCs until the PIN is entered.<br>
   <b>Trainee stations.</b> Open the simulator with <code>?kiosk=1</code> at the end of the address: full screen, no instructor functions, browser short-cuts blocked. The slider next to REPLAY dims the panels for night watches.<br>
   <b>Sound and zoom.</b> The loudspeaker button switches the engine-room sound on; the arrow button (or Z) fits the mimic to the window width.

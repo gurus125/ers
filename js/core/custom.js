@@ -1,0 +1,132 @@
+// Instructor-defined exercises. An exercise definition is plain data (JSON): initial condition,
+// briefing, timed events and objectives chosen from a library of plant conditions. It is compiled
+// into the same structure as the built-in exercises, so scoring, replay, results and the debriefing
+// report work identically. The definition travels inside the plant state (snapshot, recording,
+// classroom network), therefore a station does not need the exercise installed beforehand.
+import { TELEGRAPH, MOTORS } from './plant.js';
+import { FAULT_BY_ID } from './faults.js';
+import { ALARM_BY_TAG } from './alarms.js';
+import { READINGS } from './readings.js';
+import { ratioLimit } from '../models/emission.js';
+
+const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
+const active = (s, tag) => !!(s.al.st[tag] && s.al.st[tag].a);
+const READ = Object.fromEntries(READINGS.map((r) => [r[0], r]));
+
+/** Parameter kinds: num (number with unit), tg (telegraph position), motor, alarm, reading (measured value + number). */
+export const CONDITIONS = [
+  { id: 'me_run', grp: 'Main engine', text: 'Main engine running', check: (s) => s.mec.state === 'run' },
+  { id: 'me_stop', grp: 'Main engine', text: 'Main engine stopped', check: (s) => s.mec.state === 'stop' && Math.abs(s.me.rpm) < 12 },
+  { id: 'me_rpm', grp: 'Main engine', text: 'Main engine speed at least', p: 'num', unit: 'rpm', def: 100, check: (s, v) => s.me.rpm >= v },
+  { id: 'tg', grp: 'Main engine', text: 'Telegraph order answered:', p: 'tg', def: 9, check: (s, v) => s.mec.ecrTg === v || (s.mec.loc === 'bridge' && s.mec.bridgeOrder === v) },
+  { id: 'tg_rpm', grp: 'Main engine', text: 'Engine speed reached for telegraph position', p: 'tg', def: 9, check: (s, v) => (TELEGRAPH[v].rpm === 0 ? Math.abs(s.me.rpm) < 12 : Math.abs(s.me.rpm - TELEGRAPH[v].rpm) < 4) },
+  { id: 'ctl_bridge', grp: 'Main engine', text: 'Engine control on the bridge', check: (s) => s.mec.loc === 'bridge' },
+  { id: 'ctl_local', grp: 'Main engine', text: 'Engine control at the local stand', check: (s) => s.mec.loc === 'local' },
+  { id: 'no_sd', grp: 'Main engine', text: 'No main engine shut-down or slow-down active', check: (s) => !s.mec.sd && !s.mec.sld },
+  { id: 'bus', grp: 'Electrical', text: 'Main switchboard live', check: (s) => !!s.el.bus.live },
+  { id: 'gens', grp: 'Electrical', text: 'Diesel generators on the switchboard, at least', p: 'num', unit: 'sets', def: 2, check: (s, v) => nGen(s) >= v },
+  { id: 'gens_max', grp: 'Electrical', text: 'Diesel generators on the switchboard, not more than', p: 'num', unit: 'sets', def: 1, check: (s, v) => nGen(s) <= v },
+  { id: 'pms_auto', grp: 'Electrical', text: 'Power management in AUTO with a stand-by generator', check: (s) => !!s.el.pms.auto && s.el.gen.some((g) => g.mode === 'auto' && g.phase === 'stop' && !g.trip) },
+  { id: 'sg', grp: 'Electrical', text: 'Shaft generator connected', check: (s) => !!s.el.sg.cb },
+  { id: 'tgen', grp: 'Electrical', text: 'Turbo generator connected', check: (s) => !!s.el.tg.cb },
+  { id: 'esb_edg', grp: 'Electrical', text: 'Emergency switchboard fed by the emergency generator', check: (s) => s.el.esb.live && s.el.esb.src === 'edg' },
+  { id: 'steam', grp: 'Steam and fuel', text: 'Steam header pressure at least', p: 'num', unit: 'bar', def: 6, check: (s, v) => s.stm.pHdr >= v },
+  { id: 'mdo', grp: 'Steam and fuel', text: 'Fuel at the engine: distillate share at least', p: 'num', unit: '%', def: 90, check: (s, v) => s.fo.eng.x * 100 >= v },
+  { id: 'hfo', grp: 'Steam and fuel', text: 'Fuel at the engine: distillate share not above', p: 'num', unit: '%', def: 10, check: (s, v) => s.fo.eng.x * 100 <= v },
+  { id: 'fwg', grp: 'Auxiliaries', text: 'Fresh water generator producing at least', p: 'num', unit: 't/day', def: 12, check: (s, v) => s.fwg.prod >= v && s.fwg.sal < 10 },
+  { id: 'motor_on', grp: 'Auxiliaries', text: 'Running:', p: 'motor', def: 'firep', check: (s, v) => !!s.m[v].on },
+  { id: 'motor_off', grp: 'Auxiliaries', text: 'Stopped:', p: 'motor', def: 'firep', check: (s, v) => !s.m[v].on },
+  { id: 'motor_stby', grp: 'Auxiliaries', text: 'Selected stand-by:', p: 'motor', def: 'lop2', check: (s, v) => !!s.m[v].stby },
+  { id: 'heel', grp: 'Hull', text: 'List not more than', p: 'num', unit: '°', def: 1, check: (s, v) => Math.abs(s.bal.heel) <= v },
+  { id: 'draft', grp: 'Hull', text: 'Mean draught at least', p: 'num', unit: 'm', def: 8, check: (s, v) => s.bal.draft >= v },
+  { id: 'bal_clean', grp: 'Hull', text: 'No untreated ballast water handled', check: (s) => s.bal.untreated < 1 },
+  { id: 'bunk', grp: 'Hull', text: 'Bunkers received, at least', p: 'num', unit: 'm³', def: 100, check: (s, v) => s.bk.recv >= v },
+  { id: 'no_spill', grp: 'Hull', text: 'No oil spill', check: (s) => s.bk.spill < 0.001 && !s.blg.illegal },
+  { id: 'sox', grp: 'Emissions', text: 'SO2/CO2 ratio within the limit of the sea area', check: (s) => s.me.mFuel < 0.005 || s.egc.ratio <= ratioLimit(s) },
+  { id: 'nox', grp: 'Emissions', text: 'NOx not above', p: 'num', unit: 'g/kWh', def: 3.4, check: (s, v) => s.me.mFuel < 0.005 || s.egc.nox <= v },
+  { id: 'scr_closed', grp: 'Emissions', text: 'Scrubber in closed loop with alkali dosing', check: (s) => s.egc.mode === 'closed' && s.egc.wash > 10 && !!s.m.naohp.on },
+  { id: 'ums', grp: 'Watch-keeping', text: 'Machinery space in UMS mode', check: (s) => !!s.watch.ums },
+  { id: 'acked', grp: 'Watch-keeping', text: 'All alarms acknowledged', check: (s) => s.al.unack === 0 },
+  { id: 'clear', grp: 'Watch-keeping', text: 'No alarm standing', check: (s) => s.al.n === 0 },
+  { id: 'no_alarm', grp: 'Watch-keeping', text: 'Alarm not active:', p: 'alarm', def: 'ME-LO-PL', check: (s, v) => !active(s, v) },
+  { id: 'above', grp: 'Measured value', text: 'Value at least:', p: 'reading', def: 'ME rpm', check: (s, v, n) => READ[v][3](s) >= n },
+  { id: 'below', grp: 'Measured value', text: 'Value not above:', p: 'reading', def: 'ME rpm', check: (s, v, n) => READ[v][3](s) <= n },
+];
+export const COND_BY_ID = Object.fromEntries(CONDITIONS.map((c) => [c.id, c]));
+export const ENV_KEYS = { tSea: ['Sea water temperature °C', 0, 34], tAir: ['Air temperature °C', -10, 45], weather: ['Weather 0…1', 0, 1], ice: ['Ice concentration 0…1', 0, 1], eca: ['Sea area 0 open / 1 ECA / 2 ECA + NOx', 0, 2], deckLoad: ['Deck and hotel load 0…1', 0, 1] };
+export const ICS = ['cold', 'power', 'inport', 'standby', 'sea'];
+export const READING_NAMES = READINGS.map((r) => r[0]);
+
+const has = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
+const txt = (x, n) => String(x === undefined || x === null ? '' : x).replace(/[<>]/g, '').slice(0, n);
+const num = (x, lo, hi, d = 0) => { const v = Number(x); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
+
+/** Text of an objective as shown to the trainee. */
+export function condText(k) {
+  const c = COND_BY_ID[k.cond]; if (!c) return '';
+  if (c.p === 'num') return `${c.text} ${k.v} ${c.unit}`;
+  if (c.p === 'tg') return `${c.text} ${TELEGRAPH[k.v].name}`;
+  if (c.p === 'motor') return `${c.text} ${MOTORS[k.v].name}`;
+  if (c.p === 'alarm') return `${c.text} ${ALARM_BY_TAG[k.v].text}`;
+  if (c.p === 'reading') return `${c.text} ${k.v} ${k.n} ${READ[k.v][1]}`;
+  return c.text;
+}
+
+/** Check and normalise a definition from an editor, a file or the network. Throws on anything unknown. */
+export function validate(d) {
+  if (!d || typeof d !== 'object') throw new Error('not an exercise definition');
+  const o = { kind: 'ers-exercise', format: 1, id: 'custom-' + txt(d.id, 40).replace(/^custom-/, '').replace(/[^A-Za-z0-9_-]/g, '') };
+  if (o.id === 'custom-') throw new Error('exercise without an identifier');
+  o.title = txt(d.title, 90).trim() || 'Instructor exercise';
+  o.level = txt(d.level, 40) || 'Instructor exercise'; o.stcw = txt(d.stcw, 120);
+  if (!ICS.includes(d.ic)) throw new Error('unknown initial condition'); o.ic = d.ic;
+  o.minutes = Math.round(num(d.minutes, 5, 480, 30));
+  o.brief = txt(d.brief, 1500); o.hints = (Array.isArray(d.hints) ? d.hints : []).slice(0, 8).map((h) => txt(h, 300)).filter(Boolean);
+  o.events = (Array.isArray(d.events) ? d.events : []).slice(0, 40).map((e) => {
+    const r = { at: Math.round(num(e.at, 0, o.minutes * 60, 0)), kind: e.kind };
+    if (e.kind === 'fault' || e.kind === 'clear') { if (!has(FAULT_BY_ID, e.id)) throw new Error('unknown malfunction ' + txt(e.id, 30)); r.id = e.id; if (e.kind === 'fault') r.sev = num(e.sev, 0.05, 1, 1); }
+    else if (e.kind === 'order') r.i = Math.round(num(e.i, 0, TELEGRAPH.length - 1, 4));
+    else if (e.kind === 'msg') r.text = txt(e.text, 200);
+    else if (e.kind === 'env') { if (!has(ENV_KEYS, e.key)) throw new Error('unknown environment value'); r.key = e.key; r.value = num(e.value, ENV_KEYS[e.key][1], ENV_KEYS[e.key][2], 0); }
+    else throw new Error('unknown event type');
+    return r;
+  }).sort((a, b) => a.at - b.at);
+  o.tasks = (Array.isArray(d.tasks) ? d.tasks : []).slice(0, 30).map((k) => {
+    if (!has(COND_BY_ID, k.cond)) throw new Error('unknown condition ' + txt(k.cond, 30));
+    const c = COND_BY_ID[k.cond];
+    const r = { cond: c.id, pts: Math.round(num(k.pts, 1, 100, 10)), mode: ['action', 'within', 'maintain'].includes(k.mode) ? k.mode : 'action' };
+    if (c.p === 'num') r.v = num(k.v, -1e6, 1e6, c.def);
+    else if (c.p === 'tg') r.v = Math.round(num(k.v, 0, TELEGRAPH.length - 1, c.def));
+    else if (c.p === 'motor') { if (!has(MOTORS, k.v)) throw new Error('unknown motor'); r.v = k.v; }
+    else if (c.p === 'alarm') { if (!has(ALARM_BY_TAG, k.v)) throw new Error('unknown alarm'); r.v = k.v; }
+    else if (c.p === 'reading') { if (!has(READ, k.v)) throw new Error('unknown measured value'); r.v = k.v; r.n = num(k.n, -1e6, 1e6, 0); }
+    if (r.mode !== 'maintain') { r.from = Math.round(num(k.from, 0, o.minutes * 60, 0)); if (r.mode === 'within') r.within = Math.round(num(k.within, 10, o.minutes * 60, 300)); }
+    r.text = txt(k.text, 160).trim();
+    return r;
+  });
+  if (!o.tasks.length) throw new Error('an exercise needs at least one objective');
+  if (!o.tasks.some((k) => k.mode !== 'maintain')) throw new Error('at least one objective must be an action (not only "maintain")');
+  const injected = new Set(o.events.filter((e) => e.kind === 'fault').map((e) => e.id));
+  o.diag = (Array.isArray(d.diag) ? d.diag : []).filter((id) => injected.has(id)).slice(0, 10);
+  return o;
+}
+
+/** Turn a validated definition into an exercise for the scenario engine. */
+export function compile(def) {
+  const d = validate(def);
+  const events = d.events.map((e) => ({
+    at: e.at,
+    run: e.kind === 'fault' ? (sim) => sim.fault(e.id, e.sev)
+      : e.kind === 'clear' ? (sim) => sim.fault(e.id, 0)
+        : e.kind === 'order' ? (sim) => sim.bridge(e.i)
+          : e.kind === 'msg' ? (sim) => sim.log('BRIDGE ' + e.text, 'msg')
+            : (sim) => sim.set('env.' + e.key, e.value, ENV_KEYS[e.key][0]),
+  }));
+  const tasks = d.tasks.map((k) => {
+    const c = COND_BY_ID[k.cond], t = { text: k.text || condText(k), pts: k.pts, check: (s) => !!c.check(s, k.v, k.n) };
+    if (k.mode === 'maintain') t.maintain = true;
+    else { if (k.from) t.from = k.from; if (k.mode === 'within') t.within = k.within; }
+    return t;
+  });
+  return { id: d.id, title: d.title, level: d.level, stcw: d.stcw || 'Instructor-defined exercise', ic: d.ic, minutes: d.minutes, brief: d.brief, hints: d.hints, events, tasks, diag: d.diag, custom: true, def: d };
+}

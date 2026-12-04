@@ -7,6 +7,17 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.3.0 – 2026-12-04
+
+Purpose: let the training centre set up its own exercises and scoring (DNV-ST-0033 [2.2.1.5]).
+
+| Action | Alteration achieved |
+|---|---|
+| Added exercise editor | Instructor page to build exercises from initial condition, timed events and objectives chosen from a library of 36 plant conditions; saved on the PC, exchanged as files, started locally or on trainee stations |
+| Added definition handling in the kernel | Definitions are validated and compiled to the built-in exercise structure and stored in the plant state, so snapshots, recordings and the classroom network carry them |
+| Added automatic tests | `tools/custom.mjs`: library conditions on all initial conditions, scoring, snapshot and replay, rejection of malformed definitions |
+| Hardened classroom commands | Malfunction identifiers from the network are checked against the library's own entries only |
+
 ## 1.2.0 – 2026-12-04
 
 Purpose: close the remaining plant item of DNV-ST-0033 Table 4-3 (systems for NOx and SOx

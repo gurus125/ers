@@ -1,6 +1,6 @@
 # Operation Manual
 
-*Engine Room Simulator 1.2.0. Document required by DNV-ST-0033 [1.8.2.6] and [2.2.1.3], for regular
+*Engine Room Simulator 1.3.0. Document required by DNV-ST-0033 [1.8.2.6] and [2.2.1.3], for regular
 use at the simulator centre. The plant procedures for the trainee are on the* Procedures & model
 *page of every station; exercises, malfunctions and alarms are listed in* `../instructor-guide.md`.
 
@@ -73,6 +73,28 @@ objectives are shown, and the result is sent to the server.
 the moments of interest and PLAY at a suitable speed; open any page to see the plant at that moment.
 SAVE keeps the recording as a file. *Assessment* → *Print debriefing report* gives the written
 record.
+
+### Making your own exercises
+
+*Exercise editor* (instructor station):
+
+1. Title, initial condition, time allowed, briefing and optional guidance.
+2. **Programme** – ADD EVENT for everything that is to happen by itself: a malfunction switched on (with
+   severity) or off, a telegraph order, a message from the bridge, a change of sea temperature, weather,
+   ice or sea area. Times are exercise time in minutes and seconds. Tick *to be diagnosed* when the
+   trainee is expected to report the malfunction.
+3. **Objectives** – ADD OBJECTIVE and choose the condition from the list (for example "Running: No.2
+   Main LO Pump", "Diesel generators on the switchboard, at least 2", "Alarm not active: …", or any
+   log-book value above or below a number). Give points and choose the scoring rule: reached at any
+   time, reached within a time after a moment of the programme, or kept throughout.
+4. SAVE keeps the exercise on this PC; SAVE TO FILE gives a file for other instructors (OPEN FILE…).
+5. Try it yourself with SAVE AND START HERE before using it for assessment: an exercise must be
+   passable by doing the right thing and not passable by doing nothing.
+
+Saved exercises appear on *Session & exercises* of the same PC and, marked ★, in the exercise list of
+*Classroom network*. A trainee station receives the exercise when it is started; nothing has to be
+installed there. An exercise made at the centre is part of the centre's training material: keep the
+file with the course documentation.
 
 ## 5. Results and records
 

@@ -1,6 +1,6 @@
 # Description of Functions Covered by Software
 
-*Engine Room Simulator 1.2.0. Document required by DNV-ST-0033 [1.8.2.5].*
+*Engine Room Simulator 1.3.0. Document required by DNV-ST-0033 [1.8.2.5].*
 
 ## 1. Software modules and versions
 
@@ -11,9 +11,9 @@ separately versioned modules: every station loads the same files from the server
 | Hardware unit | Software | Version |
 |---|---|---|
 | Trainee and instructor station | Web browser (Chrome, Edge or Firefox, current release) | as installed – record in the equipment list |
-| | Engine Room Simulator application (`index.html`, `css/`, `js/`, `ics/`) | 1.2.0 |
+| | Engine Room Simulator application (`index.html`, `css/`, `js/`, `ics/`) | 1.3.0 |
 | Server | Node.js runtime | 18 or later |
-| | `tools/serve.mjs` – file server, classroom relay, results store | 1.2.0 |
+| | `tools/serve.mjs` – file server, classroom relay, results store | 1.3.0 |
 
 The application uses no third-party libraries. Its parts:
 
@@ -25,8 +25,9 @@ The application uses no third-party libraries. Its parts:
 | Alarm system | `js/core/alarms.js` | 210 alarm points with limits, delays, inhibits and safety actions; dead-man alarm and unattended-machinery functions |
 | Malfunctions | `js/core/faults.js` | Library of 215 malfunctions and their scheduling |
 | Exercises | `js/core/scenarios.js` | Exercise definitions, programmed events, scoring |
+| Instructor exercises | `js/core/custom.js` | Library of plant conditions, validation and compilation of instructor-defined exercises |
 | Recorder | `js/core/recorder.js` | Key frames, action journal, replay, recording files |
-| User interface | `js/ui/*.js`, `js/ui/pages/*.js` | Mimic toolkit, 30 pages, pop-up panels, trends, sound |
+| User interface | `js/ui/*.js`, `js/ui/pages/*.js` | Mimic toolkit, 31 pages, pop-up panels, trends, sound |
 | Classroom client | `js/ui/net.js` | Station status, instructor commands, messages, results |
 | Initial conditions | `ics/*.json` | Five complete plant states |
 
@@ -65,6 +66,13 @@ the programme of an exercise, and removed at any time.
 list of objectives. Each objective is a test on the plant state, evaluated continuously: reached
 (optionally within a time window) or maintained without violation. Points, penalties and correct
 fault reports give the score.
+
+**Instructor-defined exercises.** The Exercise editor produces a definition as plain data: initial
+condition, briefing, timed events and objectives picked from a library of plant conditions. Every
+definition is validated against the lists of known conditions, malfunctions, motors, alarms and
+measured values (texts are stripped of markup, numbers limited) before it is compiled into the same
+structure as a built-in exercise. The definition is stored in the plant state, so snapshots,
+recordings and stations on the network carry it with them.
 
 **Recording and replay.** Every 10 s of simulated time the recorder stores the plant state, and it
 journals every command. Replay restores the stored state before the wanted time and recomputes
@@ -117,7 +125,8 @@ is entered in `CHANGELOG.md`, and the tests are run again.
 ship to full away by operator commands only; electrical transients; every state-dependent
 malfunction; all 17 exercises with an idle trainee (must fail) and a scripted expert (must reach
 100 %); manual synchronising and local engine control; design requirements from SOLAS and class
-rules; determinism of replay; and the 22 tests of the functional test programme. `npm run e2e`
+rules; determinism of replay; instructor-defined exercises (every library condition on every initial
+condition, scoring, rejection of malformed definitions); and the 22 tests of the functional test programme. `npm run e2e`
 opens every page in a browser and exercises the classroom network.
 
 Main engine performance along the propeller curve (power, specific fuel consumption, pressures,

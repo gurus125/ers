@@ -1,6 +1,6 @@
 # Performance Description and STCW Cross-Reference
 
-*Engine Room Simulator 1.2.0 (2026-12-04) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.3.0 (2026-12-04) · MT TRAINING STAR · two-stroke diesel product tanker*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.3]. It states what the simulator can be used for, within which limits,
@@ -18,11 +18,12 @@ and which STCW competences its exercises address.
 
 ## 2. Capabilities
 
-- Complete plant operation from dead ship to full sea speed and back, with 63 motor starters, 210 alarm points and 30 operating pages.
+- Complete plant operation from dead ship to full sea speed and back, with 63 motor starters, 210 alarm points and 31 operating pages.
 - Deterministic, first-principles models (mass, energy and momentum balances; see the software description) computed with a fixed time step of 0.05 s; time factor 1× to 60×, freeze.
 - 215 malfunctions, with severity where physically meaningful, activated at once, at a set time or from the exercise programme.
 - 17 exercises with briefing, objectives, automatic scoring and debriefing report; 5 initial conditions; snapshots.
 - Recording of every exercise with replay at ¼× to 30×, restart from any replay position, recordings saved to a file.
+- Exercise editor: instructors define further exercises (events, objectives, scoring) from a library of 36 plant conditions; they are scored, recorded and reported like the built-in ones.
 - Classroom network: monitoring and control of all stations by the instructor, text communication, collection of results.
 - Environment: sea water temperature 0–34 °C, air temperature −10 to +45 °C, weather, ice concentration, electrical hotel load, sea area with its sulphur and NOx limits.
 - Exhaust gas cleaning (scrubber, SCR) with emission monitoring; unattended-machinery mode and dead-man alarm.

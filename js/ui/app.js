@@ -15,7 +15,7 @@ const $ = (q) => document.querySelector(q);
 const sim = new Sim();
 const scn = new ScenarioEngine(sim);
 const rec = new Recorder(sim);
-{ const start = scn.start.bind(scn); scn.start = (id) => { start(id); rec.reset(); }; }      // an exercise is recorded from its start
+{ const start = scn.start.bind(scn); scn.start = (id) => { start(id); rec.reset(); }; const startC = scn.startCustom.bind(scn); scn.startCustom = (def) => { const r = startC(def); rec.reset(); return r; }; }      // an exercise is recorded from its start
 
 export const CTL = {
   ltT: { name: 'LT cooling water temperature controller', unit: '°C', min: 28, max: 45, step: 1, pv: (s) => s.lt.tSup },

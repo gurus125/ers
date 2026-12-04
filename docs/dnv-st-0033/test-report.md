@@ -1,6 +1,6 @@
 # Functional test report
 
-Simulator software release 1.2.0 (2026-12-04) · model: MT TRAINING STAR · two-stroke diesel product tanker
+Simulator software release 1.3.0 (2026-12-04) · model: MT TRAINING STAR · two-stroke diesel product tanker
 
 Run of the test programme (`test-programme.md`) on 2026-12-04: **22 of 22 tests passed**.
 

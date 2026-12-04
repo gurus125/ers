@@ -13,7 +13,7 @@ button.on { background: #0f4c75; border-color: var(--accent); color: #fff; }
 button.red { background: #5a1a1a; border-color: #a33; }
 button.green.on { background: #14532d; border-color: var(--green); }
 button.amber.on { background: #6b4a06; border-color: var(--amber); }
-input, select { font: inherit; color: var(--text); background: #0b1015; border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; }
+input, select, textarea { font: inherit; color: var(--text); background: #0b1015; border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; }
 input[type=range] { padding: 0; accent-color: var(--accent); }
 
 #top { height: 54px; display: flex; align-items: center; gap: 14px; padding: 0 12px; background: linear-gradient(#18222c, #121a22); border-bottom: 1px solid var(--line); }

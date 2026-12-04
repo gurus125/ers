@@ -59,7 +59,7 @@ database and no internet connection.
 | Hull and deck | Ballast system with six tanks and UV treatment plant, draught / trim / heel, deck hydraulic power pack for mooring and anchoring |
 | Emissions | Continuous emission monitoring (CO₂, SO₂/CO₂ ratio, NOx), wet SOx scrubber in open or closed loop with wash water monitoring, SCR reactor with urea dosing, sea areas with sulphur and NOx limits |
 | Monitoring | 210 alarms (process limits and motor trips) with delays and inhibits, dead-man alarm and unattended-machinery (UMS) mode, trend recorder, event log, engine log book with CSV export |
-| Training | 5 initial conditions, 17 scored exercises, 215 instructor malfunctions (immediate or armed for a later time), snapshots, exercise replay at ¼× to 30× with restart from any moment, printable debriefing report, classroom network with messages and collected results, trainee kiosk mode, engine-room sound |
+| Training | 5 initial conditions, 17 scored exercises plus an exercise editor for instructor-defined ones, 215 instructor malfunctions (immediate or armed for a later time), snapshots, exercise replay at ¼× to 30× with restart from any moment, printable debriefing report, classroom network with messages and collected results, trainee kiosk mode, engine-room sound |
 
 ## Exercises
 
@@ -88,6 +88,11 @@ Every exercise is recorded. **REPLAY** in the top bar shows it again at ¼× to 
 pages, jumps from action to action, and can restart the exercise from any moment; recordings can
 be saved to a file. With the bundled server the result of every finished exercise is collected for
 the instructor (Classroom page, CSV download, `results/results.jsonl`).
+
+Instructors build further exercises in the **Exercise editor** – initial condition, timed events
+(malfunctions, telegraph orders, messages, environment) and objectives picked from a library of plant
+conditions – without programming. They are scored, recorded and reported like the built-in ones,
+saved as files and sent to trainee stations when started.
 
 Trainee stations are opened with `?kiosk=1` at the end of the address: full screen, no instructor
 functions, browser short-cuts blocked.
@@ -160,6 +165,7 @@ full sea speed using only normal operator commands, so they are always consisten
 - design requirements: steering gear 35°–30° in 28 s on one pump, emergency generator on load within
   45 s, twelve consecutive main engine starts from the receivers, receivers charged within one hour,
 - exact reproduction of a recorded exercise by the replay,
+- instructor-defined exercises: every library condition, scoring, rejection of malformed definitions,
 - the 22 functional tests of the certification test programme.
 
 ## Simulator standard (DNV-ST-0033)
