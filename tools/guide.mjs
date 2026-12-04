@@ -26,7 +26,13 @@ o.push(`# Instructor Guide
    change its time factor, send bridge orders and messages, inject or arm malfunctions, or open a copy of the trainee's
    plant with VIEW.
 5. **Debriefing.** *Assessment → Print report* gives objectives with times, penalties, fault reports and the event log.
-   The *Trends* and *Event log* pages show what happened and when.
+   **REPLAY** in the top bar shows the whole exercise again on every page, at ¼× to 30× speed, with jumps from one
+   trainee action to the next; RESUME FROM HERE lets the trainee try again from the moment where it went wrong, and SAVE
+   keeps the recording as a file. The *Trends* and *Event log* pages show what happened and when.
+6. **Results.** Each finished exercise is stored as a result record (station, name, exercise, score, pass / fail,
+   release). *Classroom network* lists the results of all stations and offers them as a CSV file.
+7. **Trainee stations** should be opened with \`?kiosk=1\` at the end of the address (full screen, no instructor
+   functions). See \`docs/dnv-st-0033/operation-manual.md\` for the complete set-up.
 
 ## Scoring
 

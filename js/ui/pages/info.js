@@ -6,6 +6,7 @@ import { TELEGRAPH, VESSEL, MOTORS } from '../../core/plant.js';
 import { fmt, hms, clamp } from '../../core/util.js';
 import { TREND } from '../app.js';
 import { READINGS, takeReadings } from '../../core/readings.js';
+import { RELEASE } from '../../core/version.js';
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const page = (host, html) => { const d = document.createElement('div'); d.className = 'hpage'; d.innerHTML = html; host.appendChild(d); return d; };
@@ -25,7 +26,7 @@ export function session(host, ui) {
   const sim = ui.sim;
   const d = page(host, `
     <h2>Engine Room Simulator</h2>
-    <p class="lead">${VESSEL.name} · 50,000 dwt product tanker · slow-speed two-stroke main engine ${VESSEL.mcr || 9000} kW · 3 × 900 kW diesel generators. Choose an initial condition for free practice, or start an assessed exercise.</p>
+    <p class="lead">${VESSEL.name} · 50,000 dwt product tanker · slow-speed two-stroke main engine ${VESSEL.mcr || 9000} kW · 3 × 900 kW diesel generators. Choose an initial condition for free practice, or start an assessed exercise. <span style="color:var(--dim)">Software release ${RELEASE.version} of ${RELEASE.date}.</span></p>
     <h3>Initial conditions</h3>
     <div class="grid g3" id="ics">${ICS.map(([f, n, t]) => `<div class="card scn" data-ic="${f}"><h4>${n}</h4><p>${t}</p></div>`).join('')}
       <div class="card scn" id="resume"><h4>Resume last session</h4><p>Continue from the automatic save kept in this browser (saved every 20 s).</p></div></div>
@@ -172,6 +173,7 @@ export function instructor(host, ui) {
         <h3>Time</h3><div class="row"><button data-ff="60">+1 min</button><button data-ff="300">+5 min</button><button data-ff="900">+15 min</button><button data-ff="3600">+1 h</button><span style="color:var(--dim)">fast-forward (computed instantly)</span></div></div>
       <div class="card"><h3 style="margin-top:0">Environment</h3><div class="kv" id="env"></div>
         <div class="row" style="margin-top:10px"><button id="port">IN PORT</button><button id="atsea">AT SEA</button><button id="shore">SHORE POWER AVAILABLE</button><button id="fire">ENGINE ROOM FIRE</button><button id="leak">HULL LEAK (flooding)</button></div>
+        <div class="row" style="margin-top:8px"><label>Deck</label><button data-deck="idle">NO OPERATION</button><button data-deck="moor">MOORING</button><button data-deck="anchor">ANCHOR</button><label style="margin-left:10px">Cargo</label><button data-cargo="1">LOADED</button><button data-cargo="0.4">PART</button><button data-cargo="0">BALLAST</button><span class="spacer"></span><button id="rply" class="amber">REPLAY EXERCISE</button></div>
         <h3>Active malfunctions</h3><div id="act" style="font-size:13px"></div><div class="row" style="margin-top:8px"><button id="clr" class="red">CLEAR ALL MALFUNCTIONS</button></div></div>
     </div>
     <h3>Malfunction library (${FAULTS.length})</h3>
@@ -188,7 +190,7 @@ export function instructor(host, ui) {
   q('#helm').onchange = (e) => sim.log(`BRIDGE Helm order ${Math.abs(e.target.value)}° ${+e.target.value > 0 ? 'starboard' : +e.target.value < 0 ? 'port' : 'midships'}`, 'instr');
   q('#setc').onclick = () => { const c = ((+q('#course').value % 360) + 360) % 360; sim.set('sg.course', c, 'Autopilot course'); };
   d.querySelectorAll('[data-ff]').forEach((b) => b.addEventListener('click', () => { sim.run(+b.dataset.ff); sim.log(`INSTR  Fast-forward ${b.dataset.ff / 60} min`, 'instr'); }));
-  const ENV = [['tSea', 'Sea water temperature', '°C', 0, 34, 1], ['tAir', 'Ambient air temperature', '°C', -10, 45, 1], ['weather', 'Weather / sea state (0 calm … 1 storm)', '', 0, 1, 0.1], ['deckLoad', 'Deck & hotel electrical load factor', '', 0, 1, 0.1], ['accHeat', 'Accommodation heating demand', '', 0, 1, 0.1]];
+  const ENV = [['tSea', 'Sea water temperature', '°C', 0, 34, 1], ['tAir', 'Ambient air temperature', '°C', -10, 45, 1], ['weather', 'Weather / sea state (0 calm … 1 storm)', '', 0, 1, 0.1], ['ice', 'Ice concentration (0 open water … 1 close pack)', '', 0, 1, 0.1], ['deckLoad', 'Deck & hotel electrical load factor', '', 0, 1, 0.1], ['accHeat', 'Accommodation heating demand', '', 0, 1, 0.1]];
   q('#env').innerHTML = ENV.map(([k, n, u, lo, hi, st]) => `<span>${n}</span><div class="row"><input type="range" data-env="${k}" min="${lo}" max="${hi}" step="${st}" style="width:200px"><b data-envv="${k}"></b> ${u}</div>`).join('');
   d.querySelectorAll('[data-env]').forEach((r) => { r.oninput = () => { sim.s.env[r.dataset.env] = +r.value; }; r.onchange = () => sim.log(`INSTR  Environment ${r.dataset.env} = ${r.value}`, 'instr'); });
   q('#port').onclick = () => sim.set('env.inPort', 1, 'Vessel in port');
@@ -196,6 +198,9 @@ export function instructor(host, ui) {
   q('#shore').onclick = () => sim.set('el.shore.avail', sim.s.el.shore.avail ? 0 : 1, 'Shore power cable connected');
   q('#fire').onclick = () => sim.fault('fire_er', sim.s.f.fire_er ? 0 : 1);
   q('#leak').onclick = () => sim.fault('bilge_flood', sim.s.f.bilge_flood ? 0 : 0.6);
+  d.querySelectorAll('[data-deck]').forEach((b) => { b.onclick = () => sim.set('deck.op', b.dataset.deck, 'Deck operation'); });
+  d.querySelectorAll('[data-cargo]').forEach((b) => { b.onclick = () => sim.set('bal.cargo', +b.dataset.cargo, 'Cargo on board (fraction)'); });
+  q('#rply').onclick = () => ui.replay();
   q('#clr').onclick = () => { for (const id of Object.keys(sim.s.f)) sim.fault(id, 0); sim.s.sched = []; };
   q('#sev').oninput = (e) => { q('#sevv').textContent = e.target.value + ' %'; };
   q('#lib').addEventListener('click', (e) => {
@@ -220,7 +225,7 @@ export function instructor(host, ui) {
       q('#hand').classList.toggle('on', s.sg.src !== 'auto'); q('#auto').classList.toggle('on', s.sg.src === 'auto');
       if (document.activeElement !== q('#helm')) q('#helm').value = s.sg.helm; q('#helmv').textContent = `${fmt(s.sg.helm, 0)}°`;
       if (document.activeElement !== q('#course')) q('#course').value = Math.round(s.sg.course);
-      for (const [k] of ENV) { const r = d.querySelector(`[data-env="${k}"]`); if (document.activeElement !== r) r.value = s.env[k]; d.querySelector(`[data-envv="${k}"]`).textContent = fmt(s.env[k], 1); }
+      for (const [k] of ENV) { const r = d.querySelector(`[data-env="${k}"]`); if (document.activeElement !== r) r.value = s.env[k] || 0; d.querySelector(`[data-envv="${k}"]`).textContent = fmt(s.env[k] || 0, 1); }
       q('#port').classList.toggle('on', !!s.env.inPort); q('#atsea').classList.toggle('on', !s.env.inPort); q('#shore').classList.toggle('on', !!s.el.shore.avail);
       q('#fire').classList.toggle('on', !!s.f.fire_er); q('#leak').classList.toggle('on', !!s.f.bilge_flood);
       const armed = {}; for (const e of s.sched || []) armed[e.id] = e;
@@ -251,7 +256,7 @@ export function assess(host, ui) {
         <div class="card"><div class="row"><div><div style="color:var(--dim);font-size:12px">ELAPSED / ALLOWED</div><div style="font-size:24px;font-weight:700" id="tm"></div></div><span class="spacer"></span>
           <div style="text-align:right"><div style="color:var(--dim);font-size:12px">SCORE</div><div style="font-size:24px;font-weight:700;color:#7dffb0" id="sc"></div></div></div>
           <div class="kv" id="pen" style="margin-top:10px"></div>
-          <div class="row" style="margin-top:12px"><button id="fin" class="red">FINISH EXERCISE</button><button id="prt">Print debriefing report</button><button id="quit">Abandon</button></div></div>
+          <div class="row" style="margin-top:12px"><button id="fin" class="red">FINISH EXERCISE</button><button id="prt">Print debriefing report</button><button id="rpl" title="Replay the exercise for debriefing">Replay</button><button id="quit">Abandon</button></div></div>
         <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Fault report (diagnosis)</h3>
           <p style="margin:0 0 8px;color:var(--dim);font-size:12.5px">When you have identified the cause of an abnormal condition, report it. Correct reports score, wrong reports cost 3 points.</p>
           <div class="row"><select id="fsys">${Object.keys(sysOf).map((g) => `<option>${esc(g)}</option>`).join('')}</select><select id="fid" style="max-width:340px"></select><button id="rep" class="on">REPORT</button></div><div id="reps" style="margin-top:8px;font-size:13px"></div></div>
@@ -264,6 +269,7 @@ export function assess(host, ui) {
     q('#fin').onclick = () => scn.finish();
     q('#quit').onclick = () => ui.confirm('Abandon the exercise? The score will be lost.', () => { scn.stop(); });
     q('#prt').onclick = () => report(sc);
+    q('#rpl').onclick = () => ui.replay();
     el = { objs: q('#objs'), tm: q('#tm'), sc: q('#sc'), pen: q('#pen'), reps: q('#reps'), rec: q('#rec') };
   };
   const report = (sc) => {
@@ -272,7 +278,7 @@ export function assess(host, ui) {
     const t = (x) => (x === undefined ? '' : hms(x));
     let trainee = ''; try { trainee = sessionStorage.getItem('ers.name') || localStorage.getItem('ers.name') || ''; } catch (e) { /* storage blocked */ }
     w.document.write(`<title>Debriefing report</title><style>body{font:13px Arial;margin:30px;color:#111}h1{font-size:20px}h2{font-size:15px;margin-top:22px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px 8px;text-align:left}pre{font-size:11px;white-space:pre-wrap}</style>
-      <h1>Engine Room Simulator – Debriefing Report</h1><p><b>${esc(sc.title)}</b><br>${esc(sc.level)} · ${esc(sc.stcw)}<br>Trainee / station: ${trainee ? esc(trainee) : '____________________'} &nbsp; Assessor: ____________________ &nbsp; Date: ${new Date().toLocaleDateString()}</p>
+      <h1>Engine Room Simulator – Debriefing Report</h1><p><b>${esc(sc.title)}</b><br>${esc(sc.level)} · ${esc(sc.stcw)}<br>Trainee / station: ${trainee ? esc(trainee) : '____________________'} &nbsp; Assessor: ____________________ &nbsp; Date: ${new Date().toLocaleDateString()}<br>Simulator release ${RELEASE.version} · ${esc(RELEASE.model)}</p>
       <h2>Result: ${r.pct} % (${r.got} of ${r.max} points, penalties ${r.pen})</h2>
       <table><tr><th>Objective</th><th>Points</th><th>Result</th><th>Time</th></tr>${sc.tasks.map((k, i) => `<tr><td>${esc(k.text)}</td><td>${k.pts}</td><td>${st.failed[i] ? 'NOT MET' : st.done[i] !== undefined ? 'Achieved' : 'Open'}</td><td>${t(st.failed[i] || st.done[i])}</td></tr>`).join('')}</table>
       <p>Black-outs: ${st.pen.blackout} · ME shut-downs: ${st.pen.sd} · ME slow-downs: ${st.pen.sld} · wrong fault reports: ${st.pen.wrong}</p>
@@ -320,23 +326,31 @@ export function help(host) {
   ${P('13 · Local (emergency) control of the main engine', ['Control location LOCAL on the manoeuvring console (the bridge and ECR levers are then dead).', 'Select AHEAD or ASTERN, press START AIR until about 15 rpm, then give 25-30 % fuel index.', 'There is no governor: adjust the index by hand and watch the rpm, especially in a seaway.', 'Shut-downs for overspeed and lubricating oil remain active; slow-downs must be carried out by hand.'])}
   ${P('14 · Arrival and finished with engines', ['One hour notice: start a second generator, test steering and telegraph, start the second steering pump.', 'Reduce to manoeuvring speed over the load-down time; stop the fresh water generator.', 'After FWE: close the main starting valve, engage the turning gear, keep LO and jacket pumps running at least 20 minutes.', 'Keep the engine warm on the preheater if the stay is short; reduce to one generator.'])}
   ${P('15 · Sewage plant and incinerator', ['Sewage plant: aeration blower running continuously, discharge pump in AUTO; overboard valve open only where discharge is permitted.', 'After any blower stop the biology needs hours to recover – watch the effluent solids (standard 35 mg/l).', 'Incinerator: START (fan, 30 s pre-purge, MDO burner); heat the furnace above 650 °C before dosing sludge.', 'Keep the furnace between 850 and 1150 °C and the flue gas below 350 °C. Wet sludge pulls the temperature down: stop dosing and let the burner bring the furnace back up.', 'STOP: let the fan cool the furnace below 180 °C. Record sludge burned in the Oil Record Book.'])}
+  ${P('16 · Shaft generator', ['At steady sea speed above 86 rpm: Shaft & turbo generator page, converter ON, then CONNECT - the converter synchronises by itself.', 'With LOAD FULL the shaft generator takes the switchboard load and leaves the diesel sets at their minimum; with PMS AUTO the surplus set is unloaded and stopped.', 'The shaft generator may carry the switchboard alone at sea. Capacity falls below 86 rpm and the breaker trips below 76 rpm.', 'Before manoeuvring, slow-down or stand-by: start and connect a diesel generator FIRST, then disconnect the shaft generator. The PMS does this by itself when the speed setting is reduced, but a plain engine stop is too quick for it.', 'The shaft generator loads the main engine: watch the load index and the exhaust temperatures.'])}
+  ${P('17 · Turbo generator', ['Needs steam from the economiser at sea (about 6.5 bar on the header) and a diesel or shaft generator on the switchboard.', 'Start the auxiliary LO pump and the vacuum pump; wait for the condenser vacuum (below 0.25 bar abs).', 'Open the steam stop valve with the casing drains open and warm the casing through to 110 °C.', 'START - the turbine rolls up to rated speed in about 90 seconds. Close the drains, CONNECT.', 'PRESSURE control: the turbine takes whatever steam the plant has to spare and holds the header pressure. LOAD control: fixed kW set-point.', 'Trips: vacuum low, LO pressure low, steam pressure low, vibration. Reset the trip before a new start.'])}
+  ${P('18 · Ballasting and deballasting', ['Start the treatment plant and wait for the UV intensity (about two minutes).', 'Ballasting: sea suction and discharge-to-tanks valves open, tank valves of the tanks to be filled open, start a ballast pump. All water passes filter and UV reactor.', 'Deballasting: tank suction and overboard valves open instead; the water passes the UV reactor a second time, so the plant must be running here too.', 'Fill and empty port and starboard tanks in pairs and watch heel and trim; use the fore and aft peak for trim.', 'Filter differential pressure 0.5 bar: the plant back-flushes for 30 seconds at reduced flow; reduce to one pump if it does not recover.', 'The by-pass is for emergencies only: untreated water is counted and must be entered in the ballast water record book.'])}
+  ${P('19 · Bunkering', ['Before: agree quantity, grade and pumping rate with the barge, sound the tanks, plug the scuppers, check the overflow tank is empty and the high-level alarms work.', 'Connect the hose, select the grade, open the manifold valve and the valve of the first tank. Never start against closed valves.', 'Start at a low rate, check the hose and the tank being filled, then order the agreed rate.', 'Change tanks by opening the next tank BEFORE closing the full one. Fill to 90 % at most (high-level alarm at 90 %, high-high at 95 %, overflow to the overflow tank at 98 %).', 'Top off the last tank at a reduced rate, order STOP, close the manifold valve, drain and disconnect the hose.', 'A manifold pressure alarm (7 bar) means a closed valve somewhere: the relief valve is lifting to the overflow tank - stop the delivery at once.'])}
+  ${P('20 · Replay for debriefing', ['REPLAY in the top bar (or on the Assessment page) freezes the exercise and shows the recording from its start.', 'Move with the time slider, the previous / next action buttons or PLAY at ¼× to 30× speed. Every page shows the plant as it was at that moment.', 'RESUME FROM HERE continues the exercise from the displayed moment - use it to let the trainee try again from the point where it went wrong.', 'SAVE writes the recording to a file that can be opened later on any station; EXIT returns to the interrupted exercise.'])}
   </div>
   <h3>Using the simulator</h3>
   <div class="card" style="line-height:1.65">
-  <b>Mimics.</b> Click a pump or fan for START / STOP / STAND-BY, a valve to open or close it, a controller valve or set-point for its faceplate (AUTO / MAN, set-point, output). Values with a coloured frame are in alarm.<br>
+  <b>Mimics.</b> Click a pump or fan for START / STOP / STAND-BY, a valve to open or close it, a controller valve or set-point for its faceplate (AUTO / MAN, set-point, output, gain and integral time). Values with a coloured frame are in alarm.<br>
   <b>Time.</b> 1× to 60× speed in the top bar; freeze with the pause button or the space bar. Slow processes (heating fuel, raising steam, change-over) are meant to be run faster than real time.<br>
   <b>Engine log book.</b> TAKE READINGS stores a line of about 30 plant values; compare the columns for trends and export the log as CSV.<br>
   <b>Trends.</b> Any four signals over 2 minutes to 2 hours – use them for controller tuning and fault finding.<br>
-  <b>Instructor station.</b> Initial conditions, snapshots, about 190 malfunctions with adjustable severity, weather, sea temperature and bridge orders. Exercises are started from the Session page and scored on the Assessment page (print for the debriefing).<br>
+  <b>Instructor station.</b> Initial conditions, snapshots, about 200 malfunctions with adjustable severity, weather, ice, sea temperature, deck operation, cargo condition and bridge orders. Exercises are started from the Session page and scored on the Assessment page (print for the debriefing).<br>
   <b>Classroom network.</b> When the simulator is served with <code>node tools/serve.mjs 8080 --pin 1234</code> every browser is a station. The instructor sees all stations on the Classroom page and can send conditions, exercises, malfunctions, bridge orders and messages to selected stations, or view a trainee plant. With a PIN the Instructor station page is hidden on trainee PCs until the PIN is entered.<br>
+  <b>Trainee stations.</b> Open the simulator with <code>?kiosk=1</code> at the end of the address: full screen, no instructor functions, browser short-cuts blocked. The slider next to REPLAY dims the panels for night watches.<br>
   <b>Sound and zoom.</b> The loudspeaker button switches the engine-room sound on; the arrow button (or Z) fits the mimic to the window width.
   </div>
   <h3>Mathematical model</h3>
   <div class="card" style="line-height:1.65">
   <b>Integration.</b> All sub-models are advanced with a fixed 50 ms step; pressures and flows in the networks are solved quasi-statically each step, temperatures, speeds, levels and masses are integrated states.<br>
   <b>Main engine.</b> Mean-value two-stroke model: compressor map π<sub>c</sub> = 1 + (π<sub>R</sub> − 1)(n<sub>TC</sub>/n<sub>R</sub>)², turbocharger rotor J·dω/dt = (P<sub>T</sub> − P<sub>C</sub>)/ω, exhaust receiver pressure from the balance of engine through-flow (orifice equation between receivers) and choked turbine flow, scavenging purity 1 − e<sup>−kΛ</sup>, air-excess dependent combustion efficiency, dual (Seiliger) cycle indicated efficiency corrected for injection timing and fuel quality, friction mean effective pressure as a function of speed and load, cylinder energy balance giving exhaust, liner, piston-cooling and jacket heat flows.<br>
-  <b>Shaft, propeller and hull.</b> I·dω/dt = Q<sub>eng</sub> − Q<sub>prop</sub> − Q<sub>fric</sub>; four-quadrant propeller with K<sub>T</sub>, K<sub>Q</sub> functions of the advance ratio J = V<sub>a</sub>/(nD); surge equation (m + m<sub>a</sub>)·dV/dt = T(1 − t) − R(V), R ∝ V² with weather and fouling; first-order Nomoto steering model.<br>
+  <b>Shaft, propeller and hull.</b> I·dω/dt = Q<sub>eng</sub> − Q<sub>prop</sub> − Q<sub>fric</sub>; four-quadrant propeller with K<sub>T</sub>, K<sub>Q</sub> functions of the advance ratio J = V<sub>a</sub>/(nD); surge equation (m + m<sub>a</sub>)·dV/dt = T(1 − t) − R(V), R ∝ V² with weather, fouling, draught and ice; first-order Nomoto steering model.<br>
   <b>Electrical plant.</b> Swing equation 2H·dn/dt = (p<sub>m</sub> − p<sub>e</sub>)/n per set, 4 % droop governors with fuel-rack lag and charge-air torque limit, AVR voltage droop for reactive load sharing, synchroscope angle θ = ∫2πΔf dt, sync-check consequences, reverse-power, over-current, under-frequency and under-voltage protection, preferential trips, PMS with load-dependent start/stop.<br>
+  <b>Shaft and turbo generator.</b> Shaft generator with frequency converter: P<sub>shaft</sub> = P<sub>el</sub>/η added to the propeller torque, capacity proportional to shaft speed between 72 and 86 rpm. Condensing turbine: steam flow ṁ = ṁ<sub>idle</sub> + SSC·P<sub>el</sub> drawn from the steam header, condenser pressure from vacuum pump, sea temperature and load.<br>
+  <b>Hull, ballast and bunkers.</b> Tank levels by volume balance; pump flow shared between open tanks; draught from tonnes per centimetre, trim and heel from longitudinal and transverse moments (MCT, GM); UV dose from lamp intensity and flow; bunker line pressure from the delivery rate against the open valve area.<br>
   <b>Fluid systems.</b> Centrifugal pump curves p = p<sub>0</sub>(1 − (Q/Q<sub>max</sub>)²) intersected with quadratic system curves; heat exchangers by the ε-NTU method; PI controllers with anti-wind-up acting on three-way valves; fuel viscosity from the Walther (ASTM D341) equation; lubricating oil viscosity–temperature and filter fouling.<br>
   <b>Steam.</b> Drum mass and energy balance with saturation properties (Antoine vapour pressure, Watson latent heat), burner sequence with flame supervision, exhaust-gas economiser with soot fouling, consumers computed from heating-coil UA values.<br>
   <b>Auxiliaries.</b> Ideal-gas air receivers with compressor volumetric efficiency; vacuum evaporator fresh water generator with boiling point from shell pressure and salinity from carry-over; R134a refrigeration cycle; bilge / 15 ppm separator logic; electro-hydraulic steering gear rate limits.

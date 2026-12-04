@@ -1,0 +1,123 @@
+# Description of Functions Covered by Software
+
+*Engine Room Simulator 1.1.0. Document required by DNV-ST-0033 [1.8.2.5].*
+
+## 1. Software modules and versions
+
+The simulator is one software package with one release number, shown on the *Session & exercises*
+page, in every debriefing report, result record and recording file. A station does not hold
+separately versioned modules: every station loads the same files from the server.
+
+| Hardware unit | Software | Version |
+|---|---|---|
+| Trainee and instructor station | Web browser (Chrome, Edge or Firefox, current release) | as installed – record in the equipment list |
+| | Engine Room Simulator application (`index.html`, `css/`, `js/`, `ics/`) | 1.1.0 |
+| Server | Node.js runtime | 18 or later |
+| | `tools/serve.mjs` – file server, classroom relay, results store | 1.1.0 |
+
+The application uses no third-party libraries. Its parts:
+
+| Module | Files | Function |
+|---|---|---|
+| Simulation kernel | `js/core/sim.js` | Plant state, fixed-step integration, operator command interface, freeze and time factor, snapshot and restore |
+| Plant definition | `js/core/plant.js` | Vessel particulars, motors, feeders, telegraph |
+| Physical models | `js/models/*.js` | Twelve model groups, see section 3 |
+| Alarm system | `js/core/alarms.js` | 191 alarm points with limits, delays, inhibits and safety actions |
+| Malfunctions | `js/core/faults.js` | Library of 205 malfunctions and their scheduling |
+| Exercises | `js/core/scenarios.js` | Exercise definitions, programmed events, scoring |
+| Recorder | `js/core/recorder.js` | Key frames, action journal, replay, recording files |
+| User interface | `js/ui/*.js`, `js/ui/pages/*.js` | Mimic toolkit, 29 pages, pop-up panels, trends, sound |
+| Classroom client | `js/ui/net.js` | Station status, instructor commands, messages, results |
+| Initial conditions | `ics/*.json` | Five complete plant states |
+
+The physical models, alarms, malfunctions, exercises and the recorder contain no user-interface
+code. They run unchanged in the browser and in the command-line test tools, so the tests exercise
+exactly the software the trainee uses.
+
+## 2. Functions of the application software
+
+**Time stepping.** The plant state is advanced in steps of 0.05 s. In real time the kernel runs
+20 steps per second; with a time factor of N it runs 20·N steps per second. Freeze stops stepping.
+One step calls the model groups in a fixed order: environment and electrical supply, main engine and
+remote control, ship, electrical plant, cooling, lubrication, fuel, air, steam, auxiliaries, hull;
+then alarms, malfunction schedule and exercise assessment.
+
+**State.** The whole plant is one data tree (about 2 500 values) that is saved as text. A snapshot
+is this tree; an initial condition is a snapshot produced by running the start-up procedures. The
+random numbers used for measurement noise come from a generator whose seed is part of the state, so
+a restored plant continues exactly as the original would have.
+
+**Commands.** Every operator and instructor action passes through a small set of commands (motor,
+valve, set-point, breaker, telegraph, acknowledge, malfunction…). The commands are logged with
+their time in the event log and in the recorder journal.
+
+**Alarms.** Each alarm point compares a model value with its limit after a delay, unless inhibited
+(for example low pressure alarms of a stopped engine). An alarm is announced, must be acknowledged,
+and clears when the value returns. Points with a safety action request slow-down, shut-down or a
+trip.
+
+**Malfunctions.** A malfunction is a number between 0 and 1 in the state that the models read: a
+fouling factor, a leak area, a sensor offset, a trip. It can be set at once, at a set time, or by
+the programme of an exercise, and removed at any time.
+
+**Exercises and scoring.** An exercise names an initial condition, a briefing, timed events and a
+list of objectives. Each objective is a test on the plant state, evaluated continuously: reached
+(optionally within a time window) or maintained without violation. Points, penalties and correct
+fault reports give the score.
+
+**Recording and replay.** Every 10 s of simulated time the recorder stores the plant state, and it
+journals every command. Replay restores the stored state before the wanted time and recomputes
+forward, issuing the journalled commands at their original times; it re-synchronises on every
+stored state. Replay speed is ¼× to 30×. The exercise can be continued from any replayed moment.
+
+**Classroom relay.** Stations report a status summary to the server every two seconds and fetch
+instructor commands addressed to them. The server relays messages and stores exercise results. It
+keeps no trainee plant: a "view" request makes the trainee station send a snapshot.
+
+## 3. Mathematical models
+
+Symbols: p pressure, T temperature, ṁ mass flow, Q̇ heat flow, P power, n speed, ω angular speed,
+J moment of inertia, V volume, c specific heat. Units are SI with bar, °C, kW, rpm on the displays.
+
+| Model | Method |
+|---|---|
+| Main engine (`mainengine.js`) | Mean-value two-stroke model. Compressor pressure ratio from turbocharger speed; rotor J·dω/dt = (P_turbine − P_compressor)/ω; scavenge and exhaust receiver pressures from engine through-flow (orifice equation) against choked turbine flow; scavenging purity 1 − e^(−kΛ); combustion efficiency from air excess; dual-cycle indicated efficiency; friction mean pressure; cylinder energy balance giving exhaust temperature and the heat flows to liner, piston cooling oil and jacket water; per-cylinder deviations from injector, exhaust valve, liner and ring condition |
+| Indicator diagram (`ui/indicator.js`) | Crank-angle-resolved single-zone cylinder: polytropic compression, Wiebe heat release, expansion; scaled to the maximum pressure and indicated mean pressure of the mean-value model |
+| Remote control (`mecontrol.js`) | Start sequence on air with fuel-on speed, starting air consumption, PI speed governor, scavenge-air and torque limiters, load-up programme, barred speed range, control position transfer, slow-down and shut-down logic, start interlocks |
+| Shaft, propeller, hull (`ship.js`) | Shaft: J·dω/dt = Q_engine − Q_propeller − Q_friction − Q_shaft generator. Propeller thrust and torque coefficients as functions of advance ratio in four quadrants. Surge: (m + m_added)·dv/dt = T(1 − t) − R; R ∝ v² with factors for weather, fouling and draught, plus ice resistance. First-order Nomoto model for heading |
+| Electrical plant (`electrical.js`) | Per generating set the swing equation 2H·dn/dt = (p_mech − p_el)/n; governor with droop, fuel-rack lag and charge-air limit; voltage regulator with reactive droop; phase angle between incoming set and bus θ = ∫2πΔf dt for the synchroscope; consequences of closing out of synchronism; reverse power, over-current, under-frequency and under-voltage protection; preferential trips in two stages; power management with load-dependent start and stop, priority, three load-sharing modes; sequential restart of motors after black-out; emergency generator and shore connection |
+| Shaft and turbo generator (`pto.js`) | Shaft generator with converter: capacity proportional to shaft speed between 72 and 86 rpm, P_shaft = P_el/η. Condensing turbine: steam flow = idle flow + specific steam consumption × P_el, taken from the steam header; condenser pressure from vacuum pump, sea temperature and load; casing warm-up; trips |
+| Cooling (`cooling.js`) | Centrifugal pump curves p = p₀(1 − (Q/Q_max)²) against quadratic system curves; plate coolers by the effectiveness–NTU method with fouling; mixing three-way valves with PI temperature control; thermal masses of engine and circuits; fresh water generator as a vacuum evaporator |
+| Lubrication (`lube.js`) | Pump and system curves, filter differential pressure with fouling and by-pass, viscosity–temperature relation, bearing and piston-cooling heat pick-up, cylinder oil feed, stern tube, purifier |
+| Fuel (`fuel.js`) | Tank volume and heat balances with heating coils; transfer; purifier throughput and efficiency; pressurised supply and circulation with mixing tank; viscosity from the Walther (ASTM D341) relation with PI viscosity control on the heater; change-over as a gradual mixing process while the circulation loop is flushed by consumption |
+| Compressed air (`air.js`) | Receivers as ideal-gas volumes: dp/dt = ṁRT/V; compressors with pressure-switch automation (lead / lag) and high-temperature trip; consumption by engine starts, control air and leakage |
+| Steam (`steam.js`) | Drum mass and energy balance at saturation; burner management sequence (purge, ignition, flame supervision, trips); firing rate under PI pressure control; feed under PI level control with shrink and swell; exhaust gas economiser with soot fouling; consumers as heat demands; dump condenser |
+| Auxiliaries (`aux.js`) | Bilge wells and 15 ppm separator with oil content monitor; sewage plant; incinerator; electro-hydraulic steering gear (rudder rate from the number of running pumps, hydraulic pressure from rudder torque, follow-up and local non-follow-up control); provision refrigeration cycle; fire detection, fire main, water mist, CO₂ |
+| Hull, ballast, bunkers, deck (`hull.js`) | Tank volume balances; ballast pump flow divided between open tanks; treatment plant with filter loading, back-flush and UV intensity; draught from tonnes per centimetre, trim from longitudinal moment and MCT, heel from transverse moment and GM; bunker delivery with line pressure, overflow and spill; deck hydraulic power pack: pressure against the demand of mooring or anchoring, oil temperature and tank level |
+
+## 4. Tools for set-up and configuration
+
+| Tool | Purpose |
+|---|---|
+| `node tools/serve.mjs <port> --pin <PIN>` | Start server and classroom relay |
+| `npm run ics` | Regenerate the initial conditions by running the start-up procedures on the models |
+| `npm run guide`, `npm run docs` | Regenerate the instructor guide and the certification documents from the definitions |
+| `npm test` | Complete automatic verification (section 5) |
+| `npm run dnv` | Run the functional test programme and write the test report |
+
+Exercises, alarm limits and malfunctions are configured in the three definition files named in
+section 1. A changed definition is a new software release: the release number is raised, the change
+is entered in `CHANGELOG.md`, and the tests are run again.
+
+## 5. Verification of the software
+
+`npm test` runs without a browser: consistency of every tag used by the pages; cold start from dead
+ship to full away by operator commands only; electrical transients; every state-dependent
+malfunction; all 16 exercises with an idle trainee (must fail) and a scripted expert (must reach
+100 %); manual synchronising and local engine control; design requirements from SOLAS and class
+rules; determinism of replay; and the 20 tests of the functional test programme. `npm run e2e`
+opens every page in a browser and exercises the classroom network.
+
+Main engine performance along the propeller curve (power, specific fuel consumption, pressures,
+temperatures, heat balance) is printed by `node tools/shoptest.mjs` for comparison with published
+data of engines of this size.

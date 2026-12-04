@@ -28,7 +28,7 @@ const PAIRS = [
 export function coldState() {
   const s = {
     ver: VERSION, t: 0, clock: 8 * 3600, seed: 12345,
-    env: { tSea: 22, tAir: 28, tER: 30, pAmb: 1.013, weather: 0, deckLoad: 0.2, inPort: 1, accHeat: 0.5 },
+    env: { tSea: 22, tAir: 28, tER: 30, pAmb: 1.013, weather: 0, ice: 0, deckLoad: 0.2, inPort: 1, accHeat: 0.5 },
     f: {}, v: {}, m: {}, ctl: {}, sb: {}, log: [], scn: null, name: 'Cold ship',
   };
   for (const id in MOTORS) s.m[id] = newMotor();

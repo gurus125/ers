@@ -48,16 +48,17 @@ database and no internet connection.
 |---|---|
 | Main engine | 6-cylinder 500 × 2000 mm two-stroke, 9000 kW @ 120 rpm, turbocharger, scavenge air cooler, auxiliary blowers, per-cylinder pressures and temperatures, indicator diagram |
 | Remote control | Bridge / ECR / local control, telegraph, start sequence on air, governor, scavenge-air and torque limiters, load-up programme, barred speed range, slow-down and shut-down system |
-| Ship | Fixed-pitch propeller (four quadrants), hull resistance with weather and fouling, steering and heading |
-| Electrical | 3 diesel generators, emergency generator, shore connection, synchroscope and manual synchronising, load sharing, protections, preferential trips, power management, sequential restart |
+| Ship | Fixed-pitch propeller (four quadrants), hull resistance with weather, fouling, draught and ice, steering and heading |
+| Electrical | 3 diesel generators, shaft generator with converter, steam turbo generator, emergency generator, shore connection, synchroscope and manual synchronising, load-sharing modes, protections, preferential trips, power management, sequential restart |
 | Cooling | Sea water, central LT fresh water and jacket (HT) circuits with three-way temperature control, preheating |
 | Lubrication | Main LO, filter, cooler, purifier, bearings, piston cooling, cylinder lubrication, stern tube |
-| Fuel | Bunker, settling and service tanks, transfer, purifiers, supply/circulation module, viscosity control, HFO ↔ MDO change-over |
+| Fuel | Bunkering station, bunker, settling and service tanks, transfer, purifiers, supply/circulation module, viscosity control, HFO ↔ MDO change-over |
 | Compressed air | Starting air compressors and receivers, control air, emergency compressor |
 | Steam | Oil-fired boiler with burner management, exhaust gas economiser, feed water, steam consumers |
 | Auxiliaries | Fresh water generator, bilge and 15 ppm separator, sewage treatment plant, sludge incinerator, steering gear, provision refrigeration, fire detection, water mist, CO₂, quick-closing valves |
-| Monitoring | 165 alarms (process limits and motor trips) with delays and inhibits, trend recorder, event log, engine log book with CSV export |
-| Training | 5 initial conditions, 13 scored exercises, 189 instructor malfunctions (immediate or armed for a later time), snapshots, printable debriefing report, classroom network, engine-room sound |
+| Hull and deck | Ballast system with six tanks and UV treatment plant, draught / trim / heel, deck hydraulic power pack for mooring and anchoring |
+| Monitoring | 191 alarms (process limits and motor trips) with delays and inhibits, trend recorder, event log, engine log book with CSV export |
+| Training | 5 initial conditions, 16 scored exercises, 205 instructor malfunctions (immediate or armed for a later time), snapshots, exercise replay at ¼× to 30× with restart from any moment, printable debriefing report, classroom network with messages and collected results, trainee kiosk mode, engine-room sound |
 
 ## Exercises
 
@@ -74,9 +75,20 @@ database and no internet connection.
 11. Engine room fire
 12. Arrival and finished with engines
 13. Pollution prevention watch: bilge, sludge and sewage
+14. Bunkering heavy fuel oil
+15. Ballasting through the treatment plant
+16. Shaft generator and turbo generator at sea
 
 Objectives are checked automatically against the plant state; the Assessment page shows the score,
 penalties (black-outs, shut-downs, wrong fault reports) and the record of events.
+
+Every exercise is recorded. **REPLAY** in the top bar shows it again at ¼× to 30× speed on all
+pages, jumps from action to action, and can restart the exercise from any moment; recordings can
+be saved to a file. With the bundled server the result of every finished exercise is collected for
+the instructor (Classroom page, CSV download, `results/results.jsonl`).
+
+Trainee stations are opened with `?kiosk=1` at the end of the address: full screen, no instructor
+functions, browser short-cuts blocked.
 
 ## Physics and mathematics
 
@@ -117,7 +129,7 @@ js/models/                physical models (no DOM – they also run in Node)
 js/ui/                    mimic toolkit, pages, popups, trends
 ics/                      initial conditions (generated)
 tools/                    static server and classroom relay, IC generator, headless tests
-docs/                     instructor guide (generated)
+docs/                     instructor guide (generated), certification file for DNV-ST-0033
 ```
 
 ## Development
@@ -127,6 +139,8 @@ npm test                    # complete headless verification (Node 18+), see bel
 npm run ics                 # regenerate initial conditions after changing a model
 npm run faults              # audit: effect of every malfunction at sea
 node tools/shoptest.mjs     # main engine performance and heat balance along the propeller curve
+npm run dnv                 # functional test programme of the certification file, writes the test report
+npm run docs                # regenerate instructor guide and certification documents
 npm run e2e                 # optional browser check of every page and the classroom network (needs Playwright)
 ```
 
@@ -139,13 +153,27 @@ full sea speed using only normal operator commands, so they are always consisten
 - a cold start from dead ship to full away using operator commands only,
 - electrical transients (load steps, generator trip, preferential trips, black-out recovery),
 - the malfunctions that only show in a particular plant state,
-- all 13 exercises twice: with an idle trainee (must fail) and with a scripted expert (must pass),
+- all 16 exercises twice: with an idle trainee (must fail) and with a scripted expert (must pass),
 - manual synchronising and local control of the main engine,
 - design requirements: steering gear 35°–30° in 28 s on one pump, emergency generator on load within
-  45 s, twelve consecutive main engine starts from the receivers, receivers charged within one hour.
+  45 s, twelve consecutive main engine starts from the receivers, receivers charged within one hour,
+- exact reproduction of a recorded exercise by the replay,
+- the 20 functional tests of the certification test programme.
+
+## Simulator standard (DNV-ST-0033)
+
+The simulator has been prepared against DNV-ST-0033 *Maritime simulator systems* (April 2025),
+function area machinery operation, **class C** (instructor-led) and **class D** (student-led).
+[`docs/dnv-st-0033/`](docs/dnv-st-0033/README.md) contains the compliance matrix, the documents the
+standard asks for, a functional test programme with its report, and the steps to a certificate.
+
+This is preparation, not approval: a certificate is issued by DNV to a training centre for its
+installation after document review and witnessed tests, and the plant behaviour still has to be
+validated by experienced marine engineers.
 
 ## Limitations
 
 This is a training aid for procedures, system understanding and fault finding. It is a generic
-plant, not a replica of a specific ship or maker's engine, and it is not type-approved to a
-classification society simulator standard. Numerical values are representative, not guaranteed.
+plant, not a replica of a specific ship or maker's engine, and it is **not certified or
+type-approved** to a simulator standard or by a maritime administration. Numerical values are
+representative, not guaranteed.

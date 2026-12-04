@@ -1,0 +1,106 @@
+# Description of the User Interface
+
+*Engine Room Simulator 1.1.0 (2026-12-04) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
+
+Document required by DNV-ST-0033 [1.8.2.3].
+
+## General arrangement
+
+The simulator runs in a web browser. One browser window is one station (trainee or instructor); a station may use
+one or several monitors by opening further windows of the same address. All operation is by mouse or touch.
+
+| Area of the screen | Function |
+|---|---|
+| Top bar | Ship time and exercise time, plant state (RUN / FREEZE, time factor), alarm counter with acknowledge and horn silence, replay button, panel dimmer, zoom, sound on/off and volume |
+| Navigation column | The 29 pages in 5 groups; a badge on a page shows alarms standing in that system |
+| Page | Mimic diagram or panel. Pumps, fans, valves, breakers and controllers are operated by clicking the symbol; values are shown next to the measuring point; colours follow the state (running green, tripped red flashing, stand-by amber) |
+| Alarm line | Latest alarm with tag and time, always visible |
+| Replay bar | Shown in replay mode: start, previous / next action, play / pause, time slider, speed ¼× … 30×, resume from here, save and open recording, exit |
+
+Emulated panels can be dimmed from 100 % to 20 % with the dimmer in the top bar (night training). The alarm horn,
+engine sound, telegraph bell and breaker sounds are synthesised in the browser and can be switched off.
+
+**Trainee (kiosk) mode.** Opening the address with `?kiosk=1` hides the instructor station and the malfunction
+library and blocks the browser context menu, text selection and the usual short-cuts for leaving the page. The
+classroom relay additionally accepts instructor commands only with the PIN of the instructor.
+
+## Pages
+
+
+### Training
+
+| Page | Content and controls |
+|---|---|
+| Session & exercises | Release identification, initial conditions, exercise list with briefing, start of an exercise, snapshots (save / load to file), time factor and freeze. |
+| Assessment | Objectives of the running exercise with their state and time of achievement, score, penalties, fault report form for diagnosed malfunctions, printable debriefing report, replay. |
+| Instructor station | Instructor only. Malfunction library with severity, immediate or timed activation, list of active and armed malfunctions; environment (sea and air temperature, weather, ice, deck and hotel load); bridge orders; deck operation and cargo condition; replay. |
+| Classroom network | Stations of the classroom with exercise, score, alarms and plant state; sending of initial conditions, exercises, malfunctions, orders, freeze and time factor to selected stations; view of a trainee plant; two-way text communication; exercise results of all stations with CSV download. |
+
+### Propulsion
+
+| Page | Content and controls |
+|---|---|
+| Plant overview | Mimic of the whole plant with the key parameters of every system, ship speed, weather and ice, navigation to the system pages. |
+| ME control console | Main engine remote control console: telegraph, control position (bridge / control room / local), start, stop, speed setting, limiters, load programme, slow-down and shut-down panel with reset and cancel, emergency stop. |
+| Cylinders & indicator | Per-cylinder exhaust, cooling and piston-cooling temperatures, maximum and compression pressure, indicator diagram (p–V and p–α) with mean indicated pressure and power. |
+| Turbocharger & air | Turbocharger speed, compressor map with operating point, scavenge air cooler, auxiliary blowers, exhaust receiver, economiser. |
+
+### Electrical
+
+| Page | Content and controls |
+|---|---|
+| Main switchboard | Main switchboard 450 V: three diesel generator panels (engine start/stop, breaker, governor and voltage trim, kW, kVAr, A, Hz, V), synchronising panel with synchroscope, bus tie, consumer groups with preferential trips, power management (auto / priority / load-sharing mode / minimum sets), shaft and turbo generator lamps, shore connection. |
+| Emergency & distribution | Emergency switchboard, emergency generator (auto / manual / test), 220 V and 24 V DC distribution, battery charger, all motor starters with local start/stop and stand-by selection. |
+| Shaft & turbo generator | Shaft generator section (converter, breaker, load mode and set-point, capacity against shaft speed) and turbo generator section (vacuum pump, LO pump, steam stop valve, drains, roll-up, breaker, pressure or load control). |
+
+### Systems
+
+| Page | Content and controls |
+|---|---|
+| SW & LT cooling | Sea water pumps, sea chests, central coolers, LT fresh water circuit with three-way valve controller, consumers. |
+| Jacket water & FWG | Jacket (HT) cooling water circuit with preheater and controller, fresh water generator with ejector, salinity and distillate pump. |
+| Lubricating oil | Main LO pumps, cooler and filter with controller, bearing and piston cooling temperatures, cylinder lubrication, stern tube system, LO purifier. |
+| Fuel oil service | Supply and circulating pumps, mixing tank, heaters with viscosity controller, HFO / MDO change-over, fuel to main engine and generators. |
+| Fuel transfer & purifiers | Bunker, settling and service tanks with heating, transfer pumps, two HFO purifiers and one MDO purifier, overflow and sludge tanks. |
+| Compressed air | Two starting air compressors, emergency compressor, receivers, control and service air with reducing station and dryer. |
+| Steam plant | Oil-fired auxiliary boiler with burner management (purge, ignition, flame, trips), exhaust gas economiser with circulating pumps, feed pumps, hot well, level and pressure control, steam consumers, dump condenser. |
+| Bilge & OWS | Bilge wells, bilge holding tank, 15 ppm oily water separator with oil content monitor and three-way valve, bilge and sludge pumps, emergency bilge suction. |
+| Steering gear | Steering gear with two pump units, rudder angle, telemotor, alarms, local (emergency) steering. |
+| Sewage & incinerator | Sewage treatment plant (aeration, chlorination, discharge) and sludge / garbage incinerator. |
+| Ballast & water treatment | Six ballast tanks, two pumps, sea suction, overboard and tank valves, treatment plant (filter with back-flush, UV reactor, by-pass), draught, trim and heel. |
+| Bunkering & deck machinery | Bunker station (manifold connection, grade, agreed rate, tank valves, line pressure, overflow), deck hydraulic power pack for mooring winches and windlass. |
+| Fire & refrigeration | Fire detection zones, fire and emergency fire pumps, fire main, local water mist system, CO₂ release with pre-alarm, quick-closing valves, ventilation stops, provision refrigeration plant. |
+
+### Monitoring
+
+| Page | Content and controls |
+|---|---|
+| Alarm list | Alarm list with tag, text, group, value, limit, time, state (unacknowledged / acknowledged / returned), acknowledgement, filter by group. |
+| Trends | Trend recorder: freely selected plant variables against time, several time bases. |
+| Event log | Alarm and event log: every alarm, return to normal, acknowledgement, operator action, bridge order and instructor action with its time; filter by kind, export as a text file for printing. |
+| Engine log book | Engine log book: watch readings of the plant taken manually or automatically, CSV export. |
+| Procedures & model | Operating procedures (check lists) for every system, description of the mathematical models, keyboard short-cuts. |
+
+## Controls common to all mimic pages
+
+| Symbol | Operation |
+|---|---|
+| Pump, fan, compressor, purifier | Click opens the starter: START, STOP, STAND-BY (automatic start on low pressure or trip of the running unit), RESET TRIP; the starter shows rating, supply and state |
+| Valve | Click: open / close. Control valves and three-way valves open a faceplate |
+| Controller faceplate | Process value, set-point and output; AUTO / MANUAL, set-point up / down, output in manual, gain and integral-time factors for tuning |
+| Breaker | Click: close / open; closing a generator breaker on a live bus requires synchronism (synchroscope) unless the automatic synchroniser is used |
+| Tank | Level, temperature and, where fitted, heating valve and drain |
+
+## Instructor functions
+
+| Function | Where |
+|---|---|
+| Load an initial condition, start / freeze / time factor, save and load snapshots | Session & exercises |
+| Start an exercise on one or all stations | Session & exercises, Classroom network |
+| Insert, arm for a later time and remove malfunctions | Instructor station, Classroom network |
+| Change the operating environment | Instructor station |
+| Bridge orders (telegraph, control transfer, messages) and two-way text communication | Instructor station, Classroom network |
+| Monitor all stations, view a trainee plant | Classroom network |
+| Replay, also slow and fast, restart from a replay position, save a recording | Replay bar |
+| Scoring, results of all stations, debriefing report | Assessment, Classroom network |

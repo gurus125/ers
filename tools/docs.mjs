@@ -1,0 +1,252 @@
+// Generates the parts of the certification documentation that follow directly from the simulator
+// definitions, so that they cannot drift away from the software:
+//   docs/dnv-st-0033/user-interface.md           description of the user interface
+//   docs/dnv-st-0033/equipment-list.md           instrument and equipment list
+//   docs/dnv-st-0033/performance-description.md  capabilities, limitations, STCW cross-reference
+//   node tools/docs.mjs
+import { writeFileSync, readFileSync, mkdirSync } from 'node:fs';
+import { SCENARIOS } from '../js/core/scenarios.js';
+import { FAULTS } from '../js/core/faults.js';
+import { ALARMS } from '../js/core/alarms.js';
+import { VESSEL, MOTORS, FEEDERS, TELEGRAPH } from '../js/core/plant.js';
+import { RELEASE } from '../js/core/version.js';
+
+const dir = new URL('../docs/dnv-st-0033/', import.meta.url);
+mkdirSync(dir, { recursive: true });
+const head = (title) => `# ${title}\n\n*Engine Room Simulator ${RELEASE.version} (${RELEASE.date}) · ${RELEASE.model}*\n*Generated from the simulator definitions by \`node tools/docs.mjs\` – do not edit by hand.*\n`;
+const IC = {};
+for (const k of ['cold', 'power', 'inport', 'standby', 'sea']) IC[k] = JSON.parse(readFileSync(new URL(`../ics/${k}.json`, import.meta.url), 'utf8')).name;
+
+// ------------------------------------------------------------------ pages (read from the registry source: it imports DOM code)
+const src = readFileSync(new URL('../js/ui/pages.js', import.meta.url), 'utf8');
+const PAGES = [...src.matchAll(/P\('(\w+)', '([^']+)', '([^']+)'/g)].map((m) => ({ id: m[1], group: m[2], name: m[3] }));
+const ABOUT = {
+  session: 'Release identification, initial conditions, exercise list with briefing, start of an exercise, snapshots (save / load to file), time factor and freeze.',
+  assess: 'Objectives of the running exercise with their state and time of achievement, score, penalties, fault report form for diagnosed malfunctions, printable debriefing report, replay.',
+  instructor: 'Instructor only. Malfunction library with severity, immediate or timed activation, list of active and armed malfunctions; environment (sea and air temperature, weather, ice, deck and hotel load); bridge orders; deck operation and cargo condition; replay.',
+  class: 'Stations of the classroom with exercise, score, alarms and plant state; sending of initial conditions, exercises, malfunctions, orders, freeze and time factor to selected stations; view of a trainee plant; two-way text communication; exercise results of all stations with CSV download.',
+  overview: 'Mimic of the whole plant with the key parameters of every system, ship speed, weather and ice, navigation to the system pages.',
+  ecr: 'Main engine remote control console: telegraph, control position (bridge / control room / local), start, stop, speed setting, limiters, load programme, slow-down and shut-down panel with reset and cancel, emergency stop.',
+  cylinders: 'Per-cylinder exhaust, cooling and piston-cooling temperatures, maximum and compression pressure, indicator diagram (p–V and p–α) with mean indicated pressure and power.',
+  turbo: 'Turbocharger speed, compressor map with operating point, scavenge air cooler, auxiliary blowers, exhaust receiver, economiser.',
+  msb: 'Main switchboard 450 V: three diesel generator panels (engine start/stop, breaker, governor and voltage trim, kW, kVAr, A, Hz, V), synchronising panel with synchroscope, bus tie, consumer groups with preferential trips, power management (auto / priority / load-sharing mode / minimum sets), shaft and turbo generator lamps, shore connection.',
+  esb: 'Emergency switchboard, emergency generator (auto / manual / test), 220 V and 24 V DC distribution, battery charger, all motor starters with local start/stop and stand-by selection.',
+  sgtg: 'Shaft generator section (converter, breaker, load mode and set-point, capacity against shaft speed) and turbo generator section (vacuum pump, LO pump, steam stop valve, drains, roll-up, breaker, pressure or load control).',
+  cooling: 'Sea water pumps, sea chests, central coolers, LT fresh water circuit with three-way valve controller, consumers.',
+  jacket: 'Jacket (HT) cooling water circuit with preheater and controller, fresh water generator with ejector, salinity and distillate pump.',
+  lube: 'Main LO pumps, cooler and filter with controller, bearing and piston cooling temperatures, cylinder lubrication, stern tube system, LO purifier.',
+  fuel: 'Supply and circulating pumps, mixing tank, heaters with viscosity controller, HFO / MDO change-over, fuel to main engine and generators.',
+  transfer: 'Bunker, settling and service tanks with heating, transfer pumps, two HFO purifiers and one MDO purifier, overflow and sludge tanks.',
+  air: 'Two starting air compressors, emergency compressor, receivers, control and service air with reducing station and dryer.',
+  steam: 'Oil-fired auxiliary boiler with burner management (purge, ignition, flame, trips), exhaust gas economiser with circulating pumps, feed pumps, hot well, level and pressure control, steam consumers, dump condenser.',
+  bilge: 'Bilge wells, bilge holding tank, 15 ppm oily water separator with oil content monitor and three-way valve, bilge and sludge pumps, emergency bilge suction.',
+  steering: 'Steering gear with two pump units, rudder angle, telemotor, alarms, local (emergency) steering.',
+  waste: 'Sewage treatment plant (aeration, chlorination, discharge) and sludge / garbage incinerator.',
+  ballast: 'Six ballast tanks, two pumps, sea suction, overboard and tank valves, treatment plant (filter with back-flush, UV reactor, by-pass), draught, trim and heel.',
+  bunker: 'Bunker station (manifold connection, grade, agreed rate, tank valves, line pressure, overflow), deck hydraulic power pack for mooring winches and windlass.',
+  safety: 'Fire detection zones, fire and emergency fire pumps, fire main, local water mist system, CO₂ release with pre-alarm, quick-closing valves, ventilation stops, provision refrigeration plant.',
+  alarms: 'Alarm list with tag, text, group, value, limit, time, state (unacknowledged / acknowledged / returned), acknowledgement, filter by group.',
+  trends: 'Trend recorder: freely selected plant variables against time, several time bases.',
+  log: 'Alarm and event log: every alarm, return to normal, acknowledgement, operator action, bridge order and instructor action with its time; filter by kind, export as a text file for printing.',
+  logbook: 'Engine log book: watch readings of the plant taken manually or automatically, CSV export.',
+  help: 'Operating procedures (check lists) for every system, description of the mathematical models, keyboard short-cuts.',
+};
+
+const ui = [head('Description of the User Interface')];
+ui.push(`Document required by DNV-ST-0033 [1.8.2.3].
+
+## General arrangement
+
+The simulator runs in a web browser. One browser window is one station (trainee or instructor); a station may use
+one or several monitors by opening further windows of the same address. All operation is by mouse or touch.
+
+| Area of the screen | Function |
+|---|---|
+| Top bar | Ship time and exercise time, plant state (RUN / FREEZE, time factor), alarm counter with acknowledge and horn silence, replay button, panel dimmer, zoom, sound on/off and volume |
+| Navigation column | The ${PAGES.length} pages in ${new Set(PAGES.map((p) => p.group)).size} groups; a badge on a page shows alarms standing in that system |
+| Page | Mimic diagram or panel. Pumps, fans, valves, breakers and controllers are operated by clicking the symbol; values are shown next to the measuring point; colours follow the state (running green, tripped red flashing, stand-by amber) |
+| Alarm line | Latest alarm with tag and time, always visible |
+| Replay bar | Shown in replay mode: start, previous / next action, play / pause, time slider, speed ¼× … 30×, resume from here, save and open recording, exit |
+
+Emulated panels can be dimmed from 100 % to 20 % with the dimmer in the top bar (night training). The alarm horn,
+engine sound, telegraph bell and breaker sounds are synthesised in the browser and can be switched off.
+
+**Trainee (kiosk) mode.** Opening the address with \`?kiosk=1\` hides the instructor station and the malfunction
+library and blocks the browser context menu, text selection and the usual short-cuts for leaving the page. The
+classroom relay additionally accepts instructor commands only with the PIN of the instructor.
+
+## Pages
+`);
+let g = '';
+for (const p of PAGES) {
+  if (p.group !== g) { g = p.group; ui.push(`\n### ${g}\n\n| Page | Content and controls |\n|---|---|`); }
+  ui.push(`| ${p.name} | ${ABOUT[p.id] || ''} |`);
+}
+ui.push(`
+## Controls common to all mimic pages
+
+| Symbol | Operation |
+|---|---|
+| Pump, fan, compressor, purifier | Click opens the starter: START, STOP, STAND-BY (automatic start on low pressure or trip of the running unit), RESET TRIP; the starter shows rating, supply and state |
+| Valve | Click: open / close. Control valves and three-way valves open a faceplate |
+| Controller faceplate | Process value, set-point and output; AUTO / MANUAL, set-point up / down, output in manual, gain and integral-time factors for tuning |
+| Breaker | Click: close / open; closing a generator breaker on a live bus requires synchronism (synchroscope) unless the automatic synchroniser is used |
+| Tank | Level, temperature and, where fitted, heating valve and drain |
+
+## Instructor functions
+
+| Function | Where |
+|---|---|
+| Load an initial condition, start / freeze / time factor, save and load snapshots | Session & exercises |
+| Start an exercise on one or all stations | Session & exercises, Classroom network |
+| Insert, arm for a later time and remove malfunctions | Instructor station, Classroom network |
+| Change the operating environment | Instructor station |
+| Bridge orders (telegraph, control transfer, messages) and two-way text communication | Instructor station, Classroom network |
+| Monitor all stations, view a trainee plant | Classroom network |
+| Replay, also slow and fast, restart from a replay position, save a recording | Replay bar |
+| Scoring, results of all stations, debriefing report | Assessment, Classroom network |
+`);
+writeFileSync(new URL('user-interface.md', dir), ui.join('\n'));
+
+// ------------------------------------------------------------------ equipment list
+const eq = [head('Instrument and Equipment List')];
+const bus = { msb: 'Main switchboard 450 V', esb: 'Emergency switchboard 450 V' };
+eq.push(`Document required by DNV-ST-0033 [1.8.2.4]. Part A lists what the training centre installs; part B lists the
+simulated machinery, which is identical on every station because it is part of the software release.
+
+## A. Station hardware and software (to be completed by the training centre)
+
+| Item | Minimum | Installed (make, type, quantity) |
+|---|---|---|
+| Trainee station | PC or tablet, 4-core CPU, 4 GB RAM, display 1920 × 1080, mouse or touch screen, loudspeaker or headset | |
+| Instructor station | PC as above; second monitor recommended | |
+| Browser | Current Chrome, Edge or Firefox with JavaScript modules; no plug-in | |
+| Server | Any PC with Node.js 18 or later running \`tools/serve.mjs\` (static files and classroom relay); or any static web host for stand-alone stations | |
+| Network | Local network or internet between stations and server; about 5 kbit/s per station | |
+| Printer (optional) | Any printer of the instructor PC for the alarm and event log and the debriefing report | |
+| Software release | Engine Room Simulator ${RELEASE.version} of ${RELEASE.date} | |
+
+The simulator needs no licence dongle, no database and no connection to the internet. For remote (cloud) delivery
+the same folder is placed on a web server reachable by the students; see the operation manual.
+
+## B. Simulated vessel and machinery
+
+| | |
+|---|---|
+| Vessel | ${VESSEL.name}, ${VESSEL.type} |
+| Dimensions | Length ${VESSEL.loa} m, beam ${VESSEL.beam} m, draught ${VESSEL.draught} m, displacement ${VESSEL.displacement} t |
+| Main engine | ${VESSEL.me}, fixed-pitch propeller |
+| Diesel generators | ${VESSEL.dg} |
+| Shaft generator | 800 kW with frequency converter, full output from 86 rpm |
+| Turbo generator | 300 kW condensing steam turbine on the exhaust gas economiser |
+| Emergency generator | Automatic start on black-out, emergency switchboard |
+| Telegraph | ${TELEGRAPH.map((t) => t.short).join(' · ')} |
+
+### Electric motors with starters (${Object.keys(MOTORS).length})
+
+| Motor | Rating kW | Supplied from | Restart sequence step | Preferential trip stage |
+|---|---|---|---|---|`);
+for (const m of Object.values(MOTORS)) eq.push(`| ${m.name} | ${m.kW} | ${bus[m.bus] || m.bus} | ${m.seq || '–'} | ${m.ne || '–'} |`);
+eq.push(`\n### Feeders\n\n| Feeder | Load kW | Supplied from | Preferential trip stage |\n|---|---|---|---|`);
+for (const f of Object.values(FEEDERS)) eq.push(`| ${f.name} | ${f.kW} | ${bus[f.bus] || f.bus} | ${f.ne || '–'} |`);
+const ag = {};
+for (const a of ALARMS) (ag[a.grp] = ag[a.grp] || []).push(a);
+const GN = { ME: 'Main engine and remote control', ELEC: 'Electrical power plant', COOL: 'Cooling water', FUEL: 'Fuel oil', AIR: 'Compressed air', STEAM: 'Steam plant', AUX: 'Auxiliary systems, hull and deck', FIRE: 'Fire and safety' };
+eq.push(`\n### Alarm and monitoring system (${ALARMS.length} alarm points)\n\n| Group | Points | With automatic action (slow-down, shut-down, trip) |\n|---|---|---|`);
+for (const [k, v] of Object.entries(ag)) eq.push(`| ${GN[k] || k} | ${v.length} | ${v.filter((a) => a.act).length} |`);
+eq.push(`\nThe complete alarm list with limits and delays is printed in the instructor guide (\`docs/instructor-guide.md\`).\n`);
+const fg = {};
+for (const f of FAULTS) (fg[f.sys] = fg[f.sys] || []).push(f);
+eq.push(`### Malfunction library (${FAULTS.length})\n\n| System | Malfunctions | Of which with variable severity |\n|---|---|---|`);
+for (const [k, v] of Object.entries(fg)) eq.push(`| ${k} | ${v.length} | ${v.filter((f) => f.sev).length} |`);
+eq.push(`\n### Initial conditions\n\n| File | Plant state |\n|---|---|`);
+for (const [k, n] of Object.entries(IC)) eq.push(`| ics/${k}.json | ${n} |`);
+eq.push('');
+writeFileSync(new URL('equipment-list.md', dir), eq.join('\n'));
+
+// ------------------------------------------------------------------ performance description
+const COMP = {
+  '1.4': 'A-III/1.4 Operate main and auxiliary machinery and associated control systems',
+  '1.5': 'A-III/1.5 Operate fuel, lubrication, ballast and other pumping systems and associated control systems',
+  '1.6': 'A-III/1.6 Operate electrical, electronic and control systems',
+  '2.4': 'A-III/2.4 Manage fuel, lubrication and ballast operations',
+  '4.2': 'A-III/4.2 For keeping a boiler watch: maintain the correct water levels and steam pressures',
+};
+const MAP = {
+  deadship: ['1.6', '1.4'], steam: ['4.2', '1.5', '1.4'], prepare: ['1.4', '1.5'], manoeuvre: ['1.4'], seawatch: ['1.4', '1.5', '2.4'],
+  anomalies: ['1.4', '1.5'], blackout: ['1.6', '1.4'], steering: ['1.4', '1.6'], scavfire: ['1.4'], flooding: ['1.5'], erfire: ['1.4', '1.6'],
+  arrival: ['1.4', '4.2'], marpol: ['1.5'], bunker: ['1.5', '2.4'], ballast: ['1.5', '2.4'], sgops: ['1.6', '1.4'],
+};
+const missing = SCENARIOS.filter((s) => !MAP[s.id]).map((s) => s.id);
+if (missing.length) { console.error('docs.mjs: no competence mapping for exercise(s) ' + missing.join(', ')); process.exit(1); }
+const pd = [head('Performance Description and STCW Cross-Reference')];
+pd.push(`Document required by DNV-ST-0033 [1.8.3]. It states what the simulator can be used for, within which limits,
+and which STCW competences its exercises address.
+
+## 1. Intended use and simulator class
+
+| | |
+|---|---|
+| Function area | Machinery operation (DNV-ST-0033 Section 4) |
+| Simulator class aimed at | **Class C (ENG)** – limited task, interactive, instructor-led (synchronous), in the classroom or remote; and **Class D (ENG)** – detached, student-led (asynchronous) with automated instructor functions |
+| Simulated plant | Low-speed two-stroke diesel engine with fixed-pitch propeller (Table 4-3 item 1.1.1, principle "diesel combustion" of item 1.1.5) |
+| Training objectives | Procedures, system understanding, watch-keeping routines, response to alarms and malfunctions, at operational and management level |
+| Not intended for | Maker-specific type training, maintenance and repair tasks, high-voltage training, team training in a physical control room (class A and B) |
+
+## 2. Capabilities
+
+- Complete plant operation from dead ship to full sea speed and back, with ${Object.keys(MOTORS).length} motor starters, ${ALARMS.length} alarm points and ${PAGES.length} operating pages.
+- Deterministic, first-principles models (mass, energy and momentum balances; see the software description) computed with a fixed time step of 0.05 s; time factor 1× to 60×, freeze.
+- ${FAULTS.length} malfunctions, with severity where physically meaningful, activated at once, at a set time or from the exercise programme.
+- ${SCENARIOS.length} exercises with briefing, objectives, automatic scoring and debriefing report; ${Object.keys(IC).length} initial conditions; snapshots.
+- Recording of every exercise with replay at ¼× to 30×, restart from any replay position, recordings saved to a file.
+- Classroom network: monitoring and control of all stations by the instructor, text communication, collection of results.
+- Environment: sea water temperature 0–34 °C, air temperature −10 to +45 °C, weather, ice concentration, electrical hotel load.
+
+## 3. Limitations
+
+- The plant is generic. Values are representative for a ship of this size and are not those of a particular engine maker or ship.
+- Panels are emulated on screens (graphics); there is no physical console, no machinery-space mock-up and no 3D walk-through.
+- Control is by mouse or touch. Sound is synthesised and its level is not calibrated.
+- Not simulated: gas or other low-flashpoint fuels, exhaust gas cleaning (scrubber, SCR, EGR), cargo systems, inert gas, high voltage, battery systems.
+- Communication between stations is by text; voice communication is arranged by the training centre.
+- The kiosk mode and the instructor PIN keep trainees to their role; they are not a security boundary against a determined user.
+
+## 4. Cross-reference: STCW competences of class C and D (Table 4-2) against exercises
+
+| Exercise | Level | Time | ${Object.keys(COMP).map((k) => 'A-III/' + k).join(' | ')} |
+|---|---|---|${Object.keys(COMP).map(() => ':-:').join('|')}|`);
+for (const sc of SCENARIOS) pd.push(`| ${sc.title} | ${sc.level} | ${sc.minutes} min | ${Object.keys(COMP).map((k) => (MAP[sc.id].includes(k) ? (MAP[sc.id][0] === k ? '●' : '○') : '')).join(' | ')} |`);
+pd.push(`\n● main competence of the exercise · ○ also exercised\n`);
+pd.push(`### Exercises per competence\n`);
+for (const [k, name] of Object.entries(COMP)) {
+  const ex = SCENARIOS.filter((s) => MAP[s.id].includes(k));
+  pd.push(`**Table ${name}.** ${ex.length} exercises: ${ex.map((s) => s.title.replace(/^(\d+)\. .*/, '$1')).join(', ')}.\n`);
+}
+pd.push(`### Knowledge, understanding and proficiency covered
+
+| STCW column 2 item | Shown on the simulator by |
+|---|---|
+| Preparation, start-up, operation and shut-down of main engine and auxiliaries (A-III/1.4) | Exercises 1–5 and 12; pages ME control console, Cooling, Lubricating oil, Fuel, Compressed air |
+| Safety and emergency procedures, change-over of remote / automatic to local control (A-III/1.4) | Exercises 4, 7, 8, 9, 11; control position bridge / control room / local; emergency steering |
+| Steam boiler operation, water level and steam pressure (A-III/1.4, A-III/4.2) | Exercises 2 and 12; boiler with burner management, level and pressure control, low-level and flame-failure trips |
+| Pumping systems: routine pumping, bilge, ballast and cargo-related systems; oily water separator (A-III/1.5) | Exercises 10, 13, 14, 15; pages Bilge & OWS, Ballast & water treatment, Fuel transfer |
+| Generators: preparing, starting, paralleling, changing over; distribution; protections (A-III/1.6) | Exercises 1, 7, 16; Main switchboard with synchroscope, power management, shaft and turbo generator |
+| Control systems: flow, level, temperature and pressure control with controller characteristics (A-III/1.6) | Controller faceplates for temperature, viscosity, level and pressure loops: auto / manual, set-point, gain and integral time; functional test B-02 |
+| Operation and maintenance of machinery including pumps and piping; bunkering, ballast and fuel management (A-III/2.4) | Exercises 5, 14, 15; fuel change-over, bunkering with overflow protection, ballast exchange through the treatment plant, trim and heel |
+
+## 5. Further competences touched (not claimed for class C / D)
+
+The exercises also give practice in competences that the standard assigns to class A and B only – keeping an
+engineering watch (A-III/1.1), detecting and identifying the cause of malfunctions (A-III/2.8), pollution
+prevention (A-III/2.11) and recovery from dead ship. They are mentioned for the training provider's course design
+and are not part of the class C / D claim.
+
+## 6. Exercises, initial conditions and assessment
+
+| Exercise | Initial condition | Objectives | Points | Malfunctions to diagnose |
+|---|---|---|---|---|`);
+for (const sc of SCENARIOS) pd.push(`| ${sc.title} | ${IC[sc.ic] || sc.ic} | ${sc.tasks.length} | ${sc.tasks.reduce((a, t) => a + t.pts, 0) + 5 * (sc.diag || []).length} | ${(sc.diag || []).length || '–'} |`);
+pd.push(`\nThe pass mark is 70 %. Briefings, objectives and guidance of every exercise are printed in the instructor guide.\n`);
+writeFileSync(new URL('performance-description.md', dir), pd.join('\n'));
+console.log(`written: docs/dnv-st-0033/user-interface.md (${PAGES.length} pages), equipment-list.md (${Object.keys(MOTORS).length} motors), performance-description.md (${SCENARIOS.length} exercises)`);

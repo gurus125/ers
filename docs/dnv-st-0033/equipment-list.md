@@ -1,0 +1,151 @@
+# Instrument and Equipment List
+
+*Engine Room Simulator 1.1.0 (2026-12-04) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
+
+Document required by DNV-ST-0033 [1.8.2.4]. Part A lists what the training centre installs; part B lists the
+simulated machinery, which is identical on every station because it is part of the software release.
+
+## A. Station hardware and software (to be completed by the training centre)
+
+| Item | Minimum | Installed (make, type, quantity) |
+|---|---|---|
+| Trainee station | PC or tablet, 4-core CPU, 4 GB RAM, display 1920 × 1080, mouse or touch screen, loudspeaker or headset | |
+| Instructor station | PC as above; second monitor recommended | |
+| Browser | Current Chrome, Edge or Firefox with JavaScript modules; no plug-in | |
+| Server | Any PC with Node.js 18 or later running `tools/serve.mjs` (static files and classroom relay); or any static web host for stand-alone stations | |
+| Network | Local network or internet between stations and server; about 5 kbit/s per station | |
+| Printer (optional) | Any printer of the instructor PC for the alarm and event log and the debriefing report | |
+| Software release | Engine Room Simulator 1.1.0 of 2026-12-04 | |
+
+The simulator needs no licence dongle, no database and no connection to the internet. For remote (cloud) delivery
+the same folder is placed on a web server reachable by the students; see the operation manual.
+
+## B. Simulated vessel and machinery
+
+| | |
+|---|---|
+| Vessel | MT TRAINING STAR, Product tanker, 50 000 dwt |
+| Dimensions | Length 183 m, beam 32.2 m, draught 11 m, displacement 60000 t |
+| Main engine | 6-cyl two-stroke crosshead diesel, 500 x 2000 mm, MCR 9000 kW @ 120 rpm, fixed-pitch propeller |
+| Diesel generators | 3 x 900 kW, 450 V, 60 Hz, 720 rpm |
+| Shaft generator | 800 kW with frequency converter, full output from 86 rpm |
+| Turbo generator | 300 kW condensing steam turbine on the exhaust gas economiser |
+| Emergency generator | Automatic start on black-out, emergency switchboard |
+| Telegraph | F.AST · H.AST · S.AST · D.S.AST · STOP · D.SLOW · SLOW · HALF · FULL · NAV.F |
+
+### Electric motors with starters (59)
+
+| Motor | Rating kW | Supplied from | Restart sequence step | Preferential trip stage |
+|---|---|---|---|---|
+| No.1 Main SW Cooling Pump | 55 | Main switchboard 450 V | 6 | – |
+| No.2 Main SW Cooling Pump | 55 | Main switchboard 450 V | 6 | – |
+| No.1 LT FW Cooling Pump | 45 | Main switchboard 450 V | 9 | – |
+| No.2 LT FW Cooling Pump | 45 | Main switchboard 450 V | 9 | – |
+| No.1 Jacket CW Pump | 22 | Main switchboard 450 V | 12 | – |
+| No.2 Jacket CW Pump | 22 | Main switchboard 450 V | 12 | – |
+| JW Preheating Pump | 4 | Main switchboard 450 V | – | – |
+| No.1 Main LO Pump | 90 | Main switchboard 450 V | 3 | – |
+| No.2 Main LO Pump | 90 | Main switchboard 450 V | 3 | – |
+| LO Purifier | 9 | Main switchboard 450 V | – | – |
+| Stern Tube LO Pump | 2 | Main switchboard 450 V | 15 | – |
+| No.1 FO Supply Pump | 3 | Main switchboard 450 V | 4 | – |
+| No.2 FO Supply Pump | 3 | Main switchboard 450 V | 4 | – |
+| No.1 FO Circulating Pump | 6 | Main switchboard 450 V | 4 | – |
+| No.2 FO Circulating Pump | 6 | Main switchboard 450 V | 4 | – |
+| HFO Transfer Pump | 12 | Main switchboard 450 V | – | – |
+| MDO Transfer Pump | 5 | Main switchboard 450 V | – | – |
+| No.1 HFO Purifier | 13 | Main switchboard 450 V | – | – |
+| No.2 HFO Purifier | 13 | Main switchboard 450 V | – | – |
+| MDO Purifier | 8 | Main switchboard 450 V | – | – |
+| No.1 Main Air Compressor | 45 | Main switchboard 450 V | 20 | – |
+| No.2 Main Air Compressor | 45 | Main switchboard 450 V | 20 | – |
+| Emergency Air Compressor | 9 | Emergency switchboard 450 V | – | – |
+| No.1 Auxiliary Blower | 40 | Main switchboard 450 V | 14 | – |
+| No.2 Auxiliary Blower | 40 | Main switchboard 450 V | 16 | – |
+| No.1 ER Supply Fan | 22 | Main switchboard 450 V | 18 | – |
+| No.2 ER Supply Fan | 22 | Main switchboard 450 V | 18 | – |
+| Turning Gear | 5 | Main switchboard 450 V | – | – |
+| Boiler FD Fan | 11 | Main switchboard 450 V | – | – |
+| Boiler FO Pump | 2 | Main switchboard 450 V | – | – |
+| No.1 Boiler Feed Pump | 7 | Main switchboard 450 V | 10 | – |
+| No.2 Boiler Feed Pump | 7 | Main switchboard 450 V | 10 | – |
+| No.1 EGE Circulating Pump | 9 | Main switchboard 450 V | 10 | – |
+| No.2 EGE Circulating Pump | 9 | Main switchboard 450 V | 10 | – |
+| FWG Ejector Pump | 22 | Main switchboard 450 V | – | – |
+| FWG Distillate Pump | 1.5 | Main switchboard 450 V | – | – |
+| FW Hydrophore Pump | 4 | Main switchboard 450 V | 22 | – |
+| Bilge Pump | 4 | Main switchboard 450 V | – | – |
+| Oily Water Separator Pump | 3 | Main switchboard 450 V | – | – |
+| Sludge Pump | 3 | Main switchboard 450 V | – | – |
+| Sewage Plant Aeration Blower | 2 | Main switchboard 450 V | 30 | – |
+| Sewage Discharge Pump | 3 | Main switchboard 450 V | – | – |
+| Incinerator Flue Gas Fan | 11 | Main switchboard 450 V | – | – |
+| Incinerator Sludge Dosing Pump | 1 | Main switchboard 450 V | – | – |
+| Fire & GS Pump | 55 | Main switchboard 450 V | – | – |
+| Emergency Fire Pump | 30 | Emergency switchboard 450 V | – | – |
+| No.1 Steering Gear Pump | 30 | Main switchboard 450 V | 2 | – |
+| No.2 Steering Gear Pump | 30 | Emergency switchboard 450 V | 2 | – |
+| TG Condenser Vacuum / Condensate Pump | 7 | Main switchboard 450 V | – | – |
+| TG Auxiliary LO Pump | 3 | Main switchboard 450 V | – | – |
+| No.1 Ballast Pump | 90 | Main switchboard 450 V | – | 2 |
+| No.2 Ballast Pump | 90 | Main switchboard 450 V | – | 2 |
+| Ballast Water Treatment Plant (UV) | 60 | Main switchboard 450 V | – | 2 |
+| No.1 Deck Hydraulic Pump | 75 | Main switchboard 450 V | – | 2 |
+| No.2 Deck Hydraulic Pump | 75 | Main switchboard 450 V | – | 2 |
+| Local Water Mist Pump | 15 | Emergency switchboard 450 V | – | – |
+| Air Conditioning Compressor | 60 | Main switchboard 450 V | – | 1 |
+| No.1 Provision Ref. Compressor | 11 | Main switchboard 450 V | 25 | 2 |
+| No.2 Provision Ref. Compressor | 11 | Main switchboard 450 V | 25 | 2 |
+
+### Feeders
+
+| Feeder | Load kW | Supplied from | Preferential trip stage |
+|---|---|---|---|
+| Lighting & Accommodation 220 V | 70 | Main switchboard 450 V | – |
+| Navigation & Control (via ESB) | 18 | Emergency switchboard 450 V | – |
+| Emergency Lighting | 12 | Emergency switchboard 450 V | – |
+| Galley & Laundry | 55 | Main switchboard 450 V | 1 |
+| Deck Machinery / Workshop | 40 | Main switchboard 450 V | 2 |
+
+### Alarm and monitoring system (191 alarm points)
+
+| Group | Points | With automatic action (slow-down, shut-down, trip) |
+|---|---|---|
+| Main engine and remote control | 43 | 14 |
+| Cooling water | 5 | 0 |
+| Fuel oil | 16 | 0 |
+| Auxiliary systems, hull and deck | 24 | 0 |
+| Compressed air | 3 | 0 |
+| Electrical power plant | 89 | 0 |
+| Steam plant | 10 | 0 |
+| Fire and safety | 1 | 0 |
+
+The complete alarm list with limits and delays is printed in the instructor guide (`docs/instructor-guide.md`).
+
+### Malfunction library (205)
+
+| System | Malfunctions | Of which with variable severity |
+|---|---|---|
+| Main engine | 54 | 53 |
+| Turbocharger | 7 | 7 |
+| Hull & propeller | 2 | 2 |
+| Cooling | 10 | 9 |
+| Lubrication | 7 | 7 |
+| Fuel | 8 | 5 |
+| Compressed air | 4 | 4 |
+| Electrical | 29 | 20 |
+| Steam | 9 | 8 |
+| Auxiliaries | 15 | 12 |
+| Fire | 1 | 0 |
+| Motor trips | 59 | 0 |
+
+### Initial conditions
+
+| File | Plant state |
+|---|---|
+| ics/cold.json | Dead ship (cold) |
+| ics/power.json | In port - one generator running |
+| ics/inport.json | In port - plant warm |
+| ics/standby.json | Stand-by for departure |
+| ics/sea.json | Full away at sea |

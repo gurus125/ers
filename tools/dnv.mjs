@@ -1,0 +1,293 @@
+// Functional test programme against DNV-ST-0033 (April 2025), function area machinery operation,
+// simulator classes C and D. Every test states the requirement it addresses, the procedure, the
+// acceptance criterion and its justification, and is executed here on the simulation core.
+// Writes docs/dnv-st-0033/test-programme.md (the programme) and test-report.md (this run).
+//
+//   node tools/dnv.mjs            run, print, write both documents
+//   node tools/dnv.mjs --check    run and print only (used by npm test)
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { Sim } from '../js/core/sim.js';
+import { Recorder } from '../js/core/recorder.js';
+import { SCENARIOS, ScenarioEngine } from '../js/core/scenarios.js';
+import { STAGES, until } from '../js/core/procedures.js';
+import { MOTORS } from '../js/core/plant.js';
+import { ALARMS } from '../js/core/alarms.js';
+import { FAULTS } from '../js/core/faults.js';
+import { RELEASE } from '../js/core/version.js';
+
+const ic = (name) => { const sim = new Sim(); sim.restore(readFileSync(new URL(`../ics/${name}.json`, import.meta.url), 'utf8')); sim.s.log = []; return sim; };
+const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
+const alarm = (s, tag) => !!(s.al.st[tag] && s.al.st[tag].a);
+const f1 = (x) => x.toFixed(1), f2 = (x) => x.toFixed(2);
+const T = [];
+const test = (id, ref, title, procedure, criterion, why, run) => T.push({ id, ref, title, procedure, criterion, why, run });
+
+// ------------------------------------------------------------------ Table 4-3 physical realism
+test('P-01', 'Table 4-3 item 1.1.1, 1.1.5', 'Simulated machinery of a low-speed diesel plant',
+  'Inspect the plant model for each main component the standard lists for a low-speed engine installation.',
+  'Every listed component is present as an operable, dynamically modelled system. Fuel gas supply and exhaust gas cleaning are not applicable to this vessel (conventional fuel, Tier II engine).',
+  'The list in item 1.1.1 defines the minimum scope of the simulated engine room.',
+  () => {
+    const s = ic('sea').s, m = MOTORS;
+    const have = {
+      'main engine with turbocharger': s.me.cyl.length === 6 && s.me.tcRpm > 1000, 'three diesel generators (two required)': s.el.gen.length >= 2, 'LO separator': !!m.lopur, 'steering gear': !!m.sgp1 && !!m.sgp2,
+      'fire pumps': !!m.firep && !!m.efp, 'shaft generator': !!s.el.sg, 'cooling water and fresh water generator': !!s.fwg && !!s.lt && !!s.ht, 'turbo generator': !!s.el.tg, 'bunkering system': !!s.bk,
+      'settling and service tanks': !!s.fo.sett && !!s.fo.serv, 'two HFO separators': s.fo.pur.length === 2, 'diesel oil separator': !!m.dpur, 'oil-fired boiler and exhaust gas economiser': !!s.stm.brn && s.stm.egeQ !== undefined,
+      'two starting air compressors': !!m.mac1 && !!m.mac2, 'HFO / MDO supply to main and auxiliary engines': s.fo.sel !== undefined && s.fo.dgSel !== undefined, 'engine room ventilation': !!m.erf1 && !!m.erf2,
+      'bilge system and oily water separator': !!s.blg && !!m.owsp, 'stern tube system': !!m.stlo && s.lo.tStern !== undefined, 'deck machinery hydraulics': !!s.deck, 'ballast system with water treatment': !!s.bal && !!m.bwts,
+      'sewage treatment plant': !!s.wst && !!m.sewb, 'water mist system': !!m.wmp, 'incinerator': !!s.wst.inc,
+    };
+    const miss = Object.keys(have).filter((k) => !have[k]);
+    return { pass: !miss.length, obs: `${Object.keys(have).length - miss.length} of ${Object.keys(have).length} systems present${miss.length ? '; missing: ' + miss.join(', ') : ''}; ${Object.keys(m).length} motor starters` };
+  });
+
+test('P-02', 'Table 4-3 item 1.1.1; [1.8.4.3] guidance', 'Start-up from dead ship to full sea speed',
+  'From the cold-ship condition follow the operating procedures: emergency generator, starting air, diesel generator, cooling, steam, fuel, lubrication, main engine start, then DEAD SLOW to NAV. FULL.',
+  'Main engine at 112 ± 3 rpm, switchboard live, no active shut-down or slow-down, not more than 3 active alarms after 15 minutes at full speed.',
+  'The standard asks the programme to exercise the simulator "from start-up to full operation like in a sea trial".',
+  () => {
+    const sim = new Sim(); for (const k of ['power', 'steam', 'auxiliaries', 'standby']) STAGES[k](sim);
+    until(sim, (x) => x.mec.blocked.length === 0, 120);
+    for (const i of [5, 6, 7, 8]) { sim.bridge(i); sim.telegraph(i); sim.run(240); }
+    sim.bridge(9); sim.telegraph(9); sim.run(1500);
+    const s = sim.s;
+    return { pass: Math.abs(s.me.rpm - 112) < 3 && s.el.bus.live && !s.mec.sd && !s.mec.sld && s.al.n <= 3, obs: `${f1(s.me.rpm)} rpm, ${f1(s.me.load)} % load, ${f1(s.ship.kn)} kn after ${Math.round(s.t / 60)} min; ${s.al.n} active alarm(s)` };
+  });
+
+test('P-03', 'Table 4-3 item 1.1.1 (operation from engine room, control room and bridge), 1.1.9', 'Main engine control positions',
+  'At sea in bridge control order HALF AHEAD from the bridge. Transfer to the control room and order FULL AHEAD with the ECR lever. Transfer to local control and set the fuel index at the engine side.',
+  'The engine follows the bridge order (65 ± 4 rpm), then the ECR lever (85 ± 4 rpm), then the local fuel index (speed changes by more than 5 rpm).',
+  'The three control positions and the transfer between them are named in item 1.1.1.',
+  () => {
+    const sim = ic('sea'), s = sim.s; sim.set('mec.loc', 'bridge', 'Control position'); sim.bridge(7); sim.run(500); const a = s.me.rpm;
+    sim.set('mec.loc', 'ecr', 'Control position'); sim.bridge(8); sim.telegraph(8); sim.run(300); const b = s.me.rpm;
+    sim.set('mec.localIdx', s.me.idx - 8, 'Local fuel index'); sim.set('mec.loc', 'local', 'Control position'); sim.run(200); const c = sim.s.me.rpm;
+    return { pass: Math.abs(a - 65) < 4 && Math.abs(b - 85) < 4 && Math.abs(c - b) > 5, obs: `bridge ${f1(a)} rpm, control room ${f1(b)} rpm, local ${f1(c)} rpm` };
+  });
+
+test('P-04', 'Table 4-3 item 1.1.11', 'Power management: remote start, synchronising, priority, load-dependent start and stop',
+  'With one generator on the board select DG3 as first stand-by and add 420 kW of load. Remove the load again.',
+  'The power management starts DG3 (not DG2), synchronises it without a trip, shares the load within 10 %, and stops a set again after the load has gone.',
+  'Remote start/stop, connect/disconnect and automatic and priority selection are listed commands of item 1.1.11.',
+  () => {
+    const sim = ic('sea'), s = sim.s, g = s.el.gen; g[2].prio = 1; g[0].prio = 2; g[1].prio = 3;
+    sim.fault('el_extra_load', 0.7); sim.run(90);
+    const on = g.map((x) => x.cb), share = Math.abs(g[0].p - g[2].p) / 900;
+    sim.fault('el_extra_load', 0); sim.run(400);
+    return { pass: on[2] && !on[1] && share < 0.1 && nGen(s) === 1 && !g.some((x) => x.trip), obs: `on line after load step: DG${on.map((c, i) => (c ? i + 1 : '')).join('')}, load difference ${f1(share * 100)} %; after load removal ${nGen(s)} set on line` };
+  });
+
+test('P-05', 'Table 4-3 item 1.1.11', 'Load sharing modes and constant frequency',
+  'Two generators on the board at about 700 kW. Select isochronous, asymmetric and droop sharing in turn and let the plant settle.',
+  'Isochronous: 60.0 ± 0.1 Hz and equal load (± 5 %). Asymmetric: first-priority set between 70 and 85 % load at 60.0 ± 0.1 Hz. Droop: frequency settles below the no-load setting in proportion to load.',
+  'Constant frequency mode and different control modes of load sharing are listed in item 1.1.11.',
+  () => {
+    const sim = ic('sea'), s = sim.s, g = s.el.gen; sim.set('el.pms.minGens', 2, 'Minimum generators'); sim.fault('el_extra_load', 0.9); sim.run(240);
+    const iso = [s.el.bus.f, Math.abs(g[0].p - g[1].p) / 900];
+    sim.set('el.pms.share', 'asym', 'Sharing'); sim.run(400); const lead = g[0].p / 900, fa = s.el.bus.f;
+    sim.set('el.pms.share', 'droop', 'Sharing'); sim.fault('el_extra_load', 0.2); sim.run(120); const fd1 = s.el.bus.f; sim.fault('el_extra_load', 1.0); sim.run(120); const fd2 = s.el.bus.f;
+    return { pass: Math.abs(iso[0] - 60) < 0.1 && iso[1] < 0.05 && lead > 0.7 && lead < 0.85 && Math.abs(fa - 60) < 0.1 && fd2 < fd1 - 0.15, obs: `isochronous ${f2(iso[0])} Hz, load difference ${f1(iso[1] * 100)} %; asymmetric lead set ${f1(lead * 100)} % at ${f2(fa)} Hz; droop ${f2(fd1)} → ${f2(fd2)} Hz with rising load` };
+  });
+
+test('P-06', 'Table 4-3 item 1.1.11 (non-essential systems trip)', 'Preferential trip',
+  'One generator on the board with the power management in manual. Add load until the generator current exceeds 100 %.',
+  'Non-essential group 1 trips before group 2, both before the generator breaker; the bus stays alive.',
+  'Protects the supply to essential consumers; listed command of item 1.1.11.',
+  () => {
+    const sim = ic('sea'), s = sim.s; sim.set('el.pms.auto', 0, 'PMS manual'); sim.fault('el_extra_load', 1.0);
+    let t1 = 0, t2 = 0; for (let i = 0; i < 600 && !(t1 && t2); i++) { sim.run(0.1); if (!s.el.ne1 && !t1) t1 = s.t; if (!s.el.ne2 && !t2) t2 = s.t; }
+    return { pass: t1 > 0 && (t2 === 0 || t2 > t1) && s.el.bus.live, obs: `group 1 tripped${t2 ? ', group 2 ' + f1(t2 - t1) + ' s later' : ', group 2 not needed'}; bus ${s.el.bus.live ? 'alive at ' + f2(s.el.bus.f) + ' Hz' : 'DEAD'}` };
+  });
+
+test('P-07', 'Table 4-3 item 1.1.11 (operations for shaft generator), 1.1.13', 'Shaft generator and turbo generator sections',
+  'At NAV. FULL connect the shaft generator, stop the diesel generators, start and connect the turbo generator. Then order HALF AHEAD.',
+  'Shaft generator carries the switchboard at 60.0 ± 0.2 Hz with no diesel generator; the turbo generator delivers power in pressure control; on the speed reduction a diesel generator is on the board before the shaft generator is disconnected: no black-out.',
+  'Shaft and turbo generator sections of the main switchboard are required by item 1.1.13.',
+  () => {
+    const sim = ic('sea'), s = sim.s; sim.sgen('on'); sim.sgen('close'); sim.run(120); for (let i = 0; i < 3; i++) if (s.el.gen[i].cb) sim.gen(i, 'stop'); sim.run(200);
+    const alone = s.el.sg.cb && nGen(s) === 0, f = s.el.bus.f;
+    sim.motor('tgvp', 'start'); sim.motor('tglo', 'start'); sim.valve('tgStm', 1); until(sim, (x) => x.el.tg.tCas > 112 && x.el.tg.vac < 0.2, 1500, 2);
+    const r = sim.tgen('start'); until(sim, (x) => x.el.tg.phase === 'run', 300); sim.valve('tgDrain', 0); sim.tgen('close'); sim.run(600); const ptg = s.el.tg.p;
+    const bo = s.el.boCount; sim.bridge(7); sim.telegraph(7); sim.run(500);
+    return { pass: alone && Math.abs(f - 60) < 0.2 && !r && ptg > 20 && s.el.boCount === bo && nGen(s) >= 1 && !s.el.sg.cb && !s.el.sg.trip, obs: `shaft generator alone at ${f2(f)} Hz; turbo generator ${f1(ptg)} kW; after HALF AHEAD: ${nGen(s)} diesel generator(s), shaft generator ${s.el.sg.cb ? 'still connected' : 'disconnected'}, black-outs ${s.el.boCount - bo}` };
+  });
+
+test('P-08', 'Table 4-3 item 1.1.13 (emergency generator section)', 'Black-out and emergency generator',
+  'At sea with the power management in manual, trip the running generator.',
+  'The emergency generator starts and feeds the emergency switchboard within 45 s (SOLAS II-1/42); main engine shuts down on loss of auxiliaries; after PMS AUTO the stand-by set restores the main switchboard and the essential pumps restart in sequence.',
+  'The emergency generator section is part of the switchboard in item 1.1.13; the 45 s limit is the statutory one.',
+  () => {
+    const sim = ic('sea'), s = sim.s; sim.set('el.pms.auto', 0, 'PMS'); const t0 = s.t; sim.fault('dg_trip1', 1);
+    let te = 0; for (let i = 0; i < 900 && !te; i++) { sim.run(0.1); if (s.el.esb.src === 'edg') te = s.t - t0; }
+    sim.fault('dg_trip1', 0); sim.set('el.pms.auto', 1, 'PMS'); sim.run(120);
+    return { pass: te > 0 && te < 45 && s.el.bus.live && s.m.lop1.on + s.m.lop2.on > 0 && s.m.swp1.on + s.m.swp2.on > 0, obs: `emergency switchboard fed after ${f1(te)} s; main bus ${s.el.bus.live ? 'restored' : 'dead'}; LO and SW pumps ${s.m.lop1.on + s.m.lop2.on > 0 ? 'restarted' : 'NOT restarted'}` };
+  });
+
+test('P-09', 'Table 4-3 items 1.1.7, 1.1.16, 1.1.18', 'Alarm system, alarm log and event log',
+  'Inject an overload trip of the running main LO pump, acknowledge the alarm, remove the malfunction and reset the starter.',
+  'The alarm is raised unacknowledged with the horn, the stand-by pump start is recorded as an event, the alarm changes to acknowledged, and the return to normal is logged.',
+  'A typical shipboard alarm system with a log is required for all classes.',
+  () => {
+    const sim = ic('sea'), s = sim.s, id = s.m.lop1.on ? 'lop1' : 'lop2', tag = 'TRIP-' + id.toUpperCase(); sim.fault('trip_' + id, 1); sim.run(8);
+    const st = s.al.st[tag], raised = st.a && !st.k && s.al.horn, sb = s.m.lop1.on + s.m.lop2.on; sim.ack(); const acked = st.k === 1 && !s.al.horn;
+    sim.fault('trip_' + id, 0); sim.motor(id, 'reset'); sim.run(5);
+    const log = s.log.map((l) => l.x);
+    return { pass: !!raised && acked && sb === 1 && !st.a && log.some((x) => x.startsWith('ALARM  ' + tag)) && log.some((x) => x.startsWith('NORMAL ' + tag)) && log.some((x) => /acknowledged/.test(x)) && log.some((x) => /Stand-by start/.test(x)), obs: `${tag} raised with horn, stand-by pump started automatically, acknowledged, returned to normal; all four events in the log with time; ${ALARMS.length} alarm points configured` };
+  });
+
+test('P-10', 'Table 4-3 item 1.1.1 (ballast control system with water treatment)', 'Ballasting through the treatment plant',
+  'In port start the treatment plant, line up sea suction to No.1 port wing tank and run one pump for 20 minutes. Repeat for one minute with the by-pass open.',
+  'About 130–170 m³ are taken, all recorded as treated; the list changes to port; by-passed water is recorded as untreated and raises the by-pass alarm.',
+  'Shows the hydraulic, treatment and hydrostatic parts of the ballast model working together.',
+  () => {
+    const sim = ic('inport'), s = sim.s; sim.motor('bwts', 'start'); sim.run(150); for (const v of ['balSea', 'balDis', 'bal_w1p']) sim.valve(v, 1); sim.motor('bap1', 'start');
+    const v0 = s.bal.t.w1p, h0 = s.bal.heel; sim.run(1200); const dv = s.bal.t.w1p - v0, un = s.bal.untreated, dh = s.bal.heel - h0;
+    sim.valve('balByp', 1); sim.run(60);
+    return { pass: dv > 130 && dv < 170 && un < 2 && dh < -0.3 && s.bal.untreated > un + 5 && alarm(s, 'BWTS-BYP'), obs: `${f1(dv)} m³ in 20 min, untreated ${f1(un)} m³, list changed by ${f2(dh)}°; by-pass: ${f1(s.bal.untreated - un)} m³ untreated, alarm ${alarm(s, 'BWTS-BYP') ? 'raised' : 'missing'}` };
+  });
+
+test('P-11', 'Table 4-3 item 1.1.1 (fuel oil bunkering system)', 'Bunkering and overflow protection',
+  'In port connect the hose, open the manifold and port filling valve, receive at 200 m³/h. Then close the filling valve against the running barge pump.',
+  'The port tank rises at the ordered rate (± 10 %); with the line shut the manifold pressure alarm is raised and the relief flow goes to the overflow tank.',
+  'Demonstrates normal operation and the consequence of the classic bunkering error.',
+  () => {
+    const sim = ic('inport'), s = sim.s; s.fo.bunkP.vol = 200; sim.bunker('connect'); sim.valve('bkMan', 1); sim.valve('bkP', 1); sim.bunker('rate', 200); sim.run(120);
+    const v0 = s.fo.bunkP.vol; sim.run(360); const rate = (s.fo.bunkP.vol - v0) * 10, o0 = s.fo.ovf;
+    sim.valve('bkP', 0); sim.run(30);
+    return { pass: Math.abs(rate - 200) < 20 && alarm(s, 'BK-PH') && s.fo.ovf > o0 + 1, obs: `tank filling at ${f1(rate)} m³/h; line shut: manifold ${f1(s.bk.pLine)} bar, alarm ${alarm(s, 'BK-PH') ? 'raised' : 'missing'}, ${f1(s.fo.ovf - o0)} m³ to the overflow tank` };
+  });
+
+test('P-12', 'Table 4-3 item 1.1.1 (fire pump, water mist, bilge and oily water treatment, steering gear, sewage, incinerator, deck machinery)', 'Auxiliary systems function',
+  'Start the fire pump; start a small purifier-room fire and release the local water mist; run the oily water separator with a failed separator; give 20° helm; run the windlass on one hydraulic pump.',
+  'Fire main above 7 bar; fire extinguished by the mist; no overboard discharge above 15 ppm; rudder reaches 20° ± 1°; hydraulic pressure-low alarm with one pump on the windlass.',
+  'One functional check per auxiliary system named in item 1.1.1.',
+  () => {
+    const sim = ic('sea'), s = sim.s; sim.motor('firep', 'start'); sim.run(20); const fm = s.fire.fmP;
+    sim.fault('fire_er', 1); sim.run(20); sim.set('fire.mist', 1, 'Water mist'); const r = until(sim, (x) => x.fire.out === 1 || x.fire.er <= 0, 600); const out = s.fire.er <= 0;
+    sim.fault('ows_fail', 1); sim.motor('owsp', 'start'); sim.valve('owsOvb', 1); sim.run(60); const o0 = s.blg.ovb; sim.run(300); const ovb = s.blg.ovb - o0, ppm = s.blg.ppm;
+    sim.set('sg.src', 'helm', 'Steering'); sim.set('sg.helm', 20, 'Helm'); sim.run(40); const rud = s.sg.rudder; sim.set('sg.helm', 0, 'Helm'); sim.set('sg.src', 'auto', 'Steering');
+    sim.motor('dhp1', 'start'); sim.set('deck.op', 'anchor', 'Deck'); sim.run(20);
+    return { pass: fm > 7 && out && ovb < 0.001 && ppm > 15 && Math.abs(rud - 20) < 1 && alarm(s, 'DECK-HYD-PL'), obs: `fire main ${f1(fm)} bar; fire out after ${Math.round(r)} s of mist; separator at ${f1(ppm)} ppm discharged ${f2(ovb)} m³; rudder ${f1(rud)}°; deck hydraulics ${f1(s.deck.p)} bar with alarm` };
+  });
+
+// ------------------------------------------------------------------ Table 4-4 behavioural realism
+test('B-01', 'Table 4-4 item 2.1.1', 'Dynamic behaviour and interaction between sub-systems',
+  'At NAV. FULL stop both main sea water cooling pumps and observe the chain of consequences for 15 minutes; restart a pump.',
+  'Sea water pressure alarm, then rising LT, lubricating oil and jacket water temperatures and scavenge air temperature, alarms in that order of process distance, automatic slow-down; recovery after the pump is restarted.',
+  'One disturbance propagating through cooling, lubrication, the engine and its safety system shows the coupling of the sub-models.',
+  () => {
+    const sim = ic('sea'), s = sim.s, b = { lt: s.lt.tSup, lo: s.lo.tIn, jw: s.ht.tOut, sc: s.me.tScav };
+    sim.motor('swp1', 'stop'); sim.motor('swp2', 'stop'); s.m.swp1.stby = 0; s.m.swp2.stby = 0; sim.run(900);
+    const a = { lt: s.lt.tSup, lo: s.lo.tIn, jw: s.ht.tOut, sc: s.me.tScav }, sld = s.mec.sld || s.mec.sd, rpm = s.me.rpm;
+    const order = ['SW-PL', 'LT-TH'].map((t) => s.al.st[t] && s.al.st[t].t);
+    sim.motor('swp1', 'start'); sim.run(1500);
+    return { pass: a.lt > b.lt + 8 && a.lo > b.lo + 3 && a.sc > b.sc + 5 && !!sld && order[0] < order[1] && s.lt.tSup < b.lt + 3, obs: `LT ${f1(b.lt)}→${f1(a.lt)} °C, LO ${f1(b.lo)}→${f1(a.lo)} °C, jacket ${f1(b.jw)}→${f1(a.jw)} °C, scavenge air ${f1(b.sc)}→${f1(a.sc)} °C; ${s.mec.sd || sld ? 'engine protection acted' : 'no protection'} (${f1(rpm)} rpm); after restart LT ${f1(s.lt.tSup)} °C` };
+  });
+
+test('B-02', 'Table 4-4 item 2.1.2', 'Controllers, sensors, actuators and valves',
+  'Change the LT temperature controller set-point from 36 to 33 °C; then put the controller in manual at 20 % output.',
+  'In automatic the temperature settles within ± 0.7 °C of the new set-point in 10 minutes with the valve output changed; in manual the output stays where it is put and the temperature drifts away.',
+  'Shows a closed loop (sensor, PI controller, three-way valve, process) and bumpless manual operation.',
+  () => {
+    const sim = ic('sea'), s = sim.s, c = s.ctl.ltT, o0 = c.out, sp0 = c.sp; sim.set('ctl.ltT.sp', sp0 - 3, 'LT set-point'); sim.run(600);
+    const pv1 = s.lt.tSup, e = Math.abs(pv1 - (sp0 - 3)), o1 = c.out; sim.set('ctl.ltT.auto', 0, 'LT manual'); c.out = 0.2; c.i = 0.2; sim.run(600);
+    return { pass: e < 0.7 && Math.abs(o1 - o0) > 0.02 && Math.abs(c.out - 0.2) < 1e-6 && Math.abs(s.lt.tSup - (sp0 - 3)) > 1, obs: `set-point ${sp0}→${sp0 - 3} °C: PV ${f1(pv1)} °C error ${f2(e)} °C, output ${f2(o0)}→${f2(o1)}; manual 20 %: PV drifts to ${f1(s.lt.tSup)} °C` };
+  });
+
+test('B-03', 'Table 4-4 item 2.1.5; [2.2.1.2 g]', 'Injection and resetting of malfunctions',
+  'Inject a worn injector on cylinder 3 at 80 %, observe, remove it. Arm a generator shut-down to occur two minutes later.',
+  'Cylinder 3 exhaust temperature rises more than 12 °C above the mean of the cylinders; values return within 10 °C of the others after removal; the armed malfunction becomes active at its time and not before.',
+  'Malfunctions must be injectable and resettable at appropriate times, including pre-programmed ones for instructor-less operation (class D).',
+  () => {
+    const sim = ic('sea'), s = sim.s, mean = () => s.me.cyl.reduce((a, c) => a + c.texh, 0) / 6;
+    sim.fault('inj3', 0.8); sim.run(300); const d1 = s.me.cyl[2].texh - mean(), al = alarm(s, 'ME-EXH-DEV');
+    sim.fault('inj3', 0); sim.run(400); const d2 = Math.abs(s.me.cyl[2].texh - mean());
+    sim.schedule('dg_trip1', 1, 120); sim.run(110); const before = !s.f.dg_trip1; sim.run(15); const after = !!s.f.dg_trip1;
+    return { pass: d1 > 12 && d2 < 10 && before && after, obs: `cylinder 3 exhaust +${f1(d1)} °C${al ? ' with deviation alarm' : ' (below the 50 °C deviation alarm limit)'}; ${f1(d2)} °C after removal; armed malfunction ${before && after ? 'activated on time' : 'timing wrong'}; library of ${FAULTS.length} malfunctions` };
+  });
+
+// ------------------------------------------------------------------ Table 4-5 operating environment
+test('E-01', 'Table 4-5 item 3.1.2', 'Sea water temperature +1 °C to +30 °C',
+  'At NAV. FULL set the sea water temperature to 1 °C, 15 °C and 30 °C and let the plant settle each time.',
+  'The plant stays within its alarm limits at each temperature; the LT controller holds its set-point within ± 1 °C and the position of the cooler three-way valve changes with the sea temperature.',
+  'The range is a class C and D requirement; the effect on the model is required for higher classes (item 2.1.6) and shown here as well.',
+  () => {
+    const sim = ic('sea'), s = sim.s, out = [];
+    for (const t of [1, 15, 30]) { s.env.tSea = t; sim.run(1500); out.push({ t, lt: s.lt.tSup, v: s.ctl.ltT.out, sc: s.me.tScav, n: s.al.n }); }
+    const ok = out.every((o) => Math.abs(o.lt - s.ctl.ltT.sp) < 1 && o.n === 0) && out[0].v !== out[2].v;
+    return { pass: ok, obs: out.map((o) => `${o.t} °C: LT ${f1(o.lt)} °C, valve ${Math.round(o.v * 100)} %, scavenge air ${f1(o.sc)} °C, ${o.n} alarms`).join('; ') };
+  });
+
+test('E-02', 'Table 4-5 item 3.1.3', 'Ice loading on the hull',
+  'At NAV. FULL in open water set the ice concentration to 5/10 and then 10/10 and let the ship settle each time.',
+  'The ice pressure on the bow plating is indicated and rises with the ice concentration; ship speed falls and the main engine load index rises at unchanged shaft speed.',
+  'A recommendation ("should", where applicable) of the standard. The vessel is not ice-classed; the function shows the engineer what navigation in ice does to the propulsion plant.',
+  () => {
+    const sim = ic('sea'), s = sim.s, out = [];
+    for (const c of [0, 0.5, 1]) { s.env.ice = c; sim.run(900); out.push({ c, kn: s.ship.kn, p: s.ship.pIce, idx: s.me.idx, rpm: s.me.rpm }); }
+    const ok = out[0].p < 0.01 && out[1].p > 0.3 && out[2].p > out[1].p && out[2].kn < out[1].kn && out[1].kn < out[0].kn - 0.5 && out[2].idx > out[0].idx;
+    return { pass: ok, obs: out.map((o) => `ice ${o.c * 10}/10: ${f1(o.kn)} kn, ${f2(o.p)} MPa, fuel index ${f1(o.idx)}, ${Math.round(o.rpm)} rpm`).join('; ') };
+  });
+
+// ------------------------------------------------------------------ Section 2 instructor and assessor facilities
+test('I-01', '[2.2.1.2 a, b]', 'Start, halt, reset in time and restart; change of operating environment',
+  'Save the plant state, run five minutes with a weather change and a telegraph order, restore the saved state, run again without the changes.',
+  'While frozen nothing changes; the restored plant is identical to the saved one; the two runs differ only through the changed conditions.',
+  'Exercise control of [2.2.1.2]: an exercise can be halted, set back and started again.',
+  () => {
+    const sim = ic('sea'), s0 = sim.snapshot(), t0 = sim.s.t; sim.frozen = true; sim.advance(5); const frozen = sim.s.t === t0; sim.frozen = false;
+    sim.s.env.weather = 0.8; sim.run(300); const kn1 = sim.s.ship.kn; sim.restore(s0); const same = sim.snapshot() === s0; sim.run(300); const kn2 = sim.s.ship.kn;
+    return { pass: frozen && same && kn2 - kn1 > 0.3, obs: `frozen: time ${frozen ? 'held' : 'moved'}; restored state ${same ? 'identical' : 'DIFFERENT'}; speed ${f1(kn1)} kn in heavy weather against ${f1(kn2)} kn calm` };
+  });
+
+test('I-02', '[2.2.1.4], [2.2.1.6]', 'Replay of a full exercise, other than real time, and restart from a replay position',
+  'Record ten minutes with operator actions and a malfunction. Replay: jump to mid-exercise, run to the end at 30 times real time, run in slow motion, resume the exercise from minute 4.',
+  'The replayed plant equals the recorded plant at every checked instant (all compared values to six decimals), the replayed log shows the actions, the plant accepts no commands during replay, and the exercise continues from the chosen position.',
+  'Replay with slow motion and rapid speed is mandatory; restart from a replay position is recommended.',
+  () => {
+    const sim = ic('sea'), rec = new Recorder(sim), t0 = sim.s.t, sig = (s) => [s.me.rpm, s.el.bus.f, s.el.bus.p, s.lt.tSup, s.stm.p, s.ship.kn, s.al.n].map((x) => x.toFixed(6)).join(' ');
+    sim.run(60); sim.gen(1, 'start'); sim.gen(1, 'sync'); sim.run(60); sim.fault('cc_foul', 0.9); sim.bridge(8); sim.telegraph(8); sim.run(120.05); const mid = { t: sim.s.t, sig: sig(sim.s) }; sim.motor('swp2', 'start'); sim.run(360);
+    const end = sig(sim.s); rec.enter(); const ro = String(sim.motor('swp1', 'stop')).startsWith('replay');
+    rec.seek(mid.t); const a = sig(sim.s) === mid.sig; rec.speed = 30; rec.playing = true; let n = 0; while (rec.playing && n++ < 5000) rec.play(0.1); const b = sig(sim.s) === end;
+    const acts = sim.s.log.filter((l) => l.k === 'action').length; rec.seek(t0 + 100); rec.speed = 0.25; rec.playing = true; rec.play(0.4); const slow = Math.abs(sim.s.t - (t0 + 100.1)) < 0.06;
+    rec.seek(t0 + 240); rec.resumeHere(); sim.run(10); const res = !rec.replaying && Math.abs(sim.s.t - (t0 + 250)) < 0.1;
+    return { pass: ro && a && b && acts >= 4 && slow && res, obs: `${rec.frames.length} key frames; mid-exercise state ${a ? 'identical' : 'DIFFERENT'}, end state after 30× replay ${b ? 'identical' : 'DIFFERENT'}; ${acts} trainee actions in the replayed log; slow motion ${slow ? 'ok' : 'wrong'}; resumed from T+4 min ${res ? 'ok' : 'failed'}` };
+  });
+
+test('I-03', '[2.2.1.5], [2.2.1.7]', 'Scoring and grading, automated for student-led exercises',
+  'Run exercise 14 (bunkering) twice without an instructor: once with no trainee action, once with the correct procedure.',
+  'The idle run scores below the pass mark of 70 %; the correct run scores at least 90 %; each objective is listed with its result and time; the result record for the instructor is complete.',
+  'Monitoring of selected parameters against norm values with weighting and presentation of the deviations, without instructor intervention.',
+  () => {
+    const run = (act) => {
+      const sc = SCENARIOS.find((x) => x.id === 'bunker'), sim = ic(sc.ic), eng = new ScenarioEngine(sim); eng.start('bunker');
+      if (act) {
+        sim.run(30); sim.bunker('connect'); for (const v of ['bkMan', 'bkP', 'bkS']) sim.valve(v, 1); sim.bunker('rate', 50); until(sim, (s) => s.bk.recv > 5.5, 2000, 2); sim.bunker('rate', 200);
+        until(sim, (s) => s.fo.bunkS.vol >= 364, 9000, 2); sim.valve('bkS', 0); until(sim, (s) => s.bk.recv >= 286, 9000, 2); sim.bunker('rate', 50); until(sim, (s) => s.bk.recv >= 298.8, 9000, 1); sim.bunker('rate', 0);
+        until(sim, (s) => s.bk.rate < 0.5, 600, 1); sim.valve('bkP', 0); sim.valve('bkMan', 0); sim.bunker('disconnect');
+      }
+      sim.run(Math.max(0, sc.minutes * 60 + 5 - (sim.s.t - sim.s.scn.t0))); return { r: eng.score(), st: sim.s.scn, sc };
+    };
+    const idle = run(false), good = run(true);
+    return { pass: idle.r.pct < 70 && good.r.pct >= 90 && !!good.st.ended && Object.keys(good.st.done).length === good.sc.tasks.length, obs: `no action: ${idle.r.pct} %; correct procedure: ${good.r.pct} % (${good.r.got}/${good.r.max} points, ${Object.keys(good.st.done).length} objectives with time stamps); ${SCENARIOS.length} exercises with automatic assessment` };
+  });
+
+// ------------------------------------------------------------------ run
+const results = [];
+for (const t of T) {
+  const w0 = Date.now(); let r;
+  try { r = t.run(); } catch (e) { r = { pass: false, obs: 'ERROR ' + e.message }; }
+  results.push({ ...t, ...r, ms: Date.now() - w0 });
+  console.log(`${r.pass ? 'PASS' : 'FAIL'}  ${t.id}  ${t.title}\n        ${r.obs}`);
+}
+const failed = results.filter((r) => !r.pass).length;
+console.log(`\n${results.length - failed} of ${results.length} functional tests passed`);
+
+if (!process.argv.includes('--check')) {
+  const dir = new URL('../docs/dnv-st-0033/', import.meta.url); mkdirSync(dir, { recursive: true });
+  const head = `Simulator software release ${RELEASE.version} (${RELEASE.date}) · model: ${RELEASE.model}`;
+  writeFileSync(new URL('test-programme.md', dir), `# Test programme for functionality\n\n${head}\n\nDocument required by DNV-ST-0033 [1.8.4] (function area machinery operation, classes C and D). Each test names the requirement addressed, the procedure, what is observed and the acceptance criterion with its justification. The tests are operational: they use the same commands as a trainee or instructor. They are executed automatically on the simulation core with \`npm run dnv\`; for a witnessed test the same procedures are carried out by hand on the operator pages named in the operation manual.\n\nGenerated by \`tools/dnv.mjs\` – do not edit by hand.\n\n${results.map((r) => `## ${r.id} ${r.title}\n\n- **Requirement:** ${r.ref}\n- **Procedure:** ${r.procedure}\n- **Acceptance criterion:** ${r.criterion}\n- **Justification:** ${r.why}\n`).join('\n')}`);
+  writeFileSync(new URL('test-report.md', dir), `# Functional test report\n\n${head}\n\nRun of the test programme (\`test-programme.md\`) on ${new Date().toISOString().slice(0, 10)}: **${results.length - failed} of ${results.length} tests passed**.\n\n| Test | Requirement | Result | Observed |\n|---|---|---|---|\n${results.map((r) => `| ${r.id} ${r.title} | ${r.ref} | ${r.pass ? 'PASS' : '**FAIL**'} | ${r.obs.replace(/\|/g, '/')} |`).join('\n')}\n\nThis report is produced by the software itself. It is evidence for the developer's own verification; it does not replace the tests witnessed by the certifying body ([1.9.2]).\n`);
+  console.log('written: docs/dnv-st-0033/test-programme.md, test-report.md');
+}
+process.exit(failed ? 1 : 0);

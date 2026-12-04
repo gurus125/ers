@@ -1,0 +1,113 @@
+# Performance Description and STCW Cross-Reference
+
+*Engine Room Simulator 1.1.0 (2026-12-04) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
+
+Document required by DNV-ST-0033 [1.8.3]. It states what the simulator can be used for, within which limits,
+and which STCW competences its exercises address.
+
+## 1. Intended use and simulator class
+
+| | |
+|---|---|
+| Function area | Machinery operation (DNV-ST-0033 Section 4) |
+| Simulator class aimed at | **Class C (ENG)** – limited task, interactive, instructor-led (synchronous), in the classroom or remote; and **Class D (ENG)** – detached, student-led (asynchronous) with automated instructor functions |
+| Simulated plant | Low-speed two-stroke diesel engine with fixed-pitch propeller (Table 4-3 item 1.1.1, principle "diesel combustion" of item 1.1.5) |
+| Training objectives | Procedures, system understanding, watch-keeping routines, response to alarms and malfunctions, at operational and management level |
+| Not intended for | Maker-specific type training, maintenance and repair tasks, high-voltage training, team training in a physical control room (class A and B) |
+
+## 2. Capabilities
+
+- Complete plant operation from dead ship to full sea speed and back, with 59 motor starters, 191 alarm points and 29 operating pages.
+- Deterministic, first-principles models (mass, energy and momentum balances; see the software description) computed with a fixed time step of 0.05 s; time factor 1× to 60×, freeze.
+- 205 malfunctions, with severity where physically meaningful, activated at once, at a set time or from the exercise programme.
+- 16 exercises with briefing, objectives, automatic scoring and debriefing report; 5 initial conditions; snapshots.
+- Recording of every exercise with replay at ¼× to 30×, restart from any replay position, recordings saved to a file.
+- Classroom network: monitoring and control of all stations by the instructor, text communication, collection of results.
+- Environment: sea water temperature 0–34 °C, air temperature −10 to +45 °C, weather, ice concentration, electrical hotel load.
+
+## 3. Limitations
+
+- The plant is generic. Values are representative for a ship of this size and are not those of a particular engine maker or ship.
+- Panels are emulated on screens (graphics); there is no physical console, no machinery-space mock-up and no 3D walk-through.
+- Control is by mouse or touch. Sound is synthesised and its level is not calibrated.
+- Not simulated: gas or other low-flashpoint fuels, exhaust gas cleaning (scrubber, SCR, EGR), cargo systems, inert gas, high voltage, battery systems.
+- Communication between stations is by text; voice communication is arranged by the training centre.
+- The kiosk mode and the instructor PIN keep trainees to their role; they are not a security boundary against a determined user.
+
+## 4. Cross-reference: STCW competences of class C and D (Table 4-2) against exercises
+
+| Exercise | Level | Time | A-III/1.4 | A-III/1.5 | A-III/1.6 | A-III/2.4 | A-III/4.2 |
+|---|---|---|:-:|:-:|:-:|:-:|:-:|
+| 1. Dead ship: restore electrical power | Operational | 30 min | ○ |  | ● |  |  |
+| 2. Raise steam and prepare fuel oil | Operational | 60 min | ○ | ○ |  |  | ● |
+| 3. Prepare main engine for departure | Operational | 45 min | ● | ○ |  |  |  |
+| 4. Departure manoeuvring | Operational | 30 min | ● |  |  |  |  |
+| 5. Sea watch: fresh water generator and fuel change-over | Operational | 90 min | ● | ○ |  | ○ |  |
+| 6. Equipment anomalies at sea (fault finding) | Operational / Management | 45 min | ● | ○ |  |  |  |
+| 7. Black-out at sea | Operational / Management | 25 min | ○ |  | ● |  |  |
+| 8. Loss of steering gear | Operational | 20 min | ● |  | ○ |  |  |
+| 9. Loss of propulsion: scavenge fire | Management | 30 min | ● |  |  |  |  |
+| 10. Engine room flooding | Operational / Management | 20 min |  | ● |  |  |  |
+| 11. Engine room fire | Management | 25 min | ● |  | ○ |  |  |
+| 12. Arrival and finished with engines | Operational | 40 min | ● |  |  |  | ○ |
+| 13. Pollution prevention watch: bilge, sludge and sewage | Operational | 75 min |  | ● |  |  |  |
+| 14. Bunkering heavy fuel oil | Operational | 150 min |  | ● |  | ○ |  |
+| 15. Ballasting through the treatment plant | Operational | 240 min |  | ● |  | ○ |  |
+| 16. Shaft generator and turbo generator at sea | Management | 45 min | ○ |  | ● |  |  |
+
+● main competence of the exercise · ○ also exercised
+
+### Exercises per competence
+
+**Table A-III/1.4 Operate main and auxiliary machinery and associated control systems.** 12 exercises: 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 16.
+
+**Table A-III/1.5 Operate fuel, lubrication, ballast and other pumping systems and associated control systems.** 8 exercises: 2, 3, 5, 6, 10, 13, 14, 15.
+
+**Table A-III/1.6 Operate electrical, electronic and control systems.** 5 exercises: 1, 7, 8, 11, 16.
+
+**Table A-III/2.4 Manage fuel, lubrication and ballast operations.** 3 exercises: 5, 14, 15.
+
+**Table A-III/4.2 For keeping a boiler watch: maintain the correct water levels and steam pressures.** 2 exercises: 2, 12.
+
+### Knowledge, understanding and proficiency covered
+
+| STCW column 2 item | Shown on the simulator by |
+|---|---|
+| Preparation, start-up, operation and shut-down of main engine and auxiliaries (A-III/1.4) | Exercises 1–5 and 12; pages ME control console, Cooling, Lubricating oil, Fuel, Compressed air |
+| Safety and emergency procedures, change-over of remote / automatic to local control (A-III/1.4) | Exercises 4, 7, 8, 9, 11; control position bridge / control room / local; emergency steering |
+| Steam boiler operation, water level and steam pressure (A-III/1.4, A-III/4.2) | Exercises 2 and 12; boiler with burner management, level and pressure control, low-level and flame-failure trips |
+| Pumping systems: routine pumping, bilge, ballast and cargo-related systems; oily water separator (A-III/1.5) | Exercises 10, 13, 14, 15; pages Bilge & OWS, Ballast & water treatment, Fuel transfer |
+| Generators: preparing, starting, paralleling, changing over; distribution; protections (A-III/1.6) | Exercises 1, 7, 16; Main switchboard with synchroscope, power management, shaft and turbo generator |
+| Control systems: flow, level, temperature and pressure control with controller characteristics (A-III/1.6) | Controller faceplates for temperature, viscosity, level and pressure loops: auto / manual, set-point, gain and integral time; functional test B-02 |
+| Operation and maintenance of machinery including pumps and piping; bunkering, ballast and fuel management (A-III/2.4) | Exercises 5, 14, 15; fuel change-over, bunkering with overflow protection, ballast exchange through the treatment plant, trim and heel |
+
+## 5. Further competences touched (not claimed for class C / D)
+
+The exercises also give practice in competences that the standard assigns to class A and B only – keeping an
+engineering watch (A-III/1.1), detecting and identifying the cause of malfunctions (A-III/2.8), pollution
+prevention (A-III/2.11) and recovery from dead ship. They are mentioned for the training provider's course design
+and are not part of the class C / D claim.
+
+## 6. Exercises, initial conditions and assessment
+
+| Exercise | Initial condition | Objectives | Points | Malfunctions to diagnose |
+|---|---|---|---|---|
+| 1. Dead ship: restore electrical power | Dead ship (cold) | 9 | 95 | – |
+| 2. Raise steam and prepare fuel oil | In port - one generator running | 8 | 100 | – |
+| 3. Prepare main engine for departure | In port - plant warm | 9 | 100 | – |
+| 4. Departure manoeuvring | Stand-by for departure | 11 | 100 | – |
+| 5. Sea watch: fresh water generator and fuel change-over | Full away at sea | 9 | 110 | – |
+| 6. Equipment anomalies at sea (fault finding) | Full away at sea | 7 | 95 | 5 |
+| 7. Black-out at sea | Full away at sea | 7 | 105 | 1 |
+| 8. Loss of steering gear | Full away at sea | 6 | 110 | 2 |
+| 9. Loss of propulsion: scavenge fire | Full away at sea | 6 | 110 | 2 |
+| 10. Engine room flooding | Full away at sea | 5 | 105 | 1 |
+| 11. Engine room fire | Full away at sea | 6 | 105 | 1 |
+| 12. Arrival and finished with engines | Full away at sea | 9 | 100 | – |
+| 13. Pollution prevention watch: bilge, sludge and sewage | Full away at sea | 9 | 110 | – |
+| 14. Bunkering heavy fuel oil | In port - plant warm | 8 | 100 | – |
+| 15. Ballasting through the treatment plant | In port - plant warm | 7 | 100 | – |
+| 16. Shaft generator and turbo generator at sea | Full away at sea | 7 | 100 | – |
+
+The pass mark is 70 %. Briefings, objectives and guidance of every exercise are printed in the instructor guide.

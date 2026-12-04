@@ -3,7 +3,7 @@
 //  four-quadrant bilinear form  T = rho D^4 (a0 n|n| - a1 |n| Va / D),  Q = rho D^5 (b0 n|n| - b1 |n| Va / D)
 //  Hull: surge equation (m + m_added) dV/dt = T (1 - t) - R(V),   R = kR V|V| (1 + weather + fouling)
 //  Heading: first-order Nomoto model  Tn r' + r = K delta.
-import { clamp } from '../core/util.js';
+import { clamp, lag } from '../core/util.js';
 
 export const SHIP = {
   mass: 60000e3 * 1.08,   // displacement + added mass in surge [kg]
@@ -40,7 +40,12 @@ export function stepShip(s, dt) {
   const rf = (1 + env.weather * 0.35 + (s.f.hull_foul || 0) * 0.3) * (s.bal ? 0.78 + 0.22 * Math.min(s.bal.draft / 10.7, 1.1) : 1);
   const rud = (s.sg.rudder * Math.PI) / 180;
   const R = P.kR * rf * sh.v * Math.abs(sh.v) * (1 + 1.5 * rud * rud);
-  sh.v += ((T * (1 - P.t) - R) / P.mass) * dt;
+  // ice: resistance from breaking and clearing floes (partly speed dependent) and the local ice
+  // pressure on the bow shell plating shown to the engineer [MPa] (Polar Code operation)
+  const ice = env.ice || 0;
+  const rIce = ice * 0.6 * P.kR * 56 * (0.5 + Math.abs(sh.v) / 7.5) * Math.sign(sh.v);
+  sh.pIce = lag(sh.pIce || 0, ice > 0 ? ice * (0.5 + 0.22 * Math.abs(sh.v)) : 0, 20, dt);
+  sh.v += ((T * (1 - P.t) - R - rIce) / P.mass) * dt;
   sh.thrust = T; sh.qProp = Q;
   sh.kn = sh.v / KN;
   // heading

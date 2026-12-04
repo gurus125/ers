@@ -5,6 +5,7 @@
 // accepted when the instructor supplies the same PIN.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
+import { readFileSync, appendFileSync, mkdirSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { networkInterfaces } from 'node:os';
@@ -16,6 +17,11 @@ const PIN = pinAt >= 0 ? String(args[pinAt + 1] || '') : '';
 const port = +(args.find((a, i) => /^\d+$/.test(a) && (pinAt < 0 || i !== pinAt + 1)) || 8080);
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 
+const results = [];               // finished exercises reported by the stations (also appended to results/results.jsonl)
+const talk = [];                  // messages between stations and instructor
+const RESULT_FILE = join(root, 'results', 'results.jsonl');
+try { for (const ln of readFileSync(RESULT_FILE, 'utf8').split('\n')) if (ln.trim()) results.push(JSON.parse(ln)); } catch (e) { /* no results yet */ }
+const say = (from, name, text, to) => { talk.push({ t: Date.now(), from, name, text, to }); if (talk.length > 300) talk.shift(); };
 const stations = new Map();       // id -> { id, name, seen, summary, queue: [], snapshot, snapT }
 const MAX_BODY = 4 * 1024 * 1024, STALE = 15000, MAX_STATIONS = 200;
 
@@ -56,6 +62,7 @@ async function api(req, res, url) {
     const b = await body(req);
     if (PIN && String(b.pin || '') !== PIN) return json(res, 403, { error: 'instructor PIN required' });
     const to = Array.isArray(b.to) ? b.to : [b.to]; let n = 0;
+    if (b.cmd && b.cmd.type === 'msg') say('instructor', 'Instructor', clean(b.cmd.text, 200), to.includes('all') ? 'all' : to.map((id) => (stations.get(id) || {}).name || id).join(', '));
     for (const st of stations.values()) if ((to.includes('all') || to.includes(st.id)) && st.id !== b.from) { if (st.queue.length < 50) { st.queue.push(b.cmd); n++; } }
     return json(res, 200, { queued: n });
   }
@@ -64,6 +71,39 @@ async function api(req, res, url) {
     const st = stations.get(url.searchParams.get('id') || '');
     if (!st || !st.snapshot) return json(res, 404, { error: 'no snapshot' });
     return res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(st.snapshot);
+  }
+  if (p === '/api/result' && req.method === 'POST') {
+    const b = await body(req);
+    const r = {
+      at: new Date().toISOString(), station: clean(b.id, 40), name: clean(b.name, 40), exercise: clean(b.exercise, 40), title: clean(b.title, 120), release: clean(b.release, 20),
+      score: Math.max(0, Math.min(100, Math.round(+b.score || 0))), got: +b.got || 0, max: +b.max || 0, pen: +b.pen || 0, elapsed: Math.round(+b.elapsed || 0),
+      blackouts: +b.blackouts || 0, shutdowns: +b.shutdowns || 0, slowdowns: +b.slowdowns || 0,
+      tasks: (Array.isArray(b.tasks) ? b.tasks : []).slice(0, 40).map((k) => ({ text: clean(k.text, 160), pts: +k.pts || 0, res: clean(k.res, 12), t: Math.round(+k.t || 0) })),
+    };
+    if (!r.station || !r.exercise) return json(res, 400, { error: 'station and exercise required' });
+    results.push(r); if (results.length > 5000) results.shift();
+    try { mkdirSync(join(root, 'results'), { recursive: true }); appendFileSync(RESULT_FILE, JSON.stringify(r) + '\n'); } catch (e) { /* read-only host: results stay in memory */ }
+    return json(res, 200, { ok: true });
+  }
+  if ((p === '/api/results' || p === '/api/results.csv') && req.method === 'GET') {
+    if (PIN && (url.searchParams.get('pin') || '') !== PIN) return json(res, 403, { error: 'instructor PIN required' });
+    if (p === '/api/results') return json(res, 200, { results: results.slice(-500) });
+    const csv = (v) => `"${String(v).replace(/"/g, '""')}"`;
+    const rows = [['date', 'station', 'exercise', 'score %', 'points', 'max', 'penalty', 'minutes', 'black-outs', 'shut-downs', 'slow-downs', 'release'].join(',')]
+      .concat(results.map((r) => [r.at, r.name, r.title, r.score, r.got, r.max, r.pen, (r.elapsed / 60).toFixed(1), r.blackouts, r.shutdowns, r.slowdowns, r.release].map(csv).join(',')));
+    return res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="ers-results.csv"', 'Cache-Control': 'no-store' }).end(rows.join('\r\n'));
+  }
+  if (p === '/api/talk' && req.method === 'POST') {
+    const b = await body(req); const text = clean(b.text, 200);
+    if (!text || !stations.has(clean(b.id, 40))) return json(res, 400, { error: 'unknown station or empty text' });
+    say(clean(b.id, 40), clean(b.name, 40), text, 'instructor');
+    return json(res, 200, { ok: true });
+  }
+  if (p === '/api/talk' && req.method === 'GET') {
+    // instructors follow every conversation; a trainee station sees its own messages and those addressed to it
+    const inst = !PIN || (url.searchParams.get('pin') || '') === PIN, id = url.searchParams.get('id') || '';
+    const st = stations.get(id), nm = st ? st.name : '';
+    return json(res, 200, { talk: talk.filter((m) => inst || m.from === id || m.to === 'all' || (nm && String(m.to).split(', ').includes(nm))).slice(-100) });
   }
   return json(res, 404, { error: 'unknown endpoint' });
 }
@@ -75,7 +115,7 @@ createServer(async (req, res) => {
     let p = decodeURIComponent(url.pathname);
     if (p.endsWith('/')) p += 'index.html';
     const file = normalize(join(root, p));
-    if (!file.startsWith(root)) { res.writeHead(403).end(); return; }
+    if (!file.startsWith(root) || file.startsWith(join(root, 'results')) || file.includes('/.git')) { res.writeHead(403).end(); return; }
     const data = await readFile(file);
     res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' }).end(data);
   } catch (e) { if (!res.headersSent) res.writeHead(e.code === 'ENOENT' || e.code === 'EISDIR' ? 404 : 400, { 'Content-Type': 'text/plain' }); res.end(e.code === 'ENOENT' ? 'Not found' : 'Bad request'); }

@@ -200,7 +200,7 @@ export function esb(host, ui) {
   m.on((s) => { live(f0, s.el.bus.live); live(f1, s.el.bus.live && s.el.ne1); live(f2, s.el.bus.live && s.el.ne2); });
   const pe = m.el('path', { d: 'M1500 300 L1500 500', class: 'pipe p-el thin' }); m.on((s) => live(pe, s.el.esb.live));
   m.lamp(805, 400, { label: 'NE1 breaker', fn: (s) => s.el.ne1 }); m.lamp(975, 430, { label: 'NE2 breaker', fn: (s) => s.el.ne2 });
-  m.button(820, 740, 150, 30, 'RESET NE TRIPS', () => { sim.set('el.ne1', 1, null); sim.set('el.ne2', 1, null); sim.log('ACTION Non-essential consumer breakers reset', 'action'); });
-  m.text(820, 800, 'Click a consumer name to open its starter. Lamp = running / energised.', { cls: 'note' });
+  m.button(1220, 690, 150, 30, 'RESET NE TRIPS', () => { sim.set('el.ne1', 1, null); sim.set('el.ne2', 1, null); sim.log('ACTION Non-essential consumer breakers reset', 'action'); });
+  m.text(1220, 750, 'Click a consumer name to open its starter.', { cls: 'note' }); m.text(1220, 772, 'Lamp = running / energised.', { cls: 'note' });
   return m;
 }

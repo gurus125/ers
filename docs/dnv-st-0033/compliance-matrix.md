@@ -1,0 +1,177 @@
+# Compliance Matrix – DNV-ST-0033 (April 2025), Machinery Operation, Class C and Class D
+
+*Engine Room Simulator 1.1.0 · MT TRAINING STAR · low-speed two-stroke diesel plant*
+
+This matrix is the developer's **self-assessment** against the standard. It is not a certificate and
+not a statement by DNV. Only DNV can issue a statement of compliance (to a simulator maker) or a
+product certificate (to a training centre for its installed simulator), after reviewing the
+documentation and witnessing the tests. The matrix is written so that the surveyor can go through it
+line by line: every requirement has a status, the place in the simulator where it is shown, and the
+functional test that demonstrates it (`test-programme.md`, results in `test-report.md`).
+
+The requirement column gives the clause number and a short description in our own words. The
+wording of the standard itself is authoritative; it is published free of charge by DNV.
+
+**Status:** ✔ met · ◐ met with a remark · ○ to be done by the training centre at installation · – not applicable to this plant
+
+## Summary
+
+| Part of the standard | Requirements applicable to C / D | ✔ | ◐ | ○ |
+|---|---|---|---|---|
+| Section 2.1 Simulator equipment | 8 | 5 | 2 | 1 |
+| Section 2.2 Instructor and assessor facilities | 13 | 11 | 1 | 1 |
+| Table 4-2 Competences | 5 | 5 | | |
+| Table 4-3 Physical realism | 8 | 7 | 1 | |
+| Table 4-4 Behavioural realism | 3 | 3 | | |
+| Table 4-5 Operating environment | 2 | 2 | | |
+| Section 1.8 / 1.9 Documentation | 10 | 8 | | 2 |
+
+No applicable requirement is open on the software side. The remarks (◐) and the installation items
+(○) are listed at the end with what has to be done.
+
+## Section 2.1 – Simulator equipment
+
+| Clause | Requirement (short) | Status | How it is met | Evidence |
+|---|---|---|---|---|
+| 2.1.1.1 | Equipment has functionality similar to the real equipment | ✔ | Every simulated unit is operated as on board: starters with start / stop / stand-by / reset, breakers with synchronising, controllers with auto / manual, burner management with purge and flame supervision, 15 ppm equipment with automatic three-way valve | P-01 … P-12 |
+| 2.1.1.2 | Generic equipment follows IMO performance standards or common practice | ◐ | Generic plant. Design values checked against SOLAS and class rules by `tools/rules.mjs`: steering gear 35° to 30° in 28 s with one pump, emergency generator on load within 45 s, twelve consecutive starts from the air receivers, receivers charged in one hour; oily water separator 15 ppm alarm and automatic stop (MEPC.107(49) principle); ballast treatment with UV dose monitoring. No maker's type approval applies to generic equipment | `npm test` (rules), P-12 |
+| 2.1.1.3 | Behavioural characteristics (accuracy, reaction time, limitations) resemble real equipment | ✔ | Time constants from physics: start sequences, UV lamp warm-up, turbine roll-up, purifier start, heating of tanks, alarm delays; sensors with lag; pumps with curves; engines with thermal inertia | B-01, B-02, P-02 |
+| 2.1.1.4 | User manuals available to the learner during exercises | ✔ | *Procedures & model* page on every station (20 procedures, description of all controls); `docs/dnv-st-0033/user-interface.md` | Help page |
+| 2.1.1.5 a–c | Emulated instruments grouped realistically, proportions and ranges as real, lamps and readings can be dimmed | ✔ | Panels grouped by function (engine console, switchboard sections, local starters); panel dimmer 20–100 % in the top bar | UI |
+| 2.1.1.5 d | Computer-generated sound signals with adequate loudness and realistic tone | ◐ | Alarm horn, machinery sound and volume control are synthesised in the browser. Loudness depends on the loudspeakers of the station: to be set and checked at installation | I-installation check |
+| 2.1.1.6 a–f | Screen-based instruments: easy start, no access to other applications, hot keys disabled, closing controlled, window fixed, no access to configuration | ○ | The software part: one address starts the simulator; `?kiosk=1` runs full screen, hides instructor functions, blocks the context menu and the browser short-cuts for reload, print, save, open, new tab and close, and asks before leaving. **Operating-system keys (Alt+Tab, Alt+F4, Ctrl+Esc) cannot be blocked by a web page**: the training centre starts the browser in its kiosk mode (`chrome --kiosk`, Edge kiosk mode, or Windows assigned access). Described in the operation manual, section 3 | Operation manual |
+| 2.1.1.7 | Cloud-based simulation: remote use, instructor and students plan, assign and perform exercises, runs on a personal computer | ✔ | Static web application: runs on any PC with a browser, from a local server, an intranet or a cloud web host. Instructor assigns exercises to stations over the classroom relay; students run assigned or self-chosen exercises; results return to the instructor | I-03, classroom |
+| 2.1.1.8 | Synthetic (virtual reality) environment | – | Not used | |
+| 2.1.1.9 | Digital twin | – | Not used | |
+
+## Section 2.2 – Instructor and assessor facilities
+
+| Clause | Requirement (short) | Status | How it is met | Evidence |
+|---|---|---|---|---|
+| 2.2.1.1 | Instructor and assessor facilities to control exercises | ✔ | Instructor station, Session, Assessment and Classroom pages | I-01 |
+| 2.2.1.2 a | Start, halt, reset in time and place, restart | ✔ | Run / freeze, initial conditions, snapshots at any time (also to file), restart of an exercise, restart from any replay position | I-01, I-02 |
+| 2.2.1.2 b | Change the operating environment during an exercise | ✔ | Sea and air temperature, weather, ice, hotel and deck load, deck operation, cargo condition, bridge orders | I-01, E-01, E-02 |
+| 2.2.1.2 c | Communicate with the learners (outside world) | ◐ | Bridge telegraph and orders, messages to stations, two-way text channel on the classroom relay. Voice (telephone, talk-back) is not part of the software: the centre provides it by intercom, or by its conferencing tool for remote classes | Classroom page |
+| 2.2.1.2 d | Follow the conversations of the learners | ✔ | The instructor sees all text messages of all stations; trainees see only their own and broadcast messages | Classroom page |
+| 2.2.1.2 e | Visually follow the proceedings of an exercise | ✔ | Station table (exercise, score, alarms, engine, switchboard) refreshed continuously; VIEW opens a copy of a trainee's plant | Classroom page |
+| 2.2.1.2 f | Plot of conducted exercises | – | Bridge operation only | |
+| 2.2.1.2 g | Activate failures in all equipment used | ✔ | 205 malfunctions covering every system, with severity, immediate or timed, on one or several stations; removal at any time | B-03 |
+| 2.2.1.3 | Operation manual for instructor and assessor | ✔ | `operation-manual.md`, `docs/instructor-guide.md` | Documents |
+| 2.2.1.4 | Replay of a full exercise with the learner's actions, slower and faster than real time | ✔ | Recorder: key frames every 10 s and a journal of all actions; replay at ¼× to 30×, jump to previous / next action, all pages show the replayed plant; recordings saved to file | I-02, `tools/replay.mjs` |
+| 2.2.1.5 | Scoring or grading method | ✔ | Objectives with points, time windows, "maintain" conditions, penalties, fault reports; pass mark; debriefing report. New exercises are defined in `js/core/scenarios.js` | I-03 |
+| 2.2.1.6 | (should) Set the exercise to any replay position and let the learner start over | ✔ | RESUME FROM HERE in the replay bar | I-02 |
+| 2.2.1.7 (1) | Asynchronous: automated scoring | ✔ | All 16 exercises are scored without an instructor, with programmed events in place of instructor actions | I-03 |
+| 2.2.1.7 (2) | Asynchronous: result available to instructor and assessor after completion | ○ | Results (station, name, exercise, score, pass, objectives, time) are stored on the station and sent to the server, listed on the Classroom page and downloadable as CSV. The centre must run the supplied server (`tools/serve.mjs`) or connect its learning-management system; a plain static host without it keeps results on the student's PC only | I-03, operation manual 5 |
+
+## Table 4-2 – Competences addressed (class C and D)
+
+| STCW | Competence | Status | Exercises |
+|---|---|---|---|
+| A-III/1.4 | Operate main and auxiliary machinery and associated control systems | ✔ | 1–9, 11, 12, 16 |
+| A-III/1.5 | Operate fuel, lubrication, ballast and other pumping systems and associated control systems | ✔ | 2, 3, 5, 6, 10, 13, 14, 15 |
+| A-III/1.6 | Operate electrical, electronic and control systems | ✔ | 1, 7, 8, 11, 16 |
+| A-III/2.4 | Manage fuel, lubrication and ballast operations | ✔ | 5, 14, 15 |
+| A-III/4.2 | Boiler watch: water levels and steam pressures | ✔ | 2, 12 |
+
+Details in `performance-description.md`, section 4.
+
+## Table 4-3 – Physical realism
+
+| Item | Requirement (short) | Status | How it is met | Evidence |
+|---|---|---|---|---|
+| 1.1.1 | Machinery of a low-speed engine plant | ◐ | See the component list below | P-01, P-02, P-10 … P-12 |
+| 1.1.2 – 1.1.4 | Medium / high speed, steam and electric propulsion plants | – | Other plant types; the simulated plant is the low-speed diesel of 1.1.1 | |
+| 1.1.5 | Main engine works on one of the listed principles | ✔ | Diesel combustion: two-stroke crosshead engine, mean-value cycle model with per-cylinder pressures | P-01 |
+| 1.1.7 | Control room consoles: main engine, auxiliary engines, power generation, boiler, pumps, compressors, all alarms | ✔ | ME control console, Main switchboard, Steam plant, system mimics, Alarm list | P-09 |
+| 1.1.9 | Main engine remote control console with usual commands and indications | ✔ | Telegraph, control position transfer, start / stop / speed setting, limiters, load programme, slow-down and shut-down with cancel and reset, emergency stop, start blocking indications | P-03 |
+| 1.1.11 | Power supply operated from switchboard or power management system; listed commands | ✔ | Remote start / stop of generators, shaft generator operations, connect / disconnect of all generators, automatic and priority selection, preferential (non-essential) trip in stages, constant-frequency (isochronous) mode, symmetric / asymmetric / droop load sharing | P-04, P-05, P-06, P-07 |
+| 1.1.13 | Main switchboard (graphics for class C): two diesel generators, synchronising section, shaft and turbo generator section, emergency generator section, consumer section | ✔ | Three diesel generator panels, synchronising panel with synchroscope, *Shaft & turbo generator* page, *Emergency & distribution* page, consumer groups | P-07, P-08 |
+| 1.1.16 | Typical shipboard alarm system | ✔ | 191 points in groups, delays, inhibits, unacknowledged / acknowledged / returned states, horn, group badges, slow-down and shut-down functions | P-09 |
+| 1.1.18 | Printer or computer as alarm log and event log | ✔ | *Event log* page: every alarm, return, acknowledgement and action with its time, filter by kind, export as a text file for printing | P-09 |
+| 1.1.6, 1.1.8, 1.1.10, 1.1.12, 1.1.14, 1.1.15, 1.1.17, 1.1.19 | Class A / B only | – | Several are provided nevertheless: automatic power management (1.1.10), manual and automatic control of the listed pumps (1.1.14), alarm by sound and flashing indication (1.1.17) | |
+| 1.2 – 1.5 | Electric propulsion, machinery spaces, emergency generator room, energy storage | – | Class A / B / S only | |
+
+### Item 1.1.1 – component list
+
+| Component named in the standard | Simulated | Page |
+|---|---|---|
+| Main engine with turbocharger system | ✔ | ME control console, Cylinders & indicator, Turbocharger & air |
+| Two auxiliary diesel generators | ✔ (three) | Main switchboard |
+| Lubricating oil separator | ✔ | Lubricating oil |
+| Steering gear | ✔ | Steering gear |
+| Fire pump | ✔ (main and emergency) | Fire & refrigeration |
+| Shaft generator | ✔ | Shaft & turbo generator |
+| Cooling water system with fresh water generator | ✔ | SW & LT cooling, Jacket water & FWG |
+| Turbo generator | ✔ | Shaft & turbo generator |
+| Fuel oil bunkering system | ✔ | Bunkering & deck machinery |
+| Fuel oil settling and service systems | ✔ | Fuel transfer & purifiers |
+| Two heavy fuel oil separators, one diesel oil separator | ✔ | Fuel transfer & purifiers |
+| Steam plant with exhaust gas and oil-fired boiler | ✔ | Steam plant |
+| Two starting air compressors | ✔ (plus emergency compressor) | Compressed air |
+| Diesel and heavy fuel supply to main and auxiliary engines | ✔ | Fuel oil service |
+| Main engine operation from engine room, control room and bridge | ✔ | ME control console (control position) |
+| Ventilation for engine and control room | ✔ engine room supply fans, air conditioning compressor | Emergency & distribution (starters), Fire & refrigeration (ventilation stop) |
+| Bilge system with oily water treatment | ✔ | Bilge & OWS |
+| Stern tube system | ✔ | Lubricating oil |
+| Deck machinery applicable to the vessel | ✔ hydraulic power pack for windlass and mooring winches | Bunkering & deck machinery |
+| Ballast control system with water treatment | ✔ | Ballast & water treatment |
+| Sewage treatment | ✔ | Sewage & incinerator |
+| Water mist | ✔ | Fire & refrigeration |
+| Incinerator | ✔ | Sewage & incinerator |
+| Fuel gas supply system (if applicable) | – | The simulated ship burns HFO / MDO only |
+| NOx and SOx reduction systems (if applicable for engine / fuel type) | – (remark) | The simulated engine is a Tier II engine without SCR / EGR, and sulphur limits are met by change-over to low-sulphur distillate (exercise 5). No scrubber. If the centre's course needs exhaust gas cleaning, it is a development item |
+| CCTV view of engine room and funnel | – | Class A only |
+
+## Table 4-4 – Behavioural realism
+
+| Item | Requirement (short) | Status | How it is met | Evidence |
+|---|---|---|---|---|
+| 2.1.1 | Dynamic behaviour of the machinery systems, their vital parameters and the interaction between sub-systems | ✔ | First-principles models with a common state; a disturbance in one system propagates physically (loss of sea water → LT → LO, jacket, scavenge air → slow-down) | B-01, P-02, `tools/transients.mjs`, `tools/shoptest.mjs` |
+| 2.1.2 | Components with their processes and modelled control systems (sensors, controllers, actuators, valves) | ✔ | PI controllers with anti-wind-up acting through valves on the process; auto / manual, set-point, tuning; malfunctions of sensors (drifting viscosimeter) and of actuators (sticking control valves) | B-02 |
+| 2.1.5 | Injection and resetting of malfunctions at appropriate times | ✔ | Immediate, timed and exercise-programmed malfunctions; removal restores the healthy behaviour | B-03 |
+| 2.1.3, 2.1.4, 2.1.6 – 2.1.9 | Class A / B only | – | Provided nevertheless: effect of sea water temperature (2.1.6) and air temperature (2.1.7) on the whole model, fuel quality malfunctions (2.1.8) | E-01 |
+| 2.2 – 2.4 | Electro-technical officers, gas and methanol fuels | – | Class S only | |
+
+## Table 4-5 – Operating environment
+
+| Item | Requirement (short) | Status | How it is met | Evidence |
+|---|---|---|---|---|
+| 3.1.1 | Adjustable noise level up to 100 dB(A) | – | Class A / B only (volume control provided) | |
+| 3.1.2 | Sea water temperature adjustable at least from +1 °C to +30 °C | ✔ | Continuously adjustable 0 – 34 °C during the exercise | E-01 |
+| 3.1.3 | (should, where applicable) Show the ice pressure acting on the vessel | ✔ | Ice concentration 0 – 10 tenths set by the instructor; added hull resistance and indicated ice pressure on the bow plating on the Plant overview | E-02 |
+
+## Section 1.8 – Documentation
+
+| Clause | Document | Status | File |
+|---|---|---|---|
+| 1.8.2.2 | Simulation philosophy | ○ | `simulation-philosophy.md` – product part written; the centre adds its training concept and room arrangement |
+| 1.8.2.3 | Description of the user interface | ✔ | `user-interface.md`; alarm list in `../instructor-guide.md`; the centre adds a drawing of its room and station layout |
+| 1.8.2.4 | Instrument and equipment list | ○ | `equipment-list.md` – simulated equipment complete; the centre fills in the installed hardware (part A) |
+| 1.8.2.5 | Software functions and mathematical models | ✔ | `software-description.md` |
+| 1.8.2.6 | Operation manual | ✔ | `operation-manual.md`, `../instructor-guide.md` |
+| 1.8.3.1 | Simulation objectives, cross-reference to STCW competences | ✔ | `performance-description.md` sections 1, 4 and 6 |
+| 1.8.3.2 | Operating capabilities and limitations | ✔ | `performance-description.md` sections 2 and 3 |
+| 1.8.3.3 | Variety of conditions, including emergencies | ✔ | `performance-description.md` section 6 (exercises 6 – 11), malfunction library in `equipment-list.md` |
+| 1.8.4 | Test programme | ✔ | `test-programme.md` (20 tests), results of the last run in `test-report.md` |
+| 1.9.1.5 | Record of changes to the approved simulator | ✔ | `../../CHANGELOG.md`, release number on the Session page and in every report and recording |
+
+## Remarks and open items
+
+| # | Item | Who | What to do |
+|---|---|---|---|
+| 1 | 2.1.1.6 kiosk | Training centre | Start the browser of trainee stations in kiosk mode of the browser or of the operating system (operation manual, section 3) |
+| 2 | 2.1.1.5 d sound | Training centre | Fit loudspeakers or headsets; set the horn clearly audible above the machinery sound |
+| 3 | 2.2.1.2 c voice | Training centre | Intercom or telephone between instructor and stations (classroom), conferencing tool (remote) |
+| 4 | 2.2.1.7 results | Training centre | Run the supplied server so that results of detached students reach the instructor, and keep `results/results.jsonl` as the training record |
+| 5 | 1.8.2.2, 1.8.2.4 | Training centre | Complete the centre-specific parts of the two documents |
+| 6 | 2.1.1.2 generic equipment | DNV / developer | Agree with the surveyor that the SOLAS / class design checks are an acceptable reference for the generic plant |
+| 7 | 1.1.1 NOx / SOx | Developer, if required | Scrubber and SCR are not simulated; "if applicable" is argued as not applicable to this engine and fuel. To be confirmed by the surveyor |
+| 8 | Independent validation | Developer and centre | The models are verified by automatic tests against design values. They have not been validated by sea-going chief engineers against a reference ship, and no surveyor has witnessed the tests. Both are needed before certification |
+
+## What class B would need in addition
+
+For information – not claimed: a physical or touch-screen switchboard at full scale (1.1.12), consoles
+arranged as on board (1.1.6), a separate machinery-space room with local operating stations (1.3.1 – 1.3.4),
+alarm by sound and light in both rooms, dead man alarm (1.1.19), internal communication equipment (1.3.6),
+UMS-compliant monitoring (1.1.8) and calibrated machinery noise (3.1.1). These are mostly hardware and room
+requirements; the software already separates control-room pages from local-operation pages.

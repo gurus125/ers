@@ -1,0 +1,75 @@
+# Simulation Philosophy
+
+*Document required by DNV-ST-0033 [1.8.2.2]. Sections 1 – 4 describe the product and the way of
+training it was built for. Section 5 is to be completed by the training centre, because the standard
+asks how **the centre** uses the simulator.*
+
+## 1. Purpose
+
+The Engine Room Simulator trains and assesses marine engineers in the operation of a ship's
+machinery plant: preparing, starting, running and stopping the plant, keeping it within its limits,
+and responding correctly to alarms, malfunctions and emergencies. It is used where practice on a
+real engine room would be dangerous, costly or impossible to repeat.
+
+It is a screen-based simulator of the limited-task type (DNV-ST-0033 class C and D): the trainee
+operates emulated control-room panels and system mimics on a computer. It does not replace watch
+keeping on board or workshop training, and it does not teach the look and feel of a particular
+maker's equipment.
+
+## 2. Principles of the simulation
+
+- **Behaviour before appearance.** The plant is computed from physical laws – balances of mass,
+  energy and momentum – and not from scripted responses. Whatever the trainee does, the plant
+  answers as a real one would, including the consequences of mistakes in other systems.
+- **One generic ship.** A 50 000 dwt product tanker with a low-speed two-stroke engine, the most
+  common plant in the merchant fleet. Values are representative; procedures follow general marine
+  engineering practice, so that what is learned transfers to any ship.
+- **Complete procedures.** The plant can be taken from dead ship to full sea speed and back using
+  only the controls an engineer has on board. Nothing is started "by the simulator".
+- **Repeatable.** The model is deterministic. The same actions give the same result on every
+  station, which makes assessment fair and replay exact.
+- **Open.** The simulator needs only a web browser. Students can use it in the classroom, in a
+  computer room or at home.
+
+## 3. Principles of training
+
+Training follows the cycle **briefing – exercise – debriefing**.
+
+1. *Briefing.* Each exercise has a written task with the plant state, the objectives and the time
+   allowed. The instructor explains it; a student working alone reads it on the Assessment page.
+2. *Exercise.* The trainee works alone or as a watch team of two (one operating, one with the
+   check-list and the log book). The instructor observes all stations from the classroom page,
+   plays the bridge and the outside world, and introduces malfunctions. Exercises progress from
+   single systems (power, steam, fuel) through normal operation (departure, sea watch, arrival) to
+   malfunctions and emergencies (black-out, fire, flooding, loss of steering).
+3. *Debriefing.* The replay shows what the trainee did and how the plant answered, at any speed.
+   The instructor stops at the decisive moments, and can let the trainee try again from that point.
+   The report lists objectives achieved with their times, penalties and the event log.
+
+Instructor-led (synchronous) training uses all three steps with the instructor present, in the room
+or online. Student-led (asynchronous) training uses the same exercises: programmed events replace
+the instructor's interventions, scoring is automatic and the result is sent to the instructor.
+
+## 4. Principles of assessment
+
+- Assessment is by **observable outcomes**: each objective is a plant state that must be reached
+  (in some cases within a time), or a condition that must be maintained throughout.
+- Events that would be serious on board – black-out, main engine shut-down or slow-down, pollution,
+  a wrong diagnosis – cost points.
+- The pass mark is 70 %. The score is computed in the same way for every candidate and the full
+  record (objectives, times, event log, recording) is kept as evidence.
+- The automatic score measures the result. The assessor adds what a computer cannot see –
+  communication, use of check-lists, team work – using the centre's own assessment form.
+
+## 5. Use at the training centre *(to be completed by the centre)*
+
+| | |
+|---|---|
+| Name and address of the centre | |
+| Courses in which the simulator is used (title, approving administration) | |
+| Number of trainee stations and instructor stations; room layout drawing reference | |
+| Trainees per station and per instructor | |
+| Delivery (classroom, remote instructor-led, student-led) | |
+| Qualification of instructors and assessors (STCW regulation I/6, simulator instructor course) | |
+| Procedure for annual tests, software updates and the change-log | |
+| Keeping of training records and recordings | |

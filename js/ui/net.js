@@ -4,6 +4,7 @@
 import { SCENARIOS } from '../core/scenarios.js';
 import { FAULT_BY_ID } from '../core/faults.js';
 import { TELEGRAPH } from '../core/plant.js';
+import { RELEASE } from '../core/version.js';
 
 const rndId = () => 'st-' + Math.random().toString(36).slice(2, 10);
 const store = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k) || localStorage.getItem(k); sessionStorage.setItem(k, v); localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } return null; };
@@ -11,7 +12,7 @@ const store = (k, v) => { try { if (v === undefined) return sessionStorage.getIt
 export const net = {
   id: null, name: '', available: null, fails: 0, pin: '', needPin: false, pinRequired: false, authed: false, stations: [], lastOk: 0, wantSnapshot: false, ui: null,
   init(ui) {
-    this.ui = ui;
+    this.ui = ui; this.rec = ui.rec; setInterval(() => { if (this.available !== true) this.reportResult(); }, 5000);
     let id = null; try { id = sessionStorage.getItem('ers.station'); } catch (e) { /* ignore */ }
     if (!id) { id = rndId(); try { sessionStorage.setItem('ers.station', id); } catch (e) { /* ignore */ } }
     this.id = id; this.name = store('ers.name') || 'Station ' + id.slice(3, 6).toUpperCase();
@@ -50,6 +51,7 @@ export const net = {
       this.available = true; this.fails = 0; this.lastOk = Date.now(); this.pinRequired = !!j.pin;
       if (first && this.pinRequired) await this.auth();
       for (const c of j.cmds || []) this.exec(c);
+      this.reportResult();
     } catch (e) { this.fails++; if (this.available === null && this.fails >= 2) this.available = false; }
   },
   /** Execute an instructor command on this station. Commands are validated: nothing is evaluated. */
@@ -74,6 +76,30 @@ export const net = {
       default: break;
     }
   },
+  /** The finished exercise as a result record (score, objectives, penalties). */
+  resultRecord() {
+    const { sim, scn } = this.ui, s = sim.s, st = s.scn, sc = scn.active;
+    if (!sc || !st || !st.ended) return null;
+    const r = scn.score();
+    return {
+      key: `${sc.id}@${Math.round(st.t0)}-${Math.round(st.ended)}`, at: new Date().toISOString(), id: this.id, name: this.name, exercise: sc.id, title: sc.title, release: RELEASE.version,
+      score: r.pct, got: r.got, max: r.max, pen: r.pen, elapsed: st.ended - st.t0, blackouts: st.pen.blackout, shutdowns: st.pen.sd, slowdowns: st.pen.sld,
+      tasks: sc.tasks.map((k, i) => ({ text: k.text, pts: k.pts, res: st.failed[i] ? 'not met' : st.done[i] !== undefined ? 'achieved' : 'open', t: st.failed[i] || st.done[i] || 0 })),
+    };
+  },
+  /** Keep every finished exercise on this PC and hand it to the relay for the instructor / assessor. */
+  async reportResult() {
+    const r = this.resultRecord(); if (!r || this.rec?.replaying) return;
+    if (this.sent !== r.key && this.localResults().every((x) => x.key !== r.key)) {
+      try { localStorage.setItem('ers.results', JSON.stringify(this.localResults().concat([r]).slice(-200))); } catch (e) { /* storage unavailable */ }
+    }
+    if (this.sent === r.key || this.available !== true) return;
+    try { const q = await fetch('api/result', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(r) }); if (q.ok) this.sent = r.key; } catch (e) { /* retried on the next beat */ }
+  },
+  localResults() { try { return JSON.parse(localStorage.getItem('ers.results') || '[]'); } catch (e) { return []; } },
+  async results() { const r = await fetch('api/results?pin=' + encodeURIComponent(this.pin)); if (!r.ok) throw new Error('relay ' + r.status); return (await r.json()).results; },
+  async say(text) { const r = await fetch('api/talk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: this.id, name: this.name, text }) }); if (!r.ok) throw new Error('relay ' + r.status); },
+  async talk() { const r = await fetch(`api/talk?id=${encodeURIComponent(this.id)}&pin=${encodeURIComponent(this.pin)}`); if (!r.ok) throw new Error('relay ' + r.status); return (await r.json()).talk; },
   // ---------------- instructor side ----------------
   async list() {
     const r = await fetch('api/stations'); if (!r.ok) throw new Error('relay ' + r.status);

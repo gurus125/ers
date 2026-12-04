@@ -23,7 +23,7 @@ export function overview(host, ui) {
   m.val(280, 195, { label: 'Thrust', fn: (s) => s.ship.thrust / 1000, unit: 'kN', dec: 0, w: 90 });
   m.dyn(50, 262, (s) => 'Bridge order: ' + TELEGRAPH[s.mec.bridgeOrder].name, { cls: 'mid' });
   m.dyn(50, 286, (s) => `Control: ${s.mec.loc.toUpperCase()}   ·   ${s.env.inPort ? 'In port / harbour' : 'At sea'}   ·   Sea ${fmt(s.env.tSea, 0)} °C  Air ${fmt(s.env.tAir, 0)} °C`, { cls: 'note' });
-  m.dyn(50, 310, (s) => `Weather: ${['calm', 'moderate', 'rough', 'heavy'][Math.round(s.env.weather * 3)]}   ·   ER temperature ${fmt(s.env.tER, 0)} °C`, { cls: 'note' });
+  m.dyn(50, 310, (s) => `Weather: ${['calm', 'moderate', 'rough', 'heavy'][Math.round(s.env.weather * 3)]}   ·   ER temperature ${fmt(s.env.tER, 0)} °C${s.env.ice ? `   ·   ICE ${Math.round(s.env.ice * 10)}/10, pressure on bow plating ${fmt(s.ship.pIce || 0, 2)} MPa` : ''}`, { cls: 'note' });
   // main engine
   card(420, 90, 560, 250, 'MAIN ENGINE', 'ecr');
   m.gauge(510, 215, 70, { label: 'RPM', min: -100, max: 140, ticks: 12, fn: (s) => s.me.rpm, zones: [[52, 60, 'r'], [122, 140, 'r']] });

@@ -39,8 +39,10 @@ export function interp(xs, ys, x) {
 export function pid(c, pv, dt, k) {
   if (!c.auto) { c.i = c.out; return c.out; }
   const e = (k.rev ? pv - c.sp : c.sp - pv);
-  const p = k.kp * e;
-  c.i = clamp(c.i + (k.kp * e * dt) / k.ti, -0.2, 1.2);
+  // tuning factors set on the faceplate: gain x gk, integral time x gt (1 = commissioned setting)
+  const kp = k.kp * (c.gk || 1), ti = k.ti * (c.gt || 1);
+  const p = kp * e;
+  c.i = clamp(c.i + (kp * e * dt) / ti, -0.2, 1.2);
   // conditional anti-windup
   const u = p + c.i;
   if (u > 1) c.i = Math.max(Math.min(c.i, 1 - p), 0);

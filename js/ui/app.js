@@ -90,19 +90,23 @@ export const ui = {
     const d = openDlg(`<h4>${M.name}</h4>
       <div class="kv"><span>Process value</span><b id="cpv"></b><span>Set-point</span><b id="csp"></b><span>Output</span><b id="cout"></b></div>
       <div class="row"><button id="cm">−</button><button id="cp">+</button><span class="spacer"></span><button id="cauto">AUTO</button><button id="cman">MANUAL</button></div>
-      <div class="row"><label>Manual output</label><input id="cr" type="range" min="0" max="100" step="1" style="flex:1"></div>`);
+      <div class="row"><label>Manual output</label><input id="cr" type="range" min="0" max="100" step="1" style="flex:1"></div>
+      <div class="row" title="Controller tuning relative to the commissioned setting"><label>Gain ×</label><button data-tn="gk" data-f="0.5">−</button><b id="cgk"></b><button data-tn="gk" data-f="2">+</button>
+      <label style="margin-left:10px">Integral time ×</label><button data-tn="gt" data-f="0.5">−</button><b id="cgt"></b><button data-tn="gt" data-f="2">+</button></div>`);
     const q = (x) => d.querySelector(x);
     ui.dlgUpdate = (s) => {
       const k = s.ctl[id];
       q('#cpv').textContent = fmt(M.pv(s), 1) + ' ' + M.unit; q('#csp').textContent = fmt(k.sp, 1) + ' ' + M.unit; q('#cout').textContent = Math.round(k.out * 100) + ' %';
       q('#cauto').classList.toggle('on', !!k.auto); q('#cman').classList.toggle('on', !k.auto);
       if (k.auto) q('#cr').value = Math.round(k.out * 100);
+      q('#cgk').textContent = String(k.gk || 1); q('#cgt').textContent = String(k.gt || 1);
     };
     ui.dlgUpdate(sim.s);
     q('#cm').onclick = () => sim.set(`ctl.${id}.sp`, +clamp(c().sp - M.step, M.min, M.max).toFixed(2), M.name + ' set-point');
     q('#cp').onclick = () => sim.set(`ctl.${id}.sp`, +clamp(c().sp + M.step, M.min, M.max).toFixed(2), M.name + ' set-point');
     q('#cauto').onclick = () => sim.set(`ctl.${id}.auto`, 1, M.name + ' AUTO');
     q('#cman').onclick = () => sim.set(`ctl.${id}.auto`, 0, M.name + ' MANUAL');
+    d.querySelectorAll('[data-tn]').forEach((b) => { b.onclick = () => { const key = b.dataset.tn; sim.set(`ctl.${id}.${key}`, clamp((c()[key] || 1) * +b.dataset.f, 0.125, 8), `${M.name} ${key === 'gk' ? 'gain factor' : 'integral time factor'}`); }; });
     q('#cr').oninput = (e) => { if (!c().auto) { c().out = e.target.value / 100; c().i = c().out; } };
     q('#cr').onchange = (e) => { if (!c().auto) sim.log(`ACTION ${M.name} manual output ${e.target.value} %`, 'action'); };
   },
@@ -292,7 +296,7 @@ function buildReplay() {
   q('#rpLoad').onclick = () => q('#rpFile').click();
   q('#rpFile').onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return;
-    try { const meta = rec.import(await f.text()); scn.attach(); TREND.reset(); rebuild(); ui.toast(`Recording opened${meta.station ? ': ' + meta.station : ''}${meta.exercise ? ' · ' + meta.exercise : ''}. EXIT REPLAY returns to the end of that recording.`); }
+    try { const meta = rec.import(await f.text()); scn.attach(); TREND.reset(); rebuild(); if (meta.release && meta.release !== RELEASE.version) ui.toast(`This recording was made with release ${meta.release}; this station runs ${RELEASE.version}. The replay may differ slightly between the 10-second key frames.`, 'bad'); ui.toast(`Recording opened${meta.station ? ': ' + meta.station : ''}${meta.exercise ? ' · ' + meta.exercise : ''}. EXIT REPLAY returns to the end of that recording.`); }
     catch (err) { ui.toast('Cannot open recording: ' + err.message, 'bad'); }
     e.target.value = '';
   };

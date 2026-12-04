@@ -16,6 +16,13 @@ export function classroom(host, ui) {
     <p class="lead">When the simulator is served with <code>node tools/serve.mjs</code>, every browser on the network is a station. The instructor can watch all stations here and send them initial conditions, exercises, malfunctions and bridge orders.</p>
     <div class="card"><div class="row"><label>This station</label><input id="nm" maxlength="40" style="width:220px"><button id="setnm">RENAME</button>
       <span class="spacer"></span><span id="state" class="tag"></span></div></div>
+    <div class="grid g2" style="margin-top:14px">
+      <div class="card"><h3 style="margin-top:0">Communication · ECR ⇄ bridge / instructor</h3><div class="log" id="talk" style="height:150px;overflow:auto"></div>
+        <div class="row" style="margin-top:8px"><input id="say" maxlength="200" style="flex:1" placeholder="Message to the bridge / instructor"><button id="saybtn" class="on">CALL</button></div></div>
+      <div class="card"><h3 style="margin-top:0">Exercise results <span id="rsrc" style="color:var(--dim);text-transform:none;letter-spacing:0;font-weight:400"></span></h3>
+        <div style="max-height:150px;overflow:auto"><table class="tbl"><thead><tr><th>Date</th><th>Station</th><th>Exercise</th><th>Score</th><th>Time</th></tr></thead><tbody id="res"></tbody></table></div>
+        <div class="row" style="margin-top:8px"><a id="csv" href="#" style="color:var(--accent)">Download all results (CSV)</a></div></div>
+    </div>
     <div id="inst">
     <h3>Stations</h3>
     <div class="card" style="padding:0;overflow:auto"><table class="tbl"><thead><tr><th style="width:30px"><input type="checkbox" id="selall" title="Select all"></th><th>Station</th><th>Condition / exercise</th><th>Score</th><th>Time</th><th>Alarms</th><th>Order</th><th>ME rpm</th><th>Speed</th><th>Bus</th><th>Faults</th><th>Sim</th><th>Page</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
@@ -43,6 +50,21 @@ export function classroom(host, ui) {
   q('#fs').onchange = fill; fill();
   q('#sev').oninput = (e) => { q('#sevv').textContent = e.target.value + ' %'; };
   q('#pin').value = net.pin;
+  const sayIt = () => { const t = q('#say').value.trim(); if (!t) return; if (net.available !== true) return ui.toast('No classroom relay: messages need the bundled server', 'bad'); net.say(t).then(() => { q('#say').value = ''; ui.sim.log('ECR    ' + t, 'msg2'); lastTalk = 0; }).catch((e) => ui.toast(e.message, 'bad')); };
+  q('#saybtn').onclick = sayIt; q('#say').onkeydown = (e) => { if (e.key === 'Enter') sayIt(); };
+  q('#csv').onclick = (e) => { e.preventDefault(); if (net.available === true) window.open('api/results.csv?pin=' + encodeURIComponent(net.pin), '_blank'); else ui.toast('The CSV download needs the classroom server; results of this PC are listed above.'); };
+  let lastTalk = 0, talkHtml = '', resHtml = '';
+  const side = () => {
+    const now = performance.now(); if (now - lastTalk < 3000) return; lastTalk = now;
+    const showRes = (list, src) => {
+      const h = list.slice().reverse().slice(0, 100).map((r) => `<tr><td>${esc(String(r.at).slice(0, 16).replace('T', ' '))}</td><td>${esc(r.name)}</td><td>${esc(r.title)}</td><td><span class="tag ${r.score >= 70 ? 'run' : 'trip'}">${r.score} %</span></td><td>${hms(r.elapsed || 0)}</td></tr>`).join('') || '<tr><td colspan="5" style="padding:12px;color:var(--dim)">No finished exercises yet</td></tr>';
+      if (h !== resHtml) { q('#res').innerHTML = h; resHtml = h; } q('#rsrc').textContent = src;
+    };
+    if (net.available === true) {
+      net.talk().then((list) => { const h = list.map((m) => `<div class="${m.from === 'instructor' ? 'bridge' : ''}">${esc(new Date(m.t).toLocaleTimeString())}  <b>${esc(m.name)}</b>${m.from === 'instructor' ? ' → ' + esc(m.to) : ''}: ${esc(m.text)}</div>`).join('') || '<div style="color:var(--dim)">No messages</div>'; if (h !== talkHtml) { q('#talk').innerHTML = h; talkHtml = h; q('#talk').scrollTop = 1e6; } }).catch(() => {});
+      if (!net.locked()) net.results().then((l) => showRes(l, '· all stations (server)')).catch(() => showRes(net.localResults(), '· this PC')); else showRes(net.localResults(), '· this PC');
+    } else showRes(net.localResults(), '· this PC');
+  };
   const sel = new Set();
   const targets = () => [...sel].filter((id) => net.stations.some((s) => s.id === id));
   const send = async (cmd, what) => {
@@ -90,6 +112,7 @@ export function classroom(host, ui) {
   };
   return {
     update() {
+      side();
       const st = q('#state');
       st.textContent = net.available ? `connected · ${net.stations.filter((s) => s.online).length} station(s) online` : net.available === false ? 'stand-alone (no relay)' : 'looking for relay…';
       st.className = 'tag ' + (net.available ? 'run' : '');

@@ -121,6 +121,31 @@ const PLAYS = {
     wait((s) => s.blg.ovb >= 1.05, 3000, 5); sim.motor('owsp', 'stop'); sim.valve('owsOvb', 0);
     wait((s) => s.wst.inc.burned >= 0.016, 3000, 5); sim.motor('incp', 'stop'); sim.run(30); sim.incin('stop');
   },
+  bunker({ sim, wait }) {
+    sim.run(30); sim.bunker('connect'); for (const v of ['bkMan', 'bkP', 'bkS']) sim.valve(v, 1);
+    sim.bunker('rate', 50); wait((s) => s.bk.recv > 5.5, 2000, 2); sim.bunker('rate', 200);
+    wait((s) => s.fo.bunkS.vol >= 364, 9000, 2); sim.valve('bkS', 0);
+    wait((s) => s.bk.recv >= 286, 9000, 2); sim.bunker('rate', 50);
+    wait((s) => s.bk.recv >= 298.8, 9000, 1); sim.bunker('rate', 0);
+    wait((s) => s.bk.rate < 0.5, 600, 1); sim.valve('bkP', 0); sim.valve('bkMan', 0); sim.bunker('disconnect');
+  },
+  ballast({ sim, wait }) {
+    const tot = (s) => Object.values(s.bal.t).reduce((a, b) => a + b, 0);
+    sim.run(30); sim.motor('bwts', 'start'); wait((s) => s.bal.uvi > 95, 600, 2);
+    for (const v of ['balSea', 'balDis', 'bal_w1p', 'bal_w1s', 'bal_w2p', 'bal_w2s']) sim.valve(v, 1);
+    sim.motor('bap1', 'start'); wait((s) => s.el.gen.filter((g) => g.cb).length >= 2 || s.el.bus.p < 0.6 * s.el.bus.cap, 600, 2); sim.run(30); sim.motor('bap2', 'start');
+    wait((s) => tot(s) >= 2530, 30000, 5);
+    sim.motor('bap1', 'stop'); sim.motor('bap2', 'stop'); for (const v of ['balSea', 'balDis', 'bal_w1p', 'bal_w1s', 'bal_w2p', 'bal_w2s']) sim.valve(v, 0); sim.motor('bwts', 'stop');
+  },
+  sgops({ sim, at, wait }) {
+    sim.run(30); sim.sgen('on'); sim.sgen('close'); wait((s) => s.el.sg.cb && s.el.sg.p > 250, 300);
+    for (let i = 0; i < 3; i++) if (sim.s.el.gen[i].cb) sim.gen(i, 'stop');
+    sim.motor('tgvp', 'start'); sim.motor('tglo', 'start'); sim.valve('tgStm', 1);
+    wait((s) => s.el.tg.tCas > 112 && s.el.tg.vac < 0.2, 1500, 2); sim.tgen('start');
+    wait((s) => s.el.tg.phase === 'run', 300); sim.valve('tgDrain', 0); sim.tgen('close');
+    at(1510); const i = sim.s.el.gen.findIndex((g) => g.phase === 'stop'); sim.gen(i, 'start'); sim.gen(i, 'sync');
+    at(1805); sim.telegraph(7);
+  },
 };
 
 let worst = 100;

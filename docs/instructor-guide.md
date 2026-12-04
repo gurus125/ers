@@ -15,7 +15,13 @@
    change its time factor, send bridge orders and messages, inject or arm malfunctions, or open a copy of the trainee's
    plant with VIEW.
 5. **Debriefing.** *Assessment → Print report* gives objectives with times, penalties, fault reports and the event log.
-   The *Trends* and *Event log* pages show what happened and when.
+   **REPLAY** in the top bar shows the whole exercise again on every page, at ¼× to 30× speed, with jumps from one
+   trainee action to the next; RESUME FROM HERE lets the trainee try again from the moment where it went wrong, and SAVE
+   keeps the recording as a file. The *Trends* and *Event log* pages show what happened and when.
+6. **Results.** Each finished exercise is stored as a result record (station, name, exercise, score, pass / fail,
+   release). *Classroom network* lists the results of all stations and offers them as a CSV file.
+7. **Trainee stations** should be opened with `?kiosk=1` at the end of the address (full screen, no instructor
+   functions). See `docs/dnv-st-0033/operation-manual.md` for the complete set-up.
 
 ## Scoring
 
@@ -427,7 +433,98 @@
 - Stop the incinerator with STOP and leave the fan to cool the furnace – it stops by itself below 180 °C.
 - A sewage plant without air loses its bacteria: restart the aeration blower promptly after any stop.
 
-## Malfunction library (189)
+### 14. Bunkering heavy fuel oil
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · A-III/2 fuel operations · MARPOL Annex I |
+| Initial condition | In port - plant warm |
+| Time allowed | 150 min (simulated) |
+
+**Briefing.** Alongside. A bunker barge delivers 300 m³ of fuel oil to the two HFO bunker tanks. Agreed with the barge: start at 50 m³/h, maximum 200 m³/h, the ship stops the delivery. The starboard tank is fuller than the port tank – finish with both tanks level and none above 92 %. Use time acceleration once the delivery is steady.
+
+**Programmed events** at 0:20 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Hose connected, manifold valve and both filling valves open | 10 | action |
+| Delivery started at a low rate (not above 100 m³/h for the first 5 m³) | 10 | maintain |
+| Manifold pressure kept below 7 bar | 10 | maintain |
+| 300 m³ received (290 m³ or more) | 25 | action |
+| No bunker tank filled above 92 % | 10 | maintain |
+| Tanks level at completion: port and starboard within 15 m³ | 15 | action |
+| No oil spilled and nothing sent to the overflow tank | 10 | maintain |
+| Delivery stopped at the agreed quantity, manifold closed, hose disconnected | 10 | action |
+
+**Guidance for the trainee (shown on request):**
+
+- Bunker station: connect the hose, open the manifold valve and the filling valves before ordering any rate.
+- Start at 50 m³/h, check the manifold pressure, then order 200 m³/h.
+- Close the starboard filling valve when that tank has its share; never close the last open valve against the barge pump.
+- Reduce to 50 m³/h for topping off, order STOP shortly before 300 m³, close up and disconnect when the rate is zero.
+
+### 15. Ballasting through the treatment plant
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 pumping systems · A-III/2 ballast operations · BWM Convention |
+| Initial condition | In port - plant warm |
+| Time allowed | 240 min (simulated) |
+
+**Briefing.** Alongside, discharging cargo. The chief officer asks for 2000 m³ of ballast in the No.1 and No.2 wing tanks, ship upright. All ballast must pass the treatment plant. Harbour water is muddy. Use time acceleration while the tanks fill.
+
+**Programmed events** at 0:15, 15:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Treatment plant in service with UV intensity above the minimum | 10 | action |
+| Ballasting through the plant with a pump running | 10 | action |
+| 2000 m³ of ballast taken | 25 | action |
+| All ballast treated (less than 10 m³ untreated) | 15 | maintain |
+| List kept within 1.5 degrees | 15 | maintain |
+| Trim at completion between level and 2 m by the stern | 10 | action |
+| Secured: pumps stopped, sea suction and tank valves closed, treatment plant stopped | 15 | action |
+
+**Guidance for the trainee (shown on request):**
+
+- Start the treatment plant first: the UV lamps need about two minutes.
+- Line-up: sea suction and "to tanks" open, by-pass shut; open the four wing tank valves, start one pump, then the second when the generator load allows.
+- Watch the list: throttle by closing the valve of the tank that runs ahead.
+- At 2000 m³ stop the pumps, close all valves, stop the treatment plant.
+
+### 16. Shaft generator and turbo generator at sea
+
+| | |
+|---|---|
+| Level | Management |
+| STCW / model course | A-III/2 plan and schedule operations · A-III/1 electrical systems |
+| Initial condition | Full away at sea |
+| Time allowed | 45 min (simulated) |
+
+**Briefing.** Sea passage at NAV. FULL on one diesel generator. Make electricity the economical way: put the shaft generator on the board, stop the diesel generators leaving a stand-by set in AUTO, and bring the turbo generator on line on surplus steam. Later the bridge will reduce speed – the diesel generator must be back on the board before the engine slows down.
+
+**Programmed events** at 0:15, 25:00, 30:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Shaft generator connected to the switchboard | 10 | action |
+| Switchboard on the shaft generator alone, a diesel generator stand-by in AUTO | 20 | action |
+| Turbo generator at speed with condenser vacuum established | 10 | action |
+| Turbo generator on line above 30 kW with the casing drains closed | 15 | action |
+| Diesel generator back on the board before the engine is slowed down | 20 | within 5:20 of 25:00 |
+| Telegraph order HALF AHEAD answered | 10 | within 2:00 of 30:00 |
+| No trip of the shaft generator or the turbo generator | 15 | maintain |
+
+**Guidance for the trainee (shown on request):**
+
+- Shaft generator: converter ON, SYNC & CLOSE, wait for the load to transfer, then stop the diesel generator.
+- Turbo generator: vacuum pump and LO pump, open the stop valve and warm through, START, close the drains, SYNC & CLOSE.
+- When the bridge gives notice: start and synchronise a diesel generator at once. Do not wait for the automatic start.
+- Answer the telegraph when the order comes.
+
+## Malfunction library (205)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -586,6 +683,11 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Fuel supply to generators interrupted (black-out) | on/off |  |
 | Emergency generator fails to start | on/off |  |
 | Abnormal additional electrical load (0-600 kW) | variable |  |
+| Shaft generator frequency converter fault (trip) | on/off | Black-out if the shaft generator is alone on the bus |
+| Shaft generator converter cooling reduced (capacity limited) | variable |  |
+| Turbo generator condenser air leak (vacuum falling) | variable |  |
+| Turbo generator rotor vibration (trips above 50 %) | variable |  |
+| Turbo generator nozzles fouled (output limited) | variable |  |
 
 ### Steam
 
@@ -617,6 +719,9 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Sewage discharge line blocked | on/off | Pump runs, level keeps rising |
 | Incinerator burner flame failure | on/off | Trip during firing |
 | Water in the sludge fed to the incinerator | variable | Furnace temperature falls, unstable |
+| Ballast water treatment: UV lamps ageing (intensity low) | variable |  |
+| Ballast water filter clogging quickly (muddy harbour water) | variable |  |
+| Deck machinery hydraulic oil leak | variable |  |
 
 ### Fire
 
@@ -676,11 +781,19 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Emergency Fire Pump: overload trip | on/off |  |
 | No.1 Steering Gear Pump: overload trip | on/off |  |
 | No.2 Steering Gear Pump: overload trip | on/off |  |
+| TG Condenser Vacuum / Condensate Pump: overload trip | on/off |  |
+| TG Auxiliary LO Pump: overload trip | on/off |  |
+| No.1 Ballast Pump: overload trip | on/off |  |
+| No.2 Ballast Pump: overload trip | on/off |  |
+| Ballast Water Treatment Plant (UV): overload trip | on/off |  |
+| No.1 Deck Hydraulic Pump: overload trip | on/off |  |
+| No.2 Deck Hydraulic Pump: overload trip | on/off |  |
+| Local Water Mist Pump: overload trip | on/off |  |
 | Air Conditioning Compressor: overload trip | on/off |  |
 | No.1 Provision Ref. Compressor: overload trip | on/off |  |
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 
-## Alarm list (165)
+## Alarm list (191)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -798,6 +911,24 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | REF-TH | Provision meat room temperature high | > -12 | 60 |
 | FIRE-ER | FIRE ALARM - ENGINE ROOM | status | 0 |
 | ER-TH | Engine room temperature high | > 50 | 30 |
+| SG-TRIP | Shaft generator tripped | status | 0 |
+| SG-RPM | Shaft generator: shaft speed low - prepare diesel generator | status | 2 |
+| SG-OVL | Shaft generator load above converter capacity | status | 3 |
+| TG-TRIP | Turbo generator tripped | status | 0 |
+| TG-VAC | Turbo generator condenser vacuum low | > 0.3 | 5 |
+| BAL-HEEL | Vessel list above 3 degrees | > 3 | 10 |
+| BAL-TKH | Ballast tank level high (98 %) | status | 2 |
+| BWTS-UV | Ballast water treatment: UV intensity low | status | 5 |
+| BWTS-BYP | Ballast water treatment plant by-passed | status | 2 |
+| BWTS-FDP | Ballast water filter differential pressure high | > 0.7 | 5 |
+| BK-TKH | Fuel bunker tank level high (90 %) | > 0.9 | 2 |
+| BK-TKHH | Fuel bunker tank level high-high (95 %) | > 0.95 | 1 |
+| BK-DOH | MDO storage tank level high (90 %) | > 0.9 | 2 |
+| BK-PH | Bunker manifold pressure high | > 7 | 1 |
+| BK-SPILL | OIL SPILL - fuel overflow on deck | > 0.001 | 0 |
+| DECK-HYD-PL | Deck machinery hydraulic pressure low | status | 4 |
+| DECK-HYD-TH | Deck machinery hydraulic oil temperature high | > 65 | 20 |
+| DECK-HYD-L | Deck machinery hydraulic oil tank level low | < 0.4 | 3 |
 | TRIP-SWP1 | No.1 Main SW Cooling Pump tripped | status | 0 |
 | TRIP-SWP2 | No.2 Main SW Cooling Pump tripped | status | 0 |
 | TRIP-LTP1 | No.1 LT FW Cooling Pump tripped | status | 0 |
@@ -846,6 +977,14 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | TRIP-EFP | Emergency Fire Pump tripped | status | 0 |
 | TRIP-SGP1 | No.1 Steering Gear Pump tripped | status | 0 |
 | TRIP-SGP2 | No.2 Steering Gear Pump tripped | status | 0 |
+| TRIP-TGVP | TG Condenser Vacuum / Condensate Pump tripped | status | 0 |
+| TRIP-TGLO | TG Auxiliary LO Pump tripped | status | 0 |
+| TRIP-BAP1 | No.1 Ballast Pump tripped | status | 0 |
+| TRIP-BAP2 | No.2 Ballast Pump tripped | status | 0 |
+| TRIP-BWTS | Ballast Water Treatment Plant (UV) tripped | status | 0 |
+| TRIP-DHP1 | No.1 Deck Hydraulic Pump tripped | status | 0 |
+| TRIP-DHP2 | No.2 Deck Hydraulic Pump tripped | status | 0 |
+| TRIP-WMP | Local Water Mist Pump tripped | status | 0 |
 | TRIP-ACCP | Air Conditioning Compressor tripped | status | 0 |
 | TRIP-REFC1 | No.1 Provision Ref. Compressor tripped | status | 0 |
 | TRIP-REFC2 | No.2 Provision Ref. Compressor tripped | status | 0 |
