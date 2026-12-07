@@ -27,6 +27,14 @@ function play(id, script) {
   return { sc, r, st, sim };
 }
 
+/** Oil Record Book entry for the last operation of a kind: counters and clock as the engineer notes them, rounded. */
+function orbEnter(sim, k, more = {}) {
+  const s = sim.s, op = s.orb.ops.filter((x) => x.k === k).at(-1); if (!op) return;
+  const min = (c) => Math.round(c / 60) * 60 % 86400, r3 = (x, d) => +x.toFixed(d);
+  sim.set('orb.req', { op: 'add', k, q: r3(op.q, k === 'inc' ? 3 : k === 'bunk' ? 1 : 2), c0: min(op.c0), c1: min(op.c1), ret: r3(k === 'inc' ? s.fo.sludge : s.blg.hold, 2), grade: op.grade, ...more }, 'Oil Record Book: entry signed');
+  sim.run(1);
+}
+
 const PLAYS = {
   deadship({ sim, wait }) {
     STAGES.power(sim);
@@ -122,6 +130,7 @@ const PLAYS = {
     wait((s) => s.blg.wFwd < 0.25 && s.blg.wAftP < 0.25 && s.blg.wAftS < 0.25, 3000, 5); sim.motor('blgp', 'stop'); for (const v of ['blgFwd', 'blgAftP', 'blgAftS']) sim.valve(v, 0);
     wait((s) => s.blg.ovb >= 1.05, 3000, 5); sim.motor('owsp', 'stop'); sim.valve('owsOvb', 0);
     wait((s) => s.wst.inc.burned >= 0.016, 3000, 5); sim.motor('incp', 'stop'); sim.run(30); sim.incin('stop');
+    sim.run(130); for (const k of ['well', 'ows', 'inc']) orbEnter(sim, k);
   },
   bunker({ sim, wait }) {
     sim.run(30); sim.bunker('connect'); for (const v of ['bkMan', 'bkP', 'bkS']) sim.valve(v, 1);
@@ -130,6 +139,7 @@ const PLAYS = {
     wait((s) => s.bk.recv >= 286, 9000, 2); sim.bunker('rate', 50);
     wait((s) => s.bk.recv >= 298.8, 9000, 1); sim.bunker('rate', 0);
     wait((s) => s.bk.rate < 0.5, 600, 1); sim.valve('bkP', 0); sim.valve('bkMan', 0); sim.bunker('disconnect');
+    sim.run(130); orbEnter(sim, 'bunk', { txt: 'HFO bunker tanks port and starboard' });
   },
   ballast({ sim, wait }) {
     const tot = (s) => Object.values(s.bal.t).reduce((a, b) => a + b, 0);

@@ -83,6 +83,7 @@ network or over the internet.
 | Steam | Oil-fired boiler with burner management, exhaust gas economiser, feed water, steam consumers, blow-down, hotwell with salinometer, drain and make-up |
 | Water treatment and laboratory | Boiler water chemistry by mass balance (chlorides, P-alkalinity, phosphate, oxygen scavenger), sea water contamination from a leaking condenser tube, scale and carry-over; nitrite inhibitor and pH of the cooling circuits; insolubles of the system oil; shipboard laboratory with eight sample points, three-minute tests with the resolution of a test kit, dosing, test log with CSV export |
 | Auxiliaries | Fresh water generator, bilge and 15 ppm separator, sewage treatment plant, sludge incinerator, steering gear, provision refrigeration, fire detection, water mist, CO₂, quick-closing valves |
+| Oil Record Book | Part I kept by the trainee: the plant finds every operation that has to be entered (bilge transfers and discharges, sludge incinerated or landed, bunkering, separator failure, spill) with times, quantities and positions and compares the entries with it; wrong entries are struck through and written again |
 | Hull and deck | Ballast system with six tanks and UV treatment plant, draught / trim / heel, deck hydraulic power pack for mooring and anchoring |
 | Inert gas and cargo | Oil-fired inert gas generator with scrubbing tower, oxygen control, automatic venting, deck water seal and pressure control; test switches for its alarms and shut-downs, oxygen analyser calibration; cargo tank pressure and oxygen; cargo discharge by hydraulic power packs and its load on the power plant |
 | Emissions | Continuous emission monitoring (CO₂, SO₂/CO₂ ratio, NOx), wet SOx scrubber in open or closed loop with wash water monitoring, SCR reactor with urea dosing, sea areas with sulphur and NOx limits |
@@ -222,7 +223,9 @@ full sea speed using only normal operator commands, so they are always consisten
 - water treatment and fuel cleanliness: chloride balance of the boiler, blow-down, dosing, sea water
   in the condensate and its repair, oxygen and scavenger, cooling water inhibitor, insolubles, cat
   fines through the purifiers at different throughputs and their wear, laboratory tests,
-- the 27 functional tests of the certification test programme.
+- the Oil Record Book: operations found at sea and in port, missing, wrong and false entries,
+  striking through, positions, operations across midnight,
+- the 28 functional tests of the certification test programme.
 
 ## Simulator standard (DNV-ST-0033)
 

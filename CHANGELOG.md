@@ -7,6 +7,30 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.11.0 – 2026-12-07
+
+Purpose: make the record keeping of MARPOL Annex I part of the watch – the Oil Record Book is kept
+by the trainee from the readings of the plant and checked against what the plant actually did.
+
+| Action | Alteration achieved |
+|---|---|
+| Added the Oil Record Book model (`js/models/orb.js`) | The plant keeps its own record of the operations that have to be entered, found from flow counters: bilge wells to the holding tank, discharge overboard through the 15 ppm equipment, sludge burned in the incinerator, sludge delivered ashore, bunkering by grade, oil on deck, and a separator running above 15 ppm for a minute. Each operation has start and stop time, quantity, quantity retained in the tank and the ship's position by dead reckoning |
+| Added the comparison of entries and operations | An entry agrees when the times are within ten minutes and the quantities within 10 % (or a small absolute amount); otherwise the comparison names what is wrong. Operations without an entry are missing, entries without an operation are false. Entries cannot be changed or removed: a wrong entry is struck through, stays legible and is written again |
+| Added page *Oil Record Book* | Soundings and counters with ship's time and position; entry form by code letter and item number (C 11, C 12.1, C 12.3, D 15.1, D 15.3, F, G, H); the book with struck-through entries and CSV export; for the instructor and for self-study the comparison with the plant record |
+| Added counters to the plant | Bilge pump to the holding tank, sludge pump to shore, bunkers received by grade |
+| Changed exercise 13 (pollution prevention watch) | New objective: transfer of the wells, discharge overboard and incineration entered in the Oil Record Book with the right times and quantities, no wrong entry left standing |
+| Changed exercise 14 (bunkering) | New objective: bunkering entered under code H with place, times, grade and tonnes |
+| Added check-list 35 and a model note | What is entered under which code and how; how the plant finds the operations |
+| Changed the debriefing report | Section *Oil Record Book*: every operation found by the plant with the entry made and the result, false entries, number of entries struck through |
+| Extended the exercise editor | Three more plant conditions: book correct for every operation of the exercise, number of correct entries, sludge tank inventory entered with the right sounding (74 conditions) |
+| Changed the classroom network | Team stations sign entries through the book; the plant record and the entries themselves cannot be set from another station |
+| Extended the automatic tests | `tools/orb.mjs` (34 checks: every kind of operation at sea and in port, positions, interruptions, midnight, missing, wrong and false entries, striking through, malformed requests, older snapshots); functional test B-07; test I-03 with the record book entry; two more browser checks and the new page |
+| Regenerated initial conditions | All conditions with an empty book; older snapshots get one when loaded |
+
+Code letters and item numbers follow the list of items of the Oil Record Book, Part I. The book of
+the simulator covers the operations its plant can perform; it is a training aid, not the official
+form of a flag administration.
+
 ## 1.10.0 – 2026-12-07
 
 Purpose: add the part of the watch that no instrument shows – the condition of boiler water,

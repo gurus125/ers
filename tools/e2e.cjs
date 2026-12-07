@@ -75,6 +75,19 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
     const lb3 = await ins.evaluate(() => ({ used: ers.sim.s.chem.used.alk, blow: ers.sim.s.v.blrBlow, bd: document.querySelector('#bd').innerText, info: document.querySelector('#binfo').innerText }));
     await ins.click('#blow'); await ins.waitForTimeout(300);
     check('laboratory: chemical dosed and blow-down valve operated from the page', lb3.used === 2 && lb3.blow === 1 && /kg\/h/.test(lb3.bd) && /Used: 2\.0 kg alkalinity/.test(lb3.info), lb3.bd);
+    // Oil Record Book: entry form, the book, striking through, comparison with the plant record
+    await ins.evaluate(() => ers.ui.go('orb')); await ins.waitForTimeout(600);
+    await ins.selectOption('#kind', 'inv'); await ins.fill('#form input[data-f="ret"]', '2.05'); await ins.click('#sign'); await ins.waitForTimeout(700);
+    const ob1 = await ins.evaluate(() => ({ n: ers.sim.s.orb.ent.length, book: document.querySelector('#book').innerText, snd: document.querySelector('#snd').innerText }));
+    check('Oil Record Book: inventory entered from the soundings and shown in the book', ob1.n === 1 && /11\.1 Sludge tank · 11\.2 capacity 10 m³ · 11\.3 retained 2\.05 m³/.test(ob1.book) && /Bilge holding tank/.test(ob1.snd) && /Position/.test(ob1.snd), ob1.book.replace(/\s+/g, ' ').slice(70, 150));
+    await ins.selectOption('#kind', 'ows'); await ins.fill('#form input[data-f="q"]', '1.2'); await ins.fill('#form input[data-f="t0"]', '25:10'); await ins.click('#sign'); await ins.waitForTimeout(400);
+    const ob2 = await ins.evaluate(() => ers.sim.s.orb.ent.length);
+    await ins.fill('#form input[data-f="t0"]', '10:10'); await ins.fill('#form input[data-f="t1"]', '10:40'); await ins.fill('#form input[data-f="ret"]', '5'); await ins.click('#sign'); await ins.waitForTimeout(600);
+    await ins.click('#audBtn'); await ins.waitForTimeout(600);
+    const ob3 = await ins.evaluate(() => ({ n: ers.sim.s.orb.ent.length, aud: document.querySelector('#aud').innerText }));
+    await ins.click('button[data-strike="1"]'); await ins.waitForTimeout(600);
+    const ob4 = await ins.evaluate(() => ({ x: !!ers.sim.s.orb.ent[1].x, deco: getComputedStyle(document.querySelectorAll('#book tbody tr')[1]).textDecorationLine, aud: document.querySelector('#aud').innerText }));
+    check('Oil Record Book: impossible time refused, false entry found by the comparison, struck through and kept', ob2 === 1 && ob3.n === 2 && /NO SUCH OPERATION/.test(ob3.aud) && ob4.x && /line-through/.test(ob4.deco) && !/NO SUCH OPERATION/.test(ob4.aud));
     check('no script errors on the instructor station', errs.length === 0, errs.slice(0, 3).join(' | '));
 
     // ---------------- classroom: instructor -> trainee ----------------

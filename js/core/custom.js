@@ -12,6 +12,7 @@ import { passagePlan, ciiRequired } from '../models/voyage.js';
 import { trimOpt } from '../models/ship.js';
 import { MAINT_JOBS, JOB_BY_ID, jobState } from '../models/maint.js';
 import { SAMPLES, LIMITS, coolPh } from '../models/chem.js';
+import { orbAudit } from '../models/orb.js';
 
 const inRange = (id, v) => Object.entries(LIMITS[id]).every(([k, [lo, hi]]) => v[k] >= lo && v[k] <= hi);
 
@@ -60,6 +61,9 @@ export const CONDITIONS = [
   { id: 'trim_best', grp: 'Hull', text: 'Trim within this distance of the best trim for the draught', p: 'num', unit: 'm', def: 0.3, check: (s, v) => Math.abs(s.bal.trim - trimOpt(s.bal.draft)) <= v },
   { id: 'bunk', grp: 'Hull', text: 'Bunkers received, at least', p: 'num', unit: 'm³', def: 100, check: (s, v) => s.bk.recv >= v },
   { id: 'no_spill', grp: 'Hull', text: 'No oil spill', check: (s) => s.bk.spill < 0.001 && !s.blg.illegal },
+  { id: 'orb_clean', grp: 'Hull', text: 'Oil Record Book: every operation of the exercise entered correctly, no wrong or false entry left standing', check: (s) => { const a = orbAudit(s, s.scn ? s.scn.t0 : 0); return a.need > 0 && a.clean; } },
+  { id: 'orb_n', grp: 'Hull', text: 'Oil Record Book: correct entries for operations of the exercise, at least', p: 'num', unit: 'entries', def: 1, check: (s, v) => orbAudit(s, s.scn ? s.scn.t0 : 0).good >= v },
+  { id: 'orb_inv', grp: 'Hull', text: 'Oil Record Book: inventory of the sludge tank entered with the right sounding', check: (s) => { const a = orbAudit(s, s.scn ? s.scn.t0 : 0); return a.inv.length > 0 && a.inv.every((x) => x.ok); } },
   { id: 'sox', grp: 'Emissions', text: 'SO2/CO2 ratio within the limit of the sea area', check: (s) => s.me.mFuel < 0.005 || s.egc.ratio <= ratioLimit(s) },
   { id: 'nox', grp: 'Emissions', text: 'NOx not above', p: 'num', unit: 'g/kWh', def: 3.4, check: (s, v) => s.me.mFuel < 0.005 || s.egc.nox <= v },
   { id: 'scr_closed', grp: 'Emissions', text: 'Scrubber in closed loop with alkali dosing', check: (s) => s.egc.mode === 'closed' && s.egc.wash > 10 && !!s.m.naohp.on },

@@ -1,8 +1,8 @@
 # Functional test report
 
-Simulator software release 1.10.0 (2026-12-07) · model: MT TRAINING STAR · two-stroke diesel product tanker
+Simulator software release 1.11.0 (2026-12-07) · model: MT TRAINING STAR · two-stroke diesel product tanker
 
-Run of the test programme (`test-programme.md`) on 2026-12-07: **27 of 27 tests passed**.
+Run of the test programme (`test-programme.md`) on 2026-12-07: **28 of 28 tests passed**.
 
 | Test | Requirement | Result | Observed |
 |---|---|---|---|
@@ -28,10 +28,11 @@ Run of the test programme (`test-programme.md`) on 2026-12-07: **27 of 27 tests 
 | B-04 Speed, trim and hull condition on the propeller load; fuel account and carbon intensity | Table 4-4 item 2.1.1 (provided in addition: fuel and carbon account, hull and propeller reference) | PASS | 667.5 kg counted, 667.7 kg out of the tanks in 30 min; 14.7 kn: 90.8 kg/nm, AER 5.67 (B), 0.0 % off the clean-ship curve; 13.1 kn at 100 rpm: 75.6 kg/nm, AER 4.72 (A), -0.0 %; 1.06 m from the best trim: +2.3 % resistance, +2.8 % power; fouled hull: +18.9 % power, speed -5.6 %, slip 10.4 → 14.4 % |
 | B-05 Isolation of machinery, repair work and return to service | Table 4-4 item 2.1.1 (provided in addition: maintenance and repair under a permit to work) | PASS | stand-by pump started on the blocked strainer; permit refused with the strainer in use, issued after the change-over; valve opened during the work: permit broken, crew withdrawn, defect remains; job finished in 419 s; sea water pressure 1.73 bar clean, 0.33 bar blocked, 1.73 bar after the work; main engine counter +0.24 h, stopped preheating pump +0.00 h; turning gear refused at 36.1 rpm |
 | B-06 Condition of boiler water, condensate and fuel found by sampling and corrected by the watch | Table 4-4 item 2.1.1 (provided in addition: water treatment, laboratory tests and fuel cleanliness) | PASS | boiler water at the start: chlorides 80, P-alkalinity 180, phosphate 35 ppm; condensate 4 ppm; salinity alarm 87 s after the leak; after 30 min condensate 353 ppm, boiler 110 / 170 / 35 ppm; tube plugged: boiler 150 / 160 / 35 ppm; 540 kg blown down: 140 / 140 / 30 ppm; after 4 kg of alkalinity product 160 ppm, condensate 7 ppm; cat fines: settling tank 78 mg/kg, after the purifier 24 mg/kg at 2.3 m³/h and 12 mg/kg with two purifiers at 1.1 m³/h |
+| B-07 Record keeping of machinery space operations under MARPOL Annex I | Table 4-4 item 2.1.1 (provided in addition: Oil Record Book checked against the operations of the plant) | PASS | plant record: D 13, 14, 15.3 Bilge wells pumped to the bilge holding tank, 14:00 to 14:20; D 13, 14, 15.1 Bilge water discharged overboard through the 15 ppm equipment, 14:22 to 14:47; discharge 1.02 m³ over 6.1 nm (35° 55.4′ N  014° 54.5′ E to 35° 57.0′ N  015° 01.8′ E); first comparison: 1 correct, 1 wrong (quantity (1.67 m³)); after striking through and re-entering: book agrees, 3 entries of which 1 struck through; separator malfunction: 3.71 l overboard, failure recorded, entry missing |
 | E-01 Sea water temperature +1 °C to +30 °C | Table 4-5 item 3.1.2 | PASS | 1 °C: LT 36.0 °C, valve 16 %, scavenge air 47.1 °C, 0 alarms; 15 °C: LT 36.0 °C, valve 24 %, scavenge air 47.1 °C, 0 alarms; 30 °C: LT 36.0 °C, valve 56 %, scavenge air 47.1 °C, 0 alarms |
 | E-02 Ice loading on the hull | Table 4-5 item 3.1.3 | PASS | ice 0/10: 14.7 kn, 0.00 MPa, fuel index 75.5, 112 rpm; ice 5/10: 12.8 kn, 0.97 MPa, fuel index 83.0, 112 rpm; ice 10/10: 10.9 kn, 1.74 MPa, fuel index 90.7, 112 rpm |
 | I-01 Start, halt, reset in time and restart; change of operating environment | [2.2.1.2 a, b] | PASS | frozen: time held; restored state identical; speed 13.8 kn in heavy weather against 14.7 kn calm |
 | I-02 Replay of a full exercise, other than real time, and restart from a replay position | [2.2.1.4], [2.2.1.6] | PASS | 26 key frames; mid-exercise state identical, end state after 30× replay identical; 4 trainee actions in the replayed log; slow motion ok; resumed from T+4 min ok |
-| I-03 Scoring and grading, automated for student-led exercises | [2.2.1.5], [2.2.1.7] | PASS | no action: 0 %; correct procedure: 100 % (100/100 points, 8 objectives with time stamps); 24 exercises with automatic assessment |
+| I-03 Scoring and grading, automated for student-led exercises | [2.2.1.5], [2.2.1.7] | PASS | no action: 0 %; correct procedure: 100 % (110/110 points, 9 objectives with time stamps); 24 exercises with automatic assessment |
 
 This report is produced by the software itself. It is evidence for the developer's own verification; it does not replace the tests witnessed by the certifying body ([1.9.2]).

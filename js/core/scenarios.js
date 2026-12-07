@@ -1,5 +1,6 @@
 // Training exercises: briefing, timed events (bridge orders, faults), automatically checked
 // objectives and scoring for the debriefing report.
+import { orbAudit } from '../models/orb.js';
 import { TELEGRAPH, TG_STOP } from './plant.js';
 import { FAULT_BY_ID } from './faults.js';
 import { compile } from './custom.js';
@@ -12,6 +13,8 @@ const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
 const msg = (text) => (sim) => sim.log('BRIDGE ' + text, 'msg');
 const order = (i) => (sim) => sim.bridge(i);
 const fault = (id, sev = 1) => (sim) => sim.fault(id, sev);
+/** Oil Record Book: operations of these kinds have taken place and every operation of the exercise is entered correctly. */
+const orbOk = (...kinds) => (s) => { const a = orbAudit(s, s.scn.t0); return kinds.every((k) => a.rows.some((r) => r.op.k === k)) && a.clean; };
 const answered = (i) => (s) => s.mec.ecrTg === i || s.mec.loc === 'bridge';
 /** Just-in-time arrival: the ship is steady and predicted within `min` minutes of the booked time. */
 const onTime = (min) => (s) => { const p = passagePlan(s); return !!p && !!s.voy.steady && p.late !== null && Math.abs(p.late) * 60 <= min; };
@@ -240,7 +243,7 @@ export const SCENARIOS = [
   {
     id: 'marpol', title: '13. Pollution prevention watch: bilge, sludge and sewage', level: 'Operational', ic: 'sea', minutes: 75, stcw: 'A-III/1 · MARPOL Annex I, IV, VI',
     brief: 'Sea passage, en route and outside special areas. The bilge wells and the bilge holding tank are high and the sludge tank needs to be reduced. Pump the wells to the holding tank, discharge at least 1 m³ through the 15 ppm oily water separator, and incinerate at least 15 litres of sludge. Keep the sewage treatment plant in service. Nothing may go overboard except through the approved equipment. Use time acceleration.',
-    hints: ['Bilge: open the well suctions, run the bilge pump to the holding tank; then OWS pump and overboard valve. Stop and close when finished.', 'Incinerator: START, wait for the furnace to pass 650 °C, then start the sludge dosing pump. Hold 850–1150 °C.', 'Stop the incinerator with STOP and leave the fan to cool the furnace – it stops by itself below 180 °C.', 'A sewage plant without air loses its bacteria: restart the aeration blower promptly after any stop.'],
+    hints: ['Bilge: open the well suctions, run the bilge pump to the holding tank; then OWS pump and overboard valve. Stop and close when finished.', 'Incinerator: START, wait for the furnace to pass 650 °C, then start the sludge dosing pump. Hold 850–1150 °C.', 'Oil Record Book: note the counters and the time before and after each operation. Enter the transfer of the wells (D 15.3), the discharge overboard (D 15.1) and the incineration (C 12.3) when each is finished; a wrong entry is struck through and written again.', 'Stop the incinerator with STOP and leave the fan to cool the furnace – it stops by itself below 180 °C.', 'A sewage plant without air loses its bacteria: restart the aeration blower promptly after any stop.'],
     setup: (sim) => { const s = sim.s; s.blg.wFwd = 0.9; s.blg.wAftP = 1.1; s.blg.wAftS = 1.0; s.blg.hold = 14; s.fo.sludge = 4.5; s.wst.sew = 2.75; },
     events: [{ at: 300, run: (sim) => { sim.s.m.sewb.trip = 1; sim.log('EVENT  Sewage plant aeration blower tripped on overload', 'alarm'); } }],
     tasks: [
@@ -252,6 +255,7 @@ export const SCENARIOS = [
       { text: 'Incinerator stopped and cooled down correctly (fan stopped by the sequence)', pts: 10, check: (s) => s.wst.inc.burned >= 0.015 && s.wst.inc.ph === 'off' && !s.m.incf.on && !s.wst.inc.trip },
       { text: 'Sewage aeration blower back in service within 10 minutes', pts: 10, from: 300, within: 600, check: (s) => s.m.sewb.on },
       { text: 'No incinerator trip', pts: 5, maintain: true, check: (s) => !s.wst.inc.trip },
+      { text: 'Oil Record Book: bilge transfer, overboard discharge and incineration entered with the right times and quantities, no wrong entry left standing', pts: 15, check: orbOk('well', 'ows', 'inc') },
       { text: 'No unlawful discharge (oily water, emergency bilge suction, sub-standard sewage)', pts: 15, maintain: true, check: (s) => !s.blg.illegal && !(s.blg.ovbEmerg > 0) && s.wst.sewBad < 0.01 },
     ],
   },
@@ -270,6 +274,7 @@ export const SCENARIOS = [
       { text: 'Tanks level at completion: port and starboard within 15 m³', pts: 15, check: (s) => s.bk.recv >= 290 && s.bk.rate < 1 && Math.abs(s.fo.bunkP.vol - s.fo.bunkS.vol) < 15 },
       { text: 'No oil spilled and nothing sent to the overflow tank', pts: 10, maintain: true, check: (s) => s.bk.spill <= 0 && s.fo.ovf < 2.0 },
       { text: 'Delivery stopped at the agreed quantity, manifold closed, hose disconnected', pts: 10, check: (s) => !s.bk.conn && !s.v.bkMan && s.bk.recv >= 290 && s.bk.recv <= 312 },
+      { text: 'Oil Record Book: bunkering entered under code H with place, times, grade and tonnes', pts: 10, check: orbOk('bunk') },
     ],
   },
   {

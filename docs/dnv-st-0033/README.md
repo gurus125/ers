@@ -18,7 +18,7 @@ This folder holds the documentation that the standard (edition April 2025) asks 
 | 1.8.2.5 | [Software functions and mathematical models](software-description.md) | written |
 | 1.8.2.6, 2.2.1.3 | [Operation manual](operation-manual.md), [instructor guide](../instructor-guide.md) | written / generated |
 | 1.8.3 | [Performance description and STCW cross-reference](performance-description.md) | generated |
-| 1.8.4 | [Test programme](test-programme.md) – 27 functional tests with procedure, acceptance criterion and justification | generated |
+| 1.8.4 | [Test programme](test-programme.md) – 28 functional tests with procedure, acceptance criterion and justification | generated |
 | 1.9 | [Test report](test-report.md) – result of the last automatic run | generated |
 | 1.9.1.5 | [Change-log](../../CHANGELOG.md) | written |
 
@@ -56,6 +56,7 @@ A-III/1.4, A-III/1.5, A-III/1.6, A-III/2.4 and A-III/4.2.
 | STCW A-III/2 (plan and schedule operations; performance assessment), MARPOL Annex VI energy efficiency | Release 1.8.0: fuel and carbon account, carbon intensity indicators, clean-ship reference for hull and propeller, trim, just-in-time arrival, voyage reports, exercise 21. Not an item of the standard; provided in addition |
 | STCW A-III/1 (maintenance and repair: safe isolation of machinery before work) | Release 1.9.0: running hours, planned maintenance, permits to work tested against the plant, repairs that remove the defect, exercise 22. Not an item of the standard; provided in addition |
 | STCW A-III/1, A-III/4 (boiler water treatment; fuel treatment) | Release 1.10.0: boiler and cooling water chemistry, laboratory tests, dosing and blow-down, condenser leak and its repair, cat fines from bunkers to engine, exercises 23 and 24. Not an item of the standard; provided in addition |
+| MARPOL Annex I regulation 17, STCW A-III/1 (compliance with pollution prevention requirements) | Release 1.11.0: Oil Record Book kept by the trainee and compared with the operations found by the plant; objectives in exercises 13 and 14. Not an item of the standard; provided in addition |
 
 ## Road to a certificate
 

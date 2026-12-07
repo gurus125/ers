@@ -131,7 +131,7 @@ export function stepAux(s, dt) {
   if (m.blgp.on) {
     const wells = [['wFwd', v.blgFwd], ['wAftP', v.blgAftP], ['wAftS', v.blgAftS]].filter((w) => w[1] && b[w[0]] > 0.05);
     const dv = (5 / 3600) * dt;
-    for (const [k] of wells) { const d = Math.min(dv / wells.length, b[k]); b[k] -= d; b.hold += d; }
+    for (const [k] of wells) { const d = Math.min(dv / wells.length, b[k]); b[k] -= d; b.hold += d; b.toHold = (b.toHold || 0) + d; }
     m.blgp.lf = wells.length ? 1 : 0.3;
   }
   // emergency bilge suction through a main sea water pump: direct overboard
@@ -147,7 +147,7 @@ export function stepAux(s, dt) {
     if (v.owsOvb && b.ppm < 15) { b.hold -= dv; b.ovb += dv * 0.98; s.fo.sludge += dv * 0.02; if (env.inPort) b.illegal = 1; }
     // above 15 ppm the three-way valve recirculates to the holding tank
   }
-  if (m.slp.on && v.slShore && env.inPort) s.fo.sludge = Math.max(0, s.fo.sludge - (4 / 3600) * dt);
+  if (m.slp.on && v.slShore && env.inPort) { const d = Math.min(s.fo.sludge, (4 / 3600) * dt); s.fo.sludge -= d; b.shore = (b.shore || 0) + d; }
 
   // ======================= steering gear =======================
   const sg = s.sg;

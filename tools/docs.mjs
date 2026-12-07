@@ -63,6 +63,7 @@ const ABOUT = {
   voyrep: 'Voyage reports: departure, noon and arrival reports with period, distance, mean speed, revolutions and slip, fuel by consumer and grade, carbon dioxide, specific consumption, carbon intensity and rating of the period, energy, tank contents, draught, trim and sea state; automatic noon report at 12:00 on passage; CSV export.',
   maint: 'Planned maintenance list with running hours, interval and hours left of every job; permit to work with its conditions tested against the plant, lock-off of starters and generators from the permit; work in progress of the working parties with time left; work record with what was found; running hours of all machines.',
   lab: 'Sampling and testing of boiler water, condensate, jacket and LT cooling water, system oil and fuel with the results against the recommended limits; boiler water dosing (alkalinity, phosphate, oxygen scavenger pump), blow-down valve; inhibitor dosing of the cooling circuits; test log with export.',
+  orb: 'Oil Record Book, Part I: soundings and counters of sludge tank, bilge holding tank, separator, incinerator and bunkers with the ship\'s time and position; entry form by code letter and item number; the book with struck-through entries and export; for the instructor the comparison of the entries with the operations found by the plant.',
   logbook: 'Engine log book: watch readings of the plant taken manually or automatically, CSV export.',
   help: 'Operating procedures (check lists) for every system, description of the mathematical models, keyboard short-cuts.',
 };

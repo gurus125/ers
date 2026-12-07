@@ -1,6 +1,6 @@
 # Operation Manual
 
-*Engine Room Simulator 1.10.0. Document required by DNV-ST-0033 [1.8.2.6] and [2.2.1.3], for regular
+*Engine Room Simulator 1.11.0. Document required by DNV-ST-0033 [1.8.2.6] and [2.2.1.3], for regular
 use at the simulator centre. The plant procedures for the trainee are on the* Procedures & model
 *page of every station; exercises, malfunctions and alarms are listed in* `../instructor-guide.md`.
 
@@ -156,6 +156,14 @@ the chemical supplier and of the engine builder apply. Scale and wear by abrasiv
 within hours instead of weeks, so that cause and effect fit into one exercise. All tests of an
 exercise, with the results outside the limits marked, and the chemicals used are listed in the
 section *Laboratory tests and treatment* of the debriefing report.
+
+The *Oil Record Book* page is the book of the ship: the trainee notes time and counters before
+and after an operation and makes the entry when it is finished. The comparison with the plant
+record at the foot of the page is shown on the plant station and to the instructor, not on the
+stations of a watch team; use it in the debriefing, or let a trainee working alone check the own
+book with it. Exercises 13 and 14 score the entries; the section *Oil Record Book* of the
+debriefing report lists every operation with the entry made for it. An entry more than an hour
+away from the operation it belongs to counts as a false entry and the operation as not entered.
 
 The debriefing report of an exercise at sea carries a section *Fuel and voyage* with distance,
 speed, fuel by grade and consumer, carbon dioxide and the voyage reports taken; the reports can also

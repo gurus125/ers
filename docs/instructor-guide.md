@@ -426,12 +426,14 @@
 | Incinerator stopped and cooled down correctly (fan stopped by the sequence) | 10 | action |
 | Sewage aeration blower back in service within 10 minutes | 10 | within 10:00 of 5:00 |
 | No incinerator trip | 5 | maintain |
+| Oil Record Book: bilge transfer, overboard discharge and incineration entered with the right times and quantities, no wrong entry left standing | 15 | action |
 | No unlawful discharge (oily water, emergency bilge suction, sub-standard sewage) | 15 | maintain |
 
 **Guidance for the trainee (shown on request):**
 
 - Bilge: open the well suctions, run the bilge pump to the holding tank; then OWS pump and overboard valve. Stop and close when finished.
 - Incinerator: START, wait for the furnace to pass 650 °C, then start the sludge dosing pump. Hold 850–1150 °C.
+- Oil Record Book: note the counters and the time before and after each operation. Enter the transfer of the wells (D 15.3), the discharge overboard (D 15.1) and the incineration (C 12.3) when each is finished; a wrong entry is struck through and written again.
 - Stop the incinerator with STOP and leave the fan to cool the furnace – it stops by itself below 180 °C.
 - A sewage plant without air loses its bacteria: restart the aeration blower promptly after any stop.
 
@@ -458,6 +460,7 @@
 | Tanks level at completion: port and starboard within 15 m³ | 15 | action |
 | No oil spilled and nothing sent to the overflow tank | 10 | maintain |
 | Delivery stopped at the agreed quantity, manifold closed, hose disconnected | 10 | action |
+| Oil Record Book: bunkering entered under code H with place, times, grade and tonnes | 10 | action |
 
 **Guidance for the trainee (shown on request):**
 

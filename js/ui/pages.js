@@ -15,6 +15,7 @@ import { bridge } from './pages/bridge.js';
 import { voyage, reports } from './pages/voyage.js';
 import { maintenance } from './pages/maint.js';
 import { lab } from './pages/lab.js';
+import { orb } from './pages/orb.js';
 
 const P = (id, group, name, build, al = []) => ({ id, group, name, build, alarms: al });
 
@@ -44,6 +45,7 @@ export const PAGES = [
   P('steam', 'Systems', 'Steam plant', steam, ['STEAM']),
   P('lab', 'Systems', 'Water treatment & laboratory', lab),
   P('bilge', 'Systems', 'Bilge & OWS', bilge, ['AUX']),
+  P('orb', 'Systems', 'Oil Record Book', orb),
   P('steering', 'Systems', 'Steering gear', steering),
   P('waste', 'Systems', 'Sewage & incinerator', waste),
   P('ballast', 'Systems', 'Ballast & water treatment', ballast),

@@ -8,6 +8,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { umsReady } from '../js/core/alarms.js';
 import { Sim } from '../js/core/sim.js';
+import { orbAudit, opText, posAt, posText } from '../js/models/orb.js';
 import { Recorder } from '../js/core/recorder.js';
 import { SCENARIOS, ScenarioEngine } from '../js/core/scenarios.js';
 import { STAGES, until } from '../js/core/procedures.js';
@@ -346,6 +347,28 @@ test('B-06', 'Table 4-4 item 2.1.1 (provided in addition: water treatment, labor
     return { pass: water && fuel, obs: `boiler water at the start: chlorides ${b0.cl}, P-alkalinity ${b0.alk}, phosphate ${b0.po4} ppm; condensate ${h0.cl} ppm; salinity alarm ${tAl} s after the leak; after 30 min condensate ${h1.cl} ppm, boiler ${b1.cl} / ${b1.alk} / ${b1.po4} ppm; tube ${s.f.cond_leak ? 'NOT plugged' : 'plugged'}: boiler ${b2.cl} / ${b2.alk} / ${b2.po4} ppm; ${Math.round(s.chem.bdTotal)} kg blown down: ${b3.cl} / ${b3.alk} / ${b3.po4} ppm; after 4 kg of alkalinity product ${b4.alk} ppm, condensate ${h2.cl} ppm; cat fines: settling tank ${st.cat} mg/kg, after the purifier ${pf.cat} mg/kg at 2.3 m³/h and ${pr.cat} mg/kg with two purifiers at 1.1 m³/h` };
   });
 
+test('B-07', 'Table 4-4 item 2.1.1 (provided in addition: Oil Record Book checked against the operations of the plant)', 'Record keeping of machinery space operations under MARPOL Annex I',
+  'At NAV. FULL with water in the bilge wells pump the wells to the holding tank for 20 minutes, then discharge through the 15 ppm equipment for 25 minutes. Enter the discharge with the quantity read from the overboard meter and the times noted; enter the transfer with a quantity one third too high. Compare the book with the plant record. Strike the wrong entry through and write it again. Set a separator malfunction, start the separator with the overboard valve open for five minutes and look at the plant record.',
+  'The plant finds both operations with their times, quantities, quantity retained and, for the discharge, the positions at start and stop about 6 nm apart. The correct entry is accepted, the wrong quantity is named; after striking through and re-entering the book agrees and the struck entry remains in the book. With the separator above 15 ppm nothing is discharged and a failure of the oil filtering equipment is recorded as an operation still to be entered.',
+  'The Oil Record Book is inspected by port state control and is evidence in law; engineers must be able to keep it from their own readings. Checking entries against the operations of the same plant model makes the record keeping assessable without an instructor reading every entry.',
+  () => {
+    const sim = ic('sea'), s = sim.s; Object.assign(s.blg, { wFwd: 0.9, wAftP: 1.1, wAftS: 1.0, hold: 14 }); sim.run(5);
+    const sign = (r) => { sim.set('orb.req', r, 'Oil Record Book: entry signed'); sim.run(1); };
+    for (const v of ['blgFwd', 'blgAftP', 'blgAftS']) sim.valve(v, 1); sim.motor('blgp', 'start'); const cW0 = s.clock, h0 = s.blg.toHold || 0; sim.run(1200); sim.motor('blgp', 'stop'); const cW1 = s.clock, qW = s.blg.toHold - h0, retW = s.blg.hold; sim.run(130);
+    sim.motor('owsp', 'start'); sim.valve('owsOvb', 1); const cO0 = s.clock, m0 = s.blg.ovb; sim.run(1500); sim.motor('owsp', 'stop'); sim.valve('owsOvb', 0); const cO1 = s.clock, qO = s.blg.ovb - m0; sim.run(130);
+    const ops = s.orb.ops.map((o) => o.k).join(','), o2 = s.orb.ops[1], pA = posAt(s, o2.t0), pB = posAt(s, o2.t1);
+    const nm = Math.hypot((pB.lat - pA.lat) * 60, (pB.lon - pA.lon) * 60 * Math.cos((pA.lat * Math.PI) / 180));
+    sign({ op: 'add', k: 'ows', q: +qO.toFixed(2), c0: cO0, c1: cO1, ret: +s.blg.hold.toFixed(2) });
+    sign({ op: 'add', k: 'well', q: +(qW * 1.33).toFixed(2), c0: cW0, c1: cW1, ret: +retW.toFixed(2) });
+    const a1 = orbAudit(s), why = a1.rows[0].why.join(', ');
+    sign({ op: 'strike', i: 1 }); sign({ op: 'add', k: 'well', q: +qW.toFixed(2), c0: cW0, c1: cW1, ret: +retW.toFixed(2) });
+    const a2 = orbAudit(s);
+    sim.fault('ows_fail', 1); const m1 = s.blg.ovb; sim.motor('owsp', 'start'); sim.valve('owsOvb', 1); sim.run(300); sim.motor('owsp', 'stop'); sim.valve('owsOvb', 0); sim.run(130);
+    const a3 = orbAudit(s), fl = a3.rows.find((r) => r.op.k === 'fail');
+    const pass = ops === 'well,ows' && a1.good === 1 && a1.wrong === 1 && /quantity/.test(why) && a2.clean && s.orb.ent.length === 3 && !!s.orb.ent[1].x && Math.abs(nm - s.ship.kn * (1500 / 3600)) < 0.3 && s.blg.ovb - m1 < 0.01 && !!fl && fl.why[0] === 'no entry' && !a3.clean;
+    return { pass, obs: `plant record: ${s.orb.ops.slice(0, 2).map((o) => opText(s, o)).join('; ')}; discharge ${f2(qO)} m³ over ${f1(nm)} nm (${posText(pA)} to ${posText(pB)}); first comparison: ${a1.good} correct, ${a1.wrong} wrong (${why}); after striking through and re-entering: ${a2.clean ? 'book agrees' : 'book does NOT agree'}, ${s.orb.ent.length} entries of which ${s.orb.ent.filter((e) => e.x).length} struck through; separator malfunction: ${f2((s.blg.ovb - m1) * 1000)} l overboard, ${fl ? 'failure recorded, entry ' + (fl.i === undefined ? 'missing' : 'made') : 'failure NOT recorded'}` };
+  });
+
 test('E-01', 'Table 4-5 item 3.1.2', 'Sea water temperature +1 °C to +30 °C',
   'At NAV. FULL set the sea water temperature to 1 °C, 15 °C and 30 °C and let the plant settle each time.',
   'The plant stays within its alarm limits at each temperature; the LT controller holds its set-point within ± 1 °C and the position of the cooler three-way valve changes with the sea temperature.',
@@ -394,7 +417,7 @@ test('I-02', '[2.2.1.4], [2.2.1.6]', 'Replay of a full exercise, other than real
   });
 
 test('I-03', '[2.2.1.5], [2.2.1.7]', 'Scoring and grading, automated for student-led exercises',
-  'Run exercise 14 (bunkering) twice without an instructor: once with no trainee action, once with the correct procedure.',
+  'Run exercise 14 (bunkering) twice without an instructor: once with no trainee action, once with the correct procedure including the entry in the Oil Record Book.',
   'The idle run scores below the pass mark of 70 %; the correct run scores at least 90 %; each objective is listed with its result and time; the result record for the instructor is complete.',
   'Monitoring of selected parameters against norm values with weighting and presentation of the deviations, without instructor intervention.',
   () => {
@@ -404,6 +427,8 @@ test('I-03', '[2.2.1.5], [2.2.1.7]', 'Scoring and grading, automated for student
         sim.run(30); sim.bunker('connect'); for (const v of ['bkMan', 'bkP', 'bkS']) sim.valve(v, 1); sim.bunker('rate', 50); until(sim, (s) => s.bk.recv > 5.5, 2000, 2); sim.bunker('rate', 200);
         until(sim, (s) => s.fo.bunkS.vol >= 364, 9000, 2); sim.valve('bkS', 0); until(sim, (s) => s.bk.recv >= 286, 9000, 2); sim.bunker('rate', 50); until(sim, (s) => s.bk.recv >= 298.8, 9000, 1); sim.bunker('rate', 0);
         until(sim, (s) => s.bk.rate < 0.5, 600, 1); sim.valve('bkP', 0); sim.valve('bkMan', 0); sim.bunker('disconnect');
+        sim.run(130); const op = sim.s.orb.ops.find((x) => x.k === 'bunk');           // Oil Record Book, code H, from the figures noted
+        sim.set('orb.req', { op: 'add', k: 'bunk', q: +op.q.toFixed(1), c0: Math.round(op.c0 / 60) * 60, c1: Math.round(op.c1 / 60) * 60, grade: 'hfo', txt: 'HFO bunker tanks port and starboard' }, 'Oil Record Book: entry signed');
       }
       sim.run(Math.max(0, sc.minutes * 60 + 5 - (sim.s.t - sim.s.scn.t0))); return { r: eng.score(), st: sim.s.scn, sc };
     };

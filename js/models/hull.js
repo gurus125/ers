@@ -118,6 +118,7 @@ export function stepHull(s, dt) {
       }
     } else { pLine = 9.5; fo.ovf += dv; }                                 // dead-headed line: relief valve lifts to the overflow tank
     bk.recv += dv;
+    if (bk.grade === 'hfo') bk.recvHfo = (bk.recvHfo || 0) + dv; else bk.recvDo = (bk.recvDo || 0) + dv;      // totals by grade for the Oil Record Book
   }
   if (fo.ovf > FO.capOvf) { bk.spill += fo.ovf - FO.capOvf; fo.ovf = FO.capOvf; }           // overflow tank full: oil on deck
   bk.pLine = lag(bk.pLine, pLine, 3, dt);

@@ -1,6 +1,6 @@
 # Performance Description and STCW Cross-Reference
 
-*Engine Room Simulator 1.10.0 (2026-12-07) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.11.0 (2026-12-07) · MT TRAINING STAR · two-stroke diesel product tanker*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.3]. It states what the simulator can be used for, within which limits,
@@ -18,12 +18,12 @@ and which STCW competences its exercises address.
 
 ## 2. Capabilities
 
-- Complete plant operation from dead ship to full sea speed and back, with 70 motor starters, 234 alarm points and 39 operating pages.
+- Complete plant operation from dead ship to full sea speed and back, with 70 motor starters, 234 alarm points and 40 operating pages.
 - Deterministic, first-principles models (mass, energy and momentum balances; see the software description) computed with a fixed time step of 0.05 s; time factor 1× to 60×, freeze.
 - 246 malfunctions, with severity where physically meaningful, activated at once, at a set time or from the exercise programme.
 - 24 exercises with briefing, objectives, automatic scoring and debriefing report; 5 initial conditions; snapshots.
 - Recording of every exercise with replay at ¼× to 30×, restart from any replay position, recordings saved to a file.
-- Exercise editor: instructors define further exercises (events, objectives, scoring) from a library of 71 plant conditions; they are scored, recorded and reported like the built-in ones.
+- Exercise editor: instructors define further exercises (events, objectives, scoring) from a library of 74 plant conditions; they are scored, recorded and reported like the built-in ones.
 - Classroom network: monitoring and control of all stations by the instructor, text communication, collection of results.
 - Watch team: several stations operate one plant together with roles (control room, engine room, switchboard, bridge, observer); the instructor can join the plant of any station live. Several monitors per station: further windows show and operate the same plant.
 - Bridge end of the propulsion plant: telegraph with reply, sub-telegraph, bridge panel of the remote control, steering stand, group alarm panel; wrong-way alarm; local (emergency) control stand with emergency telegraph for manoeuvring without the remote control.
@@ -123,8 +123,8 @@ and are not part of the class C / D claim.
 | 10. Engine room flooding | Full away at sea | 5 | 105 | 1 |
 | 11. Engine room fire | Full away at sea | 6 | 105 | 1 |
 | 12. Arrival and finished with engines | Full away at sea | 9 | 100 | – |
-| 13. Pollution prevention watch: bilge, sludge and sewage | Full away at sea | 9 | 110 | – |
-| 14. Bunkering heavy fuel oil | In port - plant warm | 8 | 100 | – |
+| 13. Pollution prevention watch: bilge, sludge and sewage | Full away at sea | 10 | 125 | – |
+| 14. Bunkering heavy fuel oil | In port - plant warm | 9 | 110 | – |
 | 15. Ballasting through the treatment plant | In port - plant warm | 7 | 100 | – |
 | 16. Shaft generator and turbo generator at sea | Full away at sea | 7 | 100 | – |
 | 17. Entering an emission control area | Full away at sea | 7 | 105 | 1 |

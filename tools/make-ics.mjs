@@ -4,6 +4,7 @@ import { Sim } from '../js/core/sim.js';
 import { STAGES } from '../js/core/procedures.js';
 import { resetVoyage } from '../js/models/voyage.js';
 import { initMaint } from '../js/models/maint.js';
+import { initOrb } from '../js/models/orb.js';
 import { initChem, scavStroke } from '../js/models/chem.js';
 
 const out = new URL('../ics/', import.meta.url);
@@ -15,6 +16,7 @@ const save = (file, name, clock) => {
   resetVoyage(j); if (file === 'sea') j.voy.req = 'dep';              // passage counters start with the session; at sea a departure report is on file
   initChem(j); j.lo.insol = 0.4; j.chem.blr.dose = Math.round(scavStroke(j));   // water in treatment range, scavenger pump set for the present steam load
   initMaint(j);                                                       // every condition starts with the same maintenance records of the ship
+  initOrb(j); j.orb.trk[0].t = j.t;                                    // empty Oil Record Book, track starts here
   for (const k of Object.keys(j.al.st)) { j.al.st[k].k = 1; j.al.st[k].t = 0; }
   writeFileSync(new URL(file + '.json', out), JSON.stringify(j));
   console.log(file.padEnd(8), name, `alarms=${s.al.n} bus=${s.el.bus.p.toFixed(0)}kW rpm=${s.me.rpm.toFixed(0)} steam=${s.stm.p.toFixed(1)}bar`);
