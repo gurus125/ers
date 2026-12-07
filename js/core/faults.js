@@ -20,6 +20,8 @@ add('me_brg_wear', 'Main engine', 'Bearing clearances excessive (LO pressure dro
 add('me_friction', 'Main engine', 'Increased mechanical friction');
 add('vit_late', 'Main engine', 'Injection timing retarded (all units)');
 add('cyl_lub_fail', 'Main engine', 'Cylinder lubricator failure', false);
+add('me_rc_fail', 'Main engine', 'Remote control system failure (bridge and control room levers dead)', false, 'The engine keeps its last speed: take it over at the local control stand');
+add('me_gov_hunt', 'Main engine', 'Governor hunting (actuator linkage worn)', true, 'Fuel index and speed swing with a period of about 6 s; steady in local control');
 add('tc_filter', 'Turbocharger', 'Air intake filter dirty');
 add('tc_comp_foul', 'Turbocharger', 'Compressor fouled');
 add('tc_turb_foul', 'Turbocharger', 'Turbine blades fouled');

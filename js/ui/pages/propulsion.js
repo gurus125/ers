@@ -1,5 +1,6 @@
 // Propulsion pages: plant overview, ECR manoeuvring console, cylinder monitoring, air & exhaust.
 import { Mimic } from '../svg.js';
+import { SUBTEL } from './bridge.js';
 import { TELEGRAPH, VESSEL } from '../../core/plant.js';
 import { ME } from '../../models/mainengine.js';
 import { fmt, clamp } from '../../core/util.js';
@@ -98,8 +99,8 @@ export function ecr(host, ui) {
   m.button(202, 748, 60, 34, '+ rpm', () => sim.set('mec.fine', clamp(sim.s.mec.fine + 1, -15, 10), 'Speed fine setting'));
   m.dyn(155, 770, (s) => `fine ${s.mec.fine >= 0 ? '+' : ''}${s.mec.fine}`, { anchor: 'middle', cls: 'mid' });
   m.dyn(155, 812, (s) => `Set-point ${fmt(s.mec.sp * s.mec.dir, 1)} rpm`, { anchor: 'middle' });
-  m.dyn(155, 836, (s) => (s.mec.rcFail ? '▲ REMOTE CONTROL DEAD ▲' : s.mec.tgMismatch ? '▲ ACKNOWLEDGE BRIDGE ORDER ▲' : ''), { anchor: 'middle', cls: 'state-warn mid' });
-  m.text(155, 860, 'amber = bridge order · green frame = ECR lever', { anchor: 'middle', cls: 'note' });
+  m.dyn(155, 836, (s) => (s.mec.rcFail ? '▲ REMOTE CONTROL DEAD ▲' : s.mec.wrongWay ? '▲ WRONG WAY ▲' : s.mec.tgMismatch ? '▲ ACKNOWLEDGE BRIDGE ORDER ▲' : s.mec.req === 'bridge' ? '▲ BRIDGE REQUESTS CONTROL ▲' : s.mec.sub ? SUBTEL[s.mec.sub] : ''), { anchor: 'middle', cls: 'state-warn mid' });
+  m.text(155, 860, 'amber = bridge order · green frame = lever / reply', { anchor: 'middle', cls: 'note' });
 
   // gauges
   m.box(300, 85, 800, 430, 'ENGINE');
@@ -122,7 +123,10 @@ export function ecr(host, ui) {
   // control location, modes
   m.box(1120, 85, 450, 430, 'CONTROL & SAFETY');
   m.text(1140, 128, 'Control location', { cls: 'note' });
-  ['bridge', 'ecr', 'local'].forEach((l, i) => m.button(1140 + i * 140, 136, 130, 36, l === 'ecr' ? 'ECR' : l.toUpperCase(), () => sim.set('mec.loc', l, 'ME control location'), { active: (s) => s.mec.loc === l, color: 'green' }));
+  ['bridge', 'ecr', 'local'].forEach((l, i) => m.button(1140 + i * 140, 136, 130, 36, l === 'ecr' ? 'ECR' : l.toUpperCase(), () => {
+    if (l !== 'local' && sim.s.mec.rcDead && sim.s.mec.loc === 'local') return ui.toast('Remote control failed: the engine stays at the local stand until it is repaired', 'bad');
+    return sim.set('mec.loc', l, 'ME control location');
+  }, { active: (s) => s.mec.loc === l, color: 'green' }));
   m.button(1140, 190, 130, 44, 'EMERGENCY\nSTOP', () => sim.set('mec.emStop', sim.s.mec.emStop ? 0 : 1, 'ME emergency stop'), { active: (s) => s.mec.emStop, color: 'red', cls: 'danger' });
   tog(m, 1280, 190, 130, 44, 'SLOW-DOWN\nCANCEL', 'mec.sldCancel', { color: 'amber' });
   tog(m, 1420, 190, 130, 44, 'CANCEL\nLIMITERS', 'mec.cancelLim', { color: 'amber' });
@@ -132,7 +136,7 @@ export function ecr(host, ui) {
     ['SLOW-DOWN PRE-WARNING', (s) => s.mec.sldT > 0 && !s.mec.sld, 'amber'], ['SLOW-DOWN', (s) => s.mec.sld, 'amber'], ['SHUT-DOWN', (s) => s.mec.sd, 'red'], ['LOAD PROGRAMME', (s) => s.mec.loadProg, 'blue'],
     ['SCAV. AIR LIMITER', (s) => s.mec.limScav, 'amber'], ['TORQUE LIMITER', (s) => s.mec.limTq, 'amber'], ['BARRED RANGE 52-60', (s) => Math.abs(s.me.rpm) > 52 && Math.abs(s.me.rpm) < 60, 'red'], ['TURNING GEAR ENGAGED', (s) => s.mec.tgEngaged, 'amber']];
   L.forEach(([l, fn, c], i) => m.lamp(1150 + (i % 2) * 215, 320 + Math.floor(i / 2) * 27, { label: l, fn, color: c, r: 7 }));
-  m.dyn(1140, 492, (s) => (s.mec.sd ? 'SHD: ' + s.mec.sdReason : s.mec.sldReason ? 'SLD: ' + s.mec.sldReason : ''), { cls: 'state-bad' });
+  m.dyn(1140, 492, (s) => (s.mec.sd ? 'SHD: ' + s.mec.sdReason : s.mec.sldReason ? 'SLD: ' + s.mec.sldReason : s.mec.rcDead ? 'REMOTE CONTROL FAILED · local stand only' : ''), { cls: 'state-bad' });
 
   // interlocks and preparation
   m.box(300, 535, 520, 340, 'START INTERLOCKS & ENGINE PREPARATION');
@@ -150,12 +154,17 @@ export function ecr(host, ui) {
   m.button(980, 580, 110, 40, 'ASTERN', () => sim.set('mec.localDir', -1, 'Local reversing lever ASTERN'), { active: (s) => s.mec.localDir === -1, color: 'green' });
   m.button(1110, 580, 130, 40, 'START AIR', () => sim.set('mec.localStart', 4, 'Local start air'), { active: (s) => s.mec.localStart > 0 && s.mec.loc === 'local', color: 'amber' });
   m.button(1260, 580, 130, 40, 'FUEL STOP', () => sim.set('mec.localIdx', 0, 'Local fuel lever'), { cls: 'danger' });
+  // emergency telegraph of the local stand: repeats the order of the bridge, answered with the telegraph on the left
+  m.text(1405, 578, 'BRIDGE ORDER', { cls: 'note' });
+  m.dyn(1405, 600, (s) => TELEGRAPH[s.mec.bridgeOrder].name, { cls: 'mid' });
+  m.dyn(1405, 620, (s) => (s.mec.wrongWay ? '▲ WRONG WAY ▲' : s.mec.tgMismatch ? 'answer the telegraph' : TELEGRAPH[s.mec.bridgeOrder].rpm ? TELEGRAPH[s.mec.bridgeOrder].rpm + ' rpm' : ''), { cls: 'state-warn' });
+  m.val(1405, 668, { label: 'Engine speed', fn: (s) => s.me.rpm, unit: 'rpm', dec: 1, w: 150 });
   m.text(860, 660, 'Fuel lever (index %)', { cls: 'note' });
   [-10, -2, +2, +10].forEach((d, i) => m.button(860 + i * 78, 670, 70, 36, (d > 0 ? '+' : '') + d, () => sim.set('mec.localIdx', clamp(sim.s.mec.localIdx + d, 0, 100), 'Local fuel lever')));
   m.dyn(1195, 695, (s) => fmt(s.mec.localIdx, 0) + ' %', { cls: 'big' });
   m.bar(860, 725, 520, 16, { horiz: true, min: 0, max: 100, fn: (s) => s.mec.localIdx, cls: 'o' });
-  m.text(860, 775, 'Procedure: select direction → START AIR → at ~15 rpm give 25-30 % fuel → adjust index by hand.', { cls: 'note' });
-  m.text(860, 795, 'No governor in local control: watch the rpm. Overspeed and LO shut-downs remain active.', { cls: 'note' });
+  m.text(860, 775, 'Start: reversing lever to the direction ordered → START AIR → at ~15 rpm give 25-30 % fuel → adjust by hand.', { cls: 'note' });
+  m.text(860, 795, 'No governor in local control: watch the rpm, pass 52-60 rpm quickly. Overspeed and LO shut-downs remain active.', { cls: 'note' });
   m.text(860, 835, 'Fuel cut-out per cylinder (lift fuel pump roller):', { cls: 'note' });
   for (let i = 0; i < 6; i++) m.button(1150 + i * 68, 815, 60, 32, 'CYL ' + (i + 1), () => sim.set(`me.cyl.${i}.cut`, sim.s.me.cyl[i].cut ? 0 : 1, `Cylinder ${i + 1} fuel cut-out`), { active: (s) => s.me.cyl[i].cut, color: 'red' });
   return m;

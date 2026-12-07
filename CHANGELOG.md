@@ -7,6 +7,35 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.7.0 – 2026-12-07
+
+Purpose: take the step from a trainer on one screen towards the arrangement of a simulator room – a
+station with several screens, several stations operating one plant as a watch team, and a bridge at
+the other end of the telegraph. The fallback of the remote control, manoeuvring at the local stand,
+became a full exercise at the same time.
+
+| Action | Alteration achieved |
+|---|---|
+| Added further screens of a station | The ⧉ button of the top bar opens the current page in a further window that shows and operates the same plant, for a second or third monitor. The first window runs the plant, the others follow it five times a second. The N key hides the page list. A tag next to the title names the plant a window shows |
+| Added watch team | A station opens its plant for a team with a team code (Classroom network page); other stations join with a role - control room, engine room, switchboard, bridge or observer - and all operate one plant. Their own plant is kept and returns when they leave. Freeze, time factor, initial conditions and exercises stay with the plant station and the instructor, malfunctions and environment with the instructor; an observer cannot operate. The plant station lists and removes members. A station that loses the connection connects again by itself |
+| Added live instructor access | LIVE in the station list of the classroom joins the plant of a trainee station with the instructor PIN: the instructor sees it running and works on it with all functions, instead of fetching a copy |
+| Added page *Navigation bridge* | Bridge end of the plant for the instructor or the bridge station of a team: telegraph handle with the reply of the engineers, sub-telegraph (stand by, full away, finished with engines), bridge panel of the remote control with control position, request for bridge control, emergency stop, slow-down cancel and cancel limiters, shaft speed, speed log, steering stand with hand steering and autopilot, calls to the engine room and the group alarm panel (35 pages) |
+| Added wrong-way alarm | Engine, lever of the control room or reversing lever of the local stand opposite to the telegraph order: at once after a wrong lever movement or start, after 10 s if an order to reverse has not been followed. Shown on the bridge, in the control room and at the local stand |
+| Added barred speed range alarm | Running between 52 and 60 rpm for 30 s. The governor passes the range by itself; at the local stand it is the engineer who must |
+| Changed telegraph at the local stand | The local stand has an emergency telegraph repeater and speed indication; in local control the order is answered with the telegraph as in the control room, and an unanswered order alarms there too |
+| Added malfunctions | Remote control system failure (levers on the bridge and in the control room dead, the engine keeps its speed, start blocked) and governor hunting (fuel index and speed swing with a period of 6 s, steady at the local stand); 244 malfunctions (was 242), 233 alarm points (was 231) |
+| Changed the remote control failure alarm | The alarm stands until the remote control is repaired (it used to clear when local control was selected), and the change back to the control room or the bridge is refused while it stands. At the local stand the list of start interlocks shows only what applies there |
+| Added exercise 20 | Remote control failure: manoeuvring from the local control stand - bumpless take-over of the running engine, dead slow by hand, stop, start astern and ahead on air, passing the barred range, change back to the control room |
+| Changed the stand-by condition | The exhaust gas scrubber is in service before departure, as the fuel requires. Starting the engine on the stand-by condition no longer raises the SO2 alarm |
+| Changed the simulation clock | The plant is stepped from a background timer, so that it keeps real time while its window is covered by another one or minimised; a hidden window does not redraw |
+| Recorded further panel actions | Engine log book readings, environment settings and the manual output of controllers pass through the recorded command path, which also carries them from further screens and team stations to the plant |
+| Named the station in the event log | Actions taken on a station of a watch team are marked with its role in the alarm and event log |
+| Extended the classroom relay | `tools/serve.mjs` streams the plant of a station to the members of its team and passes their commands back in order. Publishing needs the key of the plant, joining the team code or the instructor PIN, commands the token given at joining. A frame is about 3.4 kB (changed values only, complete after a lost frame) |
+| Extended the exercise editor | Two more plant conditions: telegraph order answered, no wrong way (54 conditions) |
+| Extended the automatic tests | `tools/link.mjs` (39 checks: frames, lost frame repair, commands, rights of the roles) and `tools/team.mjs` (32 checks of the relay: codes, keys, tokens, order of commands, removal, closing) are part of `npm test`. Functional test P-16 for the remote control failure, local manoeuvring and the two new alarms (24 tests). The browser test covers a second screen and a watch team with engine room and bridge station |
+| Regenerated initial conditions | Stand-by and sea conditions with the changes above; older snapshots are upgraded when loaded |
+| Added operating procedures | Check-list 13 (local control of the main engine) rewritten; new check-lists 30 (several screens and watch team) and 31 (bridge and engine room: telegraph, control position and wrong way) |
+
 ## 1.6.0 – 2026-12-07
 
 Purpose: give the electrical side of the plant the depth of the mechanical side – insulation and

@@ -12,8 +12,11 @@ const store = (k, v) => { try { if (v === undefined) return sessionStorage.getIt
 
 export const net = {
   id: null, name: '', available: null, fails: 0, pin: '', needPin: false, pinRequired: false, authed: false, stations: [], lastOk: 0, wantSnapshot: false, ui: null,
-  init(ui) {
-    this.ui = ui; this.rec = ui.rec; setInterval(() => { if (this.available !== true) this.reportResult(); }, 5000);
+  extra: null, teamWant: 0, off: false,          // watch team (link.js): fields added to every report, number of stations that want this plant
+  init(ui, o = {}) {
+    this.ui = ui; this.rec = ui.rec;
+    if (o.off) { this.off = true; this.available = false; this.id = o.id || ''; this.name = store('ers.name') || 'Screen'; return; }     // further screen of a station: the main window reports
+    setInterval(() => { if (this.available !== true) this.reportResult(); }, 5000);
     let id = null; try { id = sessionStorage.getItem('ers.station'); } catch (e) { /* ignore */ }
     if (!id) { id = rndId(); try { sessionStorage.setItem('ers.station', id); } catch (e) { /* ignore */ } }
     this.id = id; this.name = store('ers.name') || 'Station ' + id.slice(3, 6).toUpperCase();
@@ -43,13 +46,13 @@ export const net = {
   async beat() {
     if (this.available === false) return;
     try {
-      const payload = { id: this.id, name: this.name, summary: this.summary() };
+      const payload = { id: this.id, name: this.name, summary: this.summary(), ...(this.extra ? this.extra() : {}) };
       if (this.wantSnapshot) { payload.snapshot = this.ui.sim.snapshot(); this.wantSnapshot = false; }
       const r = await fetch('api/station', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
       if (!r.ok) throw new Error('relay ' + r.status);
       const j = await r.json();
       const first = this.available !== true;
-      this.available = true; this.fails = 0; this.lastOk = Date.now(); this.pinRequired = !!j.pin;
+      this.available = true; this.fails = 0; this.lastOk = Date.now(); this.pinRequired = !!j.pin; this.teamWant = +j.team || 0;
       if (first && this.pinRequired) await this.auth();
       for (const c of j.cmds || []) this.exec(c);
       this.reportResult();
@@ -60,6 +63,8 @@ export const net = {
     const { sim, scn } = this.ui, ui = this.ui;
     if (!c || typeof c !== 'object') return;
     const who = 'Instructor';
+    // a member of a watch team shows the plant of another station: commands for the plant go to that station
+    if (this.extra && this.extra().member) { if (c.type === 'msg') ui.toast(String(c.text || '').slice(0, 200), 'bridge'); return; }
     switch (c.type) {
       case 'loadIC': if (/^[a-z]+$/.test(c.ic || '')) ui.loadIC(c.ic).then(() => ui.go('overview')); break;
       case 'scenario': { if (c.def) { try { const d = validate(c.def); ui.loadIC(d.ic).then(() => { scn.startCustom(d); ui.go('assess'); ui.toast(`${who} started: ${d.title}`, 'bridge'); }); } catch (e) { ui.toast('Exercise not accepted: ' + e.message, 'bad'); } break; }
@@ -71,7 +76,7 @@ export const net = {
       case 'clearFaults': for (const id of Object.keys(sim.s.f)) sim.fault(id, 0); for (const e of [...(sim.s.sched || [])]) sim.unschedule(e.id); break;
       case 'bridge': if (TELEGRAPH[c.i]) sim.bridge(c.i); break;
       case 'msg': sim.log('BRIDGE ' + String(c.text || '').slice(0, 200), 'msg'); break;
-      case 'env': if (['tSea', 'tAir', 'weather', 'deckLoad', 'accHeat', 'inPort', 'cargoRate'].includes(c.k) && Number.isFinite(+c.v)) { sim.s.env[c.k] = +c.v; sim.log(`INSTR  Environment ${c.k} = ${c.v}`, 'instr'); } break;
+      case 'env': if (['tSea', 'tAir', 'weather', 'deckLoad', 'accHeat', 'inPort', 'cargoRate'].includes(c.k) && Number.isFinite(+c.v)) { sim.set('env.' + c.k, +c.v, null); sim.log(`INSTR  Environment ${c.k} = ${c.v}`, 'instr'); } break;
       case 'restore': try { ui.restore(c.json); scn.attach(); ui.toast(`${who} loaded a plant state`, 'bridge'); } catch (e) { ui.toast('Cannot load state: ' + e.message, 'bad'); } break;
       case 'sendSnapshot': this.wantSnapshot = true; this.beat(); break;
       case 'ack': sim.ack(); break;

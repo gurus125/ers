@@ -21,23 +21,31 @@ export function initMEC() {
     limScav: 0, limTq: 0, loadProg: 0, cancelLim: 0, startFail: 0, blocked: [],
     tgEngaged: 1, tgDir: 1, localIdx: 0, localDir: 1, localStart: 0, blwAuto: 1, blwLatch: 0,
     tgMismatch: 0, starts: 0, stallT: 0,
+    req: '', sub: '', wrongWay: 0, ordT: 99, ans: 0, pOrd: TG_STOP, pTg: TG_STOP, pLd: 1, rcDead: 0, pLoc: 'ecr',
   };
 }
+/** Parts added to the remote control after a snapshot was saved. */
+export function upgradeMEC(mec) {
+  if (mec.req === undefined) { mec.req = ''; mec.sub = ''; mec.wrongWay = 0; }
+  if (mec.ordT === undefined) { mec.ordT = 99; mec.ans = 0; mec.pOrd = mec.bridgeOrder; mec.pTg = mec.ecrTg; mec.pLd = mec.localDir; mec.rcDead = mec.rcFail ? 1 : 0; mec.pLoc = mec.loc; }
+}
 
-/** List of conditions that currently block a start. */
+/** List of conditions that currently block a start from the control position in use. */
 function startBlocks(s) {
   const b = [], mec = s.mec;
   if (mec.tgEngaged) b.push('Turning gear engaged');
   if (s.v.meStartV < 0.5) b.push('Main starting valve closed');
   if (s.air.pMe < 12) mec.lowAir = 1; else if (s.air.pMe > 14.5) mec.lowAir = 0;
   if (mec.lowAir) b.push('Starting air pressure low');
-  if (s.air.pCtl < 5.5) b.push('Control air pressure low');
-  if (!s.v.meCtlAir) b.push('Control air to manoeuvring system shut');
   if (mec.sd) b.push('Shut-down active: ' + mec.sdReason);
   if (mec.emStop) b.push('Emergency stop activated');
+  if (mec.loc === 'local') return b;                 // the local stand works without control air, control voltage and remote control
+  if (s.air.pCtl < 5.5) b.push('Control air pressure low');
+  if (!s.v.meCtlAir) b.push('Control air to manoeuvring system shut');
   if (s.lo.pIn < 1.6) b.push('Main LO pressure low');
   if (mec.startFail) b.push('Start failure - set lever to STOP to reset');
   if (!s.el.ctl24) b.push('Control voltage 24 V DC lost');
+  if (s.f.me_rc_fail) b.push('Remote control system failure');
   return b;
 }
 
@@ -46,15 +54,32 @@ export function stepMEC(s, dt) {
   const rpmAbs = Math.abs(me.rpm);
 
   // ---- order ----
+  // The remote control system needs the 24 V DC supply and its own electronics. Without either the levers on
+  // the bridge and in the control room are dead: the governor keeps its last speed setting, and the engine
+  // can be controlled only from the local stand.
+  // A failed remote control cannot take the engine back from the local stand either: the change-over is refused.
+  mec.rcDead = !s.el.ctl24 || s.f.me_rc_fail ? 1 : 0;
+  if (mec.rcDead && mec.loc !== 'local' && mec.pLoc === 'local') mec.loc = 'local';
+  mec.pLoc = mec.loc;
+  mec.rcFail = mec.rcDead && mec.loc !== 'local' ? 1 : 0;
   let order = mec.loc === 'bridge' ? mec.bridgeOrder : mec.ecrTg;
-  // The remote control system is fed from the 24 V DC supply. Without it the levers on the bridge and in
-  // the control room are dead: the governor keeps its last speed setting, and the engine can be
-  // controlled only from the local stand.
-  mec.rcFail = !s.el.ctl24 && mec.loc !== 'local' ? 1 : 0;
-  if (mec.rcFail && mec.held !== undefined) order = mec.held; else mec.held = order;
-  mec.tgMismatch = mec.loc === 'ecr' && mec.ecrTg !== mec.bridgeOrder ? 1 : 0;
+  let fine = mec.fine;
+  if (mec.rcFail && mec.held !== undefined) { order = mec.held; fine = mec.heldF || 0; } else { mec.held = order; mec.heldF = fine; }
+  // The telegraph is answered with the lever of the control room, at the local stand with its reply handle.
+  mec.tgMismatch = mec.loc !== 'bridge' && mec.ecrTg !== mec.bridgeOrder ? 1 : 0;
+  if (mec.req && mec.req === mec.loc) mec.req = '';                 // the control position asked for by the bridge has been given
+  // Wrong way: the engine is run, or its levers are set, opposite to the telegraph order of the bridge.
+  // The alarm comes at once when the engineers move a lever or start the engine the wrong way, and after
+  // 10 s if an order to reverse has simply not been followed.
+  if (mec.bridgeOrder !== mec.pOrd) { mec.pOrd = mec.bridgeOrder; mec.ordT = 0; mec.ans = 0; } else if (mec.ordT < 99) mec.ordT += dt;
+  if (mec.loc === 'local' ? mec.localDir !== mec.pLd || mec.localStart > 0 : mec.ecrTg !== mec.pTg) mec.ans = 1;
+  mec.pTg = mec.ecrTg; mec.pLd = mec.localDir;
+  const bDir = Math.sign(TELEGRAPH[mec.bridgeOrder].rpm);
+  const lDir = mec.loc === 'local' ? (mec.localIdx > 0 || mec.localStart > 0 ? mec.localDir : 0) : mec.loc === 'ecr' && !mec.rcFail ? Math.sign(TELEGRAPH[mec.ecrTg].rpm) : 0;
+  const firing = rpmAbs > 8 && me.idx > 3 ? Math.sign(me.rpm) : 0;
+  mec.wrongWay = bDir !== 0 && ((lDir !== 0 && lDir !== bDir) || (firing !== 0 && firing !== bDir)) && (mec.ans || mec.ordT > 10) ? 1 : 0;
   let target = TELEGRAPH[order].rpm;
-  if (target !== 0) target += mec.fine * Math.sign(target);
+  if (target !== 0) target += fine * Math.sign(target);
   if (target > 0) target = clamp(target, 25, 122); else if (target < 0) target = clamp(target, -90, -25);
   let wantDir = Math.sign(target), tAbs = Math.abs(target);
   if (tAbs > C.barLo && tAbs < C.barHi) tAbs = tAbs < 56 ? C.barLo : C.barHi;
@@ -152,7 +177,9 @@ export function stepMEC(s, dt) {
         lim = Math.min(limS, limT);
         mec.gi = clamp(mec.gi + C.ki * err * dt, 0, lim);
         const u = C.kp * err + mec.gi;
-        idxCmd = clamp(u, 0, lim);
+        // governor hunting: worn actuator linkage, the fuel rack swings around the position asked for
+        const hunt = s.f.me_gov_hunt ? s.f.me_gov_hunt * 11 * Math.sin(s.t * 1.05) : 0;
+        idxCmd = clamp(u + hunt, 0, lim);
         mec.limScav = u > limS && limS <= limT ? 1 : 0;
         mec.limTq = u > limT && limT < limS ? 1 : 0;
         // stall detection

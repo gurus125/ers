@@ -224,6 +224,26 @@ test('P-15', 'Table 4-4 section 2.2 (electro-technical items, class S; provided 
     return { pass: !!pass, obs: `450 V insulation ${(low * 1000).toFixed(0)} kΩ with alarm, nothing tripped; tester refused the running motor; ${f2(back)} MΩ after the change-over; isolated motor measured ${rd ? (rd.r * 1000).toFixed(0) : '?'} kΩ; reverse power trip after ${rp ? f1(rp.t) : '?'} s (set 5 s); overcurrent trip after ${oc ? f1(oc.t) : '?'} s (calculated ${f1(calc)} s); battery ${f1(v)} V after ${bt ? bt.t : '?'} s with charger failure alarm; channel test alarm ${ch ? 'given' : 'MISSING'}, engine at ${s.me.rpm.toFixed(0)} rpm` };
   });
 
+test('P-16', 'Table 4-3 item 1.1.1 (operation from engine room, control room and bridge), 1.1.9', 'Remote control failure: manoeuvring at the local stand, wrong-way and barred speed range alarms',
+  'Manoeuvring at SLOW AHEAD in control room control: fail the remote control and order DEAD SLOW AHEAD. Take the engine over at the local stand with the fuel lever at the present index, try to change back to the control room, reduce to dead slow, stop. Order DEAD SLOW ASTERN and start on air with the reversing lever left at AHEAD, then correct it and start astern. Stop, start ahead and run at about 55 rpm for one minute.',
+  'With the remote control failed the alarm comes and the engine keeps its speed although the lever is moved. The local stand takes over within 6 rpm; the alarm stands and the change back to the control room is refused until the repair. The local stand holds 35 ± 5 rpm ahead and astern. The start the wrong way gives the WRONG WAY alarm within 5 s; it clears when the direction is corrected. Running between 52 and 60 rpm gives the barred speed range alarm. No shut-down.',
+  'Item 1.1.9 asks for the command functions and status indication normally found on board. Manoeuvring by telegraph at the local stand is the fallback of every remote control system, and the wrong-way alarm is the protection against its classic mistake.',
+  () => {
+    const sim = ic('standby'), s = sim.s, fuel = (x) => sim.set('mec.localIdx', x, 'Local fuel lever'), air = () => { sim.set('mec.localStart', 4, 'Local start air'); sim.run(2.5); };
+    sim.bridge(6); sim.telegraph(6); sim.run(240); const a = s.me.rpm;
+    sim.fault('me_rc_fail', 1); sim.bridge(5); sim.telegraph(5); sim.run(60); const b = s.me.rpm, rc = alarm(s, 'ME-RC-FAIL');
+    fuel(Math.round(s.me.idx)); sim.set('mec.localDir', 1, 'Local reversing lever AHEAD'); sim.set('mec.loc', 'local', 'Control position'); sim.run(15); const c = s.me.rpm;
+    sim.set('mec.loc', 'ecr', 'Control position'); sim.run(2); const refused = s.mec.loc === 'local' && alarm(s, 'ME-RC-FAIL');
+    fuel(11); sim.run(150); const d = s.me.rpm;
+    sim.bridge(4); sim.telegraph(4); fuel(0); sim.run(60); const e = s.me.rpm;
+    sim.bridge(3); sim.telegraph(3); air(); fuel(28); sim.run(2.5); const ww = alarm(s, 'ME-WRONGWAY'), wrpm = s.me.rpm;
+    fuel(0); sim.run(40); sim.set('mec.localDir', -1, 'Local reversing lever ASTERN'); air(); fuel(28); sim.run(6); fuel(17); sim.run(120); const f = s.me.rpm, ww2 = alarm(s, 'ME-WRONGWAY');
+    sim.bridge(4); sim.telegraph(4); fuel(0); sim.run(60);
+    sim.bridge(6); sim.telegraph(6); sim.set('mec.localDir', 1, 'Local reversing lever AHEAD'); air(); fuel(28); sim.run(6); fuel(26); sim.run(90); const g = s.me.rpm, bar = alarm(s, 'ME-BARRED');
+    const pass = Math.abs(a - 50) < 3 && rc && Math.abs(b - a) < 3 && Math.abs(c - b) < 6 && refused && Math.abs(d - 35) <= 5 && Math.abs(e) < 3 && ww && wrpm > 8 && !ww2 && Math.abs(f + 35) <= 5 && g > 52 && g < 60 && bar && !s.mec.sd && !s.mec.startFail;
+    return { pass, obs: `remote control failed at ${f1(a)} rpm: alarm, ${f1(b)} rpm one minute after the order to reduce; local stand ${f1(c)} rpm at the change-over, change back ${refused ? 'refused with the alarm standing' : 'NOT refused'}, ${f1(d)} rpm dead slow, ${f1(Math.abs(e))} rpm stopped; wrong-way start (${f1(wrpm)} rpm ahead against an astern order): alarm ${ww ? 'given' : 'missing'}; astern ${f1(f)} rpm, alarm ${ww2 ? 'standing' : 'cleared'}; ${f1(g)} rpm for 90 s: barred range alarm ${bar ? 'given' : 'missing'}` };
+  });
+
 // ------------------------------------------------------------------ Table 4-4 behavioural realism
 test('B-01', 'Table 4-4 item 2.1.1', 'Dynamic behaviour and interaction between sub-systems',
   'At NAV. FULL stop both main sea water cooling pumps and observe the chain of consequences for 15 minutes; restart a pump.',

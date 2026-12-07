@@ -6,6 +6,7 @@ import { hms, fmt, clamp } from '../core/util.js';
 import { PAGES } from './pages.js';
 import { ScenarioEngine } from '../core/scenarios.js';
 import { net } from './net.js';
+import { link } from './link.js';
 import { sound } from './sound.js';
 import { Recorder } from '../core/recorder.js';
 import { RELEASE } from '../core/version.js';
@@ -109,7 +110,7 @@ export const ui = {
     q('#cauto').onclick = () => sim.set(`ctl.${id}.auto`, 1, M.name + ' AUTO');
     q('#cman').onclick = () => sim.set(`ctl.${id}.auto`, 0, M.name + ' MANUAL');
     d.querySelectorAll('[data-tn]').forEach((b) => { b.onclick = () => { const key = b.dataset.tn; sim.set(`ctl.${id}.${key}`, clamp((c()[key] || 1) * +b.dataset.f, 0.125, 8), `${M.name} ${key === 'gk' ? 'gain factor' : 'integral time factor'}`); }; });
-    q('#cr').oninput = (e) => { if (!c().auto) { c().out = e.target.value / 100; c().i = c().out; } };
+    q('#cr').oninput = (e) => { if (!c().auto) { sim.set(`ctl.${id}.out`, e.target.value / 100, null); sim.set(`ctl.${id}.i`, e.target.value / 100, null); } };
     q('#cr').onchange = (e) => { if (!c().auto) sim.log(`ACTION ${M.name} manual output ${e.target.value} %`, 'action'); };
   },
   /** Numeric entry popup. */
@@ -139,36 +140,56 @@ export const ui = {
 // ---------------- navigation ----------------
 let cur = null, curPage = null;
 const nav = $('#nav'), host = $('#page');
+// Pages that make no sense in a window that shows the plant of another one.
+const absent = (p) => (link.role === 'screen' && p.id === 'class');
 function buildNav() {
   let g = '';
   nav.innerHTML = '';
   for (const p of PAGES) {
+    if (absent(p)) continue;
     if (p.group !== g) { g = p.group; const h = document.createElement('h4'); h.textContent = g; nav.appendChild(h); }
     const a = document.createElement('a'); a.dataset.id = p.id; a.innerHTML = `<span>${p.name}</span><i hidden></i>`;
     a.addEventListener('click', () => show(p.id)); nav.appendChild(a);
   }
 }
 function show(id) {
-  const p = PAGES.find((x) => x.id === id) || PAGES[0];
+  const p = PAGES.find((x) => x.id === id && !absent(x)) || PAGES.find((x) => x.id === 'overview');
   cur = p; host.innerHTML = ''; host.scrollTop = 0;
-  curPage = p.instr && net.locked() ? lockedPage(host) : p.build(host, ui);
-  curLocked = !!(p.instr && net.locked());
+  const own = link.role === 'member' && !link.inst && (p.id === 'session' || p.id === 'editor');
+  curLocked = pageLocked(p);
+  curPage = curLocked ? lockedPage(host) : own ? teamPage(host) : p.build(host, ui);
   nav.querySelectorAll('a').forEach((a) => a.classList.toggle('sel', a.dataset.id === p.id));
   if (curPage && curPage.update) curPage.update(sim.s);
   try { history.replaceState(null, '', '#' + p.id); } catch (e) { /* sandboxed */ }
 }
 let curLocked = false;
+// Instructor pages are locked on trainee stations of a PIN-protected classroom; the bridge page is open for the bridge station of a team.
+const pageLocked = (p) => !!(p.instr && link.locked() && !(p.bridge && link.role === 'member' && link.myRole === 'Bridge'));
 // Trainee stations of a PIN-protected classroom do not get the instructor station.
 function lockedPage(h) {
   const d = document.createElement('div'); d.className = 'hpage';
   d.innerHTML = `<h2>Instructor Station</h2><p class="lead">This classroom is protected by an instructor PIN. Malfunctions, environment and bridge commands are available on instructor stations only.</p>
     <div class="card"><div class="row"><label>Instructor PIN</label><input id="lpin" type="password" style="width:140px"><button id="lok" class="on">UNLOCK</button></div></div>`;
   h.appendChild(d);
-  const go = () => net.setPin(d.querySelector('#lpin').value).then((ok) => { if (ok) rebuild(); else ui.toast('Wrong instructor PIN', 'bad'); });
+  const go = () => net.setPin(d.querySelector('#lpin').value).then((ok) => {
+    if (!ok) return ui.toast('Wrong instructor PIN', 'bad');
+    if (link.role === 'member') return link.join(link.hostId, { ...link.auth, pin: net.pin }, link.myRole, true).then(rebuild, (e) => ui.toast(e.message, 'bad'));     // join again, now as instructor
+    return rebuild();
+  });
+  if (link.role === 'screen') d.querySelector('.card').innerHTML = 'Enter the instructor PIN in the main window of this station.';
   d.querySelector('#lok').onclick = go; d.querySelector('#lpin').onkeydown = (e) => { if (e.key === 'Enter') go(); };
   return { update() {} };
 }
-function rebuild() { show(cur ? cur.id : PAGES[0].id); }
+// A member of a watch team does not load plants or start exercises: that is done where the plant runs.
+function teamPage(h) {
+  const d = document.createElement('div'); d.className = 'hpage';
+  d.innerHTML = `<h2>Watch team</h2><p class="lead">This station works on the plant of <b></b>. Initial conditions and exercises are started on that station or by the instructor. The assessment of the team is shown on the Assessment page.</p>
+    <div class="card"><div class="row"><button id="tl" class="amber">LEAVE THE TEAM</button><span style="color:var(--dim)">and return to the plant of this station</span></div></div>`;
+  d.querySelector('b').textContent = link.hostName || 'another station';
+  h.appendChild(d); d.querySelector('#tl').onclick = () => link.leave();
+  return { update() {} };
+}
+function rebuild() { link.epoch++; show(cur ? cur.id : PAGES[0].id); }
 
 // ---------------- top bar ----------------
 const SPEEDS = [1, 2, 5, 10, 30, 60];
@@ -187,7 +208,8 @@ function buildTop() {
   const zoom = () => { const z = host.classList.toggle('zoom'); $('#btnZoom').classList.toggle('on', z); try { localStorage.setItem('ers.zoom', z ? '1' : ''); } catch (e) { /* ignore */ } };
   $('#btnZoom').addEventListener('click', zoom); ui.zoom = zoom;
   try { if (localStorage.getItem('ers.zoom')) zoom(); } catch (e) { /* ignore */ }
-  $('#btnReplay').addEventListener('click', () => (rec.replaying ? closeReplay() : openReplay()));
+  $('#btnReplay').addEventListener('click', () => (link.panel ? ui.replay() : rec.replaying ? closeReplay() : openReplay()));
+  $('#btnScreen').addEventListener('click', () => link.openScreen(cur ? cur.id : 'overview'));
   const dim = (v) => { $('#shell').style.filter = v < 100 ? `brightness(${v / 100})` : ''; };
   let d0 = 100; try { d0 = +localStorage.getItem('ers.dim') || 100; } catch (e) { /* ignore */ }
   $('#dim').value = d0; dim(d0);
@@ -199,7 +221,20 @@ function buildTop() {
 const chip = (i, txt, cls = '') => { const c = $('#chip' + i); c.lastChild.textContent = txt; c.className = 'chip ' + cls; };
 function updateTop(s) {
   $('#clock').textContent = hms(s.clock); $('#elapsed').textContent = 'T+ ' + hms(s.t);
-  $('#icName').textContent = (rec.replaying ? 'REPLAY · ' : '') + ((scn.active ? scn.active.title : s.name) || '');
+  const replaying = rec.replaying || (link.panel && link.rx.replay);
+  $('#icName').textContent = (replaying ? 'REPLAY · ' : '') + ((scn.active ? scn.active.title : s.name) || '');
+  // one plant on several screens / stations
+  const n = link.listeners(), tag = $('#linkTag'), lost = link.panel && (!link.synced || link.silent() > 4);
+  const txt = link.role === 'screen' ? `SCREEN${link.hostName ? ' · ' + link.hostName : ''}` : link.role === 'member' ? `TEAM ${link.hostName} · ${link.myRole}` : '';
+  if (tag.textContent !== txt) { tag.textContent = txt; tag.hidden = !txt; }
+  const bs = $('#btnScreen'), bsT = n ? `⧉ ${n}` : '⧉';
+  if (bs.textContent !== bsT) { bs.textContent = bsT; bs.classList.toggle('on', n > 0); bs.title = n ? `This plant is shown on ${link.team.n} other station(s) and ${link.screens.size} further window(s) of this PC. Click to open this page in a further window.` : 'Open this page in a further window (second screen of this station)'; }
+  document.body.classList.toggle('noctl', link.role === 'member' && !link.inst);
+  if (link.panel) $('#elapsed').textContent = 'T+ ' + hms(s.t) + (sim.frozen ? ' · FROZEN' : sim.speed !== 1 ? ` · ${sim.speed}×` : '');
+  tag.className = lost ? 'lost' : link.panel ? 'panel' : '';
+  if ($('#linkWait').hidden === lost) { $('#linkWait').hidden = !lost; $('#linkWait').textContent = link.role === 'screen' ? 'Waiting for the main window of this station … keep the simulator open in the other window.' : `No data from the plant of ${link.hostName || 'the team'} … waiting for the connection.`; }
+  document.body.classList.toggle('panel', link.panel);
+  if (link.panel && document.body.classList.contains('replaying') !== !!link.rx.replay) document.body.classList.toggle('replaying', !!link.rx.replay);
   $('#bFreeze').classList.toggle('on', sim.frozen);
   $('#speed').querySelectorAll('[data-x]').forEach((b) => b.classList.toggle('on', !sim.frozen && +b.dataset.x === sim.speed));
   chip(0, TELEGRAPH[s.mec.bridgeOrder].short, s.mec.tgMismatch ? 'warn' : '');
@@ -244,23 +279,29 @@ function horn(s, now) {
 document.addEventListener('click', () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) { /* ignore */ } }, { once: true });
 
 // ---------------- main loop ----------------
-sim.onLog = (text, kind) => { if (kind === 'bridge') ui.toast(text.replace('BRIDGE ', 'Bridge: '), 'bridge'); if (kind === 'msg') ui.toast(text.replace(/^\S+\s+/, ''), 'bridge'); };
+const onLog = (text, kind) => { if (kind === 'bridge') ui.toast(text.replace('BRIDGE ', 'Bridge: '), 'bridge'); if (kind === 'msg') ui.toast(text.replace(/^\S+\s+/, ''), 'bridge'); };
+sim.onLog = onLog;
 let lastT = performance.now(), lastUi = 0, lastSave = 0;
 function tick() {
   const now = performance.now();
-  if (rec.replaying) rec.play((now - lastT) / 1000); else sim.advance((now - lastT) / 1000);
+  if (link.panel) { /* the plant runs on another station: its state arrives through the link */ }
+  else if (rec.replaying) rec.play((now - lastT) / 1000); else sim.advance((now - lastT) / 1000);
   lastT = now;
+  link.tick(now);
   TREND.sample(sim.s);
   if (now - lastUi > 110) {
     lastUi = now;
-    updateTop(sim.s);
-    if (curPage && curPage.update) curPage.update(sim.s);
-    if (ui.dlgUpdate) ui.dlgUpdate(sim.s);
-    horn(sim.s, now); sound.update(sim.s, sim.frozen || (rec.replaying && !rec.playing));
-    if (rec.replaying) updateReplay();
-    if (cur && cur.instr && curLocked !== net.locked()) rebuild();
+    horn(sim.s, now);
+    if (!document.hidden) {                                  // a hidden window keeps the plant running but draws nothing
+      updateTop(sim.s);
+      if (curPage && curPage.update) curPage.update(sim.s);
+      if (ui.dlgUpdate) ui.dlgUpdate(sim.s);
+      sound.update(sim.s, sim.frozen || (rec.replaying && !rec.playing));
+      if (rec.replaying) updateReplay();
+      if (cur && cur.instr && curLocked !== pageLocked(cur)) rebuild();
+    }
   }
-  if (now - lastSave > 20000 && !rec.replaying) { lastSave = now; try { localStorage.setItem('ers.autosave', sim.snapshot()); } catch (e) { /* storage unavailable */ } }
+  if (now - lastSave > 20000 && !rec.replaying && !link.panel) { lastSave = now; try { localStorage.setItem('ers.autosave', sim.snapshot()); } catch (e) { /* storage unavailable */ } }
 }
 document.addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
@@ -268,6 +309,7 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === ' ') { if (rec.replaying) rec.playing = !rec.playing; else sim.frozen = !sim.frozen; e.preventDefault(); }
   else if (e.key === 'Escape') closeDlg();
   else if (e.key === 'z' || e.key === 'Z') ui.zoom();
+  else if (e.key === 'n' || e.key === 'N') { const off = $('#shell').classList.toggle('nonav'); try { sessionStorage.setItem('ers.nonav', off ? '1' : ''); } catch (x) { /* ignore */ } }
 });
 
 // ---------------- replay (debriefing) ----------------
@@ -325,9 +367,16 @@ if (/[?&]kiosk=1/.test(location.search)) {
   document.addEventListener('click', () => { const el = document.documentElement; if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {}); }, true);
 }
 
-buildTop(); buildNav(); net.init(ui);
-show((location.hash || '#session').slice(1));
+const screenOf = new URLSearchParams(location.search).get('screen');
+try { if (sessionStorage.getItem('ers.nonav')) $('#shell').classList.add('nonav'); } catch (e) { /* ignore */ }
+buildTop(); net.init(ui, screenOf !== null ? { off: true } : {}); link.init(ui, { TREND, rebuild, onLog }); buildNav();
+show((location.hash || (link.panel ? '#overview' : '#session')).slice(1));
 // typed address, bookmarks and links between pages
 window.addEventListener('hashchange', () => { const id = location.hash.slice(1); if (cur && id && id !== cur.id) show(id); });
-setInterval(tick, 50);
-window.ers = { sim, ui, scn, net, rec };
+// The clock of the simulation runs in a worker: browsers slow the timers of a window in the background
+// down to one per second, which would let the plant fall behind real time.
+try {
+  const w = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 50);'], { type: 'text/javascript' })));
+  w.onmessage = tick; w.onerror = () => setInterval(tick, 50);
+} catch (e) { setInterval(tick, 50); }
+window.ers = { sim, ui, scn, net, rec, link };

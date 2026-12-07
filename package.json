@@ -1,13 +1,13 @@
 {
   "name": "engine-room-simulator",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "private": true,
   "type": "module",
   "description": "Web-based marine engine room simulator for training",
   "scripts": {
     "start": "node tools/serve.mjs",
     "ics": "node tools/make-ics.mjs",
-    "test": "node tools/lint-ui.mjs && node tools/coldstart.mjs && node tools/transients.mjs && node tools/faults-cond.mjs && node tools/electrical.mjs && node tools/scenarios.mjs && node tools/expert.mjs && node tools/manual.mjs && node tools/rules.mjs && node tools/replay.mjs && node tools/custom.mjs && node tools/perfcheck.mjs && node tools/dnv.mjs --check",
+    "test": "node tools/lint-ui.mjs && node tools/coldstart.mjs && node tools/transients.mjs && node tools/faults-cond.mjs && node tools/electrical.mjs && node tools/scenarios.mjs && node tools/expert.mjs && node tools/manual.mjs && node tools/rules.mjs && node tools/replay.mjs && node tools/custom.mjs && node tools/link.mjs && node tools/team.mjs && node tools/perfcheck.mjs && node tools/dnv.mjs --check",
     "e2e": "node tools/e2e.cjs",
     "guide": "node tools/guide.mjs",
     "faults": "node tools/faults.mjs sea 10",

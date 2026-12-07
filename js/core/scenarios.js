@@ -360,6 +360,50 @@ export const SCENARIOS = [
       { text: 'Bridge and navigation light supplies never switched off', pts: 5, maintain: true, check: (s) => s.el.fb.lp5 !== 0 && s.el.fb.nav !== 0 && s.el.fb.light !== 0 },
     ],
   },
+  {
+    id: 'localctl', title: '20. Remote control failure: manoeuvring from the local control stand', level: 'Operational', ic: 'standby', minutes: 30, stcw: 'A-III/1 operate main machinery and associated control systems · A-III/2 · emergency procedures',
+    brief: 'Stand-by for departure, the engine is manoeuvred from the control room. During the manoeuvre the remote control system fails: the levers on the bridge and in the control room are dead and the engine keeps the speed it had. Take the engine over at the local control stand, answer the telegraph and follow the orders of the bridge by hand - reducing, stopping, starting astern and ahead on starting air - and give the control back to the control room when the remote control has been repaired.',
+    hints: ['With the remote control dead nothing changes the speed of the engine until somebody takes it over at the engine: answer the telegraph, then go to the local stand (main engine page).',
+      'Before selecting LOCAL put the local fuel lever at the present fuel index and the reversing lever in the running direction: the change-over is then bumpless. With the fuel lever at zero the engine stops.',
+      'There is no governor at the local stand. The fuel lever sets the fuel index and the speed follows the load: about 11 % for dead slow, 22 % for slow, 33 % for half ahead, more as the ship gathers way.',
+      'To start: reversing lever to the direction ordered, START AIR, at about 15 rpm 25-30 % fuel, then adjust. To reverse: fuel to zero and let the shaft come to rest first.',
+      'Pass the barred speed range 52-60 rpm in one step of the fuel lever.',
+      'While the remote control is failed its alarm stands and the engine cannot be given back. After the repair: put the lever of the control room at the order of the bridge, then select ECR - the governor takes the engine over at the speed it has.'],
+    events: [
+      { at: 30, run: order(5) }, { at: 150, run: order(6) },
+      { at: 270, run: fault('me_rc_fail') },
+      { at: 300, run: order(5) }, { at: 303, run: msg('Bridge: the engine does not follow the telegraph. DEAD SLOW AHEAD as soon as you have her.') },
+      { at: 510, run: order(4) }, { at: 630, run: order(3) }, { at: 810, run: order(4) }, { at: 900, run: order(6) }, { at: 1110, run: order(7) },
+      { at: 1350, run: (sim) => { sim.fault('me_rc_fail', 0); sim.log('BRIDGE Electrician: remote control system repaired and tested. Change back to control room control when ready.', 'msg'); } },
+      { at: 1530, run: order(8) },
+    ],
+    diag: ['me_rc_fail'],
+    tick: (sim, st) => {
+      const s = sim.s, tg = TELEGRAPH[s.mec.bridgeOrder].rpm, loc = s.mec.loc === 'local';
+      // x: seconds the engine has been held by hand at the speed ordered
+      st.x = loc && (tg === 0 ? Math.abs(s.me.rpm) < 3 && s.me.idx < 1 : Math.abs(s.me.rpm - tg) <= 5) ? (st.x || 0) + 0.5 : 0;
+      // kept: the engine was still running half a minute after the first change-over to the local stand
+      st.lt = loc ? (st.lt || 0) + 0.5 : 0;
+      if (loc && st.kept === undefined) { if (Math.abs(s.me.rpm) < 20) st.kept = 0; else if (st.lt >= 30) st.kept = 1; }
+    },
+    tasks: [
+      { text: 'SLOW AHEAD reached from the control room before the failure', pts: 5, from: 150, within: 115, check: atRpm(6) },
+      { text: 'Engine taken over at the local control stand within 3 minutes of the failure', pts: 12, from: 270, within: 180, check: (s) => s.mec.loc === 'local' },
+      { text: 'Bumpless change-over: engine still running half a minute later', pts: 8, from: 270, check: (s) => s.scn.kept === 1 },
+      { text: 'DEAD SLOW AHEAD held by hand for 30 s (35 ±5 rpm)', pts: 10, from: 300, within: 210, check: (s) => s.mec.bridgeOrder === 5 && s.scn.x >= 30 },
+      { text: 'STOP: fuel off and shaft at rest within 90 s', pts: 8, from: 510, within: 90, check: (s) => s.mec.bridgeOrder === 4 && s.scn.x >= 5 },
+      { text: 'DEAD SLOW ASTERN: started on air at the local stand and held for 30 s (35 ±5 rpm)', pts: 15, from: 630, within: 150, check: (s) => s.mec.bridgeOrder === 3 && s.scn.x >= 30 },
+      { text: 'STOP: shaft at rest again within 90 s', pts: 5, from: 810, within: 90, check: (s) => s.mec.bridgeOrder === 4 && s.scn.x >= 5 },
+      { text: 'SLOW AHEAD: started ahead and held for 30 s (50 ±5 rpm)', pts: 10, from: 900, within: 180, check: (s) => s.mec.bridgeOrder === 6 && s.scn.x >= 30 },
+      { text: 'HALF AHEAD held for 30 s (65 ±5 rpm)', pts: 5, from: 1110, within: 210, check: (s) => s.mec.bridgeOrder === 7 && s.scn.x >= 30 },
+      { text: 'Control given back to the control room after the repair, engine on the governor', pts: 7, from: 1350, within: 170, check: (s) => s.mec.loc === 'ecr' && !s.mec.rcFail && run(s) && !s.mec.tgMismatch && atRpm(s.mec.bridgeOrder)(s) },
+      { text: 'FULL AHEAD reached from the control room', pts: 3, from: 1530, within: 200, check: (s) => s.mec.loc === 'ecr' && atRpm(8)(s) },
+      { text: 'Every telegraph order answered within 30 s', pts: 4, maintain: true, check: (s) => !(s.al.st['ME-TELEG'] && s.al.st['ME-TELEG'].a && s.al.st['ME-TELEG'].c > 30) },
+      { text: 'Engine never started or run the wrong way', pts: 3, maintain: true, check: (s) => !(s.al.st['ME-WRONGWAY'] && s.al.st['ME-WRONGWAY'].a) },
+      { text: 'Barred speed range passed quickly (no critical speed alarm)', pts: 2, maintain: true, check: (s) => !(s.al.st['ME-BARRED'] && s.al.st['ME-BARRED'].a) },
+      { text: 'No shut-down, no start failure, starting air above 15 bar', pts: 3, maintain: true, check: (s) => !s.mec.sd && !s.mec.startFail && s.air.pMain > 15 },
+    ],
+  },
 ];
 
 export class ScenarioEngine {

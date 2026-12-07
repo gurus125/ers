@@ -634,7 +634,49 @@
 - 24 V DC: battery charger OFF for two minutes, the voltage must hold and the charger failure alarm must come; charger ON again.
 - 220 V earth fault: open the distribution panels one at a time, least important first, and close the sound ones again. Do not switch off the bridge and navigation lights.
 
-## Malfunction library (242)
+### 20. Remote control failure: manoeuvring from the local control stand
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 operate main machinery and associated control systems · A-III/2 · emergency procedures |
+| Initial condition | Stand-by for departure |
+| Time allowed | 30 min (simulated) |
+
+**Briefing.** Stand-by for departure, the engine is manoeuvred from the control room. During the manoeuvre the remote control system fails: the levers on the bridge and in the control room are dead and the engine keeps the speed it had. Take the engine over at the local control stand, answer the telegraph and follow the orders of the bridge by hand - reducing, stopping, starting astern and ahead on starting air - and give the control back to the control room when the remote control has been repaired.
+
+**Programmed events** at 0:30, 2:30, 4:30, 5:00, 5:03, 8:30, 10:30, 13:30, 15:00, 18:30, 22:30, 25:30 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| SLOW AHEAD reached from the control room before the failure | 5 | within 1:55 of 2:30 |
+| Engine taken over at the local control stand within 3 minutes of the failure | 12 | within 3:00 of 4:30 |
+| Bumpless change-over: engine still running half a minute later | 8 | after 4:30 |
+| DEAD SLOW AHEAD held by hand for 30 s (35 ±5 rpm) | 10 | within 3:30 of 5:00 |
+| STOP: fuel off and shaft at rest within 90 s | 8 | within 1:30 of 8:30 |
+| DEAD SLOW ASTERN: started on air at the local stand and held for 30 s (35 ±5 rpm) | 15 | within 2:30 of 10:30 |
+| STOP: shaft at rest again within 90 s | 5 | within 1:30 of 13:30 |
+| SLOW AHEAD: started ahead and held for 30 s (50 ±5 rpm) | 10 | within 3:00 of 15:00 |
+| HALF AHEAD held for 30 s (65 ±5 rpm) | 5 | within 3:30 of 18:30 |
+| Control given back to the control room after the repair, engine on the governor | 7 | within 2:50 of 22:30 |
+| FULL AHEAD reached from the control room | 3 | within 3:20 of 25:30 |
+| Every telegraph order answered within 30 s | 4 | maintain |
+| Engine never started or run the wrong way | 3 | maintain |
+| Barred speed range passed quickly (no critical speed alarm) | 2 | maintain |
+| No shut-down, no start failure, starting air above 15 bar | 3 | maintain |
+
+**Malfunctions to be diagnosed (5 points each):** Main engine – Remote control system failure (bridge and control room levers dead).
+
+**Guidance for the trainee (shown on request):**
+
+- With the remote control dead nothing changes the speed of the engine until somebody takes it over at the engine: answer the telegraph, then go to the local stand (main engine page).
+- Before selecting LOCAL put the local fuel lever at the present fuel index and the reversing lever in the running direction: the change-over is then bumpless. With the fuel lever at zero the engine stops.
+- There is no governor at the local stand. The fuel lever sets the fuel index and the speed follows the load: about 11 % for dead slow, 22 % for slow, 33 % for half ahead, more as the ship gathers way.
+- To start: reversing lever to the direction ordered, START AIR, at about 15 rpm 25-30 % fuel, then adjust. To reverse: fuel to zero and let the shaft come to rest first.
+- Pass the barred speed range 52-60 rpm in one step of the fuel lever.
+- While the remote control is failed its alarm stands and the engine cannot be given back. After the repair: put the lever of the control room at the order of the bridge, then select ECR - the governor takes the engine over at the speed it has.
+
+## Malfunction library (244)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -696,6 +738,8 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Increased mechanical friction | variable |  |
 | Injection timing retarded (all units) | variable |  |
 | Cylinder lubricator failure | on/off |  |
+| Remote control system failure (bridge and control room levers dead) | on/off | The engine keeps its last speed: take it over at the local control stand |
+| Governor hunting (actuator linkage worn) | variable | Fuel index and speed swing with a period of about 6 s; steady in local control |
 
 ### Turbocharger
 
@@ -950,7 +994,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.1 Provision Ref. Compressor: overload trip | on/off |  |
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 
-## Alarm list (231)
+## Alarm list (233)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -992,9 +1036,11 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | ME-SLD | ME SLOW DOWN ACTIVE | status | 0 |
 | ME-SLD-REQ | ME slow down pre-warning | status | 0 |
 | ME-STARTFAIL | ME start failure | status | 0 |
-| ME-RC-FAIL | ME remote control power failure - local control only | status | 2 |
+| ME-RC-FAIL | ME remote control system failure - local control only | status | 2 |
 | ME-GOV-LIM | ME governor fuel limiter active | status | 30 |
 | ME-TELEG | Engine telegraph - order not acknowledged | status | 15 |
+| ME-WRONGWAY | WRONG WAY - engine or levers opposite to the telegraph order | status | 1 |
+| ME-BARRED | ME running in the barred speed range 52-60 rpm (torsional vibration) | status | 30 |
 | ME-BLW | Auxiliary blower failure | status | 1 |
 | ME-STERN-TH | Stern tube bearing temperature high | > 65 | 10 |
 | ME-STERN-TK | Stern tube LO gravity tank level low | < 0.3 | 5 |

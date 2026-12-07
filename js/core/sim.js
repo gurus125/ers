@@ -3,7 +3,7 @@
 import { MOTORS, newMotor, TELEGRAPH } from './plant.js';
 import { initAlarms, stepAlarms, ackAlarms, initWatch, stepWatch } from './alarms.js';
 import { initME, stepME } from '../models/mainengine.js';
-import { initMEC, stepMEC } from '../models/mecontrol.js';
+import { initMEC, stepMEC, upgradeMEC } from '../models/mecontrol.js';
 import { initShip, stepShip } from '../models/ship.js';
 import { initEL, stepEL, genStart, genStop, genClose, genOpen, genReset, upgradeEL } from '../models/electrical.js';
 import { initCooling, stepCooling } from '../models/cooling.js';
@@ -45,6 +45,7 @@ export class Sim {
   constructor() {
     this.s = coldState();
     this.speed = 1; this.frozen = false; this.hooks = []; this.onLog = null;
+    this.actor = '';                 // who gives the commands being executed (watch team station), for the event log
     this.log = this.log.bind(this);
   }
 
@@ -113,9 +114,11 @@ export class Sim {
   // ---------------- event log ----------------
   log(text, kind = 'event') {
     const s = this.s;
-    s.log.push({ t: s.t, c: s.clock, k: kind, x: text });
+    const e = { t: s.t, c: s.clock, k: kind, x: text };
+    if (this.actor && (kind === 'action' || kind === 'instr' || kind === 'bridge')) e.w = this.actor;
+    s.log.push(e);
     if (s.log.length > 3000) s.log.splice(0, 500);
-    if (this.onLog) this.onLog(text, kind);
+    if (this.onLog) this.onLog(text, kind, e);
   }
 
   // ---------------- operator commands (all logged for debriefing) ----------------
@@ -213,7 +216,7 @@ export class Sim {
     else upgradeInertGas(s);
     if (!s.watch) initWatch(s);
     if (s.al.test === undefined) { s.al.test = ''; s.al.testT = 0; s.al.tests = 0; }
-    upgradeEL(s.el);
+    upgradeEL(s.el); upgradeMEC(s.mec);
     if (!s.ins) initInsul(s);
     this.s = s; this.acc = 0;
   }

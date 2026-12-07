@@ -184,6 +184,24 @@ const PLAYS = {
     for (const k of ['lp3']) { sim.set('el.fb.' + k, 0, 'Lighting panel OFF'); sim.run(5); }
     wait((s) => s.ins.r220 >= 1, 20); report('ef_lp3');
   },
+  localctl({ sim, at, T, report }) {
+    const fuel = (x) => sim.set('mec.localIdx', x, 'Local fuel lever');
+    const dir = (d) => sim.set('mec.localDir', d, `Local reversing lever ${d > 0 ? 'AHEAD' : 'ASTERN'}`);
+    // no governor at the local stand: the engineer trims the fuel lever every few seconds
+    const hold = (rpm, end) => { while (T() < end) { const e = rpm - Math.abs(sim.s.me.rpm); if (Math.abs(e) > 1.5) fuel(Math.max(0, Math.min(60, sim.s.mec.localIdx + Math.sign(e) * (Math.abs(e) > 6 ? 2 : 1)))); sim.run(5); } };
+    const start = (d, idx) => { dir(d); sim.set('mec.localStart', 4, 'Local start air'); sim.run(2.5); fuel(28); sim.run(6); fuel(idx); };
+    at(36); sim.telegraph(5); at(156); sim.telegraph(6);
+    at(306); sim.telegraph(5);                                  // answered, but the lever is dead
+    at(330); fuel(Math.round(sim.s.me.idx)); dir(1); sim.set('mec.loc', 'local', 'ME control location'); report('me_rc_fail');
+    at(345); fuel(11); hold(35, 510);
+    at(514); sim.telegraph(4); fuel(0);
+    at(636); sim.telegraph(3); start(-1, 17); hold(35, 810);
+    at(814); sim.telegraph(4); fuel(0);
+    at(906); sim.telegraph(6); start(1, 22); hold(49, 1110);
+    at(1114); sim.telegraph(7); fuel(34); hold(65, 1380);
+    sim.set('mec.loc', 'ecr', 'ME control location');           // the lever of the control room stands at HALF AHEAD already
+    at(1536); sim.telegraph(8);
+  },
 };
 
 let worst = 100;

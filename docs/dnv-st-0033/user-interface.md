@@ -1,19 +1,21 @@
 # Description of the User Interface
 
-*Engine Room Simulator 1.6.0 (2026-12-07) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.7.0 (2026-12-07) · MT TRAINING STAR · two-stroke diesel product tanker*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.2.3].
 
 ## General arrangement
 
-The simulator runs in a web browser. One browser window is one station (trainee or instructor); a station may use
-one or several monitors by opening further windows of the same address. All operation is by mouse or touch.
+The simulator runs in a web browser. A station (trainee or instructor) is one PC with one or several monitors: the
+first browser window runs the plant, and the ⧉ button of the top bar opens further windows that show and operate
+the same plant, one for each monitor. Several stations can be joined into a watch team that operates one plant
+together. All operation is by mouse or touch.
 
 | Area of the screen | Function |
 |---|---|
-| Top bar | Ship time and exercise time, plant state (RUN / FREEZE, time factor), alarm counter with acknowledge and horn silence, replay button, panel dimmer, zoom, sound on/off and volume |
-| Navigation column | The 34 pages in 5 groups; a badge on a page shows alarms standing in that system |
+| Top bar | Ship time and exercise time, plant state (RUN / FREEZE, time factor), alarm counter with acknowledge and horn silence, replay button, button for a further window, panel dimmer, zoom, sound on/off and volume; a tag next to the title names the plant shown when the window is a further screen or a station of a watch team |
+| Navigation column | The 35 pages in 5 groups; a badge on a page shows alarms standing in that system |
 | Page | Mimic diagram or panel. Pumps, fans, valves, breakers and controllers are operated by clicking the symbol; values are shown next to the measuring point; colours follow the state (running green, tripped red flashing, stand-by amber) |
 | Alarm line | Latest alarm with tag and time, always visible |
 | Replay bar | Shown in replay mode: start, previous / next action, play / pause, time slider, speed ¼× … 30×, resume from here, save and open recording, exit |
@@ -25,6 +27,31 @@ engine sound, telegraph bell and breaker sounds are synthesised in the browser a
 library and blocks the browser context menu, text selection and the usual short-cuts for leaving the page. The
 classroom relay additionally accepts instructor commands only with the PIN of the instructor.
 
+## Several screens and watch team
+
+**Further screens of a station.** The ⧉ button opens the current page in a further window. The window shows the
+plant of the first window and operates it; the model keeps running in the first window, also when it is covered.
+The page list of a window is hidden and shown with the N key. Closing the first window stops the plant; the
+further windows then show a waiting notice.
+
+**Watch team.** On the Classroom network page the station that runs the plant enters a team code and opens the
+plant for a team. Other stations of the classroom select that station and a role, enter the code and join; their
+own plant is kept and returns when they leave. The plant station sees the members and can remove them. All
+stations of the team see the same plant, alarms, event log and exercise.
+
+| Role | Shown first | Operation |
+|---|---|---|
+| Control room | Main engine control | All operator functions |
+| Engine room | Plant overview | All operator functions |
+| Switchboard | Main switchboard | All operator functions |
+| Bridge | Navigation bridge | All operator functions and the telegraph orders of the bridge |
+| Observer | Plant overview | None: the station only watches |
+| Instructor (joins with LIVE and the PIN) | Page of the instructor's choice | Everything, including malfunctions, freeze, time factor, initial conditions and exercises |
+
+Freeze, time factor, initial conditions, snapshots, exercises and replay belong to the station that runs the plant
+and to the instructor. Malfunctions and the operating environment are for the instructor only. The event log
+names the role behind every action taken on another station.
+
 ## Pages
 
 
@@ -35,15 +62,16 @@ classroom relay additionally accepts instructor commands only with the PIN of th
 | Session & exercises | Release identification, initial conditions, exercise list with briefing, start of an exercise, snapshots (save / load to file), time factor and freeze. |
 | Assessment | Objectives of the running exercise with their state and time of achievement, score, penalties, fault report form for diagnosed malfunctions, printable debriefing report, replay. |
 | Instructor station | Instructor only. Malfunction library with severity, immediate or timed activation, list of active and armed malfunctions; environment (sea and air temperature, weather, ice, deck and hotel load); bridge orders; deck operation, cargo condition and cargo discharge rate; replay. |
-| Classroom network | Stations of the classroom with exercise, score, alarms and plant state; sending of initial conditions, exercises, malfunctions, orders, freeze and time factor to selected stations; view of a trainee plant; two-way text communication; exercise results of all stations with CSV download. |
+| Classroom network | Stations of the classroom with exercise, score, alarms and plant state; sending of initial conditions, exercises, malfunctions, orders, freeze and time factor to selected stations; view of a trainee plant and live access to it for the instructor; watch team: one plant opened with a team code and operated from several stations with roles (control room, engine room, switchboard, bridge, observer), list and removal of members; two-way text communication; exercise results of all stations with CSV download. |
 | Exercise editor | Instructor only. Builds exercises without programming: initial condition, time allowed, briefing and guidance; programme of timed events (malfunction on / off with severity, telegraph order, bridge message, change of environment); objectives chosen from a library of plant conditions with points and scoring rule (reached, reached within a time, kept throughout); malfunctions to be diagnosed. Exercises are kept on the PC, saved to and opened from files, started locally or on trainee stations. |
+| Navigation bridge | Instructor, or the bridge station of a watch team. Bridge end of the propulsion plant: engine telegraph with the reply of the engineers, sub-telegraph (stand by, full away, finished with engines), bridge panel of the remote control (control position, request for bridge control, emergency stop, slow-down cancel, cancel limiters, status lamps, wrong-way and remote control failure warnings), shaft speed, speed log and distance, steering stand (hand steering and autopilot, rudder angle, heading, rate of turn, steering gear pumps), calls to the engine room and the group alarm panel of the engine room. |
 
 ### Propulsion
 
 | Page | Content and controls |
 |---|---|
 | Plant overview | Mimic of the whole plant with the key parameters of every system, ship speed, weather and ice, navigation to the system pages. |
-| ME control console | Main engine remote control console: telegraph, control position (bridge / control room / local), start, stop, speed setting, limiters, load programme, slow-down and shut-down panel with reset and cancel, emergency stop. |
+| ME control console | Main engine remote control console: telegraph, control position (bridge / control room / local), start, stop, speed setting, limiters, load programme, slow-down and shut-down panel with reset and cancel, emergency stop; start interlocks; local (emergency) control stand with reversing lever, start air, fuel lever, emergency telegraph repeater and fuel cut-out per cylinder. |
 | Cylinders & indicator | Per-cylinder exhaust, cooling and piston-cooling temperatures, maximum and compression pressure, indicator diagram (p–V and p–α) with mean indicated pressure and power. |
 | Turbocharger & air | Turbocharger speed, compressor map with operating point, scavenge air cooler, auxiliary blowers, exhaust receiver, economiser. |
 | Load diagram & performance | Engine load diagram (propeller curves at trial and through MCR, limits for continuous operation, barred speed range) with the live operating point and its track; performance monitoring table: eleven readings compared with the shop-trial reference at equal power, deviation with tolerance colouring and guidance for diagnosis. |
@@ -106,7 +134,9 @@ classroom relay additionally accepts instructor commands only with the PIN of th
 | Insert, arm for a later time and remove malfunctions | Instructor station, Classroom network |
 | Change the operating environment, sea area | Instructor station |
 | Bridge orders (telegraph, control transfer, messages) and two-way text communication | Instructor station, Classroom network |
-| Monitor all stations, view a trainee plant | Classroom network |
+| Monitor all stations, view a trainee plant, join it live and work on it | Classroom network |
+| Act as the bridge: telegraph, control position, steering, orders, calls | Navigation bridge |
+| Form watch teams: several stations on one plant | Classroom network |
 | Replay, also slow and fast, restart from a replay position, save a recording | Replay bar |
 | Set up own exercises and their scoring | Exercise editor |
 | Scoring, results of all stations, debriefing report | Assessment, Classroom network |

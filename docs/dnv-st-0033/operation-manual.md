@@ -1,6 +1,6 @@
 # Operation Manual
 
-*Engine Room Simulator 1.6.0. Document required by DNV-ST-0033 [1.8.2.6] and [2.2.1.3], for regular
+*Engine Room Simulator 1.7.0. Document required by DNV-ST-0033 [1.8.2.6] and [2.2.1.3], for regular
 use at the simulator centre. The plant procedures for the trainee are on the* Procedures & model
 *page of every station; exercises, malfunctions and alarms are listed in* `../instructor-guide.md`.
 
@@ -58,13 +58,13 @@ selected station loads the initial condition and shows the briefing. During the 
 |---|---|
 | Halt and continue all or some stations | FREEZE / RUN |
 | Run slow processes faster | Time factor 1× … 60× |
-| Play the bridge | Telegraph orders and messages from *Classroom network* or *Instructor station* |
+| Play the bridge | Telegraph orders and messages from *Classroom network* or *Instructor station*. The *Navigation bridge* page is the bridge end of one plant: telegraph handle with the reply of the engineers, stand by / full away / finished with engines, request for bridge control, emergency stop and cancel functions, steering stand, calls. In a watch team a trainee station can take the bridge role |
 | Talk with trainees | Communication panel (text); voice by the centre's intercom or conferencing tool |
 | Introduce a malfunction | *Instructor station*: find it in the library, set the severity, switch it ON or arm it with a delay; or send it to selected stations from *Classroom network* |
 | Change sea or air temperature, weather, ice, hotel load, sea area (emission limits) | *Instructor station*, Environment. Weather above about 0.6 is heavy weather: the propeller load swings and at full speed the engine races – agree a reduced speed as the bridge |
 | Play the cargo control room | *Instructor station*, Cargo control room: ask for a discharge rate (0 – 2800 m³/h). The trainee must have power, inert gas and the cargo power packs ready; the request is also a programme event of the exercise editor (cargo discharge rate) |
 | Have routine electrical tests carried out | The trainee uses the *Insulation & protection* page (insulation tester, relay test set, battery supply test), the alarm channel test on the *Alarm list* page and the test switches on the *Inert gas* page. Every test and every refused unsafe attempt is written to the event log; a hidden defect (relay that does not trip, analyser reading low, earth fault in a standing motor) is set from the malfunction library |
-| See what a trainee is doing | VIEW in the station table opens a copy of that plant |
+| See what a trainee is doing | VIEW in the station table opens a copy of that plant. LIVE joins the running plant: every page shows it as the trainee sees it, and the instructor can operate it, insert malfunctions, freeze and change the time factor. LEAVE THE TEAM on the *Classroom network* page returns to the instructor's own plant |
 | Set back and repeat | Load a snapshot or the initial condition, or use replay and RESUME FROM HERE |
 
 **Student-led.** The student opens the address, chooses an exercise on *Session & exercises* and
@@ -75,6 +75,39 @@ objectives are shown, and the result is sent to the server.
 the moments of interest and PLAY at a suitable speed; open any page to see the plant at that moment.
 SAVE keeps the recording as a file. *Assessment* → *Print debriefing report* gives the written
 record.
+
+### Several screens and watch teams
+
+**Several screens on one station.** The ⧉ button of the top bar opens the page shown in a further
+window; move it to the second monitor. Typical arrangement: main engine control or alarm list on
+one screen, the system mimics on the other. All windows show the same plant and all can operate it;
+the first window runs the plant and must stay open. N hides the page list of a window. A trainee
+station in kiosk mode stays a trainee station in its further windows.
+
+**Watch team: several stations on one plant.**
+
+1. Decide which station runs the plant (normally the control room station of the team).
+2. On that station: *Classroom network* → Watch team → enter a team code → OPEN FOR A TEAM. Give
+   the code to the members of this team only; another team uses another station and another code.
+3. On every other station of the team: *Classroom network* → Watch team → select the plant station,
+   the role (control room, engine room, switchboard, bridge, observer) and enter the code → JOIN.
+   The station shows the plant of the team; the tag next to the title names it.
+4. Start the exercise for the plant station as for any other station (*Classroom network*, or
+   *Session & exercises* on the plant station itself). The members see briefing, objectives and
+   score of the same exercise.
+5. Malfunctions are inserted by the instructor: on the plant station through *Classroom network*, or
+   after LIVE directly on the plant. Trainee members cannot insert malfunctions, freeze the plant or
+   load conditions.
+6. At the end: LEAVE THE TEAM on each member station, or CLOSE on the plant station. Every member
+   station returns to the plant it had before.
+
+The result record and the recording of a team exercise belong to the plant station; enter the names
+of the team in its name field or in the training record. The alarm and event log shows the role
+behind every action, which is the basis for debriefing the team: who answered the telegraph, who
+started the stand-by pump, how long the bridge waited.
+
+A team needs the relay (`tools/serve.mjs`). Each member receives about 150 kbit/s; on a local network
+the delay between an action and its indication on another station is below half a second.
 
 ### Making your own exercises
 
@@ -130,7 +163,7 @@ control.
 |---|---|---|
 | Daily | Start-up table of section 2 | – |
 | After every software update | `npm test`; release number on all stations; entry in `CHANGELOG.md` | Change-log |
-| Annually (to retain a certificate) | `npm run dnv` – the 23 functional tests – and a manual run of tests P-02, P-07, P-09 and I-02 on one station following `test-programme.md`; sound and kiosk mode on every station | Signed copy of `test-report.md` |
+| Annually (to retain a certificate) | `npm run dnv` – the 24 functional tests – and a manual run of tests P-02, P-07, P-09 and I-02 on one station following `test-programme.md`; sound and kiosk mode on every station | Signed copy of `test-report.md` |
 | Before renewal | All of the above; documents brought up to date; change-log since the last certificate | Submission to the certifying body |
 
 A change to the models, alarm limits, malfunctions or exercises is a change to the simulator: it gets
@@ -143,6 +176,10 @@ certifying body.
 |---|---|
 | Blank page, "module" error in the browser console | The page was opened from disk (`file://`). Open it through the server address |
 | Station not in the instructor's table | Different server address, or the server was restarted: reload the station |
+| Further window shows "Waiting for the main window of this station" | The first window of the station was closed or reloaded. Keep it open; the further windows continue by themselves when it is back |
+| Team station shows "No data from the plant" | Network interruption or the plant station was closed. The station connects again by itself and returns to its own plant after half a minute without success; join again when the plant station is back |
+| JOIN is refused | Wrong team code, the plant station has not opened its plant for a team, or the team already has 24 members |
+| The ⧉ button opens nothing | The browser blocked the new window: allow pop-ups for the address of the simulator |
 | "No classroom relay found" on the Classroom page | The simulator is served by a plain web host. It works stand-alone; start `tools/serve.mjs` for the classroom functions |
 | No sound | Browsers allow sound only after a click: press the loudspeaker button |
 | Simulation runs slowly at 30× or 60× | PC too slow for the time factor; use a lower factor. Simulated time stays correct, it only advances more slowly |

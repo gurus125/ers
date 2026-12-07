@@ -1,6 +1,7 @@
 // Classroom page: station identity and, for the instructor, an overview of all stations on the
 // network with remote control (initial conditions, exercises, malfunctions, bridge orders).
 import { net } from '../net.js';
+import { link, ROLES } from '../link.js';
 import { SCENARIOS } from '../../core/scenarios.js';
 import { customList } from './editor.js';
 import { FAULTS } from '../../core/faults.js';
@@ -17,6 +18,16 @@ export function classroom(host, ui) {
     <p class="lead">When the simulator is served with <code>node tools/serve.mjs</code>, every browser on the network is a station. The instructor can watch all stations here and send them initial conditions, exercises, malfunctions and bridge orders.</p>
     <div class="card"><div class="row"><label>This station</label><input id="nm" maxlength="40" style="width:220px"><button id="setnm">RENAME</button>
       <span class="spacer"></span><span id="state" class="tag"></span></div></div>
+    <div class="card" id="team" style="margin-top:14px"><h3 style="margin-top:0">Watch team · one plant, several stations</h3>
+      <p style="margin:0 0 10px;color:var(--dim)">A team works on <b>one</b> plant from several PCs: control room, engine room, switchboard, bridge. The plant runs on the station that opens the team; the other stations join it with the team code. Every action is recorded in one event log with the station that gave it.</p>
+      <div id="tHost">
+        <div class="row"><label style="width:150px">Plant of this station</label><input id="tcode" maxlength="12" style="width:110px" placeholder="team code"><button id="topen" class="on">OPEN FOR A TEAM</button><button id="tclose">CLOSE</button><span id="tstate" class="tag"></span></div>
+        <div id="tmem" style="margin-top:8px"></div>
+        <div class="row" style="margin-top:12px"><label style="width:150px">Join another plant</label><select id="thost" style="min-width:180px"></select><select id="trole">${ROLES.map((r) => `<option>${r}</option>`).join('')}</select><input id="tjc" maxlength="12" style="width:110px" placeholder="team code"><button id="tjoin" class="green">JOIN</button></div>
+      </div>
+      <div id="tMember" hidden><div class="row"><span>This station works on the plant of <b id="tof"></b> as <b id="tas"></b>.</span><span class="spacer"></span><button id="tleave" class="amber">LEAVE THE TEAM</button></div></div>
+      <div class="row" style="margin-top:12px"><label style="width:150px">Screens of this station</label><button id="tscr">OPEN A FURTHER WINDOW</button><span style="color:var(--dim);font-size:12px">for a second or third monitor: every window shows any page of the same plant (also with the ⧉ button in the top bar)</span></div>
+    </div>
     <div class="grid g2" style="margin-top:14px">
       <div class="card"><h3 style="margin-top:0">Communication · ECR ⇄ bridge / instructor</h3><div class="log" id="talk" style="height:150px;overflow:auto"></div>
         <div class="row" style="margin-top:8px"><input id="say" maxlength="200" style="flex:1" placeholder="Message to the bridge / instructor"><button id="saybtn" class="on">CALL</button></div></div>
@@ -47,6 +58,28 @@ export function classroom(host, ui) {
   const q = (x) => d.querySelector(x);
   q('#nm').value = net.name;
   q('#setnm').onclick = () => { net.setName(q('#nm').value.trim()); ui.toast('Station name: ' + net.name); net.beat(); };
+  // ---------------- watch team ----------------
+  q('#tcode').value = link.team.code || String(1000 + Math.floor(Math.random() * 9000));
+  const needRelay = () => { if (net.available === true) return false; ui.toast('A watch team on several PCs needs the bundled server (node tools/serve.mjs). Further windows of this PC work without it.', 'bad'); return true; };
+  q('#topen').onclick = () => { if (needRelay()) return; const c = q('#tcode').value.replace(/[^A-Za-z0-9]/g, ''); if (c.length < 3) return ui.toast('Choose a team code of at least 3 letters or digits', 'bad'); link.setCode(c); q('#tcode').value = c; ui.sim.log('ACTION Plant opened for a watch team', 'action'); };
+  q('#tclose').onclick = () => { link.setCode(''); ui.sim.log('ACTION Watch team closed', 'action'); };
+  q('#tjoin').onclick = () => { if (needRelay()) return; const h = q('#thost').value; if (!h) return ui.toast('No station has opened its plant for a team', 'bad'); link.join(h, { code: q('#tjc').value.trim() }, q('#trole').value).catch((e) => ui.toast(e.message, 'bad')); };
+  q('#tleave').onclick = () => link.leave();
+  q('#tscr').onclick = () => link.openScreen('overview');
+  q('#tmem').addEventListener('click', (e) => { const b = e.target.closest('[data-kick]'); if (b) link.kick(b.dataset.kick).catch((er) => ui.toast(er.message, 'bad')); });
+  let teamHtml = '', hostHtml = '';
+  const teamUpdate = () => {
+    const mem = link.role === 'member';
+    q('#tHost').hidden = mem; q('#tMember').hidden = !mem;
+    if (mem) { q('#tof').textContent = link.hostName; q('#tas').textContent = link.myRole + (link.inst ? ' (instructor)' : ''); return; }
+    const t = link.team, st = q('#tstate');
+    st.textContent = t.code ? `open · code ${t.code} · ${t.n} station${t.n === 1 ? '' : 's'} joined` : t.n ? `${t.n} instructor station${t.n === 1 ? '' : 's'} watching` : 'not shared'; st.className = 'tag ' + (t.code ? 'run' : t.n ? 'stby' : '');
+    q('#topen').classList.toggle('on', !t.code);
+    const h = t.members.length ? `<table class="tbl"><thead><tr><th>Station</th><th>Role</th><th></th></tr></thead><tbody>${t.members.map((m) => `<tr><td><b>${esc(m.name)}</b></td><td>${esc(m.role)}${m.inst ? ' <span class="tag">instructor</span>' : ''}</td><td><button data-kick="${esc(m.id)}">REMOVE</button></td></tr>`).join('')}</tbody></table>` : '';
+    if (h !== teamHtml) { q('#tmem').innerHTML = h; teamHtml = h; }
+    const o = net.stations.filter((s) => s.team && s.online && s.id !== net.id).map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('') || '<option value="">no team open</option>';
+    if (o !== hostHtml && document.activeElement !== q('#thost')) { q('#thost').innerHTML = o; hostHtml = o; }
+  };
   const fill = () => { q('#fid').innerHTML = groups[q('#fs').value].map((f) => `<option value="${f.id}">${esc(f.name)}</option>`).join(''); };
   q('#fs').onchange = fill; fill();
   q('#sev').oninput = (e) => { q('#sevv').textContent = e.target.value + ' %'; };
@@ -76,6 +109,7 @@ export function classroom(host, ui) {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.speed) return send({ type: 'speed', x: +b.dataset.speed }, `Speed ${b.dataset.speed}×`);
     if (b.dataset.tg) return send({ type: 'bridge', i: +b.dataset.tg }, `Bridge order ${TELEGRAPH[+b.dataset.tg].name}`);
+    if (b.dataset.live) { link.join(b.dataset.live, {}, 'Instructor').catch((er) => ui.toast(er.message, 'bad')); return; }
     if (b.dataset.view) {
       try { const j = await net.fetchSnapshot(b.dataset.view); ui.restore(j); ui.scn.attach(); ui.toast('Showing a copy of the station\'s plant on this PC'); ui.go('overview'); } catch (er) { ui.toast(er.message, 'bad'); }
       return;
@@ -101,19 +135,19 @@ export function classroom(host, ui) {
   const render = () => {
     const rows = net.stations.slice().sort((a, b) => a.name.localeCompare(b.name)).map((s) => {
       const m = s.summary || {}, me = s.id === net.id;
-      return `<tr class="${s.online ? '' : 'al-norm'}"><td>${me ? '' : `<input type="checkbox" data-sel="${esc(s.id)}" ${sel.has(s.id) ? 'checked' : ''}>`}</td><td><b>${esc(s.name)}</b>${me ? ' <span class="tag">this PC</span>' : ''}${s.online ? '' : ' <span class="tag trip">offline</span>'}</td>
+      return `<tr class="${s.online ? '' : 'al-norm'}"><td>${me ? '' : `<input type="checkbox" data-sel="${esc(s.id)}" ${sel.has(s.id) ? 'checked' : ''}>`}</td><td><b>${esc(s.name)}</b>${me ? ' <span class="tag">this PC</span>' : ''}${s.online ? '' : ' <span class="tag trip">offline</span>'}${s.member ? ` <span class="tag stby" title="This station works on the plant of ${esc(s.member.name)}">team ${esc(s.member.name)} · ${esc(s.member.role)}</span>` : s.team ? ` <span class="tag run" title="Plant open for a watch team">team · ${(s.members || []).length}</span>` : ''}</td>
         <td>${esc(m.scn || m.ic || '')}</td><td>${m.score === null || m.score === undefined ? '' : `<span class="tag ${m.score >= 70 ? 'run' : ''}">${m.score} %${m.ended ? ' final' : ''}</span>`}</td><td>${hms(m.elapsed || 0)}</td>
         <td>${m.alarms ? `<span class="tag ${m.unack ? 'trip' : 'stby'}">${m.alarms}${m.unack ? ' (' + m.unack + ' new)' : ''}</span>` : '0'}</td><td>${esc(m.order || '')}</td>
         <td>${m.rpm ?? ''}${m.sd ? ' <span class="tag trip">SHD</span>' : m.sld ? ' <span class="tag stby">SLD</span>' : ''}</td><td>${m.kn ?? ''} kn</td>
         <td>${m.bus < 0 ? '<span class="tag trip">BLACK-OUT</span>' : `${m.gens} gen · ${m.bus} kW`}</td><td>${m.faults || 0}</td><td>${m.frozen ? '<span class="tag stby">frozen</span>' : (m.speed || 1) + '×'}</td><td>${esc(m.page || '')}</td>
-        <td>${me || !s.online ? '' : `<button data-view="${esc(s.id)}" title="Copy this station's plant to this PC to look at it">VIEW</button>`}</td></tr>`;
+        <td style="white-space:nowrap">${me || !s.online || s.member ? '' : `${s.live ? `<button data-live="${esc(s.id)}" class="green" title="Work on this station's plant live from this PC: watch it, operate it, insert malfunctions">LIVE</button>` : ''}<button data-view="${esc(s.id)}" title="Copy this station's plant to this PC to look at it">VIEW</button>`}</td></tr>`;
     }).join('') || '<tr><td colspan="14" style="padding:16px;color:var(--dim)">No stations yet</td></tr>';
     if (rows !== lastHtml && !d.querySelector('#tb input:focus')) { q('#tb').innerHTML = rows; lastHtml = rows; }
     q('#nsel').textContent = `(${targets().length} selected)`;
   };
   return {
     update() {
-      side();
+      side(); teamUpdate();
       const st = q('#state');
       st.textContent = net.available ? `connected · ${net.stations.filter((s) => s.online).length} station(s) online` : net.available === false ? 'stand-alone (no relay)' : 'looking for relay…';
       st.className = 'tag ' + (net.available ? 'run' : '');

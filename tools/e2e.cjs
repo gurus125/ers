@@ -1,6 +1,7 @@
 // Optional browser end-to-end check (needs Playwright with Chromium: `npm i -D playwright`).
 // Starts its own relay, opens every page, looks for script errors and overlapping mimic labels,
-// then exercises the classroom functions with an instructor and a trainee station.
+// then exercises the classroom functions with an instructor and a trainee station, a second
+// screen of one station, and a watch team with an engine room and a bridge station.
 //   node tools/e2e.cjs
 const { spawn } = require('node:child_process');
 const path = require('node:path');
@@ -62,6 +63,63 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
     const noPin = await tr.evaluate(() => ers.net.send(['all'], { type: 'freeze', on: true }).then(() => 'sent', (e) => e.message));
     check('trainee cannot send commands', noPin !== 'sent', noPin);
     check('no script errors on the trainee station', terr.length === 0, terr.slice(0, 3).join(' | '));
+
+    // ---------------- one plant on a second screen of the same station ----------------
+    const lerr = [], watch = (pg, who) => pg.on('pageerror', (e) => lerr.push(who + ': ' + e.message));
+    const ready = (pg) => pg.waitForFunction(() => window.ers && window.ers.net.available === true, null, { timeout: 15000 });
+    const synced = (pg) => pg.waitForFunction(() => ers.link.synced, null, { timeout: 10000 }).catch(() => {});
+    const hctx = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
+    const host = await hctx.newPage(); watch(host, 'plant station');
+    await host.goto(URL + '#overview'); await ready(host);
+    await host.evaluate(() => ers.ui.loadIC('sea')); await host.waitForTimeout(500);
+    const hid = await host.evaluate(() => ers.net.id);
+    const scr = await hctx.newPage(); watch(scr, 'second screen');
+    await scr.goto(URL + '?screen=' + hid + '#msb'); await synced(scr);
+    check('second screen shows the plant of the first window', await scr.evaluate(() => ers.link.synced && ers.link.role === 'screen' && ers.sim.s.name === 'Full away at sea'), await scr.evaluate(() => ers.sim.s.name));
+    const t1 = await scr.evaluate(() => ers.sim.s.t); await scr.waitForTimeout(2000); const t2 = await scr.evaluate(() => ers.sim.s.t);
+    check('second screen follows in real time', t2 - t1 > 1.2 && t2 - t1 < 2.9, `${(t2 - t1).toFixed(2)} s of plant time in 2 s`);
+    await scr.evaluate(() => ers.sim.motor('swp2', 'start')); await scr.waitForTimeout(700);
+    check('pump started from the second screen', await host.evaluate(() => ers.sim.s.m.swp2.cmd === 1) && await scr.evaluate(() => ers.sim.s.m.swp2.cmd === 1));
+    await scr.evaluate(() => { ers.sim.frozen = true; }); await scr.waitForTimeout(600);
+    check('freeze from the second screen', await host.evaluate(() => ers.sim.frozen === true) && await scr.evaluate(() => ers.sim.frozen === true));
+    await scr.evaluate(() => { ers.sim.frozen = false; }); await scr.waitForTimeout(400);
+    await scr.evaluate(() => ers.ui.loadIC('standby')); await scr.waitForTimeout(1800);
+    check('initial condition loaded from the second screen', await host.evaluate(() => ers.sim.s.name) === 'Stand-by for departure' && await scr.evaluate(() => ers.sim.s.name) === 'Stand-by for departure');
+    check('event log identical on both screens', await scr.evaluate(() => ers.sim.s.log.length) === await host.evaluate(() => ers.sim.s.log.length));
+
+    // ---------------- watch team: engine room and bridge stations on the plant of the host ----------------
+    await host.evaluate(() => ers.link.setCode('4711')); await host.waitForTimeout(2600);
+    const mem = await (await browser.newContext({ viewport: { width: 1366, height: 768 } })).newPage(); watch(mem, 'engine room station');
+    await mem.goto(URL + '#overview'); await ready(mem); await mem.waitForTimeout(500);
+    const bad = await mem.evaluate((h) => ers.link.join(h, { code: '0000' }, 'Engine room').then(() => 'joined', (e) => e.message), hid);
+    check('wrong team code refused', bad !== 'joined', bad);
+    const joined = await mem.evaluate((h) => ers.link.join(h, { code: '4711' }, 'Engine room').then(() => 'joined', (e) => e.message), hid);
+    await synced(mem);
+    check('station joins the watch team', joined === 'joined' && await mem.evaluate(() => ers.link.synced && ers.sim.s.name === 'Stand-by for departure'), joined);
+    check('plant station lists the member', await host.evaluate(() => ers.link.team.members.length === 1 && ers.link.team.members[0].role === 'Engine room'));
+    await mem.evaluate(() => ers.sim.motor('ltp2', 'start')); await mem.waitForTimeout(1000);
+    check('team member operates the plant, the log names the station', await host.evaluate(() => ers.sim.s.m.ltp2.cmd === 1 && ers.sim.s.log.some((l) => l.w === 'Engine room')));
+    await mem.evaluate(() => { ers.sim.fault('lo_leak', 0.5); ers.sim.frozen = true; ers.sim.bridge(2); }); await mem.waitForTimeout(1000);
+    check('malfunction, freeze and telegraph order refused from a trainee member', await host.evaluate(() => !ers.sim.s.f.lo_leak && !ers.sim.frozen && ers.sim.s.mec.bridgeOrder === 4));
+    const brg = await (await browser.newContext({ viewport: { width: 1600, height: 1000 } })).newPage(); watch(brg, 'bridge station');
+    await brg.goto(URL + '#overview'); await ready(brg); await brg.waitForTimeout(400);
+    await brg.evaluate((h) => ers.link.join(h, { code: '4711' }, 'Bridge'), hid); await synced(brg); await brg.waitForTimeout(600);
+    check('bridge station opens the navigation bridge page', await brg.evaluate(() => location.hash === '#bridge' && !!document.querySelector('#page svg.mimic') && !document.querySelector('#lpin')));
+    await brg.evaluate(() => ers.sim.bridge(5)); await brg.waitForTimeout(900);
+    check('telegraph order from the bridge station reaches the engine room station', await mem.evaluate(() => ers.sim.s.mec.bridgeOrder === 5 && ers.sim.s.mec.tgMismatch === 1));
+    await mem.evaluate(() => ers.sim.telegraph(5)); await brg.waitForFunction(() => ers.sim.s.me.rpm > 8, null, { timeout: 30000 }).catch(() => {}); await brg.waitForTimeout(500);
+    check('engine started by the team: running ahead on all stations', await brg.evaluate(() => ers.sim.s.me.rpm > 8 && !ers.sim.s.mec.tgMismatch) && await host.evaluate(() => ers.sim.s.me.rpm > 8), `${await brg.evaluate(() => ers.sim.s.me.rpm.toFixed(1))} rpm on the bridge station`);
+    await brg.evaluate(() => ers.ui.go('instructor')); await brg.waitForTimeout(400);
+    check('instructor page stays locked on the bridge station', await brg.evaluate(() => !!document.querySelector('#lpin')));
+    // the instructor joins the plant live with the PIN
+    const live = await ins.evaluate((h) => ers.link.join(h, {}, 'Instructor').then(() => 'joined', (e) => e.message), hid); await synced(ins);
+    await ins.evaluate(() => ers.sim.fault('lo_leak', 0.5)); await ins.waitForTimeout(1000);
+    check('instructor joins the plant live and inserts a malfunction', live === 'joined' && await host.evaluate(() => ers.sim.s.f.lo_leak === 0.5), live);
+    await ins.evaluate(() => ers.link.leave()); await ins.waitForTimeout(700);
+    check('instructor leaves: own plant again', await ins.evaluate(() => !ers.link.panel && ers.sim.s.name !== 'Stand-by for departure'));
+    await host.evaluate(() => ers.link.setCode('')); await mem.waitForTimeout(4000);
+    check('team closed: members back on their own plants', await mem.evaluate(() => !ers.link.panel) && await brg.evaluate(() => !ers.link.panel));
+    check('no script errors on screens and team stations', lerr.length === 0, lerr.slice(0, 3).join(' | '));
   } catch (e) { check('browser run completed', false, e.message); }
   await browser.close(); srv.kill();
   console.log(fail ? `${fail} check(s) failed` : 'browser checks passed');

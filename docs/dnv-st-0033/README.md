@@ -18,7 +18,7 @@ This folder holds the documentation that the standard (edition April 2025) asks 
 | 1.8.2.5 | [Software functions and mathematical models](software-description.md) | written |
 | 1.8.2.6, 2.2.1.3 | [Operation manual](operation-manual.md), [instructor guide](../instructor-guide.md) | written / generated |
 | 1.8.3 | [Performance description and STCW cross-reference](performance-description.md) | generated |
-| 1.8.4 | [Test programme](test-programme.md) – 23 functional tests with procedure, acceptance criterion and justification | generated |
+| 1.8.4 | [Test programme](test-programme.md) – 24 functional tests with procedure, acceptance criterion and justification | generated |
 | 1.9 | [Test report](test-report.md) – result of the last automatic run | generated |
 | 1.9.1.5 | [Change-log](../../CHANGELOG.md) | written |
 
@@ -37,7 +37,7 @@ A-III/1.4, A-III/1.5, A-III/1.6, A-III/2.4 and A-III/4.2.
 
 ## What was added to the simulator to meet the standard
 
-| Requirement | Added in release 1.1.0 and 1.2.0 |
+| Requirement | Added in release 1.1.0 and later |
 |---|---|
 | Table 4-3 item 1.1.1 plant list | Shaft generator, turbo generator, bunkering system, ballast system with water treatment, deck machinery hydraulics, water mist pump |
 | Items 1.1.11, 1.1.13 | Shaft and turbo generator switchboard section; load-sharing modes; constant-frequency mode |
@@ -51,6 +51,8 @@ A-III/1.4, A-III/1.5, A-III/1.6, A-III/2.4 and A-III/4.2.
 | STCW A-III/1.5, A-III/2.4 | Exercises 14 (bunkering), 15 (ballasting) and 16 (shaft and turbo generator); controller tuning on the faceplates |
 | Table 4-3 item 1.1.1, NOx and SOx reduction | Release 1.2.0: SOx scrubber, SCR reactor, emission monitoring, sea areas with limits, exercise 17 |
 | Table 4-3 items 1.1.8, 1.1.19 (class A / B) | Release 1.2.0: unattended-machinery mode with readiness check and engineer call, dead-man alarm |
+| Table 4-4 section 2.2 (class S, for information) | Release 1.6.0: insulation monitoring and tester, protection relay settings and tests, 24 V DC supply, alarm channel test |
+| 2.2.1.2 c, e; Table 4-3 items 1.1.1 and 1.1.9 | Release 1.7.0: navigation bridge page (telegraph with reply, sub-telegraph, request for bridge control, calls); live access of the instructor to a running trainee plant; several screens per station and watch teams on one plant; wrong-way and barred speed range alarms, local stand with emergency telegraph, exercise 20 |
 
 ## Road to a certificate
 

@@ -11,6 +11,7 @@ import { editor } from './pages/editor.js';
 import { perf } from './pages/perf.js';
 import { inertgas } from './pages/cargo.js';
 import { eltest } from './pages/eltest.js';
+import { bridge } from './pages/bridge.js';
 
 const P = (id, group, name, build, al = []) => ({ id, group, name, build, alarms: al });
 
@@ -20,6 +21,7 @@ export const PAGES = [
   { ...P('instructor', 'Training', 'Instructor station', instructor), instr: true },
   P('class', 'Training', 'Classroom network', classroom),
   { ...P('editor', 'Training', 'Exercise editor', editor), instr: true },
+  { ...P('bridge', 'Training', 'Navigation bridge', bridge), instr: true, bridge: true },     // instructor, or the bridge station of a watch team
   P('overview', 'Propulsion', 'Plant overview', overview),
   P('ecr', 'Propulsion', 'ME control console', ecr, ['ME']),
   P('cylinders', 'Propulsion', 'Cylinders & indicator', cylinders),

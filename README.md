@@ -21,7 +21,10 @@ then browse to `http://localhost:8080/`. Any other static host works as well (ng
 GitHub Pages, `python3 -m http.server`). Opening `index.html` directly from disk does not work,
 because browsers block JavaScript modules on `file://`.
 
-Each trainee station is simply a browser tab; one PC per trainee or per watch team.
+Each trainee station is simply a browser window; one PC per trainee or per watch team. A station
+with several monitors opens further windows of the same plant with the **⧉** button of the top bar –
+control room on one screen, engine room mimics on the next. The first window runs the plant, the
+others show and operate it; **N** hides the page list.
 
 ### Classroom network
 
@@ -42,12 +45,32 @@ peeking; it is not a security boundary against someone who opens the browser dev
 station and the classroom page is simply inactive. The relay keeps everything in memory, needs no
 database and no internet connection.
 
+### Watch team: several stations, one plant
+
+Stations of a classroom can operate **one** plant together. The station that runs the plant enters a
+team code on the Classroom network page and opens it for a team; the others select that station and a
+role and join:
+
+| Role | Opens on | May operate |
+|---|---|---|
+| Control room, Engine room, Switchboard | main engine control, plant overview, main switchboard | the whole plant |
+| Bridge | **Navigation bridge** page: telegraph, bridge panel of the remote control, steering stand, calls, group alarm panel | the plant and the telegraph orders |
+| Observer | plant overview | nothing – watches only |
+
+Freeze, time factor, initial conditions and exercises stay with the station that runs the plant and
+with the instructor; malfunctions are for the instructor. The event log names the station behind
+every action. A member's own plant is kept and comes back when it leaves the team. The instructor
+joins the plant of any station with **LIVE** in the station list and works on it as if sitting there.
+The plant is sent as changed values only (about 3.4 kB five times a second); a team works on a local
+network or over the internet.
+
 ## What is simulated
 
 | Area | Content |
 |---|---|
 | Main engine | 6-cylinder 500 × 2000 mm two-stroke, 9000 kW @ 120 rpm, turbocharger, scavenge air cooler, auxiliary blowers, per-cylinder pressures and temperatures (each cylinder slightly different), indicator diagram, load diagram with live operating point, performance monitoring against shop-trial curves |
-| Remote control | Bridge / ECR / local control, telegraph, start sequence on air, governor, scavenge-air and torque limiters, load-up programme, barred speed range, slow-down and shut-down system |
+| Remote control | Bridge / ECR / local control, telegraph with reply and sub-telegraph, request for bridge control, wrong-way alarm, start sequence on air, governor, scavenge-air and torque limiters, load-up programme, barred speed range with alarm, slow-down and shut-down system; local (emergency) stand with reversing lever, start air, fuel lever and emergency telegraph |
+| Bridge | Navigation bridge page: telegraph handle, bridge panel of the remote control, shaft speed and speed log, steering stand with hand steering and autopilot, calls to the engine room, group alarm panel of the engine room |
 | Ship | Fixed-pitch propeller (four quadrants), hull resistance with weather, fouling, draught and ice, sea state on the propeller (load swings, racing in heavy weather), steering and heading |
 | Electrical | 3 diesel generators, shaft generator with converter, steam turbo generator, emergency generator, shore connection, synchroscope, synchronising lamps and manual synchronising, load-sharing modes, protection relays with adjustable settings and secondary injection test, preferential trips, power management, sequential restart |
 | Insulation and control supply | Unearthed 450 V and 220 V systems with insulation monitors and earth lamps, earth fault tracing by feeder and motor, 500 V insulation tester with isolation and lock-off rules, 24 V DC battery supply with charger and supply test |
@@ -60,8 +83,8 @@ database and no internet connection.
 | Hull and deck | Ballast system with six tanks and UV treatment plant, draught / trim / heel, deck hydraulic power pack for mooring and anchoring |
 | Inert gas and cargo | Oil-fired inert gas generator with scrubbing tower, oxygen control, automatic venting, deck water seal and pressure control; test switches for its alarms and shut-downs, oxygen analyser calibration; cargo tank pressure and oxygen; cargo discharge by hydraulic power packs and its load on the power plant |
 | Emissions | Continuous emission monitoring (CO₂, SO₂/CO₂ ratio, NOx), wet SOx scrubber in open or closed loop with wash water monitoring, SCR reactor with urea dosing, sea areas with sulphur and NOx limits |
-| Monitoring | 231 alarms (process limits and motor trips) with delays and inhibits, alarm channel test, dead-man alarm and unattended-machinery (UMS) mode, trend recorder, event log, engine log book with CSV export |
-| Training | 5 initial conditions, 19 scored exercises plus an exercise editor for instructor-defined ones, 242 instructor malfunctions (immediate or armed for a later time), snapshots, exercise replay at ¼× to 30× with restart from any moment, printable debriefing report, classroom network with messages and collected results, trainee kiosk mode, engine-room sound |
+| Monitoring | 233 alarms (process limits and motor trips) with delays and inhibits, alarm channel test, dead-man alarm and unattended-machinery (UMS) mode, trend recorder, event log, engine log book with CSV export |
+| Training | 5 initial conditions, 20 scored exercises plus an exercise editor for instructor-defined ones, 244 instructor malfunctions (immediate or armed for a later time), snapshots, exercise replay at ¼× to 30× with restart from any moment, printable debriefing report, classroom network with messages and collected results, several screens per station, watch teams on one plant with a bridge station, live instructor access, trainee kiosk mode, engine-room sound |
 
 ## Exercises
 
@@ -84,6 +107,7 @@ database and no internet connection.
 17. Entering an emission control area
 18. Cargo discharge: power and inert gas
 19. Earth fault tracing and protection tests
+20. Remote control failure: manoeuvring from the local control stand
 
 Objectives are checked automatically against the plant state; the Assessment page shows the score,
 penalties (black-outs, shut-downs, wrong fault reports) and the record of events.
@@ -146,7 +170,7 @@ generated from the simulator's own definitions with `npm run guide`.
 index.html, css/          application shell and theme
 js/core/                  simulation kernel, alarms, faults, exercises, scripted procedures
 js/models/                physical models (no DOM – they also run in Node)
-js/ui/                    mimic toolkit, pages, popups, trends
+js/ui/                    mimic toolkit, pages, popups, trends, link between screens and stations
 ics/                      initial conditions (generated)
 tools/                    static server and classroom relay, IC generator, headless tests
 docs/                     instructor guide (generated), certification file for DNV-ST-0033
@@ -161,7 +185,7 @@ npm run faults              # audit: effect of every malfunction at sea
 node tools/shoptest.mjs     # main engine performance and heat balance along the propeller curve
 npm run dnv                 # functional test programme of the certification file, writes the test report
 npm run docs                # regenerate instructor guide and certification documents
-npm run e2e                 # optional browser check of every page and the classroom network (needs Playwright)
+npm run e2e                 # optional browser check of every page, the classroom network, a second screen and a watch team (needs Playwright)
 ```
 
 Initial conditions are produced by a scripted watch-keeper that brings the plant from dead ship to
@@ -176,13 +200,16 @@ full sea speed using only normal operator commands, so they are always consisten
 - the malfunctions that only show in a particular plant state,
 - insulation monitoring and tester, protection relay settings and tests, 24 V DC supply, alarm
   channel test, inert gas alarm tests,
-- all 19 exercises twice: with an idle trainee (must fail) and with a scripted expert (must pass),
+- all 20 exercises twice: with an idle trainee (must fail) and with a scripted expert (must pass),
 - manual synchronising and local control of the main engine,
 - design requirements: steering gear 35°–30° in 28 s on one pump, emergency generator on load within
   45 s, twelve consecutive main engine starts from the receivers, receivers charged within one hour,
 - exact reproduction of a recorded exercise by the replay,
 - instructor-defined exercises: every library condition, scoring, rejection of malformed definitions,
-- the 23 functional tests of the certification test programme.
+- the link between plant station, further screens and team stations: complete and changed-values
+  frames, repair after a lost frame, commands, rights of the roles,
+- the watch team relay: team codes, plant keys, tokens, order of commands, removal and closing,
+- the 24 functional tests of the certification test programme.
 
 ## Simulator standard (DNV-ST-0033)
 

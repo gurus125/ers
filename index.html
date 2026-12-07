@@ -9,18 +9,20 @@
 <body>
 <header id="top">
   <div class="brand"><span class="brand-mark">ERS</span><div><b id="vesselName">MT TRAINING STAR</b><small id="icName">—</small></div></div>
+  <span id="linkTag" hidden title="One plant on several screens / stations"></span>
   <div class="clock"><span id="clock">00:00:00</span><small id="elapsed">T+ 00:00:00</small></div>
   <div class="speed" id="speed"></div>
   <div class="chips" id="chips"></div>
   <div class="alarmbar" id="alarmbar"><span id="alarmCount">0</span><span id="alarmText">No active alarms</span>
     <button id="btnAck" title="Acknowledge all alarms (A)">ACK</button><button id="btnMute" title="Silence horn">🔔</button><button id="btnDm" hidden title="Dead-man alarm: press to reset the timer"></button></div>
-  <div class="snd"><button id="btnReplay" title="Replay the exercise (debriefing)">⏪</button><input id="dim" type="range" min="35" max="100" value="100" title="Panel illumination (dimmer)"><button id="btnZoom" title="Mimic zoom: fit to window / full size (Z)">⤢</button><button id="btnSound" title="Engine room sound on / off">🔊</button><input id="vol" type="range" min="0" max="100" hidden title="Volume"></div>
+  <div class="snd"><button id="btnReplay" title="Replay the exercise (debriefing)">⏪</button><button id="btnScreen" title="Open this page in a further window (second screen of this station)">⧉</button><input id="dim" type="range" min="35" max="100" value="100" title="Panel illumination (dimmer)"><button id="btnZoom" title="Mimic zoom: fit to window / full size (Z)">⤢</button><button id="btnSound" title="Engine room sound on / off">🔊</button><input id="vol" type="range" min="0" max="100" hidden title="Volume"></div>
 </header>
 <div id="shell">
   <nav id="nav"></nav>
   <main id="page"></main>
 </div>
 <div id="replay" hidden></div>
+<div id="linkWait" hidden></div>
 <div id="pop" hidden></div>
 <div id="toast"></div>
 <script type="module" src="js/ui/app.js"></script>

@@ -29,10 +29,11 @@ const ABOUT = {
   session: 'Release identification, initial conditions, exercise list with briefing, start of an exercise, snapshots (save / load to file), time factor and freeze.',
   assess: 'Objectives of the running exercise with their state and time of achievement, score, penalties, fault report form for diagnosed malfunctions, printable debriefing report, replay.',
   instructor: 'Instructor only. Malfunction library with severity, immediate or timed activation, list of active and armed malfunctions; environment (sea and air temperature, weather, ice, deck and hotel load); bridge orders; deck operation, cargo condition and cargo discharge rate; replay.',
-  class: 'Stations of the classroom with exercise, score, alarms and plant state; sending of initial conditions, exercises, malfunctions, orders, freeze and time factor to selected stations; view of a trainee plant; two-way text communication; exercise results of all stations with CSV download.',
+  class: 'Stations of the classroom with exercise, score, alarms and plant state; sending of initial conditions, exercises, malfunctions, orders, freeze and time factor to selected stations; view of a trainee plant and live access to it for the instructor; watch team: one plant opened with a team code and operated from several stations with roles (control room, engine room, switchboard, bridge, observer), list and removal of members; two-way text communication; exercise results of all stations with CSV download.',
+  bridge: 'Instructor, or the bridge station of a watch team. Bridge end of the propulsion plant: engine telegraph with the reply of the engineers, sub-telegraph (stand by, full away, finished with engines), bridge panel of the remote control (control position, request for bridge control, emergency stop, slow-down cancel, cancel limiters, status lamps, wrong-way and remote control failure warnings), shaft speed, speed log and distance, steering stand (hand steering and autopilot, rudder angle, heading, rate of turn, steering gear pumps), calls to the engine room and the group alarm panel of the engine room.',
   editor: 'Instructor only. Builds exercises without programming: initial condition, time allowed, briefing and guidance; programme of timed events (malfunction on / off with severity, telegraph order, bridge message, change of environment); objectives chosen from a library of plant conditions with points and scoring rule (reached, reached within a time, kept throughout); malfunctions to be diagnosed. Exercises are kept on the PC, saved to and opened from files, started locally or on trainee stations.',
   overview: 'Mimic of the whole plant with the key parameters of every system, ship speed, weather and ice, navigation to the system pages.',
-  ecr: 'Main engine remote control console: telegraph, control position (bridge / control room / local), start, stop, speed setting, limiters, load programme, slow-down and shut-down panel with reset and cancel, emergency stop.',
+  ecr: 'Main engine remote control console: telegraph, control position (bridge / control room / local), start, stop, speed setting, limiters, load programme, slow-down and shut-down panel with reset and cancel, emergency stop; start interlocks; local (emergency) control stand with reversing lever, start air, fuel lever, emergency telegraph repeater and fuel cut-out per cylinder.',
   cylinders: 'Per-cylinder exhaust, cooling and piston-cooling temperatures, maximum and compression pressure, indicator diagram (p–V and p–α) with mean indicated pressure and power.',
   perf: 'Engine load diagram (propeller curves at trial and through MCR, limits for continuous operation, barred speed range) with the live operating point and its track; performance monitoring table: eleven readings compared with the shop-trial reference at equal power, deviation with tolerance colouring and guidance for diagnosis.',
   turbo: 'Turbocharger speed, compressor map with operating point, scavenge air cooler, auxiliary blowers, exhaust receiver, economiser.',
@@ -67,12 +68,14 @@ ui.push(`Document required by DNV-ST-0033 [1.8.2.3].
 
 ## General arrangement
 
-The simulator runs in a web browser. One browser window is one station (trainee or instructor); a station may use
-one or several monitors by opening further windows of the same address. All operation is by mouse or touch.
+The simulator runs in a web browser. A station (trainee or instructor) is one PC with one or several monitors: the
+first browser window runs the plant, and the ⧉ button of the top bar opens further windows that show and operate
+the same plant, one for each monitor. Several stations can be joined into a watch team that operates one plant
+together. All operation is by mouse or touch.
 
 | Area of the screen | Function |
 |---|---|
-| Top bar | Ship time and exercise time, plant state (RUN / FREEZE, time factor), alarm counter with acknowledge and horn silence, replay button, panel dimmer, zoom, sound on/off and volume |
+| Top bar | Ship time and exercise time, plant state (RUN / FREEZE, time factor), alarm counter with acknowledge and horn silence, replay button, button for a further window, panel dimmer, zoom, sound on/off and volume; a tag next to the title names the plant shown when the window is a further screen or a station of a watch team |
 | Navigation column | The ${PAGES.length} pages in ${new Set(PAGES.map((p) => p.group)).size} groups; a badge on a page shows alarms standing in that system |
 | Page | Mimic diagram or panel. Pumps, fans, valves, breakers and controllers are operated by clicking the symbol; values are shown next to the measuring point; colours follow the state (running green, tripped red flashing, stand-by amber) |
 | Alarm line | Latest alarm with tag and time, always visible |
@@ -84,6 +87,31 @@ engine sound, telegraph bell and breaker sounds are synthesised in the browser a
 **Trainee (kiosk) mode.** Opening the address with \`?kiosk=1\` hides the instructor station and the malfunction
 library and blocks the browser context menu, text selection and the usual short-cuts for leaving the page. The
 classroom relay additionally accepts instructor commands only with the PIN of the instructor.
+
+## Several screens and watch team
+
+**Further screens of a station.** The ⧉ button opens the current page in a further window. The window shows the
+plant of the first window and operates it; the model keeps running in the first window, also when it is covered.
+The page list of a window is hidden and shown with the N key. Closing the first window stops the plant; the
+further windows then show a waiting notice.
+
+**Watch team.** On the Classroom network page the station that runs the plant enters a team code and opens the
+plant for a team. Other stations of the classroom select that station and a role, enter the code and join; their
+own plant is kept and returns when they leave. The plant station sees the members and can remove them. All
+stations of the team see the same plant, alarms, event log and exercise.
+
+| Role | Shown first | Operation |
+|---|---|---|
+| Control room | Main engine control | All operator functions |
+| Engine room | Plant overview | All operator functions |
+| Switchboard | Main switchboard | All operator functions |
+| Bridge | Navigation bridge | All operator functions and the telegraph orders of the bridge |
+| Observer | Plant overview | None: the station only watches |
+| Instructor (joins with LIVE and the PIN) | Page of the instructor's choice | Everything, including malfunctions, freeze, time factor, initial conditions and exercises |
+
+Freeze, time factor, initial conditions, snapshots, exercises and replay belong to the station that runs the plant
+and to the instructor. Malfunctions and the operating environment are for the instructor only. The event log
+names the role behind every action taken on another station.
 
 ## Pages
 `);
@@ -112,7 +140,9 @@ ui.push(`
 | Insert, arm for a later time and remove malfunctions | Instructor station, Classroom network |
 | Change the operating environment, sea area | Instructor station |
 | Bridge orders (telegraph, control transfer, messages) and two-way text communication | Instructor station, Classroom network |
-| Monitor all stations, view a trainee plant | Classroom network |
+| Monitor all stations, view a trainee plant, join it live and work on it | Classroom network |
+| Act as the bridge: telegraph, control position, steering, orders, calls | Navigation bridge |
+| Form watch teams: several stations on one plant | Classroom network |
 | Replay, also slow and fast, restart from a replay position, save a recording | Replay bar |
 | Set up own exercises and their scoring | Exercise editor |
 | Scoring, results of all stations, debriefing report | Assessment, Classroom network |
@@ -131,9 +161,10 @@ simulated machinery, which is identical on every station because it is part of t
 |---|---|---|
 | Trainee station | PC or tablet, 4-core CPU, 4 GB RAM, display 1920 × 1080, mouse or touch screen, loudspeaker or headset | |
 | Instructor station | PC as above; second monitor recommended | |
+| Further monitors (optional) | Any monitors of the station PC, one browser window each (control room and engine room mimics side by side) | |
 | Browser | Current Chrome, Edge or Firefox with JavaScript modules; no plug-in | |
 | Server | Any PC with Node.js 18 or later running \`tools/serve.mjs\` (static files and classroom relay); or any static web host for stand-alone stations | |
-| Network | Local network or internet between stations and server; about 5 kbit/s per station | |
+| Network | Local network or internet between stations and server; about 5 kbit/s per station, about 150 kbit/s to each station of a watch team | |
 | Printer (optional) | Any printer of the instructor PC for the alarm and event log and the debriefing report | |
 | Software release | Engine Room Simulator ${RELEASE.version} of ${RELEASE.date} | |
 
@@ -192,7 +223,7 @@ const COMP = {
 const MAP = {
   deadship: ['1.6', '1.4'], steam: ['4.2', '1.5', '1.4'], prepare: ['1.4', '1.5'], manoeuvre: ['1.4'], seawatch: ['1.4', '1.5', '2.4'],
   anomalies: ['1.4', '1.5'], blackout: ['1.6', '1.4'], steering: ['1.4', '1.6'], scavfire: ['1.4'], flooding: ['1.5'], erfire: ['1.4', '1.6'],
-  arrival: ['1.4', '4.2'], marpol: ['1.5'], bunker: ['1.5', '2.4'], ballast: ['1.5', '2.4'], sgops: ['1.6', '1.4'], eca: ['1.4', '1.5'], cargo: ['1.5', '1.6', '1.4'], eltest: ['1.6'],
+  arrival: ['1.4', '4.2'], marpol: ['1.5'], bunker: ['1.5', '2.4'], ballast: ['1.5', '2.4'], sgops: ['1.6', '1.4'], eca: ['1.4', '1.5'], cargo: ['1.5', '1.6', '1.4'], eltest: ['1.6'], localctl: ['1.4'],
 };
 const missing = SCENARIOS.filter((s) => !MAP[s.id]).map((s) => s.id);
 if (missing.length) { console.error('docs.mjs: no competence mapping for exercise(s) ' + missing.join(', ')); process.exit(1); }
@@ -219,6 +250,8 @@ and which STCW competences its exercises address.
 - Recording of every exercise with replay at ¼× to 30×, restart from any replay position, recordings saved to a file.
 - Exercise editor: instructors define further exercises (events, objectives, scoring) from a library of ${CONDS} plant conditions; they are scored, recorded and reported like the built-in ones.
 - Classroom network: monitoring and control of all stations by the instructor, text communication, collection of results.
+- Watch team: several stations operate one plant together with roles (control room, engine room, switchboard, bridge, observer); the instructor can join the plant of any station live. Several monitors per station: further windows show and operate the same plant.
+- Bridge end of the propulsion plant: telegraph with reply, sub-telegraph, bridge panel of the remote control, steering stand, group alarm panel; wrong-way alarm; local (emergency) control stand with emergency telegraph for manoeuvring without the remote control.
 - Environment: sea water temperature 0–34 °C, air temperature −10 to +45 °C, weather with sea state acting on the propeller (load fluctuation, racing in heavy weather), ice concentration, electrical hotel load, cargo discharge rate asked by the cargo control room, sea area with its sulphur and NOx limits.
 - Exhaust gas cleaning (scrubber, SCR) with emission monitoring; unattended-machinery mode and dead-man alarm.
 - Inert gas generator with scrubbing tower, deck water seal and pressure control, cargo tank pressure and oxygen content, cargo discharge by hydraulic power packs with its demand on the electrical plant.
@@ -233,6 +266,8 @@ and which STCW competences its exercises address.
 - Electrical faults are represented at system level: insulation resistance to earth, protection relay characteristics and r.m.s. quantities. Fault currents, harmonics, switching transients and the internal circuits of electronic equipment are not computed, and no fault-finding inside an apparatus (circuit diagrams, component level) is offered.
 - The sea state acts on the propeller as a periodic load with emergence in heavy weather; ship motions themselves (six degrees of freedom, slamming, sloshing in tanks) are not computed.
 - Communication between stations is by text; voice communication is arranged by the training centre.
+- A watch team is a group of screen stations sharing one plant through the classroom relay (five updates per second, a delay of a fraction of a second on a local network). It is not a full-mission control room with physical consoles. The bridge station shows what concerns the engine: there is no visual scene, no radar and no chart.
+- The team code keeps the stations of other groups out of a plant; like the instructor PIN it is not a security boundary.
 - The kiosk mode and the instructor PIN keep trainees to their role; they are not a security boundary against a determined user.
 
 ## 4. Cross-reference: STCW competences of class C and D (Table 4-2) against exercises

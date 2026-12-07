@@ -1,6 +1,6 @@
 # Performance Description and STCW Cross-Reference
 
-*Engine Room Simulator 1.6.0 (2026-12-07) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.7.0 (2026-12-07) · MT TRAINING STAR · two-stroke diesel product tanker*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.3]. It states what the simulator can be used for, within which limits,
@@ -18,13 +18,15 @@ and which STCW competences its exercises address.
 
 ## 2. Capabilities
 
-- Complete plant operation from dead ship to full sea speed and back, with 70 motor starters, 231 alarm points and 34 operating pages.
+- Complete plant operation from dead ship to full sea speed and back, with 70 motor starters, 233 alarm points and 35 operating pages.
 - Deterministic, first-principles models (mass, energy and momentum balances; see the software description) computed with a fixed time step of 0.05 s; time factor 1× to 60×, freeze.
-- 242 malfunctions, with severity where physically meaningful, activated at once, at a set time or from the exercise programme.
-- 19 exercises with briefing, objectives, automatic scoring and debriefing report; 5 initial conditions; snapshots.
+- 244 malfunctions, with severity where physically meaningful, activated at once, at a set time or from the exercise programme.
+- 20 exercises with briefing, objectives, automatic scoring and debriefing report; 5 initial conditions; snapshots.
 - Recording of every exercise with replay at ¼× to 30×, restart from any replay position, recordings saved to a file.
-- Exercise editor: instructors define further exercises (events, objectives, scoring) from a library of 52 plant conditions; they are scored, recorded and reported like the built-in ones.
+- Exercise editor: instructors define further exercises (events, objectives, scoring) from a library of 54 plant conditions; they are scored, recorded and reported like the built-in ones.
 - Classroom network: monitoring and control of all stations by the instructor, text communication, collection of results.
+- Watch team: several stations operate one plant together with roles (control room, engine room, switchboard, bridge, observer); the instructor can join the plant of any station live. Several monitors per station: further windows show and operate the same plant.
+- Bridge end of the propulsion plant: telegraph with reply, sub-telegraph, bridge panel of the remote control, steering stand, group alarm panel; wrong-way alarm; local (emergency) control stand with emergency telegraph for manoeuvring without the remote control.
 - Environment: sea water temperature 0–34 °C, air temperature −10 to +45 °C, weather with sea state acting on the propeller (load fluctuation, racing in heavy weather), ice concentration, electrical hotel load, cargo discharge rate asked by the cargo control room, sea area with its sulphur and NOx limits.
 - Exhaust gas cleaning (scrubber, SCR) with emission monitoring; unattended-machinery mode and dead-man alarm.
 - Inert gas generator with scrubbing tower, deck water seal and pressure control, cargo tank pressure and oxygen content, cargo discharge by hydraulic power packs with its demand on the electrical plant.
@@ -39,6 +41,8 @@ and which STCW competences its exercises address.
 - Electrical faults are represented at system level: insulation resistance to earth, protection relay characteristics and r.m.s. quantities. Fault currents, harmonics, switching transients and the internal circuits of electronic equipment are not computed, and no fault-finding inside an apparatus (circuit diagrams, component level) is offered.
 - The sea state acts on the propeller as a periodic load with emergence in heavy weather; ship motions themselves (six degrees of freedom, slamming, sloshing in tanks) are not computed.
 - Communication between stations is by text; voice communication is arranged by the training centre.
+- A watch team is a group of screen stations sharing one plant through the classroom relay (five updates per second, a delay of a fraction of a second on a local network). It is not a full-mission control room with physical consoles. The bridge station shows what concerns the engine: there is no visual scene, no radar and no chart.
+- The team code keeps the stations of other groups out of a plant; like the instructor PIN it is not a security boundary.
 - The kiosk mode and the instructor PIN keep trainees to their role; they are not a security boundary against a determined user.
 
 ## 4. Cross-reference: STCW competences of class C and D (Table 4-2) against exercises
@@ -64,12 +68,13 @@ and which STCW competences its exercises address.
 | 17. Entering an emission control area | Management | 60 min | ● | ○ |  |  |  |
 | 18. Cargo discharge: power and inert gas | Operational / Management | 55 min | ○ | ● | ○ |  |  |
 | 19. Earth fault tracing and protection tests | Operational / Electro-technical | 45 min |  |  | ● |  |  |
+| 20. Remote control failure: manoeuvring from the local control stand | Operational | 30 min | ● |  |  |  |  |
 
 ● main competence of the exercise · ○ also exercised
 
 ### Exercises per competence
 
-**Table A-III/1.4 Operate main and auxiliary machinery and associated control systems.** 14 exercises: 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 16, 17, 18.
+**Table A-III/1.4 Operate main and auxiliary machinery and associated control systems.** 15 exercises: 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 16, 17, 18, 20.
 
 **Table A-III/1.5 Operate fuel, lubrication, ballast and other pumping systems and associated control systems.** 10 exercises: 2, 3, 5, 6, 10, 13, 14, 15, 17, 18.
 
@@ -121,5 +126,6 @@ and are not part of the class C / D claim.
 | 17. Entering an emission control area | Full away at sea | 7 | 105 | 1 |
 | 18. Cargo discharge: power and inert gas | In port - plant warm | 10 | 105 | 1 |
 | 19. Earth fault tracing and protection tests | Full away at sea | 13 | 115 | 3 |
+| 20. Remote control failure: manoeuvring from the local control stand | Stand-by for departure | 15 | 105 | 1 |
 
 The pass mark is 70 %. Briefings, objectives and guidance of every exercise are printed in the instructor guide.

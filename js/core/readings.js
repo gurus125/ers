@@ -19,10 +19,14 @@ export const READINGS = [
   ['FW tank', 'm³', 1, (s) => s.fw.tank], ['FWG prod.', 't/d', 1, (s) => s.fwg.prod], ['LO sump', 'm³', 1, (s) => s.lo.sump], ['Bilge holding', 'm³', 1, (s) => s.blg.hold], ['ER temp', '°C', 0, (s) => s.env.tER],
 ];
 
+/** One line of readings taken from the plant as it is now. */
+export const readingRow = (s) => ({ t: s.t, c: s.clock, v: READINGS.map((r) => { const x = +r[3](s); return Number.isFinite(x) ? +x.toFixed(r[2]) : 0; }) });
+/** The log book with one more line (at most 200 lines are kept): for sim.set('readings', ...). */
+export const withReading = (s) => (s.readings || []).concat([readingRow(s)]).slice(-200);
 /** Record one line in the engine log (stored in the plant state, so it is part of snapshots). */
 export function takeReadings(s) {
   if (!s.readings) s.readings = [];
-  const row = { t: s.t, c: s.clock, v: READINGS.map((r) => { const x = +r[3](s); return Number.isFinite(x) ? +x.toFixed(r[2]) : 0; }) };
+  const row = readingRow(s);
   s.readings.push(row);
   if (s.readings.length > 200) s.readings.shift();
   return row;

@@ -23,6 +23,8 @@ export const CONDITIONS = [
   { id: 'ctl_bridge', grp: 'Main engine', text: 'Engine control on the bridge', check: (s) => s.mec.loc === 'bridge' },
   { id: 'ctl_local', grp: 'Main engine', text: 'Engine control at the local stand', check: (s) => s.mec.loc === 'local' },
   { id: 'no_sd', grp: 'Main engine', text: 'No main engine shut-down or slow-down active', check: (s) => !s.mec.sd && !s.mec.sld },
+  { id: 'tg_ans', grp: 'Main engine', text: 'Telegraph order of the bridge answered (lever or reply agrees)', check: (s) => !s.mec.tgMismatch },
+  { id: 'no_wrongway', grp: 'Main engine', text: 'Engine and levers not opposite to the direction ordered (no wrong way)', check: (s) => !s.mec.wrongWay },
   { id: 'bus', grp: 'Electrical', text: 'Main switchboard live', check: (s) => !!s.el.bus.live },
   { id: 'gens', grp: 'Electrical', text: 'Diesel generators on the switchboard, at least', p: 'num', unit: 'sets', def: 2, check: (s, v) => nGen(s) >= v },
   { id: 'gens_max', grp: 'Electrical', text: 'Diesel generators on the switchboard, not more than', p: 'num', unit: 'sets', def: 1, check: (s, v) => nGen(s) <= v },

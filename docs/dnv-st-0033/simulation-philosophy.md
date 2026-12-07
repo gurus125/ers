@@ -37,9 +37,11 @@ Training follows the cycle **briefing – exercise – debriefing**.
 
 1. *Briefing.* Each exercise has a written task with the plant state, the objectives and the time
    allowed. The instructor explains it; a student working alone reads it on the Assessment page.
-2. *Exercise.* The trainee works alone or as a watch team of two (one operating, one with the
-   check-list and the log book). The instructor observes all stations from the classroom page,
-   plays the bridge and the outside world, and introduces malfunctions. Exercises progress from
+2. *Exercise.* The trainee works alone, as a watch team of two at one station (one operating, one
+   with the check-list and the log book), or as a watch team on several stations that operate one
+   plant with the roles of a ship: control room, engine room, switchboard and bridge. The instructor
+   observes all stations from the classroom page, can join any plant live, plays the bridge and the
+   outside world - or lets a trainee station be the bridge - and introduces malfunctions. Exercises progress from
    single systems (power, steam, fuel) through normal operation (departure, sea watch, arrival) to
    malfunctions and emergencies (black-out, fire, flooding, loss of steering).
 3. *Debriefing.* The replay shows what the trainee did and how the plant answered, at any speed.
@@ -60,6 +62,8 @@ the instructor's interventions, scoring is automatic and the result is sent to t
   record (objectives, times, event log, recording) is kept as evidence.
 - The automatic score measures the result. The assessor adds what a computer cannot see –
   communication, use of check-lists, team work – using the centre's own assessment form.
+- In a watch team the score is that of the team. The event log names the role behind every action,
+  so that the assessor can follow who did what and when.
 
 ## 5. Use at the training centre *(to be completed by the centre)*
 
@@ -68,7 +72,7 @@ the instructor's interventions, scoring is automatic and the result is sent to t
 | Name and address of the centre | |
 | Courses in which the simulator is used (title, approving administration) | |
 | Number of trainee stations and instructor stations; room layout drawing reference | |
-| Trainees per station and per instructor | |
+| Trainees per station and per instructor; use of watch teams on several stations and of the bridge station | |
 | Delivery (classroom, remote instructor-led, student-led) | |
 | Qualification of instructors and assessors (STCW regulation I/6, simulator instructor course) | |
 | Procedure for annual tests, software updates and the change-log | |

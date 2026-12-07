@@ -64,6 +64,8 @@ export const STAGES = {
     sim.motor('egc1', 'start'); sim.motor('egc2', 'stby');
     sim.valve('stmPre', 0);
     s.env.inPort = 0; s.env.deckLoad = 0.6;
+    // high-sulphur fuel: exhaust gas scrubber in open loop on one wash water pump before the engine is started
+    sim.valve('scrSea', 1); sim.valve('scrOvb', 1); sim.motor('scrp1', 'start'); sim.run(30); sim.set('egc.damper', 1, 'Scrubber damper: gas through scrubber');
     sim.run(20);
     s.name = 'Stand-by - ready for departure';
   },
@@ -76,8 +78,7 @@ export const STAGES = {
     sim.motor('sgp2', 'stop'); sim.motor('sgp2', 'stby');
     sim.set('el.pms.minGens', 1, 'PMS minimum generators');
     sim.valve('sewOvbV', 1, 'Sewage plant overboard discharge valve');
-    // high-sulphur fuel at sea: scrubber in open loop on one wash water pump
-    sim.valve('scrSea', 1); sim.valve('scrOvb', 1); sim.motor('scrp1', 'start'); sim.run(30); sim.set('egc.damper', 1, 'Scrubber damper: gas through scrubber'); sim.run(240);
+    sim.run(270);                                 // the scrubber has been in service since stand-by
     s.name = 'Full ahead - sea passage';
   },
 };
