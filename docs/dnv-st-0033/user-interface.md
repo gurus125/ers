@@ -1,6 +1,6 @@
 # Description of the User Interface
 
-*Engine Room Simulator 1.5.0 (2026-12-07) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.6.0 (2026-12-07) · MT TRAINING STAR · two-stroke diesel product tanker*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.2.3].
@@ -13,7 +13,7 @@ one or several monitors by opening further windows of the same address. All oper
 | Area of the screen | Function |
 |---|---|
 | Top bar | Ship time and exercise time, plant state (RUN / FREEZE, time factor), alarm counter with acknowledge and horn silence, replay button, panel dimmer, zoom, sound on/off and volume |
-| Navigation column | The 33 pages in 5 groups; a badge on a page shows alarms standing in that system |
+| Navigation column | The 34 pages in 5 groups; a badge on a page shows alarms standing in that system |
 | Page | Mimic diagram or panel. Pumps, fans, valves, breakers and controllers are operated by clicking the symbol; values are shown next to the measuring point; colours follow the state (running green, tripped red flashing, stand-by amber) |
 | Alarm line | Latest alarm with tag and time, always visible |
 | Replay bar | Shown in replay mode: start, previous / next action, play / pause, time slider, speed ¼× … 30×, resume from here, save and open recording, exit |
@@ -52,9 +52,10 @@ classroom relay additionally accepts instructor commands only with the PIN of th
 
 | Page | Content and controls |
 |---|---|
-| Main switchboard | Main switchboard 450 V: three diesel generator panels (engine start/stop, breaker, governor and voltage trim, kW, kVAr, A, Hz, V), synchronising panel with synchroscope, bus tie, consumer groups with preferential trips, power management (auto / priority / load-sharing mode / minimum sets), shaft and turbo generator lamps, shore connection. |
+| Main switchboard | Main switchboard 450 V: three diesel generator panels (engine start/stop, breaker, governor and voltage trim, kW, kVAr, A, Hz, V), synchronising panel with synchroscope and three synchronising lamps, bus tie, consumer groups with preferential trips, power management (auto / priority / load-sharing mode / minimum sets), shaft and turbo generator lamps, shore connection. |
 | Emergency & distribution | Emergency switchboard, emergency generator (auto / manual / test), 220 V and 24 V DC distribution, battery charger, all motor starters with local start/stop and stand-by selection. |
 | Shaft & turbo generator | Shaft generator section (converter, breaker, load mode and set-point, capacity against shaft speed) and turbo generator section (vacuum pump, LO pump, steam stop valve, drains, roll-up, breaker, pressure or load control). |
+| Insulation & protection | Insulation monitors of the 450 V, 220 V and 24 V DC systems with earth lamps, feeder and lighting panel breakers for tracing an earth fault; portable insulation tester with isolation and lock-off of the circuit under test (motors, feeders, generator stator and rotor, AVR disconnection); generator protection relays with their settings (overcurrent, short-circuit, reverse power, under-voltage, under-frequency, preferential trip) and secondary injection test with the breaker in the TEST position; 24 V DC supply with charger and battery, supply test; four-quadrant power factor meter. |
 
 ### Systems
 
@@ -72,7 +73,7 @@ classroom relay additionally accepts instructor commands only with the PIN of th
 | Sewage & incinerator | Sewage treatment plant (aeration, chlorination, discharge) and sludge / garbage incinerator. |
 | Ballast & water treatment | Six ballast tanks, two pumps, sea suction, overboard and tank valves, treatment plant (filter with back-flush, UV reactor, by-pass), draught, trim and heel. |
 | Bunkering & deck machinery | Bunker station (manifold connection, grade, agreed rate, tank valves, line pressure, overflow), deck hydraulic power pack for mooring winches and windlass. |
-| Inert gas & cargo discharge | Oil-fired inert gas generator (burner sequence, capacity and air / fuel ratio, oxygen content, scrubbing tower with sea water), automatic venting above the oxygen limit, pressure controller, deck water seal with normal and emergency supply, cargo tank pressure and atmosphere, cargo discharge with hydraulic power packs and the electrical load they take. |
+| Inert gas & cargo discharge | Oil-fired inert gas generator (burner sequence, capacity and air / fuel ratio, oxygen content, scrubbing tower with sea water), automatic venting above the oxygen limit, pressure controller, deck water seal with normal and emergency supply, cargo tank pressure and atmosphere, cargo discharge with hydraulic power packs and the electrical load they take; test switches for the alarms and shut-downs, oxygen analyser with sample, zero and span gas. |
 | Exhaust gas cleaning | Exhaust path with SCR reactor and scrubber; SCR engage / by-pass, urea dosing unit with NOx set-point, soot blowing; scrubber damper, open / closed loop, wash water pumps and valves, alkali dosing, process and holding tanks; discharge monitoring (pH, PAH, turbidity); continuous emission monitoring with the limits of the sea area. |
 | Fire & refrigeration | Fire detection zones, fire and emergency fire pumps, fire main, local water mist system, CO₂ release with pre-alarm, quick-closing valves, ventilation stops, provision refrigeration plant. |
 
@@ -80,7 +81,7 @@ classroom relay additionally accepts instructor commands only with the PIN of th
 
 | Page | Content and controls |
 |---|---|
-| Alarm list | Alarm list with tag, text, group, value, limit, time, state (unacknowledged / acknowledged / returned), acknowledgement; watch-keeping panel: attended / unattended (UMS) with readiness check, dead-man alarm. |
+| Alarm list | Alarm list with tag, text, group, value, limit, time, state (unacknowledged / acknowledged / returned), acknowledgement; watch-keeping panel: attended / unattended (UMS) with readiness check, dead-man alarm, alarm channel test. |
 | Trends | Trend recorder: freely selected plant variables against time, several time bases. |
 | Event log | Alarm and event log: every alarm, return to normal, acknowledgement, operator action, bridge order and instructor action with its time; filter by kind, export as a text file for printing. |
 | Engine log book | Engine log book: watch readings of the plant taken manually or automatically, CSV export. |

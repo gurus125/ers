@@ -113,4 +113,16 @@ export const FEEDERS = {
   deck: { name: 'Deck Machinery / Workshop', kW: 40, bus: 'msb', ne: 2 },
 };
 
+/**
+ * 220 V lighting and small power distribution behind the lighting transformers (feeder 'light').
+ * share: part of the feeder load; r: healthy insulation resistance to earth [MOhm].
+ */
+export const LIGHTING = {
+  lp1: { name: 'LP1 Accommodation lighting & sockets', share: 0.34, r: 20 },
+  lp2: { name: 'LP2 Engine room lighting', share: 0.22, r: 25 },
+  lp3: { name: 'LP3 Deck & cargo area lighting', share: 0.14, r: 10 },
+  lp4: { name: 'LP4 Galley & pantry small power', share: 0.18, r: 12 },
+  lp5: { name: 'LP5 Bridge & navigation lights', share: 0.12, r: 30 },
+};
+
 export const newMotor = () => ({ cmd: 0, on: 0, stby: 0, trip: 0, lost: 0, tSeq: 0 });

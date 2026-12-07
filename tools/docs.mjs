@@ -12,6 +12,8 @@ import { VESSEL, MOTORS, FEEDERS, TELEGRAPH } from '../js/core/plant.js';
 import { RELEASE } from '../js/core/version.js';
 import { CONDITIONS } from '../js/core/custom.js';
 import { IGG } from '../js/models/inertgas.js';
+import { INS } from '../js/models/insul.js';
+import { PROT_DEF } from '../js/models/electrical.js';
 const CONDS = CONDITIONS.length;
 
 const dir = new URL('../docs/dnv-st-0033/', import.meta.url);
@@ -34,9 +36,10 @@ const ABOUT = {
   cylinders: 'Per-cylinder exhaust, cooling and piston-cooling temperatures, maximum and compression pressure, indicator diagram (p–V and p–α) with mean indicated pressure and power.',
   perf: 'Engine load diagram (propeller curves at trial and through MCR, limits for continuous operation, barred speed range) with the live operating point and its track; performance monitoring table: eleven readings compared with the shop-trial reference at equal power, deviation with tolerance colouring and guidance for diagnosis.',
   turbo: 'Turbocharger speed, compressor map with operating point, scavenge air cooler, auxiliary blowers, exhaust receiver, economiser.',
-  msb: 'Main switchboard 450 V: three diesel generator panels (engine start/stop, breaker, governor and voltage trim, kW, kVAr, A, Hz, V), synchronising panel with synchroscope, bus tie, consumer groups with preferential trips, power management (auto / priority / load-sharing mode / minimum sets), shaft and turbo generator lamps, shore connection.',
+  msb: 'Main switchboard 450 V: three diesel generator panels (engine start/stop, breaker, governor and voltage trim, kW, kVAr, A, Hz, V), synchronising panel with synchroscope and three synchronising lamps, bus tie, consumer groups with preferential trips, power management (auto / priority / load-sharing mode / minimum sets), shaft and turbo generator lamps, shore connection.',
   esb: 'Emergency switchboard, emergency generator (auto / manual / test), 220 V and 24 V DC distribution, battery charger, all motor starters with local start/stop and stand-by selection.',
   sgtg: 'Shaft generator section (converter, breaker, load mode and set-point, capacity against shaft speed) and turbo generator section (vacuum pump, LO pump, steam stop valve, drains, roll-up, breaker, pressure or load control).',
+  eltest: 'Insulation monitors of the 450 V, 220 V and 24 V DC systems with earth lamps, feeder and lighting panel breakers for tracing an earth fault; portable insulation tester with isolation and lock-off of the circuit under test (motors, feeders, generator stator and rotor, AVR disconnection); generator protection relays with their settings (overcurrent, short-circuit, reverse power, under-voltage, under-frequency, preferential trip) and secondary injection test with the breaker in the TEST position; 24 V DC supply with charger and battery, supply test; four-quadrant power factor meter.',
   cooling: 'Sea water pumps, sea chests, central coolers, LT fresh water circuit with three-way valve controller, consumers.',
   jacket: 'Jacket (HT) cooling water circuit with preheater and controller, fresh water generator with ejector, salinity and distillate pump.',
   lube: 'Main LO pumps, cooler and filter with controller, bearing and piston cooling temperatures, cylinder lubrication, stern tube system, LO purifier.',
@@ -49,10 +52,10 @@ const ABOUT = {
   waste: 'Sewage treatment plant (aeration, chlorination, discharge) and sludge / garbage incinerator.',
   ballast: 'Six ballast tanks, two pumps, sea suction, overboard and tank valves, treatment plant (filter with back-flush, UV reactor, by-pass), draught, trim and heel.',
   bunker: 'Bunker station (manifold connection, grade, agreed rate, tank valves, line pressure, overflow), deck hydraulic power pack for mooring winches and windlass.',
-  igs: 'Oil-fired inert gas generator (burner sequence, capacity and air / fuel ratio, oxygen content, scrubbing tower with sea water), automatic venting above the oxygen limit, pressure controller, deck water seal with normal and emergency supply, cargo tank pressure and atmosphere, cargo discharge with hydraulic power packs and the electrical load they take.',
+  igs: 'Oil-fired inert gas generator (burner sequence, capacity and air / fuel ratio, oxygen content, scrubbing tower with sea water), automatic venting above the oxygen limit, pressure controller, deck water seal with normal and emergency supply, cargo tank pressure and atmosphere, cargo discharge with hydraulic power packs and the electrical load they take; test switches for the alarms and shut-downs, oxygen analyser with sample, zero and span gas.',
   emis: 'Exhaust path with SCR reactor and scrubber; SCR engage / by-pass, urea dosing unit with NOx set-point, soot blowing; scrubber damper, open / closed loop, wash water pumps and valves, alkali dosing, process and holding tanks; discharge monitoring (pH, PAH, turbidity); continuous emission monitoring with the limits of the sea area.',
   safety: 'Fire detection zones, fire and emergency fire pumps, fire main, local water mist system, CO₂ release with pre-alarm, quick-closing valves, ventilation stops, provision refrigeration plant.',
-  alarms: 'Alarm list with tag, text, group, value, limit, time, state (unacknowledged / acknowledged / returned), acknowledgement; watch-keeping panel: attended / unattended (UMS) with readiness check, dead-man alarm.',
+  alarms: 'Alarm list with tag, text, group, value, limit, time, state (unacknowledged / acknowledged / returned), acknowledgement; watch-keeping panel: attended / unattended (UMS) with readiness check, dead-man alarm, alarm channel test.',
   trends: 'Trend recorder: freely selected plant variables against time, several time bases.',
   log: 'Alarm and event log: every alarm, return to normal, acknowledgement, operator action, bridge order and instructor action with its time; filter by kind, export as a text file for printing.',
   logbook: 'Engine log book: watch readings of the plant taken manually or automatically, CSV export.',
@@ -151,6 +154,9 @@ the same folder is placed on a web server reachable by the students; see the ope
 | Inert gas plant | Oil-fired inert gas generator ${IGG.cap} m³/h (two combustion air blowers, scrubbing tower, deck water seal, pressure control at ${IGG.pSet} kPa), oxygen limit ${IGG.o2Max} % |
 | Cargo discharge | Two hydraulic power packs of ${MOTORS.chp1.kW} kW for the deepwell cargo pumps, ${IGG.packRate} m³/h each, maximum ${IGG.rateMax} m³/h |
 | Emergency generator | Automatic start on black-out, emergency switchboard |
+| Generator protection | Per breaker: overcurrent ${Math.round(PROT_DEF.oc * 100)} % inverse time, short-circuit ${Math.round(PROT_DEF.st * 100)} % / ${PROT_DEF.stT} s, reverse power ${Math.round(PROT_DEF.rp * 100)} % / ${PROT_DEF.rpT} s, under-voltage ${Math.round(PROT_DEF.uv * 100)} % / ${PROT_DEF.uvT} s, under-frequency ${Math.round(PROT_DEF.uf * 100)} % / ${PROT_DEF.ufT} s (all adjustable); preferential trip in two stages; relay test set for secondary injection |
+| Insulation monitoring | Unearthed 450 V and 220 V systems, each with insulation monitor (alarm ${INS.alarm} MΩ) and three earth lamps; 24 V DC earth fault monitor; portable insulation tester 500 V DC |
+| 24 V DC control supply | Battery for 30 minutes of the control load (${INS.iLoad} A) with charger from the emergency switchboard; low voltage alarm ${INS.vLow} V |
 | Telegraph | ${TELEGRAPH.map((t) => t.short).join(' · ')} |
 
 ### Electric motors with starters (${Object.keys(MOTORS).length})
@@ -186,7 +192,7 @@ const COMP = {
 const MAP = {
   deadship: ['1.6', '1.4'], steam: ['4.2', '1.5', '1.4'], prepare: ['1.4', '1.5'], manoeuvre: ['1.4'], seawatch: ['1.4', '1.5', '2.4'],
   anomalies: ['1.4', '1.5'], blackout: ['1.6', '1.4'], steering: ['1.4', '1.6'], scavfire: ['1.4'], flooding: ['1.5'], erfire: ['1.4', '1.6'],
-  arrival: ['1.4', '4.2'], marpol: ['1.5'], bunker: ['1.5', '2.4'], ballast: ['1.5', '2.4'], sgops: ['1.6', '1.4'], eca: ['1.4', '1.5'], cargo: ['1.5', '1.6', '1.4'],
+  arrival: ['1.4', '4.2'], marpol: ['1.5'], bunker: ['1.5', '2.4'], ballast: ['1.5', '2.4'], sgops: ['1.6', '1.4'], eca: ['1.4', '1.5'], cargo: ['1.5', '1.6', '1.4'], eltest: ['1.6'],
 };
 const missing = SCENARIOS.filter((s) => !MAP[s.id]).map((s) => s.id);
 if (missing.length) { console.error('docs.mjs: no competence mapping for exercise(s) ' + missing.join(', ')); process.exit(1); }
@@ -216,13 +222,15 @@ and which STCW competences its exercises address.
 - Environment: sea water temperature 0–34 °C, air temperature −10 to +45 °C, weather with sea state acting on the propeller (load fluctuation, racing in heavy weather), ice concentration, electrical hotel load, cargo discharge rate asked by the cargo control room, sea area with its sulphur and NOx limits.
 - Exhaust gas cleaning (scrubber, SCR) with emission monitoring; unattended-machinery mode and dead-man alarm.
 - Inert gas generator with scrubbing tower, deck water seal and pressure control, cargo tank pressure and oxygen content, cargo discharge by hydraulic power packs with its demand on the electrical plant.
+- Electrical testing: insulation monitoring and earth fault tracing on the unearthed 450 V and 220 V systems, insulation tester with isolation rules, generator protection relays with adjustable settings and secondary injection test, 24 V DC supply on its battery, synchronising by lamps when the synchroscope is defective, alarm channel test, test switches of the inert gas alarms and shut-downs with oxygen analyser calibration.
 
 ## 3. Limitations
 
 - The plant is generic. Values are representative for a ship of this size and are not those of a particular engine maker or ship.
 - Panels are emulated on screens (graphics); there is no physical console, no machinery-space mock-up and no 3D walk-through.
 - Control is by mouse or touch. Sound is synthesised and its level is not calibrated.
-- Not simulated: gas or other low-flashpoint fuels, exhaust gas recirculation, emissions of the diesel generators and the boiler, high voltage, battery systems. Of the cargo system only what concerns the engine room is simulated: the inert gas plant, the atmosphere of the cargo tanks as one volume, and the discharge as a rate with the hydraulic power it takes; individual cargo tanks, lines, stripping and tank washing belong to a liquid cargo handling simulator.
+- Not simulated: gas or other low-flashpoint fuels, exhaust gas recirculation, emissions of the diesel generators and the boiler, high voltage (the plant is 450 V), batteries for propulsion or energy storage. Of the cargo system only what concerns the engine room is simulated: the inert gas plant, the atmosphere of the cargo tanks as one volume, and the discharge as a rate with the hydraulic power it takes; individual cargo tanks, lines, stripping and tank washing belong to a liquid cargo handling simulator.
+- Electrical faults are represented at system level: insulation resistance to earth, protection relay characteristics and r.m.s. quantities. Fault currents, harmonics, switching transients and the internal circuits of electronic equipment are not computed, and no fault-finding inside an apparatus (circuit diagrams, component level) is offered.
 - The sea state acts on the propeller as a periodic load with emergence in heavy weather; ship motions themselves (six degrees of freedom, slamming, sloshing in tanks) are not computed.
 - Communication between stations is by text; voice communication is arranged by the training centre.
 - The kiosk mode and the instructor PIN keep trainees to their role; they are not a security boundary against a determined user.
@@ -246,7 +254,7 @@ pd.push(`### Knowledge, understanding and proficiency covered
 | Safety and emergency procedures, change-over of remote / automatic to local control (A-III/1.4) | Exercises 4, 7, 8, 9, 11; control position bridge / control room / local; emergency steering |
 | Steam boiler operation, water level and steam pressure (A-III/1.4, A-III/4.2) | Exercises 2 and 12; boiler with burner management, level and pressure control, low-level and flame-failure trips |
 | Pumping systems: routine pumping, bilge, ballast and cargo-related systems; oily water separator (A-III/1.5) | Exercises 10, 13, 14, 15, 18; pages Bilge & OWS, Ballast & water treatment, Fuel transfer, Inert gas & cargo discharge |
-| Generators: preparing, starting, paralleling, changing over; distribution; protections (A-III/1.6) | Exercises 1, 7, 16; Main switchboard with synchroscope, power management, shaft and turbo generator |
+| Generators: preparing, starting, paralleling, changing over; distribution; protections (A-III/1.6) | Exercises 1, 7, 16, 19; Main switchboard with synchroscope and synchronising lamps, power management, shaft and turbo generator; Insulation & protection page with relay settings and tests |
 | Control systems: flow, level, temperature and pressure control with controller characteristics (A-III/1.6) | Controller faceplates for temperature, viscosity, level and pressure loops: auto / manual, set-point, gain and integral time; functional test B-02 |
 | Operation and maintenance of machinery including pumps and piping; bunkering, ballast and fuel management (A-III/2.4) | Exercises 5, 14, 15; fuel change-over, bunkering with overflow protection, ballast exchange through the treatment plant, trim and heel |
 
@@ -254,7 +262,7 @@ pd.push(`### Knowledge, understanding and proficiency covered
 
 The exercises also give practice in competences that the standard assigns to class A and B only – keeping an
 engineering watch (A-III/1.1), detecting and identifying the cause of malfunctions (A-III/2.8), pollution
-prevention under MARPOL Annex I, IV and VI (A-III/2.11), unattended-machinery routines and recovery from dead ship. They are mentioned for the training provider's course design
+prevention under MARPOL Annex I, IV and VI (A-III/2.11), unattended-machinery routines and recovery from dead ship. Exercise 19 and the test facilities (insulation tester, relay test set, alarm channel test, inert gas test switches) give practice in items the standard lists for electro-technical officers under class S (Table 4-4, section 2.2: testing of alarm systems, 24 V supply, insulation, generator protection, synchronising). They are mentioned for the training provider's course design
 and are not part of the class C / D claim.
 
 ## 6. Exercises, initial conditions and assessment

@@ -13,6 +13,11 @@
 //  vented to atmosphere automatically; the tanks are kept at a positive pressure with not more than
 //  8 % oxygen; capacity is 125 % of the maximum discharge rate; a deck water seal stops cargo vapour
 //  from flowing back to the machinery space; the cargo pumps stop at low-low tank pressure.
+//
+//  Alarms and shut-downs act on the transmitter signals. Test switches simulate each signal for half a
+//  minute, so that the functions can be proved before a discharge without upsetting the process. The
+//  oxygen analyser can be given zero gas (nitrogen) and span gas (air) and adjusted; a drifting analyser
+//  reads low and lets gas with too much oxygen pass to the deck.
 import { clamp, lag, pid, newCtl } from '../core/util.js';
 import { MOTORS, newMotor } from '../core/plant.js';
 
@@ -30,6 +35,21 @@ export const IGG = {
   packRate: 1400, rateMax: 2800, // m3/h cargo per hydraulic power pack, maximum discharge rate
 };
 export const IGG_MOTORS = ['igb1', 'igb2', 'igsw', 'igfp', 'dsp', 'chp1', 'chp2'];
+/** Test switches: simulated signal and what it must release. */
+export const IGG_TESTS = {
+  o2: ['O₂ HIGH', 'oxygen 8 %: alarm, gas to the vent'],
+  pl: ['PRESS. LOW', 'deck main 0.3 kPa: alarm, cargo pumps stop'],
+  ph: ['PRESS. HIGH', 'deck main 13 kPa: alarm'],
+  seal: ['SEAL LOW', 'deck water seal level low: alarm'],
+  temp: ['TEMP. HIGH', 'gas 70 °C: alarm and shut-down'],
+  sw: ['SW PRESS. LOW', 'sea water pressure low: alarm and shut-down'],
+};
+const TEST_TIME = 30;
+/** Transmitter and analyser parts of the state (also added to states saved before they existed). */
+export function upgradeInertGas(s) {
+  const g = s.igg;
+  if (g.o2K === undefined) Object.assign(g, { tst: '', tstT: 0, cal: '', o2K: 1, o2Ind: g.o2, pInd: g.pDeck, sealInd: g.seal, tInd: g.tGas, swInd: g.pSw, tests: {} });
+}
 
 export function initInertGas(s) {
   s.igg = {
@@ -38,6 +58,7 @@ export function initInertGas(s) {
     pDeck: 7, o2Tk: 3.5, seal: 0.7, pv: 0,
     fuelUsed: 0, hours: 0, gasTotal: 0,
   };
+  upgradeInertGas(s);
   s.cargo = { rate: 0, stop: 0, stopT: 0, trips: 0, total: 0 };
   s.ctl.igP = newCtl(IGG.pSet, 0);
   for (const id of IGG_MOTORS) if (MOTORS[id] && !s.m[id]) s.m[id] = newMotor();
@@ -51,15 +72,26 @@ export const ullage = (s) => IGG.vCargo * (1.02 - clamp(s.bal.cargo, 0, 1));
 export function stepInertGas(s, dt) {
   const g = s.igg, c = s.cargo, m = s.m, v = s.v, f = s.f, G = IGG, ctl = s.ctl.igP;
 
+  // ======================= transmitters, test switches, oxygen analyser =======================
+  if (g.tst) { if (g.tstT === 0) g.tests[g.tst] = Math.round(s.t); g.tstT += dt; if (g.tstT > TEST_TIME || !IGG_TESTS[g.tst]) { g.tst = ''; g.tstT = 0; } }
+  const T = g.tst;
+  const sample = g.cal === 'zero' ? 0 : g.cal === 'span' ? 20.9 : g.o2;       // calibration gas in place of the process gas
+  const raw = sample * (1 - 0.15 * (f.igg_o2drift || 0));                    // an ageing cell loses sensitivity: it reads low
+  g.o2Ind = lag(g.o2Ind, T === 'o2' ? 8 : clamp(raw * g.o2K, 0, 25), 4, dt);
+  g.pInd = T === 'pl' ? 0.3 : T === 'ph' ? 13 : g.pDeck;
+  g.sealInd = T === 'seal' ? 0.2 : g.seal;
+  g.tInd = T === 'temp' ? 70 : g.tGas;
+
   // ======================= services and start interlocks =======================
   const nB = m.igb1.on + m.igb2.on;
   const swFlow = m.igsw.on ? 1 - 0.75 * (f.igg_sw || 0) : 0;                 // sea water to chamber jacket and tower
   g.pSw = lag(g.pSw, 2.6 * swFlow, 4, dt);
+  g.swInd = T === 'sw' ? 0.3 : g.pSw;
   const fuelOk = m.igfp.on && v.qcDo && s.fo.doServ.vol > 0.4;
   const airOk = s.air.pCtl > 4.5;
   g.block = [
     nB ? '' : 'no combustion air blower running',
-    g.pSw < G.swMin ? 'cooling sea water pressure low' : '',
+    g.swInd < G.swMin ? 'cooling sea water pressure low' : '',
     fuelOk ? '' : m.igfp.on ? 'no fuel from the MDO service tank' : 'fuel oil pump stopped',
     airOk ? '' : 'control air pressure low',
     g.trip ? 'shut-down not reset' : '',
@@ -70,6 +102,8 @@ export function stepInertGas(s, dt) {
     if (g.cmd === 'start' && g.state === 'stop' && !g.block) { g.state = 'purge'; g.t = 0; }
     else if (g.cmd === 'stop' && (g.state === 'purge' || g.state === 'ign' || g.state === 'run')) { g.state = 'post'; g.t = 0; }
     else if (g.cmd === 'reset' && g.state === 'trip') { g.trip = ''; g.state = 'stop'; }
+    else if (g.cmd === 'span' && g.cal === 'span') { g.o2K = 20.9 / Math.max(raw, 1); g.tests.span = Math.round(s.t); }      // span adjusted on air
+    else if (g.cmd === 'zero' && g.cal === 'zero') g.tests.zero = Math.round(s.t);
     g.cmd = '';
   }
 
@@ -79,7 +113,7 @@ export function stepInertGas(s, dt) {
   switch (g.state) {
     case 'purge':                                                             // chamber purged with air before ignition
       if (!nB) trip('Combustion air blower stopped');
-      else if (g.pSw < G.swMin) trip('Cooling sea water pressure low');
+      else if (g.swInd < G.swMin) trip('Cooling sea water pressure low');
       else if (g.t > 40) { g.state = 'ign'; g.t = 0; }
       break;
     case 'ign':
@@ -89,8 +123,8 @@ export function stepInertGas(s, dt) {
       if (!nB) trip('Combustion air blower stopped');
       else if (!fuelOk) trip('Flame failure - no fuel');
       else if (f.igg_flame) trip('Flame failure');
-      else if (g.pSw < G.swMin) trip('Cooling sea water pressure low');
-      else if (g.tGas > G.tTrip) trip('Gas temperature high');
+      else if (g.swInd < G.swMin) trip('Cooling sea water pressure low');
+      else if (g.tInd > G.tTrip) trip('Gas temperature high');
       else if (!airOk) trip('Control air pressure low');
       break;
     case 'post': g.flame = 0; if (g.t > 30) g.state = 'stop'; break;          // post-purge
@@ -111,7 +145,7 @@ export function stepInertGas(s, dt) {
 
   // ======================= delivery to deck, pressure control =======================
   // gas above the oxygen limit is vented to atmosphere automatically
-  g.toDeck = g.state === 'run' && v.igDeck && g.o2 <= G.o2Max ? 1 : 0;
+  g.toDeck = g.state === 'run' && v.igDeck && g.o2Ind <= G.o2Max ? 1 : 0;      // decided by the analyser
   if (g.toDeck) pid(ctl, g.pDeck, dt, { kp: 0.8, ti: 40 });
   else if (ctl.auto) { ctl.out = 0; ctl.i = 0; }                             // control valve closed, vent valve open
   g.qDeck = lag(g.qDeck, g.toDeck ? ctl.out * g.q : 0, 3, dt);
@@ -126,8 +160,8 @@ export function stepInertGas(s, dt) {
   // The cargo control room sets the rate; each hydraulic power pack drives pumps for 1400 m3/h.
   const packs = m.chp1.on + m.chp2.on;
   const want = s.bal.cargo > 0.02 ? Math.min(s.env.cargoRate || 0, packs * G.packRate, G.rateMax) : 0;
-  if (!c.stop && c.rate > 50 && g.pDeck < G.pLowLow) { c.stop = 1; c.stopT = 0; c.trips++; }       // low-low tank pressure stops the pumps
-  if (c.stop) { c.stopT += dt; if (g.pDeck > 3 && c.stopT > 60) c.stop = 0; }                      // restarted when the pressure is restored
+  if (!c.stop && c.rate > 50 && g.pInd < G.pLowLow) { c.stop = 1; c.stopT = 0; c.trips++; }        // low-low tank pressure stops the pumps
+  if (c.stop) { c.stopT += dt; if (g.pInd > 3 && c.stopT > 60) c.stop = 0; }                       // restarted when the pressure is restored
   const target = c.stop ? 0 : want;
   c.rate = lag(c.rate, target, target < c.rate ? 6 : 25, dt);
   if (c.rate < 0.5 && target === 0) c.rate = 0;

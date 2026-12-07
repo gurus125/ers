@@ -333,6 +333,33 @@ export const SCENARIOS = [
       { text: 'No preferential trip of consumers (enough generator capacity)', pts: 5, maintain: true, check: (s) => s.el.ne1 && s.el.ne2 },
     ],
   },
+  {
+    id: 'eltest', title: '19. Earth fault tracing and protection tests', level: 'Operational / Electro-technical', ic: 'sea', minutes: 45, stcw: 'A-III/6 electrical, electronic and control systems · A-III/1 · A-III/2',
+    brief: 'At sea, full ahead. The monthly electrical tests are due. (1) A low insulation alarm of the 450 V system will come: find the faulty circuit without losing an essential service, change over to the stand-by unit, isolate and lock off the faulty motor, confirm the fault with the insulation tester and report it. (2) Test the reverse power and overcurrent relays of the stand-by generators DG2 and DG3 by secondary injection with the breaker in the TEST position and return both to SERVICE. Report a defective relay and arrange the stand-by sequence so that the sound set starts first. (3) Measure the insulation of the DG3 stator winding. (4) Test the 24 V DC supply on its battery for at least two minutes. Later a second earth fault, on the 220 V system, has to be traced.',
+    hints: ['Insulation & protection page: the monitor shows the insulation of everything connected to the bars. A motor is seen only while it runs. Change over the duplicated services one at a time - start the stand-by unit first, then stop the running one - and watch the reading.', 'When the reading recovers the circuit is found: leave it off, ISOLATE & LOCK OFF, select it on the insulation tester and TEST for one minute. Never test a circuit that is live or can start.', 'Relay test: select the generator, rack its breaker to TEST, choose the function and the value to inject, START, and compare with the expected time. A relay that does not trip is defective.', 'Generator insulation: set stopped, ISOLATE & LOCK OFF and AVR DISCONNECT before the test - 500 V DC destroys the AVR and the rotating diodes. Reconnect and release the set afterwards.', '24 V DC: battery charger OFF for two minutes, the voltage must hold and the charger failure alarm must come; charger ON again.', '220 V earth fault: open the distribution panels one at a time, least important first, and close the sound ones again. Do not switch off the bridge and navigation lights.'],
+    setup: (sim) => { sim.s.f.rp_fail2 = 1; },                   // hidden defect, found only by testing
+    events: [
+      { at: 15, run: msg('Chief engineer: monthly electrical tests today - protection relays of the stand-by generators, DG3 insulation, 24 V battery supply. Tell me what you find.') },
+      { at: 90, run: fault('ef_ltp1', 0.75) },
+      { at: 1500, run: fault('ef_lp3', 0.8) },
+    ],
+    diag: ['ef_ltp1', 'rp_fail2', 'ef_lp3'],
+    tasks: [
+      { text: 'Faulty 450 V circuit found and taken off within 10 minutes: insulation above 1 MΩ', pts: 10, from: 90, within: 600, check: (s) => s.ins.r450 >= 1 },
+      { text: 'No.2 LT cooling pump in service, No.1 stopped, isolated and locked off', pts: 10, check: (s) => s.m.ltp2.on && !s.m.ltp1.on && !!s.m.ltp1.iso },
+      { text: 'Earth fault confirmed with the insulation tester on the isolated motor', pts: 5, check: (s) => !!s.ins.tested.ltp1 },
+      { text: 'Reverse power relays of DG2 and DG3 tested by secondary injection', pts: 10, check: (s) => !!(s.el.rt.done['2rp'] && s.el.rt.done['3rp']) },
+      { text: 'Overcurrent relays of DG2 and DG3 tested, both tripped', pts: 10, check: (s) => ['2oc', '3oc'].every((k) => s.el.rt.done[k] && s.el.rt.done[k].trip) },
+      { text: 'After the relay tests: both breakers in SERVICE and DG3 ahead of DG2 in the stand-by sequence', pts: 5, check: (s) => { const d = s.el.rt.done, g = s.el.gen; return !!(d['2rp'] && d['3rp'] && d['2oc'] && d['3oc']) && !g[1].test && !g[2].test && g[2].mode === 'auto' && (g[1].mode !== 'auto' || g[2].prio < g[1].prio); } },
+      { text: 'Insulation of the DG3 stator winding measured', pts: 10, check: (s) => !!s.ins.tested.dg3 },
+      { text: 'DG3 released after the insulation test: AVR connected, not isolated, automatic stand-by', pts: 5, check: (s) => { const g = s.el.gen[2]; return !!s.ins.tested.dg3 && !g.iso && !g.avrOut && !g.avrDmg && !g.test && g.mode === 'auto'; } },
+      { text: '24 V DC supply tested on the battery for two minutes or more, charger on again', pts: 10, check: (s) => !!s.el.btest && s.el.iChg > 0 },
+      { text: '220 V earth fault located within 8 minutes: only the faulty distribution panel left off', pts: 10, from: 1500, within: 480, check: (s) => s.ins.r220 >= 1 && ['lp1', 'lp2', 'lp4', 'lp5'].every((k) => s.el.fb[k] !== 0) },
+      { text: 'No insulation test attempted on a live or unisolated circuit, no AVR damaged', pts: 5, maintain: true, check: (s) => !s.ins.unsafe },
+      { text: 'LT cooling water pressure kept during the change-over (no low pressure alarm)', pts: 5, maintain: true, check: (s) => !(s.al.st['LT-PL'] && s.al.st['LT-PL'].a) },
+      { text: 'Bridge and navigation light supplies never switched off', pts: 5, maintain: true, check: (s) => s.el.fb.lp5 !== 0 && s.el.fb.nav !== 0 && s.el.fb.light !== 0 },
+    ],
+  },
 ];
 
 export class ScenarioEngine {

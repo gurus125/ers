@@ -3,7 +3,7 @@
 import { Mimic } from '../svg.js';
 import { fmt, clamp } from '../../core/util.js';
 import { MOTORS, FEEDERS } from '../../core/plant.js';
-import { EL } from '../../models/electrical.js';
+import { EL, syncLamps } from '../../models/electrical.js';
 
 const PHASE = { stop: 'STOPPED', start: 'STARTING', run: 'RUNNING', cool: 'COOLING DOWN', trip: 'TRIPPED' };
 const wrap = (th) => (Math.atan2(Math.sin(th), Math.cos(th)) * 180) / Math.PI;
@@ -47,10 +47,11 @@ export function msb(host, ui) {
     m.gauge(x + 290, 370, 50, { min: 0, max: 500, ticks: 10, label: 'V', fn: (s) => g(s).v * EL.Vn, zones: [[430, 470, 'g']] });
     m.val(x + 16, 455, { label: 'Current', fn: (s) => g(s).i, unit: 'A', dec: 0, w: 100 });
     m.val(x + 130, 455, { label: 'Reactive', fn: (s) => g(s).q, unit: 'kVAr', dec: 0, w: 100 });
-    m.val(x + 244, 455, { label: 'Power factor', fn: (s) => g(s).pf, dec: 2, w: 100 });
+    m.val(x + 244, 455, { label: 'Power factor', fn: (s) => g(s).pf, dec: 2, w: 100, unit: '' });
+    m.dyn(x + 344, 451, (s) => { const G = g(s); return Math.hypot(G.p, G.q) < 6 ? '' : G.p < -5 ? 'REVERSE' : G.q >= 0 ? 'lag' : 'LEAD'; }, { anchor: 'end', cls: 'note' });
     m.val(x + 16, 505, { label: 'Engine speed', fn: (s) => g(s).n * 720, unit: 'rpm', dec: 0, w: 100 });
     m.val(x + 130, 505, { label: 'Exhaust temp', fn: (s) => g(s).tExh, unit: '°C', dec: 0, w: 100, alarm: `DG${i + 1}-EXH-TH` });
-    m.val(x + 244, 505, { label: 'Fuel rack', fn: (s) => g(s).rack * 100, unit: '%', dec: 0, w: 100 });
+    m.val(x + 244, 505, { label: 'Fuel rack', fn: (s) => (g(s).rack / (1 + EL.fric)) * 100, unit: '%', dec: 0, w: 100 });
     m.val(x + 16, 555, { label: 'LO pressure', fn: (s) => g(s).pLo, unit: 'bar', w: 100, alarm: `DG${i + 1}-LO-PL` });
     m.val(x + 130, 555, { label: 'CW outlet', fn: (s) => g(s).tHt, unit: '°C', dec: 0, w: 100, alarm: `DG${i + 1}-HT-TH` });
     m.val(x + 244, 555, { label: 'Running hours', fn: (s) => g(s).hours, unit: 'h', w: 100 });
@@ -68,21 +69,22 @@ export function msb(host, ui) {
     m.button(x + 276, 674, 68, 34, 'SCOPE', () => sim.set('el.syncSel', i, null), { active: (s) => s.el.syncSel === i });
     // governor / AVR
     m.text(x + 16, 730, 'GOVERNOR SPEED SETTING', { cls: 'vlabel' });
-    m.button(x + 16, 736, 76, 32, '▼ LOWER', () => { sim.s.el.gen[i].ref = clamp(g(sim.s).ref - 0.002, 0.95, 1.08); sim.log(`ACTION DG${i + 1} governor LOWER`, 'action'); });
-    m.button(x + 98, 736, 76, 32, '▲ RAISE', () => { sim.s.el.gen[i].ref = clamp(g(sim.s).ref + 0.002, 0.95, 1.08); sim.log(`ACTION DG${i + 1} governor RAISE`, 'action'); });
+    m.button(x + 16, 736, 76, 32, '▼ LOWER', () => { sim.set(`el.gen.${i}.ref`, +clamp(g(sim.s).ref - 0.002, 0.95, 1.08).toFixed(4), null); sim.log(`ACTION DG${i + 1} governor LOWER`, 'action'); });
+    m.button(x + 98, 736, 76, 32, '▲ RAISE', () => { sim.set(`el.gen.${i}.ref`, +clamp(g(sim.s).ref + 0.002, 0.95, 1.08).toFixed(4), null); sim.log(`ACTION DG${i + 1} governor RAISE`, 'action'); });
     m.val(x + 190, 741, { fn: (s) => g(s).ref * EL.fn, unit: 'Hz', dec: 2, w: 86 });
     m.text(x + 284, 757, 'no-load', { cls: 'note' });
     m.text(x + 16, 790, 'AVR VOLTAGE SETTING', { cls: 'vlabel' });
-    m.button(x + 16, 796, 76, 32, '▼ LOWER', () => { sim.s.el.gen[i].vref = clamp(g(sim.s).vref - 0.004, 0.9, 1.1); sim.log(`ACTION DG${i + 1} AVR LOWER`, 'action'); });
-    m.button(x + 98, 796, 76, 32, '▲ RAISE', () => { sim.s.el.gen[i].vref = clamp(g(sim.s).vref + 0.004, 0.9, 1.1); sim.log(`ACTION DG${i + 1} AVR RAISE`, 'action'); });
+    m.button(x + 16, 796, 76, 32, '▼ LOWER', () => { sim.set(`el.gen.${i}.vref`, +clamp(g(sim.s).vref - 0.004, 0.9, 1.1).toFixed(4), null); sim.log(`ACTION DG${i + 1} AVR LOWER`, 'action'); });
+    m.button(x + 98, 796, 76, 32, '▲ RAISE', () => { sim.set(`el.gen.${i}.vref`, +clamp(g(sim.s).vref + 0.004, 0.9, 1.1).toFixed(4), null); sim.log(`ACTION DG${i + 1} AVR RAISE`, 'action'); });
     m.val(x + 190, 801, { fn: (s) => g(s).vref * EL.Vn, unit: 'V', dec: 0, w: 86 });
     // PMS mode
     m.button(x + 16, 838, 76, 26, 'AUTO', () => sim.set(`el.gen.${i}.mode`, 'auto', `DG${i + 1} PMS mode`), { active: (s) => g(s).mode === 'auto', color: 'green' });
     m.button(x + 98, 838, 76, 26, 'MANUAL', () => sim.set(`el.gen.${i}.mode`, 'man', `DG${i + 1} PMS mode`), { active: (s) => g(s).mode !== 'auto', color: 'amber' });
     m.text(x + 190, 856, 'Priority', { cls: 'note' });
     [1, 2, 3].forEach((p) => m.button(x + 240 + (p - 1) * 36, 838, 32, 26, String(p), () => {
-      const gs = sim.s.el.gen, old = gs[i].prio, other = gs.find((q) => q.prio === p);
-      if (other) other.prio = old; gs[i].prio = p; sim.log(`ACTION DG${i + 1} start priority ${p}`, 'action');
+      const gs = sim.s.el.gen, old = gs[i].prio, other = gs.findIndex((q) => q.prio === p);
+      if (other >= 0 && other !== i) sim.set(`el.gen.${other}.prio`, old, null);
+      sim.set(`el.gen.${i}.prio`, p, `DG${i + 1} start priority`);
     }, { active: (s) => g(s).prio === p }));
   }
 
@@ -98,12 +100,24 @@ export function msb(host, ui) {
   const needle = m.el('path', { d: `M-4 0 L0 ${-(R - 14)} L4 0 Z`, class: 'gneedle' }); m.el('circle', { cx, cy, r: 6, class: 'ghub' });
   const sel = (s) => (s.el.syncSel >= 0 ? s.el.gen[s.el.syncSel] : null);
   const act = (s) => { const g = sel(s); return g && g.phase === 'run' && !g.cb && g.v > 0.5 && s.el.bus.live ? g : null; };
-  m.on((s) => { const g = act(s); needle.setAttribute('transform', `translate(${cx} ${cy}) rotate(${g ? wrap(g.th) : 180})`); needle.style.opacity = g ? 1 : 0.25; });
+  const scope = (s) => s.el.scopeOk !== 0;                    // the instrument itself may be defective
+  m.on((s) => { const g = scope(s) ? act(s) : null; needle.setAttribute('transform', `translate(${cx} ${cy}) rotate(${g ? wrap(g.th) : scope(s) ? 180 : 97})`); needle.style.opacity = g ? 1 : 0.25; });
+  // synchronising lamps (one dark, two bright): L1 across the same phase, L2 and L3 cross-connected.
+  // They work without the synchroscope: close when L1 is dark and the other two are equally bright.
+  const lampAt = [[sx + 320, 232], [sx + 302, 262], [sx + 338, 262]].map(([x, y], k) => {
+    m.el('circle', { cx: x, cy: y, r: 10, class: 'gbezel' });
+    const c = m.el('circle', { cx: x, cy: y, r: 8, fill: '#ffd27a' });
+    m.text(x, y + 23, 'L' + (k + 1), { anchor: 'middle', cls: 'devlabel' });
+    return c;
+  });
+  m.text(sx + 320, 212, 'SYNC LAMPS', { anchor: 'middle', cls: 'devlabel' });
+  m.on((s) => { const g = act(s), b = g ? syncLamps(g, s.el.bus) : [0, 0, 0]; lampAt.forEach((c, k) => { c.style.opacity = (0.08 + 0.92 * b[k]).toFixed(2); }); });
   m.dyn(sx + 16, 120, (s) => (s.el.syncSel >= 0 ? `Incoming: DG${s.el.syncSel + 1}` : 'Select incoming generator (SCOPE)'), { cls: 'mid' });
-  m.lamp(sx + 290, 180, { label: 'SYNC', fn: (s) => { const g = act(s); return g && Math.abs(wrap(g.th)) < 12; }, color: 'green', r: 10 });
+  m.lamp(sx + 290, 180, { label: 'SYNC', fn: (s) => { const g = scope(s) ? act(s) : null; return g && Math.abs(wrap(g.th)) < 12; }, color: 'green', r: 10 });
   m.val(sx + 16, 395, { label: 'Δ Frequency', fn: (s) => { const g = act(s); return g ? (g.n - s.el.bus.n) * EL.fn : 0; }, unit: 'Hz', dec: 2, w: 100 });
   m.val(sx + 130, 395, { label: 'Δ Voltage', fn: (s) => { const g = act(s); return g ? (g.v - s.el.bus.v) * EL.Vn : 0; }, unit: 'V', dec: 0, w: 100 });
-  m.val(sx + 244, 395, { label: 'Phase angle', fn: (s) => { const g = act(s); return g ? wrap(g.th) : 0; }, unit: '°', dec: 0, w: 100 });
+  m.val(sx + 244, 395, { label: 'Phase angle', fn: (s) => { const g = scope(s) ? act(s) : null; return g ? wrap(g.th) : 0; }, unit: '°', dec: 0, w: 100 });
+  m.dyn(sx + 180, 372, (s) => (scope(s) ? '' : 'SYNCHROSCOPE DEFECTIVE - use the lamps'), { anchor: 'middle', cls: 'state-bad' });
   m.text(sx + 16, 448, 'Set the incoming governor so the pointer turns slowly', { cls: 'note' });
   m.text(sx + 16, 464, 'in the FAST direction; close the ACB just before 12 o\'clock.', { cls: 'note' });
   m.text(sx + 16, 480, 'Closing out of phase trips breakers - risk of black-out.', { cls: 'note' });
@@ -119,7 +133,7 @@ export function msb(host, ui) {
   m.lamp(sx + 250, 567, { label: 'SG', fn: (s) => s.el.sg.cb, color: 'green' }); m.lamp(sx + 305, 567, { label: 'TG', fn: (s) => s.el.tg.cb, color: 'green' });
   m.dyn(sx + 16, 644, (s) => { const p = s.el.pms; return p.starting >= 0 ? `Starting stand-by generator DG${p.starting + 1}` : p.hiT > 1 ? `High load: start in ${fmt(Math.max(0, 15 - p.hiT), 0)} s` : p.loT > 5 ? 'Low load: stop timer running' : 'Load within limits'; }, { cls: 'mid' });
   ['Start: load above 85 % for 15 s, or 100 % at once', 'Stop: remaining sets below 60 % for 5 min', 'Black-out: stand-by set starts, closes on the dead bus;', 'essential pumps restart sequentially',
-    'Preferential trip at 100 % current: NE1 5 s, NE2 10 s', 'Protection: reverse power · overcurrent ·', 'under-frequency · under-voltage'].forEach((t, i) => m.text(sx + 16, 704 + i * 17, t, { cls: 'note' }));
+    'Preferential trip at 100 % current: NE1 5 s, NE2 10 s', 'Protection relays: settings and tests on the', 'Insulation & protection page'].forEach((t, i) => m.text(sx + 16, 704 + i * 17, t, { cls: 'note' }));
   m.dyn(sx + 16, 840, (s) => `Fuel: ${s.fo.dgSel ? 'HFO' : 'MDO'} · start air ${fmt(s.air.pDg, 1)} bar · 24 V DC ${s.el.ctl24 ? 'OK' : 'LOST'}`, { cls: 'note' });
   return m;
 }

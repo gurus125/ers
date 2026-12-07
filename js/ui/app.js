@@ -81,11 +81,11 @@ export const ui = {
     const st = d.querySelector('#mst');
     ui.dlgUpdate = (s) => {
       const m = s.m[id];
-      st.textContent = m.trip ? 'TRIPPED - reset required' : m.on ? 'Running' : m.cmd ? (m.lost ? 'Waiting - sequential restart / no power' : 'Start ordered - no power') : m.stby ? 'Stand-by (auto start)' : 'Stopped';
+      st.textContent = m.iso ? 'ISOLATED AND LOCKED OFF - remove the lock on the Insulation & protection page' : m.trip ? 'TRIPPED - reset required' : m.on ? 'Running' : m.cmd ? (m.lost ? 'Waiting - sequential restart / no power' : 'Start ordered - no power') : m.stby ? 'Stand-by (auto start)' : 'Stopped';
       d.querySelector('[data-op=start]').classList.toggle('on', !!m.cmd); d.querySelector('[data-op=stby]').classList.toggle('on', !!m.stby);
     };
     ui.dlgUpdate(sim.s);
-    d.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { sim.motor(id, b.dataset.op); if (b.dataset.op !== 'reset') closeDlg(); }));
+    d.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { const r = sim.motor(id, b.dataset.op); if (r) ui.toast(`${D.name}: ${r}`, 'bad'); if (b.dataset.op !== 'reset') closeDlg(); }));
   },
   ctlPopup(id) {
     const M = CTL[id], c = () => sim.s.ctl[id];

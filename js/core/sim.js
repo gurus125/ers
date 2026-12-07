@@ -5,7 +5,7 @@ import { initAlarms, stepAlarms, ackAlarms, initWatch, stepWatch } from './alarm
 import { initME, stepME } from '../models/mainengine.js';
 import { initMEC, stepMEC } from '../models/mecontrol.js';
 import { initShip, stepShip } from '../models/ship.js';
-import { initEL, stepEL, genStart, genStop, genClose, genOpen, genReset } from '../models/electrical.js';
+import { initEL, stepEL, genStart, genStop, genClose, genOpen, genReset, upgradeEL } from '../models/electrical.js';
 import { initCooling, stepCooling } from '../models/cooling.js';
 import { initLube, stepLube } from '../models/lube.js';
 import { initFuel, stepFuel } from '../models/fuel.js';
@@ -15,7 +15,8 @@ import { initAux, initWaste, stepAux } from '../models/aux.js';
 import { initPTO, sgCmd, tgCmd } from '../models/pto.js';
 import { initHull, stepHull, bunkerCmd } from '../models/hull.js';
 import { initEmission, stepEmission } from '../models/emission.js';
-import { initInertGas, stepInertGas } from '../models/inertgas.js';
+import { initInertGas, stepInertGas, upgradeInertGas } from '../models/inertgas.js';
+import { initInsul, stepInsul } from '../models/insul.js';
 
 export const VERSION = 3;
 export const DT = 0.05;
@@ -36,7 +37,7 @@ export function coldState() {
   for (const id in MOTORS) s.m[id] = newMotor();
   s.al = initAlarms(); initWatch(s);
   s.me = initME(); s.mec = initMEC(); s.ship = initShip(); s.el = initEL(); s.el.edg.auto = 0;
-  initSteam(s); initAux(s); initWaste(s); initCooling(s); initLube(s); initFuel(s); initAir(s); initPTO(s); initHull(s); initEmission(s); initInertGas(s);
+  initSteam(s); initAux(s); initWaste(s); initCooling(s); initLube(s); initFuel(s); initAir(s); initPTO(s); initHull(s); initEmission(s); initInertGas(s); initInsul(s);
   return s;
 }
 
@@ -58,6 +59,7 @@ export class Sim {
     stepAlarms(s, dt, this.log);
     stepMEC(s, dt);
     stepEL(s, dt);
+    stepInsul(s, dt, this.log);
     this.standby(dt);
     stepAir(s, dt);
     stepCooling(s, dt);
@@ -75,6 +77,7 @@ export class Sim {
     // edge-triggered event records
     const el = s.el;
     if (el.lastSync) { this.log(el.lastSync, 'event'); el.lastSync = ''; }
+    if (el.note) { this.log(el.note, 'event'); el.note = ''; }               // test records of the electrical plant
   }
   /** Advance by simulated seconds. */
   run(seconds) { const n = Math.round(seconds / DT); for (let i = 0; i < n; i++) this.step(); }
@@ -93,7 +96,7 @@ export class Sim {
     for (const [a, b, pf, lim] of PAIRS) {
       for (const [sb, duty] of [[a, b], [b, a]]) {
         const S = s.m[sb], D = s.m[duty];
-        if (!S.stby || S.cmd || S.trip) continue;
+        if (!S.stby || S.cmd || S.trip || S.iso) continue;
         const live = MOTORS[sb].bus === 'msb' ? s.el.bus.live : s.el.esb.live;
         if (!live || !D.cmd) { s.sb[sb] = 0; continue; }
         const lostFeed = !D.on && MOTORS[duty].bus !== MOTORS[sb].bus;          // duty pump dead, stand-by fed from the other board
@@ -119,6 +122,7 @@ export class Sim {
   motor(id, op) {
     const m = this.s.m[id], D = MOTORS[id];
     if (!m) return;
+    if (m.iso && (op === 'start' || op === 'stby')) { this.log(`ACTION ${D.name}: ${op.toUpperCase()} refused - isolated and locked off`, 'action'); return 'isolated and locked off'; }
     if (op === 'start') { m.cmd = 1; m.stby = 0; m.lost = 0; }
     else if (op === 'stop') { m.cmd = 0; m.stby = 0; }
     else if (op === 'stby') { m.stby = m.stby ? 0 : 1; if (m.stby) m.cmd = 0; }
@@ -134,8 +138,8 @@ export class Sim {
     const p = path.split('.'); let o = this.s;
     if (p.some((k) => k === '__proto__' || k === 'constructor' || k === 'prototype')) return;
     for (let i = 0; i < p.length - 1; i++) o = o[p[i]];
-    o[p[p.length - 1]] = val;
-    if (label !== null) this.log(`ACTION ${label || path} = ${val}`, 'action');
+    o[p[p.length - 1]] = val !== null && typeof val === 'object' ? JSON.parse(JSON.stringify(val)) : val;   // never share a reference with the caller
+    if (label !== null) this.log(`ACTION ${label || path}${val !== null && typeof val === 'object' ? '' : ' = ' + val}`, 'action');
   }
   get(path) { let o = this.s; for (const k of path.split('.')) { if (o == null) return undefined; o = o[k]; } return o; }
   ack() { ackAlarms(this.s); this.log('ACTION Alarms acknowledged', 'action'); }
@@ -206,7 +210,11 @@ export class Sim {
     if (!s.bal) initHull(s);
     if (!s.egc) initEmission(s);
     if (!s.igg) { initInertGas(s); if (s.el.bus.live) s.m.dsp.cmd = 1; }                                       // deck seal supplied at all times
+    else upgradeInertGas(s);
     if (!s.watch) initWatch(s);
+    if (s.al.test === undefined) { s.al.test = ''; s.al.testT = 0; s.al.tests = 0; }
+    upgradeEL(s.el);
+    if (!s.ins) initInsul(s);
     this.s = s; this.acc = 0;
   }
 }

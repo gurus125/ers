@@ -15,6 +15,7 @@ import { MOTORS } from '../js/core/plant.js';
 import { ALARMS } from '../js/core/alarms.js';
 import { FAULTS } from '../js/core/faults.js';
 import { RELEASE } from '../js/core/version.js';
+import { ocTripTime } from '../js/models/electrical.js';
 
 const ic = (name) => { const sim = new Sim(); sim.restore(readFileSync(new URL(`../ics/${name}.json`, import.meta.url), 'utf8')); sim.s.log = []; return sim; };
 const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
@@ -201,6 +202,26 @@ test('P-14', 'Table 4-3 items 1.1.8 and 1.1.19 (required for class A and B; prov
     sim.ack(); sim.run(2); const dmAuto = s.watch.dm === 1;
     sim.set('watch.dmT', 0); sim.run(1700); const warn = s.watch.warn === 1 && !alarm(s, 'WATCH-DM'); sim.run(120); const dm = alarm(s, 'WATCH-DM');
     return { pass: r0.length > 0 && r1.length === 0 && !early && called && dmAuto && warn && dm, obs: `not ready with engine control in the control room ("${r0.join('; ')}"), ready on bridge control; engineers called ${called && !early ? 'after 3 min' : 'WRONG'}; dead-man timer started by the acknowledgement: ${dmAuto ? 'yes' : 'NO'}; warning at 27 min: ${warn ? 'yes' : 'NO'}; alarm at 30 min: ${dm ? 'yes' : 'NO'}` };
+  });
+
+test('P-15', 'Table 4-4 section 2.2 (electro-technical items, class S; provided in addition)', 'Electrical protection, insulation monitoring and test facilities',
+  'At sea: put an earth fault on a running pump motor; try the insulation tester on it while it runs, change over to the stand-by pump, isolate and test. Rack the breaker of a stand-by generator to TEST and inject 10 % reverse power and 150 % current into its protection relay. Switch the 24 V DC battery charger off for two minutes. Test the alarm channel of the main lubricating oil pressure.',
+  'The insulation monitor alarms without anything tripping and the reading recovers when the faulty motor is taken off. The tester refuses the live circuit and shows the fault on the isolated one. The relay trips after its set time for reverse power and within 10 % of the calculated time for overcurrent. The battery carries the control load, the charger failure alarm comes and the test is recorded. The channel test gives the alarm without slowing the engine down.',
+  'Earth fault tracing on an unearthed system, safe insulation testing, proving of protection relays and of the battery supply are routine electrical tests on board; each must behave as the real equipment does, including the refusal of unsafe actions.',
+  () => {
+    const sim = ic('sea'), s = sim.s; sim.run(30);
+    sim.fault('ef_ltp1', 0.75); sim.run(15); const low = s.ins.r450, efAl = alarm(s, 'EL-EF450') && s.m.ltp1.on && s.el.bus.live;
+    const megger = (id) => { sim.set('ins.mg.sel', id, null); sim.set('ins.mg.cmd', 'test', 'Insulation test'); sim.run(1); };
+    megger('ltp1'); const refused = !s.ins.mg.on && s.ins.unsafe === 1;
+    sim.motor('ltp2', 'start'); sim.run(8); sim.motor('ltp1', 'stop'); sim.run(12); const back = s.ins.r450, cleared = !alarm(s, 'EL-EF450');
+    sim.set('m.ltp1.iso', 1, 'isolated'); megger('ltp1'); sim.run(62); const rd = s.ins.tested.ltp1;
+    const inject = (fn, val) => { sim.set('el.rt.gen', 2, null); sim.set('el.rt.fn', fn, null); sim.set('el.rt.val', val, null); sim.set('el.rt.cmd', 'start', 'Relay test'); sim.run(1); until(sim, (x) => !x.el.rt.on, 320, 0.1); return s.el.rt.done['3' + fn]; };
+    sim.set('el.gen.2.test', 1, 'TEST position'); const rp = inject('rp', 10), oc = inject('oc', 150), calc = ocTripTime(1.5, s.el.gen[2].set); sim.set('el.gen.2.test', 0, 'SERVICE position');
+    sim.set('el.chg', 0, 'charger OFF'); sim.run(130); const v = s.el.v24, chg = alarm(s, 'EL-CHG'); sim.set('el.chg', 1, 'charger ON'); sim.run(5); const bt = s.el.btest;
+    sim.set('al.testT', 0, null); sim.set('al.test', 'ME-LO-PL', 'Alarm channel test'); sim.run(12); const ch = alarm(s, 'ME-LO-PL'); sim.run(40);
+    const pass = efAl && low < 0.1 && refused && back > 1.5 && cleared && !!rd && rd.r < 0.1 && s.ins.unsafe === 1 && rp && rp.trip === 1 && Math.abs(rp.t - 5) < 0.5 && oc && oc.trip === 1 && Math.abs(oc.t - calc) < 0.1 * calc
+      && chg && v > 23.5 && bt && bt.t >= 120 && s.el.ctl24 === 1 && ch && !s.mec.sld && !s.mec.sd && s.me.rpm > 105;
+    return { pass: !!pass, obs: `450 V insulation ${(low * 1000).toFixed(0)} kΩ with alarm, nothing tripped; tester refused the running motor; ${f2(back)} MΩ after the change-over; isolated motor measured ${rd ? (rd.r * 1000).toFixed(0) : '?'} kΩ; reverse power trip after ${rp ? f1(rp.t) : '?'} s (set 5 s); overcurrent trip after ${oc ? f1(oc.t) : '?'} s (calculated ${f1(calc)} s); battery ${f1(v)} V after ${bt ? bt.t : '?'} s with charger failure alarm; channel test alarm ${ch ? 'given' : 'MISSING'}, engine at ${s.me.rpm.toFixed(0)} rpm` };
   });
 
 // ------------------------------------------------------------------ Table 4-4 behavioural realism

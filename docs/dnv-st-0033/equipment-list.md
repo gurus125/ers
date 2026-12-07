@@ -1,6 +1,6 @@
 # Instrument and Equipment List
 
-*Engine Room Simulator 1.5.0 (2026-12-07) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.6.0 (2026-12-07) · MT TRAINING STAR · two-stroke diesel product tanker*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.2.4]. Part A lists what the training centre installs; part B lists the
@@ -16,7 +16,7 @@ simulated machinery, which is identical on every station because it is part of t
 | Server | Any PC with Node.js 18 or later running `tools/serve.mjs` (static files and classroom relay); or any static web host for stand-alone stations | |
 | Network | Local network or internet between stations and server; about 5 kbit/s per station | |
 | Printer (optional) | Any printer of the instructor PC for the alarm and event log and the debriefing report | |
-| Software release | Engine Room Simulator 1.5.0 of 2026-12-07 | |
+| Software release | Engine Room Simulator 1.6.0 of 2026-12-07 | |
 
 The simulator needs no licence dongle, no database and no connection to the internet. For remote (cloud) delivery
 the same folder is placed on a web server reachable by the students; see the operation manual.
@@ -35,6 +35,9 @@ the same folder is placed on a web server reachable by the students; see the ope
 | Inert gas plant | Oil-fired inert gas generator 3500 m³/h (two combustion air blowers, scrubbing tower, deck water seal, pressure control at 8 kPa), oxygen limit 5 % |
 | Cargo discharge | Two hydraulic power packs of 280 kW for the deepwell cargo pumps, 1400 m³/h each, maximum 2800 m³/h |
 | Emergency generator | Automatic start on black-out, emergency switchboard |
+| Generator protection | Per breaker: overcurrent 110 % inverse time, short-circuit 250 % / 0.4 s, reverse power 8 % / 5 s, under-voltage 80 % / 4 s, under-frequency 92 % / 4 s (all adjustable); preferential trip in two stages; relay test set for secondary injection |
+| Insulation monitoring | Unearthed 450 V and 220 V systems, each with insulation monitor (alarm 0.5 MΩ) and three earth lamps; 24 V DC earth fault monitor; portable insulation tester 500 V DC |
+| 24 V DC control supply | Battery for 30 minutes of the control load (38 A) with charger from the emergency switchboard; low voltage alarm 23.5 V |
 | Telegraph | F.AST · H.AST · S.AST · D.S.AST · STOP · D.SLOW · SLOW · HALF · FULL · NAV.F |
 
 ### Electric motors with starters (70)
@@ -122,22 +125,22 @@ the same folder is placed on a web server reachable by the students; see the ope
 | Galley & Laundry | 55 | Main switchboard 450 V | 1 |
 | Deck Machinery / Workshop | 40 | Main switchboard 450 V | 2 |
 
-### Alarm and monitoring system (226 alarm points)
+### Alarm and monitoring system (231 alarm points)
 
 | Group | Points | With automatic action (slow-down, shut-down, trip) |
 |---|---|---|
-| Main engine and remote control | 43 | 14 |
+| Main engine and remote control | 44 | 14 |
 | Cooling water | 5 | 0 |
 | Fuel oil | 16 | 0 |
 | Auxiliary systems, hull and deck | 48 | 0 |
 | Compressed air | 3 | 0 |
-| Electrical power plant | 100 | 0 |
+| Electrical power plant | 104 | 0 |
 | Steam plant | 10 | 0 |
 | Fire and safety | 1 | 0 |
 
 The complete alarm list with limits and delays is printed in the instructor guide (`docs/instructor-guide.md`).
 
-### Malfunction library (227)
+### Malfunction library (242)
 
 | System | Malfunctions | Of which with variable severity |
 |---|---|---|
@@ -148,12 +151,12 @@ The complete alarm list with limits and delays is printed in the instructor guid
 | Lubrication | 7 | 7 |
 | Fuel | 8 | 5 |
 | Compressed air | 4 | 4 |
-| Electrical | 29 | 20 |
+| Electrical | 43 | 31 |
 | Steam | 9 | 8 |
 | Auxiliaries | 15 | 12 |
 | Emissions | 6 | 6 |
 | Fire | 1 | 0 |
-| Cargo | 5 | 4 |
+| Cargo | 6 | 5 |
 | Motor trips | 70 | 0 |
 
 ### Initial conditions

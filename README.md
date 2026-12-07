@@ -49,7 +49,8 @@ database and no internet connection.
 | Main engine | 6-cylinder 500 × 2000 mm two-stroke, 9000 kW @ 120 rpm, turbocharger, scavenge air cooler, auxiliary blowers, per-cylinder pressures and temperatures (each cylinder slightly different), indicator diagram, load diagram with live operating point, performance monitoring against shop-trial curves |
 | Remote control | Bridge / ECR / local control, telegraph, start sequence on air, governor, scavenge-air and torque limiters, load-up programme, barred speed range, slow-down and shut-down system |
 | Ship | Fixed-pitch propeller (four quadrants), hull resistance with weather, fouling, draught and ice, sea state on the propeller (load swings, racing in heavy weather), steering and heading |
-| Electrical | 3 diesel generators, shaft generator with converter, steam turbo generator, emergency generator, shore connection, synchroscope and manual synchronising, load-sharing modes, protections, preferential trips, power management, sequential restart |
+| Electrical | 3 diesel generators, shaft generator with converter, steam turbo generator, emergency generator, shore connection, synchroscope, synchronising lamps and manual synchronising, load-sharing modes, protection relays with adjustable settings and secondary injection test, preferential trips, power management, sequential restart |
+| Insulation and control supply | Unearthed 450 V and 220 V systems with insulation monitors and earth lamps, earth fault tracing by feeder and motor, 500 V insulation tester with isolation and lock-off rules, 24 V DC battery supply with charger and supply test |
 | Cooling | Sea water, central LT fresh water and jacket (HT) circuits with three-way temperature control, preheating |
 | Lubrication | Main LO, filter, cooler, purifier, bearings, piston cooling, cylinder lubrication, stern tube |
 | Fuel | Bunkering station, bunker, settling and service tanks, transfer, purifiers, supply/circulation module, viscosity control, HFO ↔ MDO change-over |
@@ -57,10 +58,10 @@ database and no internet connection.
 | Steam | Oil-fired boiler with burner management, exhaust gas economiser, feed water, steam consumers |
 | Auxiliaries | Fresh water generator, bilge and 15 ppm separator, sewage treatment plant, sludge incinerator, steering gear, provision refrigeration, fire detection, water mist, CO₂, quick-closing valves |
 | Hull and deck | Ballast system with six tanks and UV treatment plant, draught / trim / heel, deck hydraulic power pack for mooring and anchoring |
-| Inert gas and cargo | Oil-fired inert gas generator with scrubbing tower, oxygen control, automatic venting, deck water seal and pressure control; cargo tank pressure and oxygen; cargo discharge by hydraulic power packs and its load on the power plant |
+| Inert gas and cargo | Oil-fired inert gas generator with scrubbing tower, oxygen control, automatic venting, deck water seal and pressure control; test switches for its alarms and shut-downs, oxygen analyser calibration; cargo tank pressure and oxygen; cargo discharge by hydraulic power packs and its load on the power plant |
 | Emissions | Continuous emission monitoring (CO₂, SO₂/CO₂ ratio, NOx), wet SOx scrubber in open or closed loop with wash water monitoring, SCR reactor with urea dosing, sea areas with sulphur and NOx limits |
-| Monitoring | 226 alarms (process limits and motor trips) with delays and inhibits, dead-man alarm and unattended-machinery (UMS) mode, trend recorder, event log, engine log book with CSV export |
-| Training | 5 initial conditions, 18 scored exercises plus an exercise editor for instructor-defined ones, 227 instructor malfunctions (immediate or armed for a later time), snapshots, exercise replay at ¼× to 30× with restart from any moment, printable debriefing report, classroom network with messages and collected results, trainee kiosk mode, engine-room sound |
+| Monitoring | 231 alarms (process limits and motor trips) with delays and inhibits, alarm channel test, dead-man alarm and unattended-machinery (UMS) mode, trend recorder, event log, engine log book with CSV export |
+| Training | 5 initial conditions, 19 scored exercises plus an exercise editor for instructor-defined ones, 242 instructor malfunctions (immediate or armed for a later time), snapshots, exercise replay at ¼× to 30× with restart from any moment, printable debriefing report, classroom network with messages and collected results, trainee kiosk mode, engine-room sound |
 
 ## Exercises
 
@@ -82,6 +83,7 @@ database and no internet connection.
 16. Shaft generator and turbo generator at sea
 17. Entering an emission control area
 18. Cargo discharge: power and inert gas
+19. Earth fault tracing and protection tests
 
 Objectives are checked automatically against the plant state; the Assessment page shows the score,
 penalties (black-outs, shut-downs, wrong fault reports) and the record of events.
@@ -168,16 +170,19 @@ full sea speed using only normal operator commands, so they are always consisten
 `npm test` runs, without a browser:
 
 - a cross-check of every tag, valve, motor and alarm used by the pages against the plant model,
-- a cold start from dead ship to full away using operator commands only,
-- electrical transients (load steps, generator trip, preferential trips, black-out recovery),
+- a cold start from dead ship to full away using operator commands only, checked at every stage,
+- large transients: crash astern, black-out recovery, synchronising (good, reverse power, out of
+  phase), load step with automatic start of the stand-by set,
 - the malfunctions that only show in a particular plant state,
-- all 18 exercises twice: with an idle trainee (must fail) and with a scripted expert (must pass),
+- insulation monitoring and tester, protection relay settings and tests, 24 V DC supply, alarm
+  channel test, inert gas alarm tests,
+- all 19 exercises twice: with an idle trainee (must fail) and with a scripted expert (must pass),
 - manual synchronising and local control of the main engine,
 - design requirements: steering gear 35°–30° in 28 s on one pump, emergency generator on load within
   45 s, twelve consecutive main engine starts from the receivers, receivers charged within one hour,
 - exact reproduction of a recorded exercise by the replay,
 - instructor-defined exercises: every library condition, scoring, rejection of malformed definitions,
-- the 22 functional tests of the certification test programme.
+- the 23 functional tests of the certification test programme.
 
 ## Simulator standard (DNV-ST-0033)
 

@@ -203,8 +203,8 @@ export function steering(host, ui) {
   m.text(1160, 290, 'Local non-follow-up push buttons (hold to move):', { cls: 'note' });
   const hold = (x, label, dir) => {
     const b = m.button(x, 305, 190, 70, label, () => {}, { active: (s) => s.sg.local && s.sg.localCmd === dir, color: 'amber' });
-    const on = (e) => { e.preventDefault(); if (sim.s.sg.local) { sim.s.sg.localCmd = dir; sim.log(`ACTION Local steering: ${label.replace('\n', ' ')}`, 'action'); } };
-    const off = () => { sim.s.sg.localCmd = 0; };
+    const on = (e) => { e.preventDefault(); if (sim.s.sg.local) { sim.set('sg.localCmd', dir, null); sim.log(`ACTION Local steering: ${label.replace('\n', ' ')}`, 'action'); } };
+    const off = () => { if (sim.s.sg.localCmd) sim.set('sg.localCmd', 0, null); };
     b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off);
   };
   hold(1160, '◀ PORT', -1); hold(1360, 'STARBOARD ▶', 1);
@@ -232,9 +232,9 @@ export function safety(host, ui) {
   m.val(380, 275, { label: 'Fire main pressure', fn: (s) => s.fire.fmP, unit: 'bar', w: 120 });
   tog(m, 80, 380, 200, 44, 'LOCAL WATER MIST\npurifier room', 'fire.mist', { color: 'blue', name: 'Local water mist release' });
   m.button(300, 380, 200, 44, 'QUICK-CLOSING VALVES\nTRIP', () => ui.confirm('Trip all fuel tank quick-closing valves?', () => sim.set('fire.qcv', 1, 'Quick-closing valves tripped')), { active: (s) => s.fire.qcv, color: 'red', cls: 'danger' });
-  m.button(520, 380, 200, 44, 'RESET QUICK-CLOSING\nVALVES', () => { sim.set('fire.qcv', 0, 'Quick-closing valves reset'); ['qcSett', 'qcServ', 'qcDo'].forEach((v) => { sim.s.v[v] = 1; }); });
+  m.button(520, 380, 200, 44, 'RESET QUICK-CLOSING\nVALVES', () => { sim.set('fire.qcv', 0, 'Quick-closing valves reset'); ['qcSett', 'qcServ', 'qcDo'].forEach((v) => sim.set('v.' + v, 1, null)); });
   m.button(80, 440, 200, 44, 'STOP ER VENTILATION', () => { sim.motor('erf1', 'stop'); sim.motor('erf2', 'stop'); }, { active: (s) => !s.m.erf1.on && !s.m.erf2.on, color: 'amber' });
-  m.button(300, 440, 200, 44, 'EMERGENCY STOP\nFO PUMPS & PURIFIERS', () => ['fsp1', 'fsp2', 'fcp1', 'fcp2', 'ftp', 'hpur1', 'hpur2', 'dpur', 'lopur', 'bfp'].forEach((id) => { sim.s.m[id].cmd = 0; sim.s.m[id].stby = 0; }) || sim.log('ACTION Emergency stop of FO pumps and purifiers', 'action'), { cls: 'danger' });
+  m.button(300, 440, 200, 44, 'EMERGENCY STOP\nFO PUMPS & PURIFIERS', () => ['fsp1', 'fsp2', 'fcp1', 'fcp2', 'ftp', 'hpur1', 'hpur2', 'dpur', 'lopur', 'bfp'].forEach((id) => { sim.set(`m.${id}.cmd`, 0, null); sim.set(`m.${id}.stby`, 0, null); }) || sim.log('ACTION Emergency stop of FO pumps and purifiers', 'action'), { cls: 'danger' });
   m.button(520, 440, 200, 44, 'RELEASE CO₂\nengine room', () => ui.confirm('Release CO2 into the engine room? All personnel must be evacuated and counted.', () => sim.set('fire.co2', 1, 'CO2 released to engine room')), { active: (s) => s.fire.co2, color: 'red', cls: 'danger' });
   m.pump(110, 540, 'erf1', { sym: 'fan', label: 'ER fan 1', lx: 60, ly: 4, r: 15 }); m.pump(300, 540, 'erf2', { sym: 'fan', label: 'ER fan 2', lx: 60, ly: 4, r: 15 });
   m.val(480, 525, { label: 'Engine room temp', fn: (s) => s.env.tER, unit: '°C', w: 120, alarm: 'ER-TH' });

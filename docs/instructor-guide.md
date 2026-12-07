@@ -594,7 +594,47 @@
 - If the oxygen content rises, the gas is vented automatically and the tank pressure falls within minutes: trim the air / fuel ratio towards less air and aim for 2 to 4 %.
 - The deck water seal must be supplied at all times.
 
-## Malfunction library (227)
+### 19. Earth fault tracing and protection tests
+
+| | |
+|---|---|
+| Level | Operational / Electro-technical |
+| STCW / model course | A-III/6 electrical, electronic and control systems · A-III/1 · A-III/2 |
+| Initial condition | Full away at sea |
+| Time allowed | 45 min (simulated) |
+
+**Briefing.** At sea, full ahead. The monthly electrical tests are due. (1) A low insulation alarm of the 450 V system will come: find the faulty circuit without losing an essential service, change over to the stand-by unit, isolate and lock off the faulty motor, confirm the fault with the insulation tester and report it. (2) Test the reverse power and overcurrent relays of the stand-by generators DG2 and DG3 by secondary injection with the breaker in the TEST position and return both to SERVICE. Report a defective relay and arrange the stand-by sequence so that the sound set starts first. (3) Measure the insulation of the DG3 stator winding. (4) Test the 24 V DC supply on its battery for at least two minutes. Later a second earth fault, on the 220 V system, has to be traced.
+
+**Programmed events** at 0:15, 1:30, 25:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Faulty 450 V circuit found and taken off within 10 minutes: insulation above 1 MΩ | 10 | within 10:00 of 1:30 |
+| No.2 LT cooling pump in service, No.1 stopped, isolated and locked off | 10 | action |
+| Earth fault confirmed with the insulation tester on the isolated motor | 5 | action |
+| Reverse power relays of DG2 and DG3 tested by secondary injection | 10 | action |
+| Overcurrent relays of DG2 and DG3 tested, both tripped | 10 | action |
+| After the relay tests: both breakers in SERVICE and DG3 ahead of DG2 in the stand-by sequence | 5 | action |
+| Insulation of the DG3 stator winding measured | 10 | action |
+| DG3 released after the insulation test: AVR connected, not isolated, automatic stand-by | 5 | action |
+| 24 V DC supply tested on the battery for two minutes or more, charger on again | 10 | action |
+| 220 V earth fault located within 8 minutes: only the faulty distribution panel left off | 10 | within 8:00 of 25:00 |
+| No insulation test attempted on a live or unisolated circuit, no AVR damaged | 5 | maintain |
+| LT cooling water pressure kept during the change-over (no low pressure alarm) | 5 | maintain |
+| Bridge and navigation light supplies never switched off | 5 | maintain |
+
+**Malfunctions to be diagnosed (5 points each):** Electrical – Earth fault: No.1 LT FW cooling pump motor; Electrical – DG2 reverse power relay inoperative; Electrical – Earth fault: deck lighting circuit LP3 (220 V).
+
+**Guidance for the trainee (shown on request):**
+
+- Insulation & protection page: the monitor shows the insulation of everything connected to the bars. A motor is seen only while it runs. Change over the duplicated services one at a time - start the stand-by unit first, then stop the running one - and watch the reading.
+- When the reading recovers the circuit is found: leave it off, ISOLATE & LOCK OFF, select it on the insulation tester and TEST for one minute. Never test a circuit that is live or can start.
+- Relay test: select the generator, rack its breaker to TEST, choose the function and the value to inject, START, and compare with the expected time. A relay that does not trip is defective.
+- Generator insulation: set stopped, ISOLATE & LOCK OFF and AVR DISCONNECT before the test - 500 V DC destroys the AVR and the rotating diodes. Reconnect and release the set afterwards.
+- 24 V DC: battery charger OFF for two minutes, the voltage must hold and the charger failure alarm must come; charger ON again.
+- 220 V earth fault: open the distribution panels one at a time, least important first, and close the sound ones again. Do not switch off the bridge and navigation lights.
+
+## Malfunction library (242)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -758,6 +798,20 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Turbo generator condenser air leak (vacuum falling) | variable |  |
 | Turbo generator rotor vibration (trips above 50 %) | variable |  |
 | Turbo generator nozzles fouled (output limited) | variable |  |
+| Earth fault: No.1 LT FW cooling pump motor | variable | Shows only while the pump runs: change over to No.2, isolate, test |
+| Earth fault: No.1 engine room supply fan motor | variable | Shows only while the fan runs |
+| Earth fault: No.1 main air compressor motor | variable | Comes and goes with the compressor: an intermittent earth fault alarm |
+| Earth fault: No.2 steering gear pump motor | variable | Fed from the emergency switchboard |
+| Earth fault: galley and laundry equipment (450 V feeder) | variable | Disappears when the feeder breaker is opened |
+| Earth fault: deck machinery (450 V feeder, water ingress) | variable | Disappears when the feeder breaker is opened |
+| Earth fault: DG2 stator winding | variable | Shows only with DG2 on the switchboard |
+| Earth fault: deck lighting circuit LP3 (220 V) | variable | 220 V insulation monitor; open the lighting circuits one at a time |
+| Earth fault: galley small power circuit LP4 (220 V) | variable | 220 V insulation monitor |
+| Earth fault on the 24 V DC system | variable | Positive pole to earth |
+| 24 V DC battery charger failure | on/off | The battery carries the control load for about half an hour |
+| Synchroscope defective | on/off | Synchronise with the synchronising lamps |
+| DG2 reverse power relay inoperative | on/off | Found only by testing the relay: no trip |
+| DG3 overcurrent relay time delay drifted (trips late) | variable | Relay test: measured time longer than the setting |
 
 ### Steam
 
@@ -819,6 +873,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Inert gas scrubber: sea water strainer choked | variable | Sea water pressure falls, gas temperature rises, shut-down |
 | Deck water seal: supply line blocked | variable | Seal level falls while gas flows; open the emergency supply from the fire main |
 | Cargo tank pressure / vacuum valve passing | variable | Tank pressure falls without discharge, more inert gas needed |
+| Inert gas oxygen analyser drifting (reads low) | variable | Tank oxygen rises although the analyser shows less than 5 %: check with span gas and adjust |
 
 ### Motor trips
 
@@ -895,7 +950,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.1 Provision Ref. Compressor: overload trip | on/off |  |
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 
-## Alarm list (226)
+## Alarm list (231)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -937,6 +992,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | ME-SLD | ME SLOW DOWN ACTIVE | status | 0 |
 | ME-SLD-REQ | ME slow down pre-warning | status | 0 |
 | ME-STARTFAIL | ME start failure | status | 0 |
+| ME-RC-FAIL | ME remote control power failure - local control only | status | 2 |
 | ME-GOV-LIM | ME governor fuel limiter active | status | 30 |
 | ME-TELEG | Engine telegraph - order not acknowledged | status | 15 |
 | ME-BLW | Auxiliary blower failure | status | 1 |
@@ -974,7 +1030,11 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | EL-PREF | Preferential trip - non-essential consumers tripped | status | 0 |
 | EL-EDG | Emergency generator running | status | 0 |
 | EL-EDG-FAIL | Emergency generator start failure | status | 0 |
-| EL-24V | 24 V DC battery voltage low | < 0.5 | 5 |
+| EL-24V | 24 V DC battery voltage low | < 23.5 | 5 |
+| EL-CHG | 24 V DC battery charger failure - battery discharging | status | 10 |
+| EL-EF450 | 450 V system insulation low - earth fault | < 0.5 | 5 |
+| EL-EF220 | 220 V system insulation low - earth fault | < 0.5 | 5 |
+| EL-EF24 | 24 V DC system earth fault | < 0.05 | 5 |
 | DG1-TRIP | DG1 tripped | status | 0 |
 | DG1-LO-PL | DG1 LO pressure low | < 2.5 | 3 |
 | DG1-HT-TH | DG1 HT cooling water temperature high | > 92 | 3 |

@@ -1,6 +1,6 @@
 # Operation Manual
 
-*Engine Room Simulator 1.5.0. Document required by DNV-ST-0033 [1.8.2.6] and [2.2.1.3], for regular
+*Engine Room Simulator 1.6.0. Document required by DNV-ST-0033 [1.8.2.6] and [2.2.1.3], for regular
 use at the simulator centre. The plant procedures for the trainee are on the* Procedures & model
 *page of every station; exercises, malfunctions and alarms are listed in* `../instructor-guide.md`.
 
@@ -63,6 +63,7 @@ selected station loads the initial condition and shows the briefing. During the 
 | Introduce a malfunction | *Instructor station*: find it in the library, set the severity, switch it ON or arm it with a delay; or send it to selected stations from *Classroom network* |
 | Change sea or air temperature, weather, ice, hotel load, sea area (emission limits) | *Instructor station*, Environment. Weather above about 0.6 is heavy weather: the propeller load swings and at full speed the engine races – agree a reduced speed as the bridge |
 | Play the cargo control room | *Instructor station*, Cargo control room: ask for a discharge rate (0 – 2800 m³/h). The trainee must have power, inert gas and the cargo power packs ready; the request is also a programme event of the exercise editor (cargo discharge rate) |
+| Have routine electrical tests carried out | The trainee uses the *Insulation & protection* page (insulation tester, relay test set, battery supply test), the alarm channel test on the *Alarm list* page and the test switches on the *Inert gas* page. Every test and every refused unsafe attempt is written to the event log; a hidden defect (relay that does not trip, analyser reading low, earth fault in a standing motor) is set from the malfunction library |
 | See what a trainee is doing | VIEW in the station table opens a copy of that plant |
 | Set back and repeat | Load a snapshot or the initial condition, or use replay and RESUME FROM HERE |
 
@@ -129,7 +130,7 @@ control.
 |---|---|---|
 | Daily | Start-up table of section 2 | – |
 | After every software update | `npm test`; release number on all stations; entry in `CHANGELOG.md` | Change-log |
-| Annually (to retain a certificate) | `npm run dnv` – the 22 functional tests – and a manual run of tests P-02, P-07, P-09 and I-02 on one station following `test-programme.md`; sound and kiosk mode on every station | Signed copy of `test-report.md` |
+| Annually (to retain a certificate) | `npm run dnv` – the 23 functional tests – and a manual run of tests P-02, P-07, P-09 and I-02 on one station following `test-programme.md`; sound and kiosk mode on every station | Signed copy of `test-report.md` |
 | Before renewal | All of the above; documents brought up to date; change-log since the last certificate | Submission to the certifying body |
 
 A change to the models, alarm limits, malfunctions or exercises is a change to the simulator: it gets

@@ -125,3 +125,4 @@ for (const i of [0, 1, 2]) {
   T('heavy sea: propeller racing, governor holds below overspeed', heavy.hi - heavy.lo > 10 && heavy.hi < 129 && !heavy.sim.s.mec.sd, `${heavy.lo.toFixed(1)} .. ${heavy.hi.toFixed(1)} rpm`);
   T('heavy sea costs ship speed', heavy.sim.s.ship.kn < calm.sim.s.ship.kn - 1, `${calm.sim.s.ship.kn.toFixed(1)} -> ${heavy.sim.s.ship.kn.toFixed(1)} kn`); }
 console.log(fails ? `\n${fails} FAILED` : '\nall state-dependent faults respond');
+process.exit(fails ? 1 : 0);

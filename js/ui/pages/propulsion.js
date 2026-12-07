@@ -98,7 +98,7 @@ export function ecr(host, ui) {
   m.button(202, 748, 60, 34, '+ rpm', () => sim.set('mec.fine', clamp(sim.s.mec.fine + 1, -15, 10), 'Speed fine setting'));
   m.dyn(155, 770, (s) => `fine ${s.mec.fine >= 0 ? '+' : ''}${s.mec.fine}`, { anchor: 'middle', cls: 'mid' });
   m.dyn(155, 812, (s) => `Set-point ${fmt(s.mec.sp * s.mec.dir, 1)} rpm`, { anchor: 'middle' });
-  m.dyn(155, 836, (s) => (s.mec.tgMismatch ? '▲ ACKNOWLEDGE BRIDGE ORDER ▲' : ''), { anchor: 'middle', cls: 'state-warn mid' });
+  m.dyn(155, 836, (s) => (s.mec.rcFail ? '▲ REMOTE CONTROL DEAD ▲' : s.mec.tgMismatch ? '▲ ACKNOWLEDGE BRIDGE ORDER ▲' : ''), { anchor: 'middle', cls: 'state-warn mid' });
   m.text(155, 860, 'amber = bridge order · green frame = ECR lever', { anchor: 'middle', cls: 'note' });
 
   // gauges

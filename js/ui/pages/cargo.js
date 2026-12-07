@@ -2,7 +2,7 @@
 import { Mimic } from '../svg.js';
 import { fmt, clamp } from '../../core/util.js';
 import { MOTORS } from '../../core/plant.js';
-import { IGG, ullage } from '../../models/inertgas.js';
+import { IGG, IGG_TESTS, ullage } from '../../models/inertgas.js';
 
 const SEQ = { stop: 'STOPPED', purge: 'PRE-PURGE', ign: 'IGNITION', run: 'RUNNING', post: 'POST-PURGE', trip: 'SHUT DOWN' };
 
@@ -14,7 +14,7 @@ export function inertgas(host, ui) {
 
   // ---------------------------------------------------------------- generator
   m.box(40, 85, 1010, 430, 'INERT GAS GENERATOR');
-  m.text(62, 138, 'MDO SERVICE TANK', { cls: 'vlabel' });
+  m.text(62, 126, 'MDO SERVICE TANK', { cls: 'vlabel' });
   m.pipe([[60, 150], [250, 150]], 'do', (s) => g(s).flame);
   m.pump(150, 150, 'igfp', { r: 15, label: 'Fuel oil pump', ly: 32 });
   m.text(62, 228, 'AIR', { cls: 'vlabel' });
@@ -43,7 +43,7 @@ export function inertgas(host, ui) {
   m.pipe([[690, 170], [690, 125]], 'gas', (s) => g(s).qVent > 20);
   m.text(690, 115, 'VENT TO ATMOSPHERE', { cls: 'vlabel', anchor: 'middle' });
   m.dyn(680, 150, (s) => (g(s).qVent > 20 ? `${fmt(g(s).qVent, 0)} m³/h` : ''), { cls: 'note', anchor: 'end' });
-  m.val(615, 215, { label: 'Oxygen content', fn: (s) => g(s).o2, unit: '%', dec: 1, w: 110, alarm: 'IGG-O2' });
+  m.val(615, 215, { label: 'Oxygen analyser', fn: (s) => g(s).o2Ind, unit: '%', dec: 1, w: 110, alarm: 'IGG-O2' });
   m.val(615, 270, { label: 'Production', fn: (s) => g(s).q, unit: 'm³/h', dec: 0, w: 110 });
   m.pipe([[690, 170], [820, 170]], 'gas', toDeck);
   m.cvalve(760, 170, 'igP', { label: 'PCV', ty: 30 });
@@ -71,7 +71,7 @@ export function inertgas(host, ui) {
   m.lamp(1340, 420, { label: 'Vacuum: air drawn in', fn: (s) => g(s).pv > 0, color: 'red' });
   m.text(1100, 455, `Controller set-point ${IGG.pSet} kPa · low alarm ${IGG.pLow} kPa · cargo pumps stop ${IGG.pLowLow} kPa`, { cls: 'note' });
   m.text(1100, 475, `P/V valves ${IGG.pvLift} / ${IGG.pvVac} kPa · tank atmosphere limit ${IGG.o2Tank} % oxygen`, { cls: 'note' });
-  m.dyn(1100, 495, (s) => (g(s).toDeck ? 'Inert gas on the deck main' : g(s).state === 'run' ? (g(s).o2 > IGG.o2Max ? 'Oxygen above the limit: gas vented, nothing to deck' : 'Generator running to atmosphere: deck isolating valve shut') : 'Generator not delivering'), { cls: 'note' });
+  m.dyn(1100, 495, (s) => (g(s).toDeck ? 'Inert gas on the deck main' : g(s).state === 'run' ? (g(s).o2Ind > IGG.o2Max ? 'Oxygen above the limit: gas vented, nothing to deck' : 'Generator running to atmosphere: deck isolating valve shut') : 'Generator not delivering'), { cls: 'note' });
 
   // ---------------------------------------------------------------- generator control
   m.box(40, 530, 600, 345, 'GENERATOR CONTROL');
@@ -100,32 +100,50 @@ export function inertgas(host, ui) {
   m.val(195, 765, { label: 'MDO consumption', fn: (s) => (g(s).flame ? g(s).q * IGG.fuel : 0), unit: 'kg/h', dec: 0, w: 130 });
   m.val(340, 765, { label: 'Running hours', fn: (s) => g(s).hours, unit: 'h', dec: 1, w: 120 });
   m.val(475, 765, { label: 'Gas delivered', fn: (s) => g(s).gasTotal, unit: 'm³', dec: 0, w: 130 });
-  m.lamp(70, 830, { label: `Oxygen within ${IGG.o2Max} %`, fn: (s) => g(s).state === 'run' && g(s).o2 <= IGG.o2Max, color: 'green' });
+  m.lamp(70, 830, { label: `Oxygen within ${IGG.o2Max} %`, fn: (s) => g(s).state === 'run' && g(s).o2Ind <= IGG.o2Max, color: 'green' });
   m.lamp(250, 830, { label: 'Delivering to deck', fn: (s) => g(s).toDeck, color: 'green' });
   m.lamp(430, 830, { label: 'Vented to atmosphere', fn: (s) => g(s).qVent > 20, color: 'amber' });
-  m.lamp(70, 856, { label: 'Sea water pressure', fn: (s) => g(s).pSw >= IGG.swMin, color: 'green' });
+  m.lamp(70, 856, { label: 'Sea water pressure', fn: (s) => g(s).swInd >= IGG.swMin, color: 'green' });
   m.lamp(250, 856, { label: 'Fuel available', fn: (s) => s.m.igfp.on && s.v.qcDo && s.fo.doServ.vol > 0.4, color: 'green' });
   m.lamp(430, 856, { label: 'Control air', fn: (s) => s.air.pCtl > 4.5, color: 'green' });
 
   // ---------------------------------------------------------------- cargo discharge
-  m.box(660, 530, 910, 345, 'CARGO DISCHARGE · hydraulically driven deepwell pumps');
-  m.dyn(680, 580, (s) => ((s.env.cargoRate || 0) > 0 ? `Cargo control room: discharge at ${fmt(s.env.cargoRate, 0)} m³/h requested` : 'Cargo control room: no discharge requested'), { cls: 'mid' });
-  m.pump(730, 660, 'chp1', { sym: 'M', symText: 'H1', r: 20, label: 'No.1 power pack', ly: 40 });
-  m.pump(860, 660, 'chp2', { sym: 'M', symText: 'H2', r: 20, label: 'No.2 power pack', ly: 40 });
+  m.box(660, 530, 910, 212, 'CARGO DISCHARGE · hydraulically driven deepwell pumps');
+  m.dyn(680, 572, (s) => ((s.env.cargoRate || 0) > 0 ? `Cargo control room: discharge at ${fmt(s.env.cargoRate, 0)} m³/h requested` : 'Cargo control room: no discharge requested'), { cls: 'mid' });
+  m.pump(730, 630, 'chp1', { sym: 'M', symText: 'H1', r: 20, label: 'No.1 power pack', ly: 38 });
+  m.pump(860, 630, 'chp2', { sym: 'M', symText: 'H2', r: 20, label: 'No.2 power pack', ly: 38 });
   const kW = (s) => ['chp1', 'chp2'].reduce((a, id) => a + (s.m[id].on ? (MOTORS[id].kW / 0.9) * (s.m[id].lf ?? 1) : 0), 0);
-  m.val(960, 625, { label: 'Discharge rate', fn: (s) => c(s).rate, unit: 'm³/h', dec: 0, w: 130 });
-  m.val(1110, 625, { label: 'Cargo on board', fn: (s) => s.bal.cargo * 100, unit: '%', dec: 1, w: 130 });
-  m.val(1260, 625, { label: 'Discharged', fn: (s) => c(s).total, unit: 'm³', dec: 0, w: 130 });
-  m.val(1410, 625, { label: 'Mean draught', fn: (s) => s.bal.draft, unit: 'm', dec: 2, w: 130 });
-  m.val(960, 685, { label: 'Power pack load', fn: kW, unit: 'kW', dec: 0, w: 130 });
-  m.val(1110, 685, { label: 'Switchboard load', fn: (s) => s.el.bus.p, unit: 'kW', dec: 0, w: 130 });
-  m.val(1260, 685, { label: 'Generators connected', fn: (s) => s.el.gen.filter((x) => x.cb).length, unit: '', dec: 0, w: 130 });
-  m.val(1410, 685, { label: 'Power reserve', fn: (s) => s.el.bus.cap - s.el.bus.p, unit: 'kW', dec: 0, w: 130, warn: (s) => s.el.bus.live && s.el.bus.cap - s.el.bus.p < 100 });
-  m.lamp(690, 750, { label: 'Discharge in progress', fn: (s) => c(s).rate > 50, color: 'green' });
-  m.lamp(900, 750, { label: 'Cargo pumps stopped: tank pressure low-low', fn: (s) => c(s).stop, color: 'red' });
-  m.lamp(1260, 750, { label: 'Power packs limit the rate', fn: (s) => (s.env.cargoRate || 0) > (s.m.chp1.on + s.m.chp2.on) * IGG.packRate + 1, color: 'amber' });
-  m.text(680, 795, `Each power pack drives pumps for ${IGG.packRate} m³/h and takes up to 310 kW from the switchboard: have enough generators connected before starting it.`, { cls: 'note' });
-  m.text(680, 817, 'Inert gas must reach the tanks faster than the cargo leaves them, or the tank pressure falls and the pumps are stopped.', { cls: 'note' });
-  m.text(680, 839, 'Draught, trim and list change while the cargo goes ashore: ballast is taken on the Ballast & water treatment page.', { cls: 'note' });
+  m.val(960, 598, { label: 'Discharge rate', fn: (s) => c(s).rate, unit: 'm³/h', dec: 0, w: 130 });
+  m.val(1110, 598, { label: 'Cargo on board', fn: (s) => s.bal.cargo * 100, unit: '%', dec: 1, w: 130 });
+  m.val(1260, 598, { label: 'Discharged', fn: (s) => c(s).total, unit: 'm³', dec: 0, w: 130 });
+  m.val(1410, 598, { label: 'Mean draught', fn: (s) => s.bal.draft, unit: 'm', dec: 2, w: 130 });
+  m.val(960, 652, { label: 'Power pack load', fn: kW, unit: 'kW', dec: 0, w: 130 });
+  m.val(1110, 652, { label: 'Switchboard load', fn: (s) => s.el.bus.p, unit: 'kW', dec: 0, w: 130 });
+  m.val(1260, 652, { label: 'Generators connected', fn: (s) => s.el.gen.filter((x) => x.cb).length, unit: '', dec: 0, w: 130 });
+  m.val(1410, 652, { label: 'Power reserve', fn: (s) => s.el.bus.cap - s.el.bus.p, unit: 'kW', dec: 0, w: 130, warn: (s) => s.el.bus.live && s.el.bus.cap - s.el.bus.p < 100 });
+  m.lamp(690, 702, { label: 'Discharge in progress', fn: (s) => c(s).rate > 50, color: 'green' });
+  m.lamp(900, 702, { label: 'Cargo pumps stopped: tank pressure low-low', fn: (s) => c(s).stop, color: 'red' });
+  m.lamp(1260, 702, { label: 'Power packs limit the rate', fn: (s) => (s.env.cargoRate || 0) > (s.m.chp1.on + s.m.chp2.on) * IGG.packRate + 1, color: 'amber' });
+  m.text(680, 731, `Each power pack drives pumps for ${IGG.packRate} m³/h and takes up to 310 kW: connect enough generators first. Gas must reach the tanks faster than the cargo leaves.`, { cls: 'note' });
+
+  // ---------------------------------------------------------------- tests of alarms and shut-downs, oxygen analyser
+  m.box(660, 752, 910, 123, 'ALARM AND SHUT-DOWN TESTS · OXYGEN ANALYSER');
+  m.text(680, 795, 'Simulate signal', { cls: 'note' });
+  Object.entries(IGG_TESTS).forEach(([k, [name, what]], i) => {
+    m.button(780 + i * 122, 777, 116, 28, name, () => sim.set('igg.tst', sim.s.igg.tst === k ? '' : k, `Inert gas test switch ${name} (${what})`), { active: (s) => g(s).tst === k, color: 'amber' });
+  });
+  m.dyn(1520, 795, (s) => (g(s).tst ? `${Math.max(0, Math.ceil(30 - g(s).tstT))} s` : ''), { cls: 'note' });
+  m.text(680, 834, 'Oxygen analyser', { cls: 'note' });
+  [['', 'SAMPLE GAS'], ['zero', 'ZERO GAS'], ['span', 'SPAN GAS']].forEach(([k, name], i) => {
+    m.button(780 + i * 122, 816, 116, 28, name, () => sim.set('igg.cal', k, `Oxygen analyser on ${name.toLowerCase()}`), { active: (s) => (g(s).cal || '') === k, color: k ? 'amber' : 'green' });
+  });
+  m.button(1160, 816, 116, 28, 'ADJUST', () => {
+    const k = sim.s.igg;
+    if (!k.cal) return ui.toast('Apply zero gas (nitrogen) or span gas (air) before adjusting the analyser', 'bad');
+    sim.set('igg.cmd', k.cal, `Oxygen analyser ${k.cal} adjusted`);
+  });
+  m.val(1296, 814, { fn: (s) => g(s).o2Ind, unit: '% O₂', dec: 1, w: 100 });
+  m.dyn(1410, 834, (s) => (g(s).cal === 'zero' ? 'should read 0.0' : g(s).cal === 'span' ? 'should read 20.9' : 'measuring the gas'), { cls: 'note' });
+  m.text(680, 864, 'Test before a discharge with the deck isolating valve shut: PRESS. LOW stops running cargo pumps; TEMP. HIGH and SW PRESS. LOW shut the generator down.', { cls: 'note' });
   return m;
 }

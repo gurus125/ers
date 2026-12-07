@@ -8,6 +8,7 @@ import { MOTORS } from '../js/core/plant.js';
 import { FAULT_BY_ID } from '../js/core/faults.js';
 import { Sim } from '../js/core/sim.js';
 import { SCENARIOS } from '../js/core/scenarios.js';
+import { CIRCUITS } from '../js/models/insul.js';
 
 const sim = new Sim(); sim.run(1); const s = sim.s; s.blg.ovbEmerg = 0;
 const tags = new Set(ALARMS.map((a) => a.tag));
@@ -48,6 +49,8 @@ const src = readFileSync(new URL('../js/core/scenarios.js', import.meta.url), 'u
 for (const m of src.matchAll(/fault\('([^']+)'/g)) if (!FAULT_BY_ID[m[1]]) err(`unknown fault ${m[1]} in scenarios`);
 const models = readdirSync(new URL('../js/models/', import.meta.url)).map((f) => readFileSync(new URL('../js/models/' + f, import.meta.url), 'utf8')).join('\n') + readFileSync(new URL('../js/core/alarms.js', import.meta.url), 'utf8');
 console.log('fault library vs models');
-for (const id of Object.keys(FAULT_BY_ID)) { if (id.startsWith('trip_')) continue; const base = id.replace(/\d+$/, ''); if (!models.includes(id) && !models.includes(`'${base}'`) && !models.includes(`f.${base}`) && !models.includes(`${base}' +`) && !models.includes(`'${base}`)) err(`fault ${id} is not referenced by any model`); }
+for (const id of Object.keys(FAULT_BY_ID)) { if (id.startsWith('trip_')) continue;
+  if (id.startsWith('ef_') && id !== 'ef_24v') { if (!CIRCUITS[id.slice(3)]) err(`fault ${id}: no circuit ${id.slice(3)} in the insulation model`); continue; }   // earth faults are looked up by circuit
+  const base = id.replace(/\d+$/, ''); if (!models.includes(id) && !models.includes(`'${base}'`) && !models.includes(`f.${base}`) && !models.includes(`${base}' +`) && !models.includes(`'${base}`)) err(`fault ${id} is not referenced by any model`); }
 console.log(bad ? `${bad} problems` : 'no problems');
 process.exit(bad ? 1 : 0);

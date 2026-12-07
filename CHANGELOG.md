@@ -7,6 +7,30 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.6.0 – 2026-12-07
+
+Purpose: give the electrical side of the plant the depth of the mechanical side – insulation and
+earth faults, protection that can be set and tested, the 24 V DC supply – and add the routine tests
+an engineer or electro-technical officer carries out on alarm and safety systems. The automatic test
+programme was made strict at the same time.
+
+| Action | Alteration achieved |
+|---|---|
+| Added insulation monitoring | Unearthed 450 V and 220 V systems, each with insulation monitor and three earth lamps, and a 24 V DC earth fault monitor. Every motor, feeder, lighting panel and generator winding has an insulation resistance that halves for every 10 °C; an earth fault shows only while its circuit is connected to the bars. Feeder and lighting panel breakers can be opened to trace a fault |
+| Added insulation tester | 500 V tester for any circuit, one-minute reading with charge absorption, record of readings with winding temperature. A test on a circuit that is live or not locked off is refused and recorded as unsafe. Motors and generators can be isolated and locked off (an isolated motor does not start, also not as stand-by unit or in the restart sequence). A generator tested with its AVR connected loses the AVR; a spare takes 30 minutes to fit |
+| Added protection settings and relay test | Overcurrent (inverse-time and short-time element), reverse power, under-voltage and under-frequency of every generator breaker and the preferential trip have adjustable settings. Secondary injection test with the breaker in the TEST position: expected against measured trip time, test record |
+| Changed diesel generator losses | A set without fuel takes 12 % of its rating from the bars (was 5 %), as a real diesel does, so that the reverse power relay set at 8 % trips a motoring set. The fuel rack indication is scaled so that 100 % is rated load |
+| Added 24 V DC supply | Battery for 30 minutes with charger from the emergency switchboard: voltage, charger and battery current, supply test with record. With a flat battery the remote control of the main engine and the power management are dead: the engine keeps its speed and is controlled from the local stand (new alarm) |
+| Added synchronising lamps | Three lamps (one dark, two bright) beside the synchroscope, to be used when the synchroscope is defective (new malfunction); power factor shown as lagging, leading or reverse power; four-quadrant power factor meter |
+| Added alarm channel test | Any alarm channel can be tested from the alarm page: alarm, horn and engineer call are proved; the slow-down or shut-down of the channel stays blocked |
+| Added inert gas alarm tests and analyser calibration | Test switches for high oxygen, low and high deck pressure, deck seal level, gas temperature and sea water pressure, each with its real action; oxygen analyser with sample, zero and span gas and span adjustment; malfunction "analyser reads low" |
+| Added exercise 19 | Earth fault tracing and protection tests |
+| Added page, alarms, malfunctions | Page *Insulation & protection* (34 pages); 231 alarm points (was 226); 242 malfunctions (was 227); 52 library conditions for the exercise editor (was 40) |
+| Recorded all panel actions | Governor and voltage trim, generator start priority, helm, local steering, reset of the quick-closing valves and the emergency stop of the fuel pumps now pass through the recorded command path: the replay reproduces them exactly and the plant cannot be changed while a recording is shown |
+| Made the automatic tests strict | `tools/coldstart.mjs`, `tools/transients.mjs`, `tools/scenarios.mjs` and `tools/faults-cond.mjs` printed their findings without ever failing `npm test`. They now check every stage (15 checks in the cold start, 15 in the transients, the idle score of every exercise) and end with an error if one fails. New `tools/electrical.mjs` with 52 checks of insulation, tester, relays, 24 V DC and the test facilities; functional test P-15 added to the certification test programme (23 tests) |
+| Regenerated initial conditions | New parts of the plant state (insulation, relay settings, 24 V DC, test records); older snapshots are upgraded when loaded |
+| Added operating procedures | Check-lists 25 to 29 on the Procedures page: tracing an earth fault, insulation test, relay tests, synchronising with lamps, routine tests of alarm channels, 24 V DC supply and inert gas alarms |
+
 ## 1.5.0 – 2026-12-07
 
 Purpose: let the trainee meet two situations of a tanker engineer that the plant did not have – the

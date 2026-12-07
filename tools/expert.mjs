@@ -160,6 +160,30 @@ const PLAYS = {
     at(2460); sim.set('igg.trim', -1, 'Inert gas air / fuel ratio trim');
     at(2600); report('igg_ratio');
   },
+  eltest({ sim, at, wait, report }) {
+    // 450 V earth fault: change over the LT cooling pumps, isolate, prove with the insulation tester
+    at(130); sim.ack();
+    sim.motor('ltp2', 'start'); sim.run(8); sim.motor('ltp1', 'stop'); wait((s) => s.ins.r450 >= 1, 30);
+    sim.set('m.ltp1.iso', 1, 'No.1 LT FW Cooling Pump isolated and locked off');
+    sim.set('ins.mg.sel', 'ltp1', null); sim.set('ins.mg.cmd', 'test', 'Insulation test'); sim.run(65); report('ef_ltp1');
+    // protection relays of the stand-by sets
+    for (const i of [1, 2]) {
+      sim.set(`el.gen.${i}.test`, 1, `DG${i + 1} breaker to TEST position`); sim.set('el.rt.gen', i, null);
+      for (const [fn, val] of [['rp', 10], ['oc', 150]]) { sim.set('el.rt.fn', fn, null); sim.set('el.rt.val', val, null); sim.set('el.rt.cmd', 'start', 'Relay test'); sim.run(1); wait((s) => !s.el.rt.on, 320); }
+      sim.set(`el.gen.${i}.test`, 0, `DG${i + 1} breaker to SERVICE position`);
+    }
+    report('rp_fail2'); sim.set('el.gen.1.prio', 3, null); sim.set('el.gen.2.prio', 2, 'DG3 start priority');
+    // DG3 stator insulation
+    sim.set('el.gen.2.iso', 1, 'DG3 isolated and locked off'); sim.set('el.gen.2.avrOut', 1, 'DG3 AVR disconnected');
+    sim.set('ins.mg.sel', 'dg3', null); sim.set('ins.mg.cmd', 'test', 'Insulation test'); sim.run(65);
+    sim.set('el.gen.2.avrOut', 0, 'DG3 AVR connected'); sim.set('el.gen.2.iso', 0, 'DG3 isolation removed');
+    // 24 V DC supply on the battery
+    sim.set('el.chg', 0, '24 V DC battery charger OFF'); sim.run(130); sim.set('el.chg', 1, '24 V DC battery charger ON');
+    // 220 V earth fault: least important panels first
+    at(1540); sim.ack();
+    for (const k of ['lp3']) { sim.set('el.fb.' + k, 0, 'Lighting panel OFF'); sim.run(5); }
+    wait((s) => s.ins.r220 >= 1, 20); report('ef_lp3');
+  },
 };
 
 let worst = 100;

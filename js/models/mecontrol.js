@@ -47,6 +47,11 @@ export function stepMEC(s, dt) {
 
   // ---- order ----
   let order = mec.loc === 'bridge' ? mec.bridgeOrder : mec.ecrTg;
+  // The remote control system is fed from the 24 V DC supply. Without it the levers on the bridge and in
+  // the control room are dead: the governor keeps its last speed setting, and the engine can be
+  // controlled only from the local stand.
+  mec.rcFail = !s.el.ctl24 && mec.loc !== 'local' ? 1 : 0;
+  if (mec.rcFail && mec.held !== undefined) order = mec.held; else mec.held = order;
   mec.tgMismatch = mec.loc === 'ecr' && mec.ecrTg !== mec.bridgeOrder ? 1 : 0;
   let target = TELEGRAPH[order].rpm;
   if (target !== 0) target += mec.fine * Math.sign(target);

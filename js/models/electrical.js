@@ -7,20 +7,43 @@
 //  its own mechanical power and inertia share. Reactive power is shared by AVR voltage droop.
 //  Synchronising: phase angle difference integrates the slip frequency (synchroscope).
 import { clamp, lag, ramp } from '../core/util.js';
-import { MOTORS, FEEDERS } from '../core/plant.js';
+import { MOTORS, FEEDERS, LIGHTING } from '../core/plant.js';
 import { stepPTO, PTO } from './pto.js';
 
 export const EL = {
   Pr: 900, Sr: 1125, Vn: 450, fn: 60, H: 1.3, droop: 0.04, dq: 0.04, Qr: 675,
-  fric: 0.05, edgPr: 250, shorePr: 350, pf: 0.82,
+  fric: 0.12,                    // mechanical and pumping losses per unit of rated power: a set without fuel motors at 12 %
+  rackMax: 1.19,                 // fuel rack stop: 107 % electrical output
+  edgPr: 250, shorePr: 350, pf: 0.82, In: 1443,
 };
 const TAU = 2 * Math.PI;
+
+// Protection relay of each generator breaker. Currents per unit of the rated current (1443 A), power
+// per unit of 900 kW, voltage and frequency per unit of 450 V / 60 Hz, delays in seconds.
+//   oc / ocT  overcurrent long-time: pick-up, delay at 1.2 x pick-up (inverse time characteristic)
+//   st / stT  short-time (short circuit): pick-up, definite delay
+//   rp / rpT  reverse power      uv / uvT  under-voltage      uf / ufT  under-frequency
+export const PROT_DEF = { oc: 1.1, ocT: 15, st: 2.5, stT: 0.4, rp: 0.08, rpT: 5, uv: 0.8, uvT: 4, uf: 0.92, ufT: 4 };
+/** Setting ranges: [min, max, step]. */
+export const PROT_LIM = { oc: [0.9, 1.3, 0.05], ocT: [5, 60, 5], st: [1.5, 4, 0.5], stT: [0.1, 1, 0.1], rp: [0.02, 0.15, 0.01], rpT: [1, 15, 1], uv: [0.6, 0.9, 0.05], uvT: [1, 10, 1], uf: [0.88, 0.97, 0.01], ufT: [1, 10, 1] };
+
+/** Trip time [s] of the overcurrent relay at a steady current i [per unit]; Infinity below the pick-up. */
+export function ocTripTime(i, P) {
+  if (i >= P.st) return P.stT;
+  if (i <= P.oc) return Infinity;
+  return Math.min(600, (P.ocT * 0.44) / ((i / P.oc) ** 2 - 1));
+}
+/** Excitation available: AVR malfunction, AVR destroyed by an insulation test. */
+const avr = (g, k, f) => (1 - 0.5 * (f['dg_avr' + k] || 0)) * (g.avrDmg ? 0.06 : 1);
 
 function newGen(i) {
   return {
     phase: 'stop', n: 0, ref: 1.0, rack: 0, boost: 0, pm: 0, cb: 0, vref: 1.0, v: 0, p: 0, q: 0, i: 0, pf: 1,
     th: 0, mode: 'auto', prio: i + 1, t: 0, revT: 0, ocT: 0, uvT: 0, trip: '', tHt: 30, tLo: 30, pLo: 0, tExh: 30,
     hours: 0, unload: 0, syncReq: 0, loT: 0, mf: 0,
+    // test and maintenance: isolated and locked off, breaker in the TEST position, AVR disconnected and
+    // rotating diodes short-circuited for insulation tests, AVR damaged / being replaced, winding temperature
+    iso: 0, test: 0, avrOut: 0, avrDmg: 0, avrFix: 0, tW: 30, ufT: 0, set: { ...PROT_DEF },
   };
 }
 
@@ -34,7 +57,22 @@ export function initEL() {
     pms: { auto: 1, share: 'sym', minGens: 1, hiT: 0, loT: 0, boT: 0, starting: -1, startT: 0 },
     ne1: 1, ne2: 1, prefT: 0, syncSel: -1, ctl24: 1, batt: 1, blackout: 0, boCount: 0, dgFuel: 0, dgAir: 0, pMotors: 0,
     lastSync: '',
+    fb: { light: 1, nav: 1, emlt: 1, galley: 1, deck: 1, lp1: 1, lp2: 1, lp3: 1, lp4: 1, lp5: 1 },      // feeder breakers
+    pt: { pick: 1.0, t1: 5, t2: 10 },                                                                  // preferential trip relay
+    chg: 1, v24: 27.2, iChg: 0, iBatt: 0, dis: 0, vMin: 99, btest: 0, note: '', scopeOk: 1,                                // 24 V DC charger breaker, battery, last supply test
+    rt: { gen: 0, fn: 'rp', val: 10, cmd: '', on: 0, t: 0, acc: 0, pick: 0, msg: '', res: '', done: {} },   // relay test set
   };
+}
+
+/** Bring an electrical state saved by an earlier release up to date (new parts in their normal condition). */
+export function upgradeEL(el) {
+  const d = initEL(), n = newGen(0);
+  for (const k of ['fb', 'pt', 'rt']) if (!el[k]) el[k] = d[k];
+  for (const k of ['chg', 'v24', 'iChg', 'iBatt', 'dis', 'vMin', 'btest', 'note', 'scopeOk']) if (el[k] === undefined) el[k] = d[k];
+  for (const g of el.gen) {
+    for (const k of ['iso', 'test', 'avrOut', 'avrDmg', 'avrFix', 'tW', 'ufT']) if (g[k] === undefined) g[k] = n[k];
+    if (!g.set) g.set = { ...PROT_DEF };
+  }
 }
 
 // ---------------- operator commands ----------------
@@ -42,6 +80,8 @@ export function genStart(s, i) {
   const g = s.el.gen[i];
   if (g.phase !== 'stop') return 'already running';
   if (g.trip) return 'trip not reset';
+  if (g.iso) return 'isolated and locked off';
+  if (g.avrOut) return 'AVR disconnected for insulation test';
   if (s.air.pDg < 9) return 'starting air pressure low';
   g.phase = 'start'; g.t = 0; s.el.dgAir += 1.4;
   return '';
@@ -58,6 +98,7 @@ export function genReset(s, i) { const g = s.el.gen[i]; g.trip = ''; if (g.phase
 /** Close generator breaker. Checks synchronism; a bad closure trips and may black out the plant. */
 export function genClose(s, i, auto) {
   const el = s.el, g = el.gen[i];
+  if (g.test) return 'breaker in TEST position';
   if (g.cb || g.phase !== 'run' || g.v < 0.85 || g.n < 0.9) return 'generator not ready';
   if (el.shore.cb) return 'interlocked: shore connection in';
   if (!el.bus.live) { g.cb = 1; g.th = 0; return ''; }
@@ -92,6 +133,7 @@ function motorsAndLoads(s, dt) {
     if (D.ne === 1 && !el.ne1) live = 0;
     if (D.ne === 2 && !el.ne2) live = 0;
     if (f['trip_' + id]) m.trip = 1;
+    if (m.iso) { m.cmd = 0; m.stby = 0; }                      // isolator open and locked off
     if (!live) { if (m.on || m.cmd) m.lost = 1; m.on = 0; m.tSeq = 0; }
     else if (m.trip) { m.on = 0; }
     else if (m.cmd) {
@@ -108,9 +150,11 @@ function motorsAndLoads(s, dt) {
   }
   for (const id in FEEDERS) {
     const D = FEEDERS[id];
+    if (el.fb[id] === 0) continue;
     if (D.ne === 1 && !el.ne1) continue;
     if (D.ne === 2 && !el.ne2) continue;
-    const k = id === 'deck' ? s.env.deckLoad : 1;
+    let k = id === 'deck' ? s.env.deckLoad : 1;
+    if (id === 'light') { k = 0; for (const lp in LIGHTING) if (el.fb[lp] !== 0) k += LIGHTING[lp].share; }
     if (D.bus === 'msb') pM += D.kW * k; else pE += D.kW * k;
   }
   pM += (f.el_extra_load || 0) * 600;
@@ -146,10 +190,6 @@ export function stepEL(s, dt) {
   else { el.esb.live = 0; el.esb.src = 'none'; el.esb.f = 0; el.esb.v = 0; edg.p = 0; }
   el.esb.p = el.esb.live ? pE : 0;
 
-  // 24 V DC battery-backed control supply
-  el.batt = clamp(el.batt + (el.esb.live ? 0.002 : -1 / 1800) * dt, 0, 1);
-  el.ctl24 = el.batt > 0.05 || el.esb.live ? 1 : 0;
-
   // ---------------- shore connection ----------------
   const sh = el.shore;
   if (!sh.avail) sh.cb = 0;
@@ -172,7 +212,7 @@ export function stepEL(s, dt) {
         break;
       case 'run': case 'cool': {
         const ref = g.phase === 'cool' && !g.cb ? Math.min(g.ref, 1.0) : g.ref;
-        rackCmd = clamp((ref - g.n) / E.droop + E.fric, 0, 1.12);
+        rackCmd = clamp((ref - g.n) / E.droop + E.fric, 0, E.rackMax);
         if (g.phase === 'cool') { g.t -= dt; if (g.t <= 0) { g.phase = 'stop'; g.cb = 0; } }
         break;
       }
@@ -216,11 +256,11 @@ export function stepEL(s, dt) {
     // reactive power sharing by voltage droop
     const qLoad = pDg * Math.tan(Math.acos(E.pf)) * bus.v * bus.v;
     let sumV = 0;
-    for (const g of on) sumV += g.vref * Math.min(bus.n / 0.95, 1) * (1 - 0.5 * (f['dg_avr' + (el.gen.indexOf(g) + 1)] || 0));
+    for (const g of on) sumV += g.vref * Math.min(bus.n / 0.95, 1) * avr(g, el.gen.indexOf(g) + 1, f);
     vTarget = (sumV * E.Qr - E.dq * qLoad) / (nG * E.Qr);
     bus.v = lag(bus.v, clamp(vTarget, 0, 1.2), 0.25, dt);
     for (const g of on) {
-      const ve = g.vref * Math.min(bus.n / 0.95, 1) * (1 - 0.5 * (f['dg_avr' + (el.gen.indexOf(g) + 1)] || 0));
+      const ve = g.vref * Math.min(bus.n / 0.95, 1) * avr(g, el.gen.indexOf(g) + 1, f);
       g.q = ((ve - vTarget) / E.dq) * E.Qr;
       g.v = bus.v;
     }
@@ -238,13 +278,17 @@ export function stepEL(s, dt) {
       if (g.phase === 'run' || g.phase === 'cool') g.n = clamp(g.n + ((g.pm / Math.max(g.n, 0.2) - E.fric * g.n) / (2 * E.H)) * dt, 0, 1.3);
       else if (g.phase !== 'start') g.n = Math.max(0, g.n - 0.12 * dt);
       g.p = 0; g.q = 0;
-      g.v = lag(g.v, g.n > 0.5 ? g.vref * Math.min(g.n / 0.95, 1) * (1 - 0.5 * (f['dg_avr' + k] || 0)) : 0, 0.4, dt);
+      g.v = lag(g.v, g.n > 0.5 ? g.vref * Math.min(g.n / 0.95, 1) * avr(g, k, f) : 0, 0.4, dt);
       g.th = (g.th + TAU * E.fn * (g.n - bus.n) * dt) % TAU;
     }
     const sKva = Math.hypot(g.p, g.q);
     g.i = g.v > 0.1 ? (sKva * 1000) / (Math.sqrt(3) * g.v * E.Vn) : 0;
     g.pf = sKva > 5 ? Math.abs(g.p) / sKva : 1;
     const load = clamp(g.p / E.Pr, 0, 1.2), running = g.n > 0.3;
+    // stator winding temperature (space heater keeps a standing machine a little above ambient)
+    g.tW = lag(g.tW, s.env.tER + (running ? 12 + 58 * (sKva / E.Sr) ** 2 : bus.live ? 6 : 0), running ? 600 : 3600, dt);
+    if (g.cb) g.test = 0;                                     // the TEST position exists only with the breaker open
+    if (g.avrFix > 0) { g.avrFix -= dt; if (g.avrFix <= 0) { g.avrFix = 0; g.avrDmg = 0; } }
     // auxiliaries: engine-driven LO pump, HT cooling against LT system, exhaust
     const pl = (4.6 * Math.min(g.n, 1) ** 2 + (bus.live && g.phase === 'stop' ? 0.5 : 0)) * (1 - 0.8 * (f['dg_lo' + k] || 0));
     g.pLo = lag(g.pLo, pl, 1, dt);
@@ -267,12 +311,14 @@ export function stepEL(s, dt) {
     }
     // breaker protections
     if (g.cb) {
-      if (g.p < -0.08 * E.Pr) { g.revT += dt; if (g.revT > 5) { g.cb = 0; g.trip = 'Reverse power'; g.revT = 0; } } else g.revT = 0;
-      const iPu = g.i / 1443;
-      if (iPu > 1.1) { g.ocT += dt; if (g.ocT > 15) { g.cb = 0; g.trip = 'Overcurrent'; g.ocT = 0; } } else g.ocT = Math.max(0, g.ocT - dt);
-      if (bus.n < 0.92 || bus.v < 0.8) { g.uvT += dt; if (g.uvT > 4) { g.cb = 0; g.trip = bus.n < 0.92 ? 'Under-frequency' : 'Under-voltage'; g.uvT = 0; } }
-      else if (g.n > 0.3) g.uvT = 0;
-    }
+      const P = g.set, iPu = g.i / E.In;
+      if (g.p < -P.rp * E.Pr && !f['rp_fail' + k]) { g.revT += dt; if (g.revT > P.rpT) { g.cb = 0; g.trip = 'Reverse power'; g.revT = 0; } } else g.revT = 0;
+      // overcurrent: the relay integrates towards its inverse-time characteristic and resets slowly
+      const tt = ocTripTime(iPu, P) * (1 + 2 * (f['ocr_slow' + k] || 0));
+      if (tt < Infinity) { g.ocT += dt / tt; if (g.ocT >= 1) { g.cb = 0; g.trip = iPu >= P.st ? 'Short-circuit trip' : 'Overcurrent'; g.ocT = 0; } } else g.ocT = Math.max(0, g.ocT - dt / 60);
+      if (bus.n < P.uf) { g.ufT += dt; if (g.ufT > P.ufT) { g.cb = 0; g.trip = 'Under-frequency'; g.ufT = 0; } } else g.ufT = 0;
+      if (bus.v < P.uv) { g.uvT += dt; if (g.uvT > P.uvT) { g.cb = 0; g.trip = g.trip || 'Under-voltage'; g.uvT = 0; } } else g.uvT = 0;
+    } else { g.revT = 0; g.ocT = 0; g.uvT = 0; g.ufT = 0; }
     if (g.trip && g.phase !== 'stop' && g.phase !== 'trip') {
       g.cb = 0;
       // electrical trips leave the engine running; engine faults stop it
@@ -283,20 +329,71 @@ export function stepEL(s, dt) {
   el.dgFuel = dgFuel;
 
   // preferential trip of non-essential consumers
-  const maxI = Math.max(...el.gen.map((g) => (g.cb ? g.i / 1443 : 0)), el.sg.cb && el.sg.cap > 1 ? el.sg.p / el.sg.cap : 0);
-  if (maxI > 1.0) { el.prefT += dt; if (el.prefT > 5) el.ne1 = 0; if (el.prefT > 10) el.ne2 = 0; } else el.prefT = Math.max(0, el.prefT - dt);
+  const maxI = Math.max(...el.gen.map((g) => (g.cb ? g.i / E.In : 0)), el.sg.cb && el.sg.cap > 1 ? el.sg.p / el.sg.cap : 0);
+  if (maxI > el.pt.pick) { el.prefT += dt; if (el.prefT > el.pt.t1) el.ne1 = 0; if (el.prefT > el.pt.t2) el.ne2 = 0; } else el.prefT = Math.max(0, el.prefT - dt);
 
   // black-out bookkeeping
   if (!bus.live) { if (!el.blackout && s.t > 1 && el.wasLive) { el.boCount++; } el.blackout = 1; } else { el.blackout = 0; el.wasLive = 1; }
 
-  if (pms.auto) stepPMS(s, dt);
+  el.scopeOk = f.sync_scope ? 0 : 1;                          // synchroscope instrument; the synchronising lamps are independent of it
+  stepRelayTest(s, dt);
+  if (pms.auto && el.ctl24) stepPMS(s, dt);                   // the power management needs the 24 V DC control supply
+}
+
+/**
+ * Brightness 0..1 of the three synchronising lamps for an incoming generator. L1 is connected across
+ * the same phase of generator and bars (dark at synchronism), L2 and L3 are cross-connected (equally
+ * bright at synchronism); the light appears to rotate with the slip frequency.
+ */
+export function syncLamps(g, bus) {
+  const v = Math.min(1, (g.v + bus.v) / 2);
+  return [0, 2.0944, -2.0944].map((ph) => Math.abs(Math.sin((g.th + ph) / 2)) * v);
+}
+
+// ---------------- protection relay test (secondary injection, breaker in the TEST position) ----------------
+// The test set feeds a simulated current, power, voltage or frequency into the relay of the selected
+// generator breaker and measures the time to the trip signal. rt.val: % of rated current (oc),
+// % reverse power (rp), % of rated voltage (uv), Hz (uf).
+export const RELAY_FN = { oc: 'Overcurrent', rp: 'Reverse power', uv: 'Under-voltage', uf: 'Under-frequency' };
+/** Trip time the relay should show for a test value with its present settings (Infinity = must not trip). */
+export function relayExpect(fn, val, P) {
+  if (fn === 'oc') return ocTripTime(val / 100, P);
+  if (fn === 'rp') return val / 100 >= P.rp - 1e-9 ? P.rpT : Infinity;
+  if (fn === 'uv') return val / 100 < P.uv ? P.uvT : Infinity;
+  return val / EL.fn < P.uf ? P.ufT : Infinity;
+}
+function stepRelayTest(s, dt) {
+  const el = s.el, rt = el.rt, f = s.f, g = el.gen[rt.gen], k = rt.gen + 1;
+  if (!g) { rt.on = 0; rt.cmd = ''; return; }
+  if (rt.cmd) {
+    if (rt.cmd === 'start') {
+      if (!g.test) rt.msg = 'Rack the breaker to the TEST position first';
+      else { rt.on = 1; rt.t = 0; rt.acc = 0; rt.res = ''; rt.msg = ''; }
+    } else if (rt.cmd === 'stop') rt.on = 0;
+    rt.cmd = '';
+  }
+  if (!rt.on) { rt.pick = 0; return; }
+  if (!g.test) { rt.on = 0; rt.msg = 'Test stopped: breaker no longer in the TEST position'; return; }
+  let tt = relayExpect(rt.fn, rt.val, g.set);
+  if (rt.fn === 'oc') tt *= 1 + 2 * (f['ocr_slow' + k] || 0);
+  if (rt.fn === 'rp' && f['rp_fail' + k]) tt = Infinity;
+  rt.t += dt; rt.pick = tt < Infinity ? 1 : 0;
+  if (tt < Infinity) rt.acc += dt / tt;
+  const limit = rt.fn === 'oc' ? 300 : 30;
+  if (rt.acc >= 1 || rt.t >= limit) {
+    const trip = rt.acc >= 1 ? 1 : 0;
+    rt.on = 0; rt.pick = 0;
+    rt.res = trip ? `TRIP after ${rt.t.toFixed(1)} s` : `NO TRIP within ${limit} s`;
+    rt.done[k + rt.fn] = { v: rt.val, t: +rt.t.toFixed(2), trip, at: Math.round(s.t) };
+    el.note = `TEST   DG${k} protection relay, ${RELAY_FN[rt.fn].toLowerCase()} at ${rt.val}${rt.fn === 'uf' ? ' Hz' : ' %'}: ${trip ? 'trip after ' + rt.t.toFixed(1) + ' s' : 'NO TRIP within ' + limit + ' s'}`;
+  }
 }
 
 // ---------------- power management system ----------------
 function stepPMS(s, dt) {
   const el = s.el, pms = el.pms, E = EL, bus = el.bus;
   const gens = el.gen;
-  const auto = (g) => g.mode === 'auto' && !g.trip;
+  const auto = (g) => g.mode === 'auto' && !g.trip && !g.iso && !g.test;
   const order = [0, 1, 2].sort((a, b) => gens[a].prio - gens[b].prio);
   const nextStandby = () => order.find((i) => auto(gens[i]) && gens[i].phase === 'stop' && s.air.pDg >= 9);
   const online = gens.filter((g) => g.cb);

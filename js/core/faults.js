@@ -80,6 +80,23 @@ add('sg_cool', 'Electrical', 'Shaft generator converter cooling reduced (capacit
 add('tg_vac', 'Electrical', 'Turbo generator condenser air leak (vacuum falling)');
 add('tg_vib', 'Electrical', 'Turbo generator rotor vibration (trips above 50 %)');
 add('tg_nozzle', 'Electrical', 'Turbo generator nozzles fouled (output limited)');
+// insulation, protection and test facilities
+for (const [id, name, hint] of [
+  ['ltp1', 'No.1 LT FW cooling pump motor', 'Shows only while the pump runs: change over to No.2, isolate, test'],
+  ['erf1', 'No.1 engine room supply fan motor', 'Shows only while the fan runs'],
+  ['mac1', 'No.1 main air compressor motor', 'Comes and goes with the compressor: an intermittent earth fault alarm'],
+  ['sgp2', 'No.2 steering gear pump motor', 'Fed from the emergency switchboard'],
+  ['galley', 'galley and laundry equipment (450 V feeder)', 'Disappears when the feeder breaker is opened'],
+  ['deck', 'deck machinery (450 V feeder, water ingress)', 'Disappears when the feeder breaker is opened'],
+  ['dg2', 'DG2 stator winding', 'Shows only with DG2 on the switchboard'],
+  ['lp3', 'deck lighting circuit LP3 (220 V)', '220 V insulation monitor; open the lighting circuits one at a time'],
+  ['lp4', 'galley small power circuit LP4 (220 V)', '220 V insulation monitor'],
+]) add('ef_' + id, 'Electrical', `Earth fault: ${name}`, true, hint);
+add('ef_24v', 'Electrical', 'Earth fault on the 24 V DC system', true, 'Positive pole to earth');
+add('chg_fail', 'Electrical', '24 V DC battery charger failure', false, 'The battery carries the control load for about half an hour');
+add('sync_scope', 'Electrical', 'Synchroscope defective', false, 'Synchronise with the synchronising lamps');
+add('rp_fail2', 'Electrical', 'DG2 reverse power relay inoperative', false, 'Found only by testing the relay: no trip');
+add('ocr_slow3', 'Electrical', 'DG3 overcurrent relay time delay drifted (trips late)', true, 'Relay test: measured time longer than the setting');
 // steam
 add('blr_flame', 'Steam', 'Boiler flame failure (photocell / fuel)', false);
 add('blr_burner_foul', 'Steam', 'Boiler burner nozzle fouled');
@@ -119,6 +136,7 @@ add('igg_ratio', 'Cargo', 'Inert gas generator: air / fuel ratio controller drif
 add('igg_sw', 'Cargo', 'Inert gas scrubber: sea water strainer choked', true, 'Sea water pressure falls, gas temperature rises, shut-down');
 add('igg_seal', 'Cargo', 'Deck water seal: supply line blocked', true, 'Seal level falls while gas flows; open the emergency supply from the fire main');
 add('igg_leak', 'Cargo', 'Cargo tank pressure / vacuum valve passing', true, 'Tank pressure falls without discharge, more inert gas needed');
+add('igg_o2drift', 'Cargo', 'Inert gas oxygen analyser drifting (reads low)', true, 'Tank oxygen rises although the analyser shows less than 5 %: check with span gas and adjust');
 for (const id in MOTORS) add('trip_' + id, 'Motor trips', MOTORS[id].name + ': overload trip', false);
 
 export const FAULTS = F;

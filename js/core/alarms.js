@@ -5,6 +5,7 @@ const bus = (s) => s.el.bus.live;
 import { BAL } from '../models/hull.js';
 import { FO } from '../models/fuel.js';
 import { IGG } from '../models/inertgas.js';
+import { INS } from '../models/insul.js';
 const A = [];
 const def = (tag, text, grp, fn, type, lim, dly = 2, inh = null, act = '') => A.push({ tag, text, grp, fn, type, lim, dly, inh, act });
 
@@ -47,6 +48,7 @@ def('ME-SD', 'ME SHUT DOWN ACTIVE', 'ME', (s) => s.mec.sd, 'on', 1, 0);
 def('ME-SLD', 'ME SLOW DOWN ACTIVE', 'ME', (s) => s.mec.sld, 'on', 1, 0);
 def('ME-SLD-REQ', 'ME slow down pre-warning', 'ME', (s) => (s.mec.sldT > 0 && !s.mec.sld ? 1 : 0), 'on', 1, 0);
 def('ME-STARTFAIL', 'ME start failure', 'ME', (s) => s.mec.startFail, 'on', 1, 0);
+def('ME-RC-FAIL', 'ME remote control power failure - local control only', 'ME', (s) => s.mec.rcFail, 'on', 1, 2);
 def('ME-GOV-LIM', 'ME governor fuel limiter active', 'ME', (s) => s.mec.limScav || s.mec.limTq, 'on', 1, 30);
 def('ME-TELEG', 'Engine telegraph - order not acknowledged', 'ME', (s) => s.mec.tgMismatch, 'on', 1, 15);
 def('ME-BLW', 'Auxiliary blower failure', 'ME', (s) => (s.m.blw1.trip || s.m.blw2.trip ? 1 : 0), 'on', 1, 1);
@@ -88,7 +90,11 @@ def('EL-LOAD', 'Generator load high', 'ELEC', (s) => (s.el.bus.cap ? (s.el.bus.p
 def('EL-PREF', 'Preferential trip - non-essential consumers tripped', 'ELEC', (s) => (s.el.ne1 && s.el.ne2 ? 0 : 1), 'on', 1, 0);
 def('EL-EDG', 'Emergency generator running', 'ELEC', (s) => (s.el.edg.phase === 'run' ? 1 : 0), 'on', 1, 0);
 def('EL-EDG-FAIL', 'Emergency generator start failure', 'ELEC', (s) => s.el.edg.fail, 'on', 1, 0);
-def('EL-24V', '24 V DC battery voltage low', 'ELEC', (s) => s.el.batt, 'lo', 0.5, 5);
+def('EL-24V', '24 V DC battery voltage low', 'ELEC', (s) => s.el.v24, 'lo', INS.vLow, 5);
+def('EL-CHG', '24 V DC battery charger failure - battery discharging', 'ELEC', (s) => (s.el.esb.live && s.el.iChg <= 0 ? 1 : 0), 'on', 1, 10);
+def('EL-EF450', '450 V system insulation low - earth fault', 'ELEC', (s) => s.ins.r450, 'lo', INS.alarm, 5, (s) => !bus(s));
+def('EL-EF220', '220 V system insulation low - earth fault', 'ELEC', (s) => s.ins.r220, 'lo', INS.alarm, 5, (s) => !bus(s) || s.el.fb.light === 0);
+def('EL-EF24', '24 V DC system earth fault', 'ELEC', (s) => s.ins.r24, 'lo', INS.alarm24, 5);
 for (let i = 0; i < 3; i++) {
   const g = (s) => s.el.gen[i];
   def(`DG${i + 1}-TRIP`, `DG${i + 1} tripped`, 'ELEC', (s) => (g(s).trip ? 1 : 0), 'on', 1, 0);
@@ -143,13 +149,13 @@ def('DECK-HYD-PL', 'Deck machinery hydraulic pressure low', 'AUX', (s) => s.deck
 def('DECK-HYD-TH', 'Deck machinery hydraulic oil temperature high', 'AUX', (s) => s.deck.tOil, 'hi', 65, 20);
 def('DECK-HYD-L', 'Deck machinery hydraulic oil tank level low', 'AUX', (s) => s.deck.tank, 'lo', 0.4, 3);
 // ---- inert gas and cargo tanks ----
-def('IGG-O2', 'Inert gas oxygen content high - vented to atmosphere', 'AUX', (s) => s.igg.o2, 'hi', IGG.o2Max, 10, (s) => s.igg.state !== 'run' || s.igg.t < 60);      // not while the gas is vented at start-up
+def('IGG-O2', 'Inert gas oxygen content high - vented to atmosphere', 'AUX', (s) => s.igg.o2Ind, 'hi', IGG.o2Max, 10, (s) => (s.igg.state !== 'run' || s.igg.t < 60) && s.igg.tst !== 'o2');      // not while the gas is vented at start-up
 def('IGG-TRIP', 'Inert gas generator shut down', 'AUX', (s) => (s.igg.trip ? 1 : 0), 'on', 1, 0);
-def('IGG-TEMP', 'Inert gas temperature high', 'AUX', (s) => s.igg.tGas, 'hi', IGG.tAlarm, 5, (s) => s.igg.state !== 'run');
-def('IGG-SW', 'Inert gas scrubber sea water pressure low', 'AUX', (s) => s.igg.pSw, 'lo', IGG.swMin, 3, (s) => s.igg.state === 'stop' || s.igg.state === 'trip');
-def('IGG-SEAL', 'Deck water seal level low', 'AUX', (s) => s.igg.seal, 'lo', IGG.sealLow, 10);
-def('IGG-PL', 'Inert gas deck main pressure low', 'AUX', (s) => s.igg.pDeck, 'lo', IGG.pLow, 5);
-def('IGG-PH', 'Inert gas deck main pressure high', 'AUX', (s) => s.igg.pDeck, 'hi', IGG.pHigh, 5);
+def('IGG-TEMP', 'Inert gas temperature high', 'AUX', (s) => s.igg.tInd, 'hi', IGG.tAlarm, 5, (s) => s.igg.state !== 'run' && s.igg.tst !== 'temp');
+def('IGG-SW', 'Inert gas scrubber sea water pressure low', 'AUX', (s) => s.igg.swInd, 'lo', IGG.swMin, 3, (s) => (s.igg.state === 'stop' || s.igg.state === 'trip') && s.igg.tst !== 'sw');
+def('IGG-SEAL', 'Deck water seal level low', 'AUX', (s) => s.igg.sealInd, 'lo', IGG.sealLow, 10);
+def('IGG-PL', 'Inert gas deck main pressure low', 'AUX', (s) => s.igg.pInd, 'lo', IGG.pLow, 5);
+def('IGG-PH', 'Inert gas deck main pressure high', 'AUX', (s) => s.igg.pInd, 'hi', IGG.pHigh, 5);
 def('TK-O2', 'Cargo tank atmosphere oxygen content high', 'AUX', (s) => s.igg.o2Tk, 'hi', IGG.o2Tank, 30);
 def('CARGO-STOP', 'Cargo pumps stopped - tank pressure low-low', 'AUX', (s) => s.cargo.stop, 'on', 1, 0);
 // ---- exhaust gas cleaning and emission monitoring ----
@@ -197,7 +203,7 @@ export function umsReady(s) {
   if (s.al.n > 0) r.push(`${s.al.n} alarm(s) standing`);
   if (s.mec.loc !== 'bridge') r.push('main engine control not on the bridge');
   if (!s.el.pms.auto) r.push('power management not in AUTO');
-  if (!s.el.gen.some((g) => g.mode === 'auto' && g.phase === 'stop' && !g.trip) && !(s.el.gen.filter((g) => g.cb).length > 1)) r.push('no stand-by generator in AUTO');
+  if (!s.el.gen.some((g) => g.mode === 'auto' && g.phase === 'stop' && !g.trip && !g.iso && !g.test) && !(s.el.gen.filter((g) => g.cb).length > 1)) r.push('no stand-by generator in AUTO');
   if (!s.el.edg.auto) r.push('emergency generator not in AUTO');
   for (const [a, b, n] of [['swp1', 'swp2', 'sea water'], ['ltp1', 'ltp2', 'LT cooling'], ['jwp1', 'jwp2', 'jacket water'], ['lop1', 'lop2', 'main LO'], ['fsp1', 'fsp2', 'FO supply'], ['fcp1', 'fcp2', 'FO circulating'], ['sgp1', 'sgp2', 'steering gear']]) {
     if (!((m[a].on && (m[b].stby || m[b].on)) || (m[b].on && (m[a].stby || m[a].on)))) r.push(`no stand-by ${n} pump`);
@@ -207,12 +213,15 @@ export function umsReady(s) {
   return r;
 }
 
-export function initAlarms() { return { st: {}, n: 0, unack: 0, horn: 0, sdReq: '', sldReq: '', sldCancellable: 0, hist: 0 }; }
+export function initAlarms() { return { st: {}, n: 0, unack: 0, horn: 0, sdReq: '', sldReq: '', sldCancellable: 0, hist: 0, test: '', testT: 0, tests: 0 }; }
+/** Channel test: the monitoring system simulates the transmitter signal of one channel for its delay plus this time [s]. */
+export const CHANNEL_TEST = 15;
 
 /** Evaluate all alarms. log(text, kind) records events. */
 export function stepAlarms(s, dt, log) {
   const al = s.al;
   let n = 0, un = 0, sd = '', sld = '', canc = 1;
+  if (al.test) { al.testT = (al.testT || 0) + dt; const a = ALARM_BY_TAG[al.test]; if (!a || al.testT > a.dly + CHANNEL_TEST) { al.test = ''; al.testT = 0; } }
   for (const a of A) {
     let st = al.st[a.tag];
     if (!st) st = al.st[a.tag] = { a: 0, k: 1, c: 0, t: 0, v: 0 };
@@ -223,9 +232,12 @@ export function stepAlarms(s, dt, log) {
     // small hysteresis on return to normal
     if (st.a && !inh && a.type === 'hi') cond = val > a.lim * 0.985;
     if (st.a && !inh && a.type === 'lo') cond = val < a.lim * 1.015 + 1e-9;
-    if (cond) { st.c += dt; if (!st.a && st.c >= a.dly) { st.a = 1; st.k = 0; st.t = s.t; al.horn = 1; log(`ALARM  ${a.tag}  ${a.text}`, 'alarm'); } }
+    const tst = al.test === a.tag;                              // channel test: simulated input, alarm path only
+    if (tst) cond = true;
+    if (cond) { st.c += dt; if (!st.a && st.c >= a.dly) { st.a = 1; st.k = 0; st.t = s.t; al.horn = 1; if (tst) al.tests = (al.tests || 0) + 1; log(`ALARM  ${a.tag}  ${a.text}${tst ? '  (CHANNEL TEST)' : ''}`, 'alarm'); } }
     else { st.c = 0; if (st.a) { st.a = 0; log(`NORMAL ${a.tag}  ${a.text}`, 'normal'); } }
-    if (st.a) {
+    if (st.a && tst) n++;
+    else if (st.a) {
       n++;
       if (a.act === 'sd' && !sd) sd = a.text;
       if ((a.act === 'sld' || a.act === 'sldc') && !sld) sld = a.text;

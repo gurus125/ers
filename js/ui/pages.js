@@ -10,6 +10,7 @@ import { classroom } from './pages/classroom.js';
 import { editor } from './pages/editor.js';
 import { perf } from './pages/perf.js';
 import { inertgas } from './pages/cargo.js';
+import { eltest } from './pages/eltest.js';
 
 const P = (id, group, name, build, al = []) => ({ id, group, name, build, alarms: al });
 
@@ -27,6 +28,7 @@ export const PAGES = [
   P('msb', 'Electrical', 'Main switchboard', msb, ['ELEC']),
   P('esb', 'Electrical', 'Emergency & distribution', esb),
   P('sgtg', 'Electrical', 'Shaft & turbo generator', sgtg),
+  P('eltest', 'Electrical', 'Insulation & protection', eltest),
   P('cooling', 'Systems', 'SW & LT cooling', cooling, ['COOL']),
   P('jacket', 'Systems', 'Jacket water & FWG', jacket),
   P('lube', 'Systems', 'Lubricating oil', lube),
