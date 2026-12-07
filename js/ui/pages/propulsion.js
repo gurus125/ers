@@ -23,7 +23,7 @@ export function overview(host, ui) {
   m.val(280, 195, { label: 'Thrust', fn: (s) => s.ship.thrust / 1000, unit: 'kN', dec: 0, w: 90 });
   m.dyn(50, 262, (s) => 'Bridge order: ' + TELEGRAPH[s.mec.bridgeOrder].name, { cls: 'mid' });
   m.dyn(50, 286, (s) => `Control: ${s.mec.loc.toUpperCase()}   ·   ${s.env.inPort ? 'In port / harbour' : 'At sea'}   ·   Sea ${fmt(s.env.tSea, 0)} °C  Air ${fmt(s.env.tAir, 0)} °C`, { cls: 'note' });
-  m.dyn(50, 310, (s) => `Weather: ${['calm', 'moderate', 'rough', 'heavy'][Math.round(s.env.weather * 3)]}   ·   ER temperature ${fmt(s.env.tER, 0)} °C${s.env.ice ? `   ·   ICE ${Math.round(s.env.ice * 10)}/10, pressure on bow plating ${fmt(s.ship.pIce || 0, 2)} MPa` : ''}`, { cls: 'note' });
+  m.dyn(50, 310, (s) => `Weather: ${['calm', 'moderate', 'rough', 'heavy'][Math.round(s.env.weather * 3)]}${s.env.weather > 0.02 ? `, pitching ±${fmt(4.5 * s.env.weather, 1)}°${(s.ship.emer || 0) > 0.25 ? ' – PROPELLER RACING' : ''}` : ''}   ·   ER temperature ${fmt(s.env.tER, 0)} °C${s.env.ice ? `   ·   ICE ${Math.round(s.env.ice * 10)}/10, pressure on bow plating ${fmt(s.ship.pIce || 0, 2)} MPa` : ''}`, { cls: 'note' });
   // main engine
   card(420, 90, 560, 250, 'MAIN ENGINE', 'ecr');
   m.gauge(510, 215, 70, { label: 'RPM', min: -100, max: 140, ticks: 12, fn: (s) => s.me.rpm, zones: [[52, 60, 'r'], [122, 140, 'r']] });
@@ -105,10 +105,10 @@ export function ecr(host, ui) {
   m.box(300, 85, 800, 430, 'ENGINE');
   m.gauge(420, 225, 95, { label: 'ENGINE RPM', min: -100, max: 140, ticks: 12, labelEvery: 2, fn: (s) => s.me.rpm, dec: 1, zones: [[52, 60, 'r'], [-60, -52, 'r'], [122, 140, 'r']] });
   m.gauge(660, 225, 95, { label: 'FUEL INDEX %', min: 0, max: 110, ticks: 11, fn: (s) => s.me.idx, dec: 1, zones: [[100, 110, 'r']] });
-  m.gauge(880, 185, 62, { label: 'START AIR bar', min: 0, max: 35, ticks: 7, labelEvery: 1, fn: (s) => s.air.pMe, dec: 1, zones: [[0, 12, 'r'], [12, 15, 'y'], [15, 32, 'g']] });
-  m.gauge(1025, 185, 62, { label: 'SCAV AIR bar', min: 0, max: 3.5, ticks: 7, labelEvery: 1, fn: (s) => s.me.pScav - 1.013, dec: 2 });
-  m.gauge(880, 340, 62, { label: 'TC rpm x1000', min: 0, max: 18, ticks: 9, labelEvery: 1, fn: (s) => s.me.tcRpm / 1000, dec: 1, zones: [[16.3, 18, 'r']] });
-  m.gauge(1025, 340, 62, { label: 'CTRL AIR bar', min: 0, max: 10, ticks: 10, fn: (s) => s.air.pCtl, dec: 1, zones: [[0, 5.5, 'r'], [5.5, 8, 'g']] });
+  m.gauge(880, 185, 62, { label: 'START AIR', unit: 'bar', min: 0, max: 35, ticks: 7, labelEvery: 1, fn: (s) => s.air.pMe, dec: 1, zones: [[0, 12, 'r'], [12, 15, 'y'], [15, 32, 'g']] });
+  m.gauge(1025, 185, 62, { label: 'SCAV AIR', unit: 'bar', min: 0, max: 3.5, ticks: 7, labelEvery: 1, fn: (s) => s.me.pScav - 1.013, dec: 2 });
+  m.gauge(880, 340, 62, { label: 'T/C rpm', unit: '×1000', min: 0, max: 18, ticks: 9, labelEvery: 1, fn: (s) => s.me.tcRpm / 1000, dec: 1, zones: [[16.3, 18, 'r']] });
+  m.gauge(1025, 340, 62, { label: 'CTRL AIR', unit: 'bar', min: 0, max: 10, ticks: 10, fn: (s) => s.air.pCtl, dec: 1, zones: [[0, 5.5, 'r'], [5.5, 8, 'g']] });
   m.val(330, 365, { label: 'Shaft power', fn: (s) => s.me.power / 1000, unit: 'kW', dec: 0, w: 110 });
   m.val(455, 365, { label: 'Load', fn: (s) => s.me.load, unit: '%', w: 90 });
   m.val(560, 365, { label: 'Torque', fn: (s) => s.me.torque / 1000, unit: 'kNm', dec: 0, w: 100 });

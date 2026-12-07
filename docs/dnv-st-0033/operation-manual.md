@@ -1,6 +1,6 @@
 # Operation Manual
 
-*Engine Room Simulator 1.4.0. Document required by DNV-ST-0033 [1.8.2.6] and [2.2.1.3], for regular
+*Engine Room Simulator 1.5.0. Document required by DNV-ST-0033 [1.8.2.6] and [2.2.1.3], for regular
 use at the simulator centre. The plant procedures for the trainee are on the* Procedures & model
 *page of every station; exercises, malfunctions and alarms are listed in* `../instructor-guide.md`.
 
@@ -61,7 +61,8 @@ selected station loads the initial condition and shows the briefing. During the 
 | Play the bridge | Telegraph orders and messages from *Classroom network* or *Instructor station* |
 | Talk with trainees | Communication panel (text); voice by the centre's intercom or conferencing tool |
 | Introduce a malfunction | *Instructor station*: find it in the library, set the severity, switch it ON or arm it with a delay; or send it to selected stations from *Classroom network* |
-| Change sea or air temperature, weather, ice, hotel load, sea area (emission limits) | *Instructor station*, Environment |
+| Change sea or air temperature, weather, ice, hotel load, sea area (emission limits) | *Instructor station*, Environment. Weather above about 0.6 is heavy weather: the propeller load swings and at full speed the engine races – agree a reduced speed as the bridge |
+| Play the cargo control room | *Instructor station*, Cargo control room: ask for a discharge rate (0 – 2800 m³/h). The trainee must have power, inert gas and the cargo power packs ready; the request is also a programme event of the exercise editor (cargo discharge rate) |
 | See what a trainee is doing | VIEW in the station table opens a copy of that plant |
 | Set back and repeat | Load a snapshot or the initial condition, or use replay and RESUME FROM HERE |
 
@@ -81,7 +82,7 @@ record.
 1. Title, initial condition, time allowed, briefing and optional guidance.
 2. **Programme** – ADD EVENT for everything that is to happen by itself: a malfunction switched on (with
    severity) or off, a telegraph order, a message from the bridge, a change of sea temperature, weather,
-   ice or sea area. Times are exercise time in minutes and seconds. Tick *to be diagnosed* when the
+   ice, sea area or cargo discharge rate. Times are exercise time in minutes and seconds. Tick *to be diagnosed* when the
    trainee is expected to report the malfunction.
 3. **Objectives** – ADD OBJECTIVE and choose the condition from the list (for example "Running: No.2
    Main LO Pump", "Diesel generators on the switchboard, at least 2", "Alarm not active: …", or any

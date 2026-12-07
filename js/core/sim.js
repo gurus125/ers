@@ -15,6 +15,7 @@ import { initAux, initWaste, stepAux } from '../models/aux.js';
 import { initPTO, sgCmd, tgCmd } from '../models/pto.js';
 import { initHull, stepHull, bunkerCmd } from '../models/hull.js';
 import { initEmission, stepEmission } from '../models/emission.js';
+import { initInertGas, stepInertGas } from '../models/inertgas.js';
 
 export const VERSION = 3;
 export const DT = 0.05;
@@ -35,7 +36,7 @@ export function coldState() {
   for (const id in MOTORS) s.m[id] = newMotor();
   s.al = initAlarms(); initWatch(s);
   s.me = initME(); s.mec = initMEC(); s.ship = initShip(); s.el = initEL(); s.el.edg.auto = 0;
-  initSteam(s); initAux(s); initWaste(s); initCooling(s); initLube(s); initFuel(s); initAir(s); initPTO(s); initHull(s); initEmission(s);
+  initSteam(s); initAux(s); initWaste(s); initCooling(s); initLube(s); initFuel(s); initAir(s); initPTO(s); initHull(s); initEmission(s); initInertGas(s);
   return s;
 }
 
@@ -66,6 +67,7 @@ export class Sim {
     stepAux(s, dt);
     stepHull(s, dt);
     stepEmission(s, dt);
+    stepInertGas(s, dt);
     stepME(s, dt);
     stepShip(s, dt);
     for (const h of this.hooks) h(this, dt);
@@ -203,6 +205,7 @@ export class Sim {
     if (!s.el.sg) initPTO(s);
     if (!s.bal) initHull(s);
     if (!s.egc) initEmission(s);
+    if (!s.igg) { initInertGas(s); if (s.el.bus.live) s.m.dsp.cmd = 1; }                                       // deck seal supplied at all times
     if (!s.watch) initWatch(s);
     this.s = s; this.acc = 0;
   }

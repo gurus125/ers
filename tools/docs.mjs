@@ -11,6 +11,7 @@ import { ALARMS } from '../js/core/alarms.js';
 import { VESSEL, MOTORS, FEEDERS, TELEGRAPH } from '../js/core/plant.js';
 import { RELEASE } from '../js/core/version.js';
 import { CONDITIONS } from '../js/core/custom.js';
+import { IGG } from '../js/models/inertgas.js';
 const CONDS = CONDITIONS.length;
 
 const dir = new URL('../docs/dnv-st-0033/', import.meta.url);
@@ -25,7 +26,7 @@ const PAGES = [...src.matchAll(/P\('(\w+)', '([^']+)', '([^']+)'/g)].map((m) => 
 const ABOUT = {
   session: 'Release identification, initial conditions, exercise list with briefing, start of an exercise, snapshots (save / load to file), time factor and freeze.',
   assess: 'Objectives of the running exercise with their state and time of achievement, score, penalties, fault report form for diagnosed malfunctions, printable debriefing report, replay.',
-  instructor: 'Instructor only. Malfunction library with severity, immediate or timed activation, list of active and armed malfunctions; environment (sea and air temperature, weather, ice, deck and hotel load); bridge orders; deck operation and cargo condition; replay.',
+  instructor: 'Instructor only. Malfunction library with severity, immediate or timed activation, list of active and armed malfunctions; environment (sea and air temperature, weather, ice, deck and hotel load); bridge orders; deck operation, cargo condition and cargo discharge rate; replay.',
   class: 'Stations of the classroom with exercise, score, alarms and plant state; sending of initial conditions, exercises, malfunctions, orders, freeze and time factor to selected stations; view of a trainee plant; two-way text communication; exercise results of all stations with CSV download.',
   editor: 'Instructor only. Builds exercises without programming: initial condition, time allowed, briefing and guidance; programme of timed events (malfunction on / off with severity, telegraph order, bridge message, change of environment); objectives chosen from a library of plant conditions with points and scoring rule (reached, reached within a time, kept throughout); malfunctions to be diagnosed. Exercises are kept on the PC, saved to and opened from files, started locally or on trainee stations.',
   overview: 'Mimic of the whole plant with the key parameters of every system, ship speed, weather and ice, navigation to the system pages.',
@@ -48,6 +49,7 @@ const ABOUT = {
   waste: 'Sewage treatment plant (aeration, chlorination, discharge) and sludge / garbage incinerator.',
   ballast: 'Six ballast tanks, two pumps, sea suction, overboard and tank valves, treatment plant (filter with back-flush, UV reactor, by-pass), draught, trim and heel.',
   bunker: 'Bunker station (manifold connection, grade, agreed rate, tank valves, line pressure, overflow), deck hydraulic power pack for mooring winches and windlass.',
+  igs: 'Oil-fired inert gas generator (burner sequence, capacity and air / fuel ratio, oxygen content, scrubbing tower with sea water), automatic venting above the oxygen limit, pressure controller, deck water seal with normal and emergency supply, cargo tank pressure and atmosphere, cargo discharge with hydraulic power packs and the electrical load they take.',
   emis: 'Exhaust path with SCR reactor and scrubber; SCR engage / by-pass, urea dosing unit with NOx set-point, soot blowing; scrubber damper, open / closed loop, wash water pumps and valves, alkali dosing, process and holding tanks; discharge monitoring (pH, PAH, turbidity); continuous emission monitoring with the limits of the sea area.',
   safety: 'Fire detection zones, fire and emergency fire pumps, fire main, local water mist system, CO₂ release with pre-alarm, quick-closing valves, ventilation stops, provision refrigeration plant.',
   alarms: 'Alarm list with tag, text, group, value, limit, time, state (unacknowledged / acknowledged / returned), acknowledgement; watch-keeping panel: attended / unattended (UMS) with readiness check, dead-man alarm.',
@@ -146,6 +148,8 @@ the same folder is placed on a web server reachable by the students; see the ope
 | Shaft generator | 800 kW with frequency converter, full output from 86 rpm |
 | Turbo generator | 300 kW condensing steam turbine on the exhaust gas economiser |
 | Exhaust gas cleaning | Wet SOx scrubber (open / closed loop, two wash water pumps), SCR reactor before the turbocharger with urea dosing |
+| Inert gas plant | Oil-fired inert gas generator ${IGG.cap} m³/h (two combustion air blowers, scrubbing tower, deck water seal, pressure control at ${IGG.pSet} kPa), oxygen limit ${IGG.o2Max} % |
+| Cargo discharge | Two hydraulic power packs of ${MOTORS.chp1.kW} kW for the deepwell cargo pumps, ${IGG.packRate} m³/h each, maximum ${IGG.rateMax} m³/h |
 | Emergency generator | Automatic start on black-out, emergency switchboard |
 | Telegraph | ${TELEGRAPH.map((t) => t.short).join(' · ')} |
 
@@ -182,7 +186,7 @@ const COMP = {
 const MAP = {
   deadship: ['1.6', '1.4'], steam: ['4.2', '1.5', '1.4'], prepare: ['1.4', '1.5'], manoeuvre: ['1.4'], seawatch: ['1.4', '1.5', '2.4'],
   anomalies: ['1.4', '1.5'], blackout: ['1.6', '1.4'], steering: ['1.4', '1.6'], scavfire: ['1.4'], flooding: ['1.5'], erfire: ['1.4', '1.6'],
-  arrival: ['1.4', '4.2'], marpol: ['1.5'], bunker: ['1.5', '2.4'], ballast: ['1.5', '2.4'], sgops: ['1.6', '1.4'], eca: ['1.4', '1.5'],
+  arrival: ['1.4', '4.2'], marpol: ['1.5'], bunker: ['1.5', '2.4'], ballast: ['1.5', '2.4'], sgops: ['1.6', '1.4'], eca: ['1.4', '1.5'], cargo: ['1.5', '1.6', '1.4'],
 };
 const missing = SCENARIOS.filter((s) => !MAP[s.id]).map((s) => s.id);
 if (missing.length) { console.error('docs.mjs: no competence mapping for exercise(s) ' + missing.join(', ')); process.exit(1); }
@@ -209,15 +213,17 @@ and which STCW competences its exercises address.
 - Recording of every exercise with replay at ¼× to 30×, restart from any replay position, recordings saved to a file.
 - Exercise editor: instructors define further exercises (events, objectives, scoring) from a library of ${CONDS} plant conditions; they are scored, recorded and reported like the built-in ones.
 - Classroom network: monitoring and control of all stations by the instructor, text communication, collection of results.
-- Environment: sea water temperature 0–34 °C, air temperature −10 to +45 °C, weather, ice concentration, electrical hotel load, sea area with its sulphur and NOx limits.
+- Environment: sea water temperature 0–34 °C, air temperature −10 to +45 °C, weather with sea state acting on the propeller (load fluctuation, racing in heavy weather), ice concentration, electrical hotel load, cargo discharge rate asked by the cargo control room, sea area with its sulphur and NOx limits.
 - Exhaust gas cleaning (scrubber, SCR) with emission monitoring; unattended-machinery mode and dead-man alarm.
+- Inert gas generator with scrubbing tower, deck water seal and pressure control, cargo tank pressure and oxygen content, cargo discharge by hydraulic power packs with its demand on the electrical plant.
 
 ## 3. Limitations
 
 - The plant is generic. Values are representative for a ship of this size and are not those of a particular engine maker or ship.
 - Panels are emulated on screens (graphics); there is no physical console, no machinery-space mock-up and no 3D walk-through.
 - Control is by mouse or touch. Sound is synthesised and its level is not calibrated.
-- Not simulated: gas or other low-flashpoint fuels, exhaust gas recirculation, emissions of the diesel generators and the boiler, cargo systems, inert gas, high voltage, battery systems.
+- Not simulated: gas or other low-flashpoint fuels, exhaust gas recirculation, emissions of the diesel generators and the boiler, high voltage, battery systems. Of the cargo system only what concerns the engine room is simulated: the inert gas plant, the atmosphere of the cargo tanks as one volume, and the discharge as a rate with the hydraulic power it takes; individual cargo tanks, lines, stripping and tank washing belong to a liquid cargo handling simulator.
+- The sea state acts on the propeller as a periodic load with emergence in heavy weather; ship motions themselves (six degrees of freedom, slamming, sloshing in tanks) are not computed.
 - Communication between stations is by text; voice communication is arranged by the training centre.
 - The kiosk mode and the instructor PIN keep trainees to their role; they are not a security boundary against a determined user.
 
@@ -239,7 +245,7 @@ pd.push(`### Knowledge, understanding and proficiency covered
 | Preparation, start-up, operation and shut-down of main engine and auxiliaries (A-III/1.4) | Exercises 1–5 and 12; pages ME control console, Cooling, Lubricating oil, Fuel, Compressed air |
 | Safety and emergency procedures, change-over of remote / automatic to local control (A-III/1.4) | Exercises 4, 7, 8, 9, 11; control position bridge / control room / local; emergency steering |
 | Steam boiler operation, water level and steam pressure (A-III/1.4, A-III/4.2) | Exercises 2 and 12; boiler with burner management, level and pressure control, low-level and flame-failure trips |
-| Pumping systems: routine pumping, bilge, ballast and cargo-related systems; oily water separator (A-III/1.5) | Exercises 10, 13, 14, 15; pages Bilge & OWS, Ballast & water treatment, Fuel transfer |
+| Pumping systems: routine pumping, bilge, ballast and cargo-related systems; oily water separator (A-III/1.5) | Exercises 10, 13, 14, 15, 18; pages Bilge & OWS, Ballast & water treatment, Fuel transfer, Inert gas & cargo discharge |
 | Generators: preparing, starting, paralleling, changing over; distribution; protections (A-III/1.6) | Exercises 1, 7, 16; Main switchboard with synchroscope, power management, shaft and turbo generator |
 | Control systems: flow, level, temperature and pressure control with controller characteristics (A-III/1.6) | Controller faceplates for temperature, viscosity, level and pressure loops: auto / manual, set-point, gain and integral time; functional test B-02 |
 | Operation and maintenance of machinery including pumps and piping; bunkering, ballast and fuel management (A-III/2.4) | Exercises 5, 14, 15; fuel change-over, bunkering with overflow protection, ballast exchange through the treatment plant, trim and heel |

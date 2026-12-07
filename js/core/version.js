@@ -1,3 +1,3 @@
 // Release identification of the simulator software (shown on the Session page, in reports and in
 // recording files). Every change of this number has an entry in CHANGELOG.md.
-export const RELEASE = { version: '1.4.0', date: '2026-12-04', model: 'MT TRAINING STAR · two-stroke diesel product tanker' };
+export const RELEASE = { version: '1.5.0', date: '2026-12-07', model: 'MT TRAINING STAR · two-stroke diesel product tanker' };

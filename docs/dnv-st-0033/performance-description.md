@@ -1,6 +1,6 @@
 # Performance Description and STCW Cross-Reference
 
-*Engine Room Simulator 1.4.0 (2026-12-04) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.5.0 (2026-12-07) · MT TRAINING STAR · two-stroke diesel product tanker*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.3]. It states what the simulator can be used for, within which limits,
@@ -18,22 +18,24 @@ and which STCW competences its exercises address.
 
 ## 2. Capabilities
 
-- Complete plant operation from dead ship to full sea speed and back, with 63 motor starters, 210 alarm points and 32 operating pages.
+- Complete plant operation from dead ship to full sea speed and back, with 70 motor starters, 226 alarm points and 33 operating pages.
 - Deterministic, first-principles models (mass, energy and momentum balances; see the software description) computed with a fixed time step of 0.05 s; time factor 1× to 60×, freeze.
-- 215 malfunctions, with severity where physically meaningful, activated at once, at a set time or from the exercise programme.
-- 17 exercises with briefing, objectives, automatic scoring and debriefing report; 5 initial conditions; snapshots.
+- 227 malfunctions, with severity where physically meaningful, activated at once, at a set time or from the exercise programme.
+- 18 exercises with briefing, objectives, automatic scoring and debriefing report; 5 initial conditions; snapshots.
 - Recording of every exercise with replay at ¼× to 30×, restart from any replay position, recordings saved to a file.
-- Exercise editor: instructors define further exercises (events, objectives, scoring) from a library of 36 plant conditions; they are scored, recorded and reported like the built-in ones.
+- Exercise editor: instructors define further exercises (events, objectives, scoring) from a library of 40 plant conditions; they are scored, recorded and reported like the built-in ones.
 - Classroom network: monitoring and control of all stations by the instructor, text communication, collection of results.
-- Environment: sea water temperature 0–34 °C, air temperature −10 to +45 °C, weather, ice concentration, electrical hotel load, sea area with its sulphur and NOx limits.
+- Environment: sea water temperature 0–34 °C, air temperature −10 to +45 °C, weather with sea state acting on the propeller (load fluctuation, racing in heavy weather), ice concentration, electrical hotel load, cargo discharge rate asked by the cargo control room, sea area with its sulphur and NOx limits.
 - Exhaust gas cleaning (scrubber, SCR) with emission monitoring; unattended-machinery mode and dead-man alarm.
+- Inert gas generator with scrubbing tower, deck water seal and pressure control, cargo tank pressure and oxygen content, cargo discharge by hydraulic power packs with its demand on the electrical plant.
 
 ## 3. Limitations
 
 - The plant is generic. Values are representative for a ship of this size and are not those of a particular engine maker or ship.
 - Panels are emulated on screens (graphics); there is no physical console, no machinery-space mock-up and no 3D walk-through.
 - Control is by mouse or touch. Sound is synthesised and its level is not calibrated.
-- Not simulated: gas or other low-flashpoint fuels, exhaust gas recirculation, emissions of the diesel generators and the boiler, cargo systems, inert gas, high voltage, battery systems.
+- Not simulated: gas or other low-flashpoint fuels, exhaust gas recirculation, emissions of the diesel generators and the boiler, high voltage, battery systems. Of the cargo system only what concerns the engine room is simulated: the inert gas plant, the atmosphere of the cargo tanks as one volume, and the discharge as a rate with the hydraulic power it takes; individual cargo tanks, lines, stripping and tank washing belong to a liquid cargo handling simulator.
+- The sea state acts on the propeller as a periodic load with emergence in heavy weather; ship motions themselves (six degrees of freedom, slamming, sloshing in tanks) are not computed.
 - Communication between stations is by text; voice communication is arranged by the training centre.
 - The kiosk mode and the instructor PIN keep trainees to their role; they are not a security boundary against a determined user.
 
@@ -58,16 +60,17 @@ and which STCW competences its exercises address.
 | 15. Ballasting through the treatment plant | Operational | 240 min |  | ● |  | ○ |  |
 | 16. Shaft generator and turbo generator at sea | Management | 45 min | ○ |  | ● |  |  |
 | 17. Entering an emission control area | Management | 60 min | ● | ○ |  |  |  |
+| 18. Cargo discharge: power and inert gas | Operational / Management | 55 min | ○ | ● | ○ |  |  |
 
 ● main competence of the exercise · ○ also exercised
 
 ### Exercises per competence
 
-**Table A-III/1.4 Operate main and auxiliary machinery and associated control systems.** 13 exercises: 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 16, 17.
+**Table A-III/1.4 Operate main and auxiliary machinery and associated control systems.** 14 exercises: 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 16, 17, 18.
 
-**Table A-III/1.5 Operate fuel, lubrication, ballast and other pumping systems and associated control systems.** 9 exercises: 2, 3, 5, 6, 10, 13, 14, 15, 17.
+**Table A-III/1.5 Operate fuel, lubrication, ballast and other pumping systems and associated control systems.** 10 exercises: 2, 3, 5, 6, 10, 13, 14, 15, 17, 18.
 
-**Table A-III/1.6 Operate electrical, electronic and control systems.** 5 exercises: 1, 7, 8, 11, 16.
+**Table A-III/1.6 Operate electrical, electronic and control systems.** 6 exercises: 1, 7, 8, 11, 16, 18.
 
 **Table A-III/2.4 Manage fuel, lubrication and ballast operations.** 3 exercises: 5, 14, 15.
 
@@ -80,7 +83,7 @@ and which STCW competences its exercises address.
 | Preparation, start-up, operation and shut-down of main engine and auxiliaries (A-III/1.4) | Exercises 1–5 and 12; pages ME control console, Cooling, Lubricating oil, Fuel, Compressed air |
 | Safety and emergency procedures, change-over of remote / automatic to local control (A-III/1.4) | Exercises 4, 7, 8, 9, 11; control position bridge / control room / local; emergency steering |
 | Steam boiler operation, water level and steam pressure (A-III/1.4, A-III/4.2) | Exercises 2 and 12; boiler with burner management, level and pressure control, low-level and flame-failure trips |
-| Pumping systems: routine pumping, bilge, ballast and cargo-related systems; oily water separator (A-III/1.5) | Exercises 10, 13, 14, 15; pages Bilge & OWS, Ballast & water treatment, Fuel transfer |
+| Pumping systems: routine pumping, bilge, ballast and cargo-related systems; oily water separator (A-III/1.5) | Exercises 10, 13, 14, 15, 18; pages Bilge & OWS, Ballast & water treatment, Fuel transfer, Inert gas & cargo discharge |
 | Generators: preparing, starting, paralleling, changing over; distribution; protections (A-III/1.6) | Exercises 1, 7, 16; Main switchboard with synchroscope, power management, shaft and turbo generator |
 | Control systems: flow, level, temperature and pressure control with controller characteristics (A-III/1.6) | Controller faceplates for temperature, viscosity, level and pressure loops: auto / manual, set-point, gain and integral time; functional test B-02 |
 | Operation and maintenance of machinery including pumps and piping; bunkering, ballast and fuel management (A-III/2.4) | Exercises 5, 14, 15; fuel change-over, bunkering with overflow protection, ballast exchange through the treatment plant, trim and heel |
@@ -113,5 +116,6 @@ and are not part of the class C / D claim.
 | 15. Ballasting through the treatment plant | In port - plant warm | 7 | 100 | – |
 | 16. Shaft generator and turbo generator at sea | Full away at sea | 7 | 100 | – |
 | 17. Entering an emission control area | Full away at sea | 7 | 105 | 1 |
+| 18. Cargo discharge: power and inert gas | In port - plant warm | 10 | 105 | 1 |
 
 The pass mark is 70 %. Briefings, objectives and guidance of every exercise are printed in the instructor guide.

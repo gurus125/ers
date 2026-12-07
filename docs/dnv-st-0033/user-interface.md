@@ -1,6 +1,6 @@
 # Description of the User Interface
 
-*Engine Room Simulator 1.4.0 (2026-12-04) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.5.0 (2026-12-07) · MT TRAINING STAR · two-stroke diesel product tanker*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.2.3].
@@ -13,7 +13,7 @@ one or several monitors by opening further windows of the same address. All oper
 | Area of the screen | Function |
 |---|---|
 | Top bar | Ship time and exercise time, plant state (RUN / FREEZE, time factor), alarm counter with acknowledge and horn silence, replay button, panel dimmer, zoom, sound on/off and volume |
-| Navigation column | The 32 pages in 5 groups; a badge on a page shows alarms standing in that system |
+| Navigation column | The 33 pages in 5 groups; a badge on a page shows alarms standing in that system |
 | Page | Mimic diagram or panel. Pumps, fans, valves, breakers and controllers are operated by clicking the symbol; values are shown next to the measuring point; colours follow the state (running green, tripped red flashing, stand-by amber) |
 | Alarm line | Latest alarm with tag and time, always visible |
 | Replay bar | Shown in replay mode: start, previous / next action, play / pause, time slider, speed ¼× … 30×, resume from here, save and open recording, exit |
@@ -34,7 +34,7 @@ classroom relay additionally accepts instructor commands only with the PIN of th
 |---|---|
 | Session & exercises | Release identification, initial conditions, exercise list with briefing, start of an exercise, snapshots (save / load to file), time factor and freeze. |
 | Assessment | Objectives of the running exercise with their state and time of achievement, score, penalties, fault report form for diagnosed malfunctions, printable debriefing report, replay. |
-| Instructor station | Instructor only. Malfunction library with severity, immediate or timed activation, list of active and armed malfunctions; environment (sea and air temperature, weather, ice, deck and hotel load); bridge orders; deck operation and cargo condition; replay. |
+| Instructor station | Instructor only. Malfunction library with severity, immediate or timed activation, list of active and armed malfunctions; environment (sea and air temperature, weather, ice, deck and hotel load); bridge orders; deck operation, cargo condition and cargo discharge rate; replay. |
 | Classroom network | Stations of the classroom with exercise, score, alarms and plant state; sending of initial conditions, exercises, malfunctions, orders, freeze and time factor to selected stations; view of a trainee plant; two-way text communication; exercise results of all stations with CSV download. |
 | Exercise editor | Instructor only. Builds exercises without programming: initial condition, time allowed, briefing and guidance; programme of timed events (malfunction on / off with severity, telegraph order, bridge message, change of environment); objectives chosen from a library of plant conditions with points and scoring rule (reached, reached within a time, kept throughout); malfunctions to be diagnosed. Exercises are kept on the PC, saved to and opened from files, started locally or on trainee stations. |
 
@@ -72,6 +72,7 @@ classroom relay additionally accepts instructor commands only with the PIN of th
 | Sewage & incinerator | Sewage treatment plant (aeration, chlorination, discharge) and sludge / garbage incinerator. |
 | Ballast & water treatment | Six ballast tanks, two pumps, sea suction, overboard and tank valves, treatment plant (filter with back-flush, UV reactor, by-pass), draught, trim and heel. |
 | Bunkering & deck machinery | Bunker station (manifold connection, grade, agreed rate, tank valves, line pressure, overflow), deck hydraulic power pack for mooring winches and windlass. |
+| Inert gas & cargo discharge | Oil-fired inert gas generator (burner sequence, capacity and air / fuel ratio, oxygen content, scrubbing tower with sea water), automatic venting above the oxygen limit, pressure controller, deck water seal with normal and emergency supply, cargo tank pressure and atmosphere, cargo discharge with hydraulic power packs and the electrical load they take. |
 | Exhaust gas cleaning | Exhaust path with SCR reactor and scrubber; SCR engage / by-pass, urea dosing unit with NOx set-point, soot blowing; scrubber damper, open / closed loop, wash water pumps and valves, alkali dosing, process and holding tanks; discharge monitoring (pH, PAH, turbidity); continuous emission monitoring with the limits of the sea area. |
 | Fire & refrigeration | Fire detection zones, fire and emergency fire pumps, fire main, local water mist system, CO₂ release with pre-alarm, quick-closing valves, ventilation stops, provision refrigeration plant. |
 

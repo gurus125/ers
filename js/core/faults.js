@@ -114,6 +114,11 @@ add('scr_urea_nozzle', 'Emissions', 'SCR urea injection nozzle partly blocked', 
 add('scr_nox_sensor', 'Emissions', 'NOx analyser reading high (drift)', true, 'Over-dosing: ammonia slip, urea consumption');
 add('fire_er', 'Fire', 'Fire in engine room (purifier room)', false);
 // motor trips
+add('igg_flame', 'Cargo', 'Inert gas generator: flame failure', false, 'Generator shuts down; reset, find the cause, restart (purge takes 40 s)');
+add('igg_ratio', 'Cargo', 'Inert gas generator: air / fuel ratio controller drifting (air excess)', true, 'Oxygen content rises above 5 %: gas vented, tank pressure falls. Trim the ratio');
+add('igg_sw', 'Cargo', 'Inert gas scrubber: sea water strainer choked', true, 'Sea water pressure falls, gas temperature rises, shut-down');
+add('igg_seal', 'Cargo', 'Deck water seal: supply line blocked', true, 'Seal level falls while gas flows; open the emergency supply from the fire main');
+add('igg_leak', 'Cargo', 'Cargo tank pressure / vacuum valve passing', true, 'Tank pressure falls without discharge, more inert gas needed');
 for (const id in MOTORS) add('trip_' + id, 'Motor trips', MOTORS[id].name + ': overload trip', false);
 
 export const FAULTS = F;

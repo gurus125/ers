@@ -45,6 +45,10 @@ export const CONDITIONS = [
   { id: 'sox', grp: 'Emissions', text: 'SO2/CO2 ratio within the limit of the sea area', check: (s) => s.me.mFuel < 0.005 || s.egc.ratio <= ratioLimit(s) },
   { id: 'nox', grp: 'Emissions', text: 'NOx not above', p: 'num', unit: 'g/kWh', def: 3.4, check: (s, v) => s.me.mFuel < 0.005 || s.egc.nox <= v },
   { id: 'scr_closed', grp: 'Emissions', text: 'Scrubber in closed loop with alkali dosing', check: (s) => s.egc.mode === 'closed' && s.egc.wash > 10 && !!s.m.naohp.on },
+  { id: 'igg', grp: 'Cargo', text: 'Inert gas delivered to deck within the oxygen limit', check: (s) => !!s.igg.toDeck },
+  { id: 'tank_p', grp: 'Cargo', text: 'Cargo tank pressure at least', p: 'num', unit: 'kPa', def: 2, check: (s, v) => s.igg.pDeck >= v },
+  { id: 'tank_o2', grp: 'Cargo', text: 'Cargo tank atmosphere oxygen not above', p: 'num', unit: '%', def: 8, check: (s, v) => s.igg.o2Tk <= v },
+  { id: 'cargo_rate', grp: 'Cargo', text: 'Cargo discharge rate at least', p: 'num', unit: 'm³/h', def: 2000, check: (s, v) => s.cargo.rate >= v },
   { id: 'ums', grp: 'Watch-keeping', text: 'Machinery space in UMS mode', check: (s) => !!s.watch.ums },
   { id: 'acked', grp: 'Watch-keeping', text: 'All alarms acknowledged', check: (s) => s.al.unack === 0 },
   { id: 'clear', grp: 'Watch-keeping', text: 'No alarm standing', check: (s) => s.al.n === 0 },
@@ -53,7 +57,7 @@ export const CONDITIONS = [
   { id: 'below', grp: 'Measured value', text: 'Value not above:', p: 'reading', def: 'ME rpm', check: (s, v, n) => READ[v][3](s) <= n },
 ];
 export const COND_BY_ID = Object.fromEntries(CONDITIONS.map((c) => [c.id, c]));
-export const ENV_KEYS = { tSea: ['Sea water temperature °C', 0, 34], tAir: ['Air temperature °C', -10, 45], weather: ['Weather 0…1', 0, 1], ice: ['Ice concentration 0…1', 0, 1], eca: ['Sea area 0 open / 1 ECA / 2 ECA + NOx', 0, 2], deckLoad: ['Deck and hotel load 0…1', 0, 1] };
+export const ENV_KEYS = { tSea: ['Sea water temperature °C', 0, 34], tAir: ['Air temperature °C', -10, 45], weather: ['Weather 0…1', 0, 1], ice: ['Ice concentration 0…1', 0, 1], eca: ['Sea area 0 open / 1 ECA / 2 ECA + NOx', 0, 2], deckLoad: ['Deck and hotel load 0…1', 0, 1], cargoRate: ['Cargo discharge rate requested m³/h', 0, 2800] };
 export const ICS = ['cold', 'power', 'inport', 'standby', 'sea'];
 export const READING_NAMES = READINGS.map((r) => r[0]);
 

@@ -30,7 +30,7 @@ export function sgtg(host, ui) {
   m.dyn(764, 236, (s) => (sg(s).cb ? 'ON LINE' : sg(s).closing ? 'SYNCHRONISING' : sg(s).on ? (s.me.rpm >= 80 ? 'READY' : 'SHAFT SPEED LOW') : 'CONVERTER OFF'), { anchor: 'end', cls: 'note' });
   m.dyn(56, 256, (s) => (sg(s).trip ? 'TRIP: ' + sg(s).trip : ''), { cls: 'state-bad' });
   m.gauge(130, 340, 58, { min: 0, max: 1000, ticks: 10, label: 'kW', fn: (s) => sg(s).p, zones: [[0, 680, 'g'], [680, 800, 'y'], [800, 1000, 'r']] });
-  m.gauge(290, 340, 58, { min: 0, max: 130, ticks: 13, labelEvery: 2, label: 'shaft rpm', fn: (s) => Math.abs(s.me.rpm), zones: [[80, 122, 'g'], [72, 80, 'y']] });
+  m.gauge(290, 340, 58, { min: 0, max: 130, ticks: 13, labelEvery: 2, label: 'SHAFT', unit: 'rpm', fn: (s) => Math.abs(s.me.rpm), zones: [[80, 122, 'g'], [72, 80, 'y']] });
   m.gauge(450, 340, 58, { min: 55, max: 65, ticks: 10, label: 'Hz', dec: 2, fn: (s) => (sg(s).on && s.me.rpm > PTO.sgMin ? (sg(s).cb ? s.el.bus.f : 60) : 55), zones: [[59.5, 60.5, 'g']] });
   m.gauge(610, 340, 58, { min: 0, max: 500, ticks: 10, label: 'V', fn: (s) => (sg(s).on && s.me.rpm > PTO.sgMin ? (sg(s).cb ? s.el.bus.v : 1) * EL.Vn : 0), zones: [[430, 470, 'g']] });
   m.val(60, 440, { label: 'Converter capacity', fn: (s) => sg(s).cap, unit: 'kW', dec: 0, w: 120, alarm: 'SG-OVL' });

@@ -558,7 +558,43 @@
 - While the reactor warms up the turbocharger gets less energy: scavenge pressure dips and exhaust temperatures rise a little. This is normal.
 - Open loop depends on the alkalinity of the sea water. In brackish water change to CLOSED LOOP: recirculation valve open, sea suction and overboard closed, alkali dosing pump running.
 
-## Malfunction library (215)
+### 18. Cargo discharge: power and inert gas
+
+| | |
+|---|---|
+| Level | Operational / Management |
+| STCW / model course | A-III/1 pumping systems, electrical power · A-III/2 · SOLAS II-2 inert gas (FSS Code ch. 15) |
+| Initial condition | In port - plant warm |
+| Time allowed | 55 min (simulated) |
+
+**Briefing.** Alongside, fully loaded, cargo tanks inerted. The cargo control room will start discharging at 2400 m³/h in 15 minutes. Provide electrical power for both cargo hydraulic power packs, start the inert gas generator, bring the oxygen content below 5 % and put the gas on the deck main before the discharge starts. Keep the tank pressure positive throughout: at low-low pressure the cargo pumps are stopped and the terminal loses time. Report any fault you find.
+
+**Programmed events** at 0:20, 13:00, 15:00, 40:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Two diesel generators connected before the discharge starts | 10 | within 15:00 of the start |
+| Both cargo hydraulic power packs running before the discharge starts | 10 | within 15:00 of the start |
+| Inert gas on the deck main with not more than 5 % oxygen before the discharge starts | 20 | within 15:00 of the start |
+| Generator capacity above the discharge rate (2500 m³/h or more) | 10 | within 17:00 of the start |
+| Discharge rate of 2400 m³/h reached within three minutes | 10 | within 3:00 of 15:00 |
+| Oxygen content back within 1 to 5 % and gas on the deck main within four minutes | 15 | within 4:00 of 40:30 |
+| Cargo tank pressure never below the low-pressure alarm (1 kPa) | 10 | maintain |
+| Discharge not interrupted by low-low tank pressure | 5 | maintain |
+| Deck water seal level kept above the alarm | 5 | maintain |
+| No preferential trip of consumers (enough generator capacity) | 5 | maintain |
+
+**Malfunctions to be diagnosed (5 points each):** Cargo – Inert gas generator: air / fuel ratio controller drifting (air excess).
+
+**Guidance for the trainee (shown on request):**
+
+- Power first: one generator cannot carry two power packs (about 310 kW each at full rate). Have a second generator connected before you start them.
+- Inert gas generator: start the scrubber sea water pump, both combustion air blowers and the fuel oil pump, then press START. The pre-purge takes 40 s and the gas is vented until its oxygen content is below 5 %.
+- Open the deck isolating valve and raise the capacity above the discharge rate. One blower gives 1900 m³/h only.
+- If the oxygen content rises, the gas is vented automatically and the tank pressure falls within minutes: trim the air / fuel ratio towards less air and aim for 2 to 4 %.
+- The deck water seal must be supplied at all times.
+
+## Malfunction library (227)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -774,6 +810,16 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 |---|---|---|
 | Fire in engine room (purifier room) | on/off |  |
 
+### Cargo
+
+| Malfunction | Severity | Typical symptoms |
+|---|---|---|
+| Inert gas generator: flame failure | on/off | Generator shuts down; reset, find the cause, restart (purge takes 40 s) |
+| Inert gas generator: air / fuel ratio controller drifting (air excess) | variable | Oxygen content rises above 5 %: gas vented, tank pressure falls. Trim the ratio |
+| Inert gas scrubber: sea water strainer choked | variable | Sea water pressure falls, gas temperature rises, shut-down |
+| Deck water seal: supply line blocked | variable | Seal level falls while gas flows; open the emergency supply from the fire main |
+| Cargo tank pressure / vacuum valve passing | variable | Tank pressure falls without discharge, more inert gas needed |
+
 ### Motor trips
 
 | Malfunction | Severity | Typical symptoms |
@@ -838,11 +884,18 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.2 Scrubber Wash Water Pump: overload trip | on/off |  |
 | Scrubber Alkali Dosing Pump: overload trip | on/off |  |
 | SCR Urea Dosing Unit: overload trip | on/off |  |
+| No.1 Inert Gas Combustion Air Blower: overload trip | on/off |  |
+| No.2 Inert Gas Combustion Air Blower: overload trip | on/off |  |
+| Inert Gas Scrubber Sea Water Pump: overload trip | on/off |  |
+| Inert Gas Generator Fuel Oil Pump: overload trip | on/off |  |
+| Deck Water Seal Pump: overload trip | on/off |  |
+| No.1 Cargo Hydraulic Power Pack: overload trip | on/off |  |
+| No.2 Cargo Hydraulic Power Pack: overload trip | on/off |  |
 | Air Conditioning Compressor: overload trip | on/off |  |
 | No.1 Provision Ref. Compressor: overload trip | on/off |  |
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 
-## Alarm list (210)
+## Alarm list (226)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -978,6 +1031,15 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | DECK-HYD-PL | Deck machinery hydraulic pressure low | status | 4 |
 | DECK-HYD-TH | Deck machinery hydraulic oil temperature high | > 65 | 20 |
 | DECK-HYD-L | Deck machinery hydraulic oil tank level low | < 0.4 | 3 |
+| IGG-O2 | Inert gas oxygen content high - vented to atmosphere | > 5 | 10 |
+| IGG-TRIP | Inert gas generator shut down | status | 0 |
+| IGG-TEMP | Inert gas temperature high | > 50 | 5 |
+| IGG-SW | Inert gas scrubber sea water pressure low | < 1.2 | 3 |
+| IGG-SEAL | Deck water seal level low | < 0.35 | 10 |
+| IGG-PL | Inert gas deck main pressure low | < 1 | 5 |
+| IGG-PH | Inert gas deck main pressure high | > 12 | 5 |
+| TK-O2 | Cargo tank atmosphere oxygen content high | > 8 | 30 |
+| CARGO-STOP | Cargo pumps stopped - tank pressure low-low | status | 0 |
 | EGC-SO2 | Exhaust SO2/CO2 ratio above the limit for the sea area | > 1 | 90 |
 | EGC-PH | Scrubber wash water discharge pH low | < 6.5 | 30 |
 | EGC-PAH | Scrubber wash water PAH high | > 50 | 60 |
@@ -1053,6 +1115,13 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | TRIP-SCRP2 | No.2 Scrubber Wash Water Pump tripped | status | 0 |
 | TRIP-NAOHP | Scrubber Alkali Dosing Pump tripped | status | 0 |
 | TRIP-URP | SCR Urea Dosing Unit tripped | status | 0 |
+| TRIP-IGB1 | No.1 Inert Gas Combustion Air Blower tripped | status | 0 |
+| TRIP-IGB2 | No.2 Inert Gas Combustion Air Blower tripped | status | 0 |
+| TRIP-IGSW | Inert Gas Scrubber Sea Water Pump tripped | status | 0 |
+| TRIP-IGFP | Inert Gas Generator Fuel Oil Pump tripped | status | 0 |
+| TRIP-DSP | Deck Water Seal Pump tripped | status | 0 |
+| TRIP-CHP1 | No.1 Cargo Hydraulic Power Pack tripped | status | 0 |
+| TRIP-CHP2 | No.2 Cargo Hydraulic Power Pack tripped | status | 0 |
 | TRIP-ACCP | Air Conditioning Compressor tripped | status | 0 |
 | TRIP-REFC1 | No.1 Provision Ref. Compressor tripped | status | 0 |
 | TRIP-REFC2 | No.2 Provision Ref. Compressor tripped | status | 0 |

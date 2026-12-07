@@ -4,6 +4,7 @@ const run = (s) => Math.abs(s.me.rpm) > 20;
 const bus = (s) => s.el.bus.live;
 import { BAL } from '../models/hull.js';
 import { FO } from '../models/fuel.js';
+import { IGG } from '../models/inertgas.js';
 const A = [];
 const def = (tag, text, grp, fn, type, lim, dly = 2, inh = null, act = '') => A.push({ tag, text, grp, fn, type, lim, dly, inh, act });
 
@@ -141,6 +142,16 @@ def('BK-SPILL', 'OIL SPILL - fuel overflow on deck', 'FUEL', (s) => s.bk.spill, 
 def('DECK-HYD-PL', 'Deck machinery hydraulic pressure low', 'AUX', (s) => s.deck.low, 'on', 1, 4);
 def('DECK-HYD-TH', 'Deck machinery hydraulic oil temperature high', 'AUX', (s) => s.deck.tOil, 'hi', 65, 20);
 def('DECK-HYD-L', 'Deck machinery hydraulic oil tank level low', 'AUX', (s) => s.deck.tank, 'lo', 0.4, 3);
+// ---- inert gas and cargo tanks ----
+def('IGG-O2', 'Inert gas oxygen content high - vented to atmosphere', 'AUX', (s) => s.igg.o2, 'hi', IGG.o2Max, 10, (s) => s.igg.state !== 'run' || s.igg.t < 60);      // not while the gas is vented at start-up
+def('IGG-TRIP', 'Inert gas generator shut down', 'AUX', (s) => (s.igg.trip ? 1 : 0), 'on', 1, 0);
+def('IGG-TEMP', 'Inert gas temperature high', 'AUX', (s) => s.igg.tGas, 'hi', IGG.tAlarm, 5, (s) => s.igg.state !== 'run');
+def('IGG-SW', 'Inert gas scrubber sea water pressure low', 'AUX', (s) => s.igg.pSw, 'lo', IGG.swMin, 3, (s) => s.igg.state === 'stop' || s.igg.state === 'trip');
+def('IGG-SEAL', 'Deck water seal level low', 'AUX', (s) => s.igg.seal, 'lo', IGG.sealLow, 10);
+def('IGG-PL', 'Inert gas deck main pressure low', 'AUX', (s) => s.igg.pDeck, 'lo', IGG.pLow, 5);
+def('IGG-PH', 'Inert gas deck main pressure high', 'AUX', (s) => s.igg.pDeck, 'hi', IGG.pHigh, 5);
+def('TK-O2', 'Cargo tank atmosphere oxygen content high', 'AUX', (s) => s.igg.o2Tk, 'hi', IGG.o2Tank, 30);
+def('CARGO-STOP', 'Cargo pumps stopped - tank pressure low-low', 'AUX', (s) => s.cargo.stop, 'on', 1, 0);
 // ---- exhaust gas cleaning and emission monitoring ----
 const egOn = (s) => s.me.mFuel > 0.005 && s.me.load > 15;
 def('EGC-SO2', 'Exhaust SO2/CO2 ratio above the limit for the sea area', 'AUX', (s) => s.egc.ratio / ratioLimit(s), 'hi', 1, 90, (s) => !egOn(s));

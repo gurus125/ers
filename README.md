@@ -48,7 +48,7 @@ database and no internet connection.
 |---|---|
 | Main engine | 6-cylinder 500 × 2000 mm two-stroke, 9000 kW @ 120 rpm, turbocharger, scavenge air cooler, auxiliary blowers, per-cylinder pressures and temperatures (each cylinder slightly different), indicator diagram, load diagram with live operating point, performance monitoring against shop-trial curves |
 | Remote control | Bridge / ECR / local control, telegraph, start sequence on air, governor, scavenge-air and torque limiters, load-up programme, barred speed range, slow-down and shut-down system |
-| Ship | Fixed-pitch propeller (four quadrants), hull resistance with weather, fouling, draught and ice, steering and heading |
+| Ship | Fixed-pitch propeller (four quadrants), hull resistance with weather, fouling, draught and ice, sea state on the propeller (load swings, racing in heavy weather), steering and heading |
 | Electrical | 3 diesel generators, shaft generator with converter, steam turbo generator, emergency generator, shore connection, synchroscope and manual synchronising, load-sharing modes, protections, preferential trips, power management, sequential restart |
 | Cooling | Sea water, central LT fresh water and jacket (HT) circuits with three-way temperature control, preheating |
 | Lubrication | Main LO, filter, cooler, purifier, bearings, piston cooling, cylinder lubrication, stern tube |
@@ -57,9 +57,10 @@ database and no internet connection.
 | Steam | Oil-fired boiler with burner management, exhaust gas economiser, feed water, steam consumers |
 | Auxiliaries | Fresh water generator, bilge and 15 ppm separator, sewage treatment plant, sludge incinerator, steering gear, provision refrigeration, fire detection, water mist, CO₂, quick-closing valves |
 | Hull and deck | Ballast system with six tanks and UV treatment plant, draught / trim / heel, deck hydraulic power pack for mooring and anchoring |
+| Inert gas and cargo | Oil-fired inert gas generator with scrubbing tower, oxygen control, automatic venting, deck water seal and pressure control; cargo tank pressure and oxygen; cargo discharge by hydraulic power packs and its load on the power plant |
 | Emissions | Continuous emission monitoring (CO₂, SO₂/CO₂ ratio, NOx), wet SOx scrubber in open or closed loop with wash water monitoring, SCR reactor with urea dosing, sea areas with sulphur and NOx limits |
-| Monitoring | 210 alarms (process limits and motor trips) with delays and inhibits, dead-man alarm and unattended-machinery (UMS) mode, trend recorder, event log, engine log book with CSV export |
-| Training | 5 initial conditions, 17 scored exercises plus an exercise editor for instructor-defined ones, 215 instructor malfunctions (immediate or armed for a later time), snapshots, exercise replay at ¼× to 30× with restart from any moment, printable debriefing report, classroom network with messages and collected results, trainee kiosk mode, engine-room sound |
+| Monitoring | 226 alarms (process limits and motor trips) with delays and inhibits, dead-man alarm and unattended-machinery (UMS) mode, trend recorder, event log, engine log book with CSV export |
+| Training | 5 initial conditions, 18 scored exercises plus an exercise editor for instructor-defined ones, 227 instructor malfunctions (immediate or armed for a later time), snapshots, exercise replay at ¼× to 30× with restart from any moment, printable debriefing report, classroom network with messages and collected results, trainee kiosk mode, engine-room sound |
 
 ## Exercises
 
@@ -80,6 +81,7 @@ database and no internet connection.
 15. Ballasting through the treatment plant
 16. Shaft generator and turbo generator at sea
 17. Entering an emission control area
+18. Cargo discharge: power and inert gas
 
 Objectives are checked automatically against the plant state; the Assessment page shows the score,
 penalties (black-outs, shut-downs, wrong fault reports) and the record of events.
@@ -114,7 +116,9 @@ All models are first-principles or standard engineering correlations, integrated
 - **Indicator diagram** – crank-angle-resolved single-zone cylinder with Wiebe heat release, fitted
   to the firing pressure and IMEP of the mean-value model.
 - **Shaft and ship** – shaft torque balance, propeller thrust and torque coefficients as functions
-  of the advance ratio, surge equation of motion, Nomoto steering model.
+  of the advance ratio, surge equation of motion, Nomoto steering model. In a seaway the propeller
+  load swings with the period of encounter and the propeller emerges in heavy weather, so the
+  governor, the limiters and the overspeed protection are seen at work.
 - **Electrical plant** – swing equation per generating set, droop governors with fuel-rack lag and
   charge-air torque limit, AVR voltage droop for reactive sharing, phase-angle integration for the
   synchroscope, protection relays and power management logic.
@@ -122,6 +126,9 @@ All models are first-principles or standard engineering correlations, integrated
   PI controllers with anti-wind-up, Walther (ASTM D341) viscosity–temperature relation for fuels.
 - **Steam** – drum mass and energy balance with saturation properties, burner sequence, economiser
   with soot fouling.
+- **Inert gas and cargo tanks** – oxygen content from the air excess of the burner,
+  O₂ = 21(λ − 1)/λ; tank pressure from the volume balance of delivered gas, cargo pumped out,
+  leakage and pressure / vacuum valves; tank oxygen from the mixing balance.
 - **Auxiliaries** – ideal-gas air receivers, vacuum evaporator, R134a refrigeration cycle,
   electro-hydraulic steering gear.
 
@@ -164,7 +171,7 @@ full sea speed using only normal operator commands, so they are always consisten
 - a cold start from dead ship to full away using operator commands only,
 - electrical transients (load steps, generator trip, preferential trips, black-out recovery),
 - the malfunctions that only show in a particular plant state,
-- all 17 exercises twice: with an idle trainee (must fail) and with a scripted expert (must pass),
+- all 18 exercises twice: with an idle trainee (must fail) and with a scripted expert (must pass),
 - manual synchronising and local control of the main engine,
 - design requirements: steering gear 35°–30° in 28 s on one pump, emergency generator on load within
   45 s, twelve consecutive main engine starts from the receivers, receivers charged within one hour,

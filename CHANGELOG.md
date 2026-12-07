@@ -7,6 +7,23 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.5.0 – 2026-12-07
+
+Purpose: let the trainee meet two situations of a tanker engineer that the plant did not have – the
+engine in a seaway, and a cargo discharge with the inert gas plant and its demand on the power plant.
+
+| Action | Alteration achieved |
+|---|---|
+| Added sea state on the propeller | Thrust and torque swing with the period of encounter (7–11 s, two components); in heavy weather the propeller emerges when the stern lifts, earlier at light draught, and races. The governor copes at reduced speed; at full speed in heavy weather the overspeed shut-down can be reached. The overview shows pitching and racing |
+| Added inert gas plant | Oil-fired inert gas generator (two combustion air blowers, fuel pump, burner sequence with purge and flame supervision, capacity and fuel / air ratio trim), scrubbing tower with sea water pump, oxygen content from the air excess, automatic venting above 5 % oxygen, deck main pressure controller, deck water seal with pump and emergency supply from the fire main, deck isolating valve, shut-downs with reset |
+| Added cargo tank atmosphere and cargo discharge | Tank pressure and oxygen from volume and mixing balances with leakage and pressure / vacuum valves; discharge rate set by the cargo control room (instructor), two hydraulic power packs of 280 kW; cargo pumps stopped at low-low tank pressure; draught follows the cargo on board |
+| Added exercise 18 | Cargo discharge: power and inert gas |
+| Added page, alarms, malfunctions, motors | Page *Inert gas & cargo discharge* (33 pages); 226 alarm points (was 210); 227 malfunctions (was 215); 70 motor starters (was 63); 40 library conditions for the exercise editor (was 36) |
+| Changed dial labels | The names of the small dials on the control console no longer overlap the scale; units moved to the reading |
+| Extended automatic tests | `tools/faults-cond.mjs`: inert gas operation, protections and every inert gas malfunction; shaft speed in calm, rough and heavy sea, speed loss |
+| Regenerated initial conditions | The deck water seal pump runs whenever the switchboard is live; older snapshots are upgraded when loaded |
+| Added operating procedures | Check-lists 23 (inert gas and cargo discharge) and 24 (heavy weather) on the Procedures page |
+
 ## 1.4.0 – 2026-12-04
 
 Purpose: bring the behaviour of the main engine closer to a real engine of its size, after an audit

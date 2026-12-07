@@ -309,6 +309,30 @@ export const SCENARIOS = [
       { text: 'No ammonia slip alarm and no scrubber trip', pts: 10, maintain: true, check: (s) => !(s.al.st['SCR-NH3'] && s.al.st['SCR-NH3'].a) && !s.egc.trip },
     ],
   },
+  {
+    id: 'cargo', title: '18. Cargo discharge: power and inert gas', level: 'Operational / Management', ic: 'inport', minutes: 55, stcw: 'A-III/1 pumping systems, electrical power · A-III/2 · SOLAS II-2 inert gas (FSS Code ch. 15)',
+    brief: 'Alongside, fully loaded, cargo tanks inerted. The cargo control room will start discharging at 2400 m³/h in 15 minutes. Provide electrical power for both cargo hydraulic power packs, start the inert gas generator, bring the oxygen content below 5 % and put the gas on the deck main before the discharge starts. Keep the tank pressure positive throughout: at low-low pressure the cargo pumps are stopped and the terminal loses time. Report any fault you find.',
+    hints: ['Power first: one generator cannot carry two power packs (about 310 kW each at full rate). Have a second generator connected before you start them.', 'Inert gas generator: start the scrubber sea water pump, both combustion air blowers and the fuel oil pump, then press START. The pre-purge takes 40 s and the gas is vented until its oxygen content is below 5 %.', 'Open the deck isolating valve and raise the capacity above the discharge rate. One blower gives 1900 m³/h only.', 'If the oxygen content rises, the gas is vented automatically and the tank pressure falls within minutes: trim the air / fuel ratio towards less air and aim for 2 to 4 %.', 'The deck water seal must be supplied at all times.'],
+    events: [
+      { at: 20, run: msg('Cargo control room: discharge will start in 15 minutes at 2400 m³/h. Request both hydraulic power packs and inert gas on the deck main.') },
+      { at: 780, run: msg('Cargo control room: starting the cargo pumps in two minutes.') },
+      { at: 900, run: (sim) => { sim.set('env.cargoRate', 2400, 'Cargo discharge rate requested'); sim.log('BRIDGE Cargo control room: cargo pumps started, rate 2400 m³/h.', 'msg'); } },
+      { at: 2400, run: fault('igg_ratio', 0.85) },
+    ],
+    diag: ['igg_ratio'],
+    tasks: [
+      { text: 'Two diesel generators connected before the discharge starts', pts: 10, within: 900, check: (s) => nGen(s) >= 2 },
+      { text: 'Both cargo hydraulic power packs running before the discharge starts', pts: 10, within: 900, check: (s) => s.m.chp1.on && s.m.chp2.on },
+      { text: 'Inert gas on the deck main with not more than 5 % oxygen before the discharge starts', pts: 20, within: 900, check: (s) => s.igg.toDeck && s.igg.o2 <= 5 },
+      { text: 'Generator capacity above the discharge rate (2500 m³/h or more)', pts: 10, within: 1020, check: (s) => s.igg.q >= 2500 },
+      { text: 'Discharge rate of 2400 m³/h reached within three minutes', pts: 10, from: 900, within: 180, check: (s) => s.cargo.rate >= 2350 },
+      { text: 'Oxygen content back within 1 to 5 % and gas on the deck main within four minutes', pts: 15, from: 2430, within: 240, check: (s) => s.igg.toDeck && s.igg.o2 <= 5 && s.igg.o2 >= 1 },
+      { text: 'Cargo tank pressure never below the low-pressure alarm (1 kPa)', pts: 10, maintain: true, check: (s) => s.igg.pDeck >= 1 },
+      { text: 'Discharge not interrupted by low-low tank pressure', pts: 5, maintain: true, check: (s) => !s.cargo.trips },
+      { text: 'Deck water seal level kept above the alarm', pts: 5, maintain: true, check: (s) => s.igg.seal >= 0.35 },
+      { text: 'No preferential trip of consumers (enough generator capacity)', pts: 5, maintain: true, check: (s) => s.el.ne1 && s.el.ne2 },
+    ],
+  },
 ];
 
 export class ScenarioEngine {

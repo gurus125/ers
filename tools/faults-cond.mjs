@@ -80,4 +80,48 @@ for (const i of [0, 1, 2]) {
   T('inc_water: furnace temperature falls', c.s.wst.inc.tFur < tHot - 150, `${c.s.wst.inc.tFur.toFixed(0)} C`);
   const d = run(null); d.motor('incf', 'stop'); d.run(60);
   T('flue gas fan failure trips the incinerator', d.s.wst.inc.ph === 'trip' && al(d.s, 'INC-FLUE-TH'), `${d.s.wst.inc.trip}, flue ${d.s.wst.inc.tFlue.toFixed(0)} C`); }
+// inert gas generator, cargo tank atmosphere and cargo discharge (alongside, two generators)
+{ const start = (cap = 0.9) => { const sim = load('inport'); sim.set('el.pms.minGens', 2, 'PMS'); until(sim, (s) => s.el.gen.filter((g) => g.cb).length >= 2, 240, 2);
+    for (const id of ['igsw', 'igb1', 'igb2', 'igfp', 'chp1', 'chp2']) sim.motor(id, 'start'); sim.run(15); sim.set('igg.cmd', 'start', 'IGG START'); until(sim, (s) => s.igg.state === 'run' && s.igg.o2 <= 5, 200, 2);
+    sim.set('igg.capSet', cap, 'capacity'); sim.valve('igDeck', 1); sim.run(60); return sim; };
+  const a = start(), g = a.s.igg;
+  T('inert gas generator: oxygen 2-4 %, gas cooled', g.state === 'run' && g.o2 > 2 && g.o2 < 4 && g.tGas < 45 && a.s.al.n === 0, `${g.o2.toFixed(1)} % O2, ${g.tGas.toFixed(0)} C, ${g.q.toFixed(0)} m3/h`);
+  a.set('env.cargoRate', 2400, 'CCR'); a.run(900);
+  T('discharge 2400 m3/h: tank pressure held at the set-point', a.s.cargo.rate > 2350 && Math.abs(g.pDeck - 8) < 0.5 && g.o2Tk < 5 && a.s.al.n === 0, `${g.pDeck.toFixed(2)} kPa, ${g.qDeck.toFixed(0)} m3/h to deck, tank ${g.o2Tk.toFixed(1)} % O2, bus ${a.s.el.bus.p.toFixed(0)} kW`);
+  const snap = a.snapshot(), again = () => { const sim = new Sim(); sim.restore(snap); return sim; };
+  let b = again(); b.fault('igg_ratio', 0.85); b.run(60);
+  T('igg_ratio: oxygen above 5 %, gas vented, none to deck', b.s.igg.o2 > 5 && !b.s.igg.toDeck && b.s.igg.qDeck < 20 && b.s.igg.qVent > 2500 && al(b.s, 'IGG-O2'), `${b.s.igg.o2.toFixed(1)} % O2`);
+  b.run(400);
+  T('no inert gas: low pressure alarm, cargo pumps stopped', al(b.s, 'IGG-PL') && b.s.cargo.stop === 1 && b.s.cargo.rate < 5 && b.s.igg.pDeck > -0.5 && b.s.igg.o2Tk < 8, `${b.s.igg.pDeck.toFixed(2)} kPa, tank ${b.s.igg.o2Tk.toFixed(1)} % O2 (no air drawn in)`);
+  b.set('igg.trim', -1, 'trim'); b.run(400);
+  T('ratio trimmed: delivery resumes, pumps restarted', b.s.igg.toDeck === 1 && b.s.igg.o2 < 5 && !b.s.cargo.stop && b.s.cargo.rate > 2000, `${b.s.igg.o2.toFixed(1)} % O2, ${b.s.cargo.rate.toFixed(0)} m3/h`);
+  b = again(); b.fault('igg_flame', 1); b.run(10);
+  T('igg_flame: generator shuts down', b.s.igg.state === 'trip' && al(b.s, 'IGG-TRIP') && b.s.igg.q < 2600, b.s.igg.trip);
+  b.fault('igg_flame', 0); b.set('igg.cmd', 'reset', 'reset'); b.run(1); b.set('igg.cmd', 'start', 'start'); b.run(120);
+  T('reset and restart after the shut-down', b.s.igg.state === 'run' && b.s.igg.toDeck === 1, b.s.igg.state);
+  b = again(); b.fault('igg_sw', 0.6); b.run(200);
+  T('igg_sw 60 %: gas temperature alarm', al(b.s, 'IGG-TEMP') && b.s.igg.state === 'run', `${b.s.igg.tGas.toFixed(0)} C, ${b.s.igg.pSw.toFixed(1)} bar`);
+  b.fault('igg_sw', 1); b.run(30);
+  T('igg_sw 100 %: shut-down on sea water pressure', b.s.igg.state === 'trip', b.s.igg.trip);
+  b = again(); b.fault('igg_seal', 1); b.run(240);
+  T('igg_seal: deck seal level low alarm', al(b.s, 'IGG-SEAL'), `${(b.s.igg.seal / 0.75 * 100).toFixed(0)} %`);
+  b.motor('firep', 'start'); b.valve('sealFm', 1); b.run(120);
+  T('emergency supply from the fire main refills the seal', b.s.igg.seal > 0.7 && !al(b.s, 'IGG-SEAL'), `${(b.s.igg.seal / 0.75 * 100).toFixed(0)} %`);
+  b = again(); b.motor('igb1', 'stop'); b.run(300);
+  T('one blower: capacity below the discharge rate, pressure falls', b.s.igg.q < 2000 && b.s.igg.pDeck < 7.5 && b.s.ctl.igP.out > 0.98, `${b.s.igg.q.toFixed(0)} m3/h, ${b.s.igg.pDeck.toFixed(2)} kPa`);
+  b = again(); b.fault('trip_igsw', 1); b.run(20);
+  T('sea water pump trip shuts the generator down', b.s.igg.state === 'trip' && /sea water/i.test(b.s.igg.trip), b.s.igg.trip);
+  const c = load('inport'); c.fault('igg_leak', 1); c.run(1200);
+  T('igg_leak: tank pressure falls without discharge', c.s.igg.pDeck < 5 && c.s.igg.pDeck > 0, `7.00 -> ${c.s.igg.pDeck.toFixed(2)} kPa in 20 min`);
+  const d = load('inport'); d.set('env.cargoRate', 2400, 'CCR'); d.run(120);
+  T('no power pack running: no discharge', d.s.cargo.rate === 0 && d.s.bal.cargo === 1, `${d.s.cargo.rate.toFixed(0)} m3/h`);
+  const e = load('inport'); e.set('igg.cmd', 'start', 'start'); e.run(5);
+  T('start refused without blower, sea water and fuel', e.s.igg.state === 'stop' && /blower/.test(e.s.igg.block) && /sea water/.test(e.s.igg.block) && /fuel/.test(e.s.igg.block), e.s.igg.block); }
+// sea state: wave load on the propeller
+{ const swing = (w, cargo) => { const sim = load('sea'); sim.s.env.weather = w; if (cargo !== undefined) sim.s.bal.cargo = cargo; sim.run(900); let lo = 1e9, hi = -1e9; for (let i = 0; i < 1200; i++) { sim.run(0.1); lo = Math.min(lo, sim.s.me.rpm); hi = Math.max(hi, sim.s.me.rpm); } return { lo, hi, sim }; };
+  const calm = swing(0), rough = swing(0.6), heavy = swing(1);
+  T('calm sea: engine speed steady', calm.hi - calm.lo < 0.3, `${(calm.hi - calm.lo).toFixed(2)} rpm`);
+  T('rough sea: speed fluctuates with the waves', rough.hi - rough.lo > 1.5 && rough.hi - rough.lo < 8, `${rough.lo.toFixed(1)} .. ${rough.hi.toFixed(1)} rpm`);
+  T('heavy sea: propeller racing, governor holds below overspeed', heavy.hi - heavy.lo > 10 && heavy.hi < 129 && !heavy.sim.s.mec.sd, `${heavy.lo.toFixed(1)} .. ${heavy.hi.toFixed(1)} rpm`);
+  T('heavy sea costs ship speed', heavy.sim.s.ship.kn < calm.sim.s.ship.kn - 1, `${calm.sim.s.ship.kn.toFixed(1)} -> ${heavy.sim.s.ship.kn.toFixed(1)} kn`); }
 console.log(fails ? `\n${fails} FAILED` : '\nall state-dependent faults respond');

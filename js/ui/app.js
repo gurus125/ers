@@ -24,6 +24,7 @@ export const CTL = {
   visc: { name: 'Fuel oil viscosity controller', unit: 'cSt', min: 8, max: 20, step: 0.5, pv: (s) => s.fo.viscMeas },
   blrLvl: { name: 'Boiler drum level controller', unit: '%', min: 30, max: 70, step: 1, pv: (s) => s.stm.level },
   blrP: { name: 'Boiler steam pressure controller', unit: 'bar', min: 5, max: 7.5, step: 0.1, pv: (s) => s.stm.p },
+  igP: { name: 'Inert gas deck main pressure controller', unit: 'kPa', min: 2, max: 12, step: 0.5, pv: (s) => s.igg.pDeck },
 };
 
 // ---------------- trend recorder ----------------

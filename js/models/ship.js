@@ -3,6 +3,9 @@
 //  four-quadrant bilinear form  T = rho D^4 (a0 n|n| - a1 |n| Va / D),  Q = rho D^5 (b0 n|n| - b1 |n| Va / D)
 //  Hull: surge equation (m + m_added) dV/dt = T (1 - t) - R(V),   R = kR V|V| (1 + weather + fouling)
 //  Heading: first-order Nomoto model  Tn r' + r = K delta.
+//  Sea state: the propeller works in the orbital motion of the waves and comes near the surface when
+//  the ship pitches. Torque and thrust fluctuate with the period of encounter; in heavy weather, and
+//  earlier at a light draught, the propeller partly emerges in the deep troughs and the engine races.
 import { clamp, lag } from '../core/util.js';
 
 export const SHIP = {
@@ -33,10 +36,24 @@ export function propLoad(n, v, f) {
   return { T, Q };
 }
 
+/** Wave factor on propeller torque and thrust (1 in calm water) and the pitch angle [deg]. */
+export function seaState(s) {
+  const w = s.env.weather || 0;
+  if (w < 0.02) return { q: 1, pitch: 0, emer: 0 };
+  const ph = (s.t * 2 * Math.PI) / (7 + 4 * w);                              // period of encounter 7 ... 11 s
+  const a = 0.62 * Math.sin(ph) + 0.38 * Math.sin(ph * 0.618 + 1.3);         // irregular sea: two components
+  const light = s.bal ? clamp((10.7 - s.bal.draft) / 5, 0, 1) : 0;           // ballast draught: propeller nearer to the surface
+  const emer = clamp((w - 0.55 + 0.45 * light) / 0.45, 0, 1) * clamp((-a - 0.4) / 0.5, 0, 1);
+  return { q: (1 + 0.08 * w * a) * (1 - 0.42 * emer), pitch: 4.5 * w * a, emer };
+}
+
 export function stepShip(s, dt) {
   const sh = s.ship, P = SHIP, env = s.env;
   const n = s.me.rpm / 60;
-  const { T, Q } = propLoad(n, sh.v, s.f);
+  const sea = seaState(s);
+  sh.qWave = sea.q; sh.pitch = sea.pitch; sh.emer = sea.emer;
+  let { T, Q } = propLoad(n, sh.v, s.f);
+  T *= sea.q; Q *= sea.q;
   const rf = (1 + env.weather * 0.35 + (s.f.hull_foul || 0) * 0.3) * (s.bal ? 0.78 + 0.22 * Math.min(s.bal.draft / 10.7, 1.1) : 1);
   const rud = (s.sg.rudder * Math.PI) / 180;
   const R = P.kR * rf * sh.v * Math.abs(sh.v) * (1 + 1.5 * rud * rud);

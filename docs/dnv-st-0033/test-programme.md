@@ -1,6 +1,6 @@
 # Test programme for functionality
 
-Simulator software release 1.4.0 (2026-12-04) · model: MT TRAINING STAR · two-stroke diesel product tanker
+Simulator software release 1.5.0 (2026-12-07) · model: MT TRAINING STAR · two-stroke diesel product tanker
 
 Document required by DNV-ST-0033 [1.8.4] (function area machinery operation, classes C and D). Each test names the requirement addressed, the procedure, what is observed and the acceptance criterion with its justification. The tests are operational: they use the same commands as a trainee or instructor. They are executed automatically on the simulation core with `npm run dnv`; for a witnessed test the same procedures are carried out by hand on the operator pages named in the operation manual.
 

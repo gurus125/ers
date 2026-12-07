@@ -208,7 +208,8 @@ export class Mimic {
         const v = o.min + ((o.max - o.min) * i) / n; t.textContent = Math.abs(v) >= 1000 ? (v / 1000).toFixed(0) + 'k' : +v.toFixed(1);
       }
     }
-    const lb = this.el('text', { x: 0, y: r * 0.42, class: 't glabel', 'text-anchor': 'middle' }, g); lb.textContent = o.label || '';
+    // small dials: the name sits just below the hub, clear of the numbers at both ends of the scale
+    const lb = this.el('text', { x: 0, y: r * (r >= 70 ? 0.42 : 0.3), class: 't glabel', 'text-anchor': 'middle' }, g); lb.textContent = o.label || '';
     const dv = this.el('text', { x: 0, y: r * 0.72, class: 't gval', 'text-anchor': 'middle' }, g);
     const needle = this.el('path', { d: `M-3 0 L0 ${-(r - 12)} L3 0 Z`, class: 'gneedle' }, g);
     this.el('circle', { r: 5, class: 'ghub' }, g);

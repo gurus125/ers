@@ -9,6 +9,7 @@ import { emission } from './pages/systems4.js';
 import { classroom } from './pages/classroom.js';
 import { editor } from './pages/editor.js';
 import { perf } from './pages/perf.js';
+import { inertgas } from './pages/cargo.js';
 
 const P = (id, group, name, build, al = []) => ({ id, group, name, build, alarms: al });
 
@@ -38,6 +39,7 @@ export const PAGES = [
   P('waste', 'Systems', 'Sewage & incinerator', waste),
   P('ballast', 'Systems', 'Ballast & water treatment', ballast),
   P('bunker', 'Systems', 'Bunkering & deck machinery', bunker),
+  P('igs', 'Systems', 'Inert gas & cargo discharge', inertgas),
   P('emis', 'Systems', 'Exhaust gas cleaning', emission),
   P('safety', 'Systems', 'Fire & refrigeration', safety, ['FIRE']),
   P('alarms', 'Monitoring', 'Alarm list', alarms),

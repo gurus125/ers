@@ -151,6 +151,15 @@ const PLAYS = {
     at(2640); sim.set('egc.mode', 'closed', 'Scrubber mode'); sim.valve('scrRec', 1); sim.valve('scrSea', 0); sim.valve('scrOvb', 0); sim.motor('naohp', 'start');
     at(2700); report('scr_alk');
   },
+  cargo({ sim, at, wait, report }) {
+    at(30); sim.set('el.pms.minGens', 2, 'PMS minimum generators'); wait((s) => s.el.gen.filter((g) => g.cb).length >= 2, 240, 2);
+    for (const id of ['igsw', 'igb1', 'igb2', 'igfp']) sim.motor(id, 'start'); sim.run(15);
+    sim.set('igg.cmd', 'start', 'Inert gas generator START'); wait((s) => s.igg.state === 'run' && s.igg.o2 <= 5, 200, 2);
+    sim.set('igg.capSet', 0.9, 'Inert gas generator capacity'); sim.valve('igDeck', 1);
+    sim.motor('chp1', 'start'); sim.run(20); sim.motor('chp2', 'start');
+    at(2460); sim.set('igg.trim', -1, 'Inert gas air / fuel ratio trim');
+    at(2600); report('igg_ratio');
+  },
 };
 
 let worst = 100;
