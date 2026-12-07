@@ -112,6 +112,7 @@ export function stepHull(s, dt) {
       for (const [tk, cap] of dest) {
         const d = dv / dest.length;
         if (tk.t !== undefined) tk.t = (tk.t * tk.vol + bk.tSup * d) / (tk.vol + d);
+        if (tk.cat !== undefined) tk.cat = (tk.cat * tk.vol + (bk.cat ?? 35) * d) / (tk.vol + d);       // cat fines of the delivery (bunker delivery note)
         tk.vol += d;
         if (tk.vol > cap * 0.98) { fo.ovf += tk.vol - cap * 0.98; tk.vol = cap * 0.98; }   // overflow line to the overflow tank
       }

@@ -319,6 +319,33 @@ test('B-05', 'Table 4-4 item 2.1.1 (provided in addition: maintenance and repair
     return { pass, obs: `stand-by pump ${sb ? 'started' : 'did NOT start'} on the blocked strainer; permit ${refused ? 'refused' : 'NOT refused'} with the strainer in use, ${started ? 'issued' : 'NOT issued'} after the change-over; valve opened during the work: ${broken ? 'permit broken, crew withdrawn, defect remains' : 'NOT detected'}; job finished in ${Math.round(took)} s; sea water pressure ${f2(pN)} bar clean, ${f2(pF)} bar blocked, ${f2(pR)} bar after the work; main engine counter +${f2(s.mt.h.me - h0)} h, stopped preheating pump +${f2(s.mt.h.php - hp)} h; turning gear ${tg ? 'refused' : 'NOT refused'} at ${f1(Math.abs(s.me.rpm))} rpm` };
   });
 
+test('B-06', 'Table 4-4 item 2.1.1 (provided in addition: water treatment, laboratory tests and fuel cleanliness)', 'Condition of boiler water, condensate and fuel found by sampling and corrected by the watch',
+  'At NAV. FULL test the boiler water and the condensate. Set a leaking tube of the dump condenser (80 %) and wait for the salinity alarm; test the condensate again. Find consumers for the surplus steam so that the dump valve shuts, have the tube plugged under a permit and drain and refill the hotwell during the work. Test the boiler water, blow down for 30 minutes and test again; dose 4 kg of alkalinity product and test once more. Then set contaminated bunkers (80 %), wait one hour and take samples from the settling tank and after the purifiers at full throughput and, with both purifiers in parallel, at 1.1 m³/h.',
+  'The tests take three minutes and return the values of the model with the resolution of a test kit. The leak raises the chlorides of the condensate above the alarm limit within three minutes and those of the boiler within the hour, while alkalinity and phosphate fall. After the repair the condensate is clean again; blowing down lowers the chlorides, dosing raises the alkalinity by about 5 ppm per kg. The purifiers let about 30 % of the cat fines through at full throughput and about 15 % at the reduced throughput.',
+  'Water treatment and the cleaning of the fuel are routine duties of the watch whose results cannot be read from an instrument. The contamination must act through the same mass balances as the treatment, so that cause, test result and corrective action agree.',
+  () => {
+    const sim = ic('sea'), s = sim.s, b = s.chem.blr;
+    const lab = (id) => { sim.set('chem.req', 'test:' + id, 'Sample for the laboratory'); sim.run(183); return s.chem.res.filter((r) => r.id === id).at(-1).v; };
+    const b0 = lab('blr'), h0 = lab('hw');
+    sim.fault('cond_leak', 0.8); let tAl = 0; while (!(s.al.st['BLR-SAL'] && s.al.st['BLR-SAL'].a) && tAl < 600) { sim.run(1); tAl++; }
+    sim.run(1800); const h1 = lab('hw'), b1 = lab('blr');
+    sim.set('fo.spBunk', 60, 'Bunker tanks temperature set-point'); sim.set('fo.spSett', 85, 'Settling tank temperature set-point'); let n = 0; while (s.stm.dump > 0 && n++ < 900) sim.run(1);
+    sim.set('mt.req', 'start:condleak', 'Permit to work signed'); sim.run(2);
+    for (let i = 0; i < 3; i++) { sim.valve('hwDrain', 1); n = 0; while (s.stm.hw.level > 0.25 && n++ < 600) sim.run(1); sim.valve('hwDrain', 0); n = 0; while (s.stm.hw.level < 0.48 && n++ < 600) sim.run(1); }
+    n = 0; while (s.mt.jobs.length && n++ < 2400) sim.run(1);
+    sim.set('fo.spBunk', 45, 'Bunker tanks temperature set-point'); sim.set('fo.spSett', 72, 'Settling tank temperature set-point');
+    const b2 = lab('blr'); sim.valve('blrBlow', 1); sim.run(1800); sim.valve('blrBlow', 0); const b3 = lab('blr');
+    sim.set('chem.req', 'dose:alk:4', 'Chemical dosing'); sim.run(900);
+    const h2 = lab('hw'), b4 = lab('blr');
+    sim.fault('fo_catfines', 0.8); sim.run(3600);
+    const st = lab('sett'), pf = lab('pur');
+    sim.set('fo.purSet', 1.1, 'HFO purifier throughput setting'); sim.motor('hpur2', 'start'); sim.valve('hpur2Feed', 1); sim.run(180);
+    const pr = lab('pur');
+    const water = !s.f.cond_leak && h0.cl <= 10 && h1.cl > 50 && tAl < 180 && b1.cl > b0.cl + 20 && b1.alk < b0.alk && b2.cl > b1.cl && b3.cl < b2.cl && b3.alk < b2.alk && h2.cl < 30 && b4.alk >= b3.alk + 10 && b4.alk <= b3.alk + 30;
+    const fuel = st.cat > 70 && Math.abs(pf.cat / st.cat - 0.3) < 0.05 && pr.cat / st.cat < 0.19 && pr.cat <= 15;
+    return { pass: water && fuel, obs: `boiler water at the start: chlorides ${b0.cl}, P-alkalinity ${b0.alk}, phosphate ${b0.po4} ppm; condensate ${h0.cl} ppm; salinity alarm ${tAl} s after the leak; after 30 min condensate ${h1.cl} ppm, boiler ${b1.cl} / ${b1.alk} / ${b1.po4} ppm; tube ${s.f.cond_leak ? 'NOT plugged' : 'plugged'}: boiler ${b2.cl} / ${b2.alk} / ${b2.po4} ppm; ${Math.round(s.chem.bdTotal)} kg blown down: ${b3.cl} / ${b3.alk} / ${b3.po4} ppm; after 4 kg of alkalinity product ${b4.alk} ppm, condensate ${h2.cl} ppm; cat fines: settling tank ${st.cat} mg/kg, after the purifier ${pf.cat} mg/kg at 2.3 m³/h and ${pr.cat} mg/kg with two purifiers at 1.1 m³/h` };
+  });
+
 test('E-01', 'Table 4-5 item 3.1.2', 'Sea water temperature +1 °C to +30 °C',
   'At NAV. FULL set the sea water temperature to 1 °C, 15 °C and 30 °C and let the plant settle each time.',
   'The plant stays within its alarm limits at each temperature; the LT controller holds its set-point within ± 1 °C and the position of the cooler three-way valve changes with the sea temperature.',

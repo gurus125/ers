@@ -748,7 +748,75 @@
 - Two working parties are available: the overdue work on the LO purifier or on No.2 air compressor fits into the stop. Stop the machine, lock it off and shut its feed valve first; put it back in service afterwards.
 - Before the engine is given back: turning gear out, starting air open, fuel circulating with a stand-by pump selected.
 
-## Malfunction library (244)
+### 23. Boiler water: sea water in the condensate
+
+| | |
+|---|---|
+| Level | Operational / Management |
+| STCW / model course | A-III/1 · operate boilers and associated auxiliaries, water treatment · A-III/4 · boiler watch |
+| Initial condition | Full away at sea |
+| Time allowed | 110 min (simulated) |
+
+**Briefing.** Sea passage. The boiler water was near its limits at the last test: chlorides high, alkalinity and phosphate low. During the watch the feed water becomes contaminated. Find the source with the laboratory tests and report it, stop the contamination, get rid of the contaminated condensate and bring the boiler water back into the recommended range by blowing down and dosing. Prove the result with a test. Use the time acceleration: water treatment is slow.
+
+**Programmed events** at 1:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Condensate tested after the salinity alarm: chlorides found | 10 | after 1:00 |
+| Boiler water tested during the contamination | 5 | after 1:00 |
+| Steam dump shut and the leaking condenser tube plugged under a permit to work | 20 | after 1:00 |
+| Contaminated condensate removed: hotwell chlorides below 50 ppm | 10 | after 1:00 |
+| Boiler water in the recommended range with the leak stopped: chlorides, P-alkalinity and phosphate | 20 | after 1:00 |
+| Result proved: boiler water test after the repair with chlorides, alkalinity and phosphate in range | 10 | after 1:00 |
+| Plant back to normal: blow-down and hotwell drain shut, economiser circulating, burner on automatic | 10 | after 1:00 |
+| Boiler kept in service: water level between the alarms, steam pressure above 4.5 bar | 10 | maintain |
+| No permit broken while people were working | 5 | maintain |
+
+**Malfunctions to be diagnosed (5 points each):** Steam – Dump condenser tube leaking: sea water in the condensate.
+
+**Guidance for the trainee (shown on request):**
+
+- Test the condensate and the boiler water on the page Water treatment & laboratory: a test takes three minutes, one sample at a time.
+- Chlorides in the condensate can only come from sea water: the dump condenser is the only place where the two meet.
+- The permit for the condenser needs the steam dump shut: find consumers for the surplus steam of the economiser (tank heating) or reduce its output.
+- For the work the sea water side of the condenser is shut, so no more salt comes in. Salt leaves the boiler only with the blow-down and the feed that replaces it must be clean: drain and refill the hotwell during the repair. Watch the hotwell level, the feed pumps need water.
+- Blowing down also takes alkalinity and phosphate out, and the hardness of the sea water has used some of the reserve: dose after the blow-down, wait for it to mix, then test.
+
+### 24. Fuel cleanliness: cat fines in the bunkers
+
+| | |
+|---|---|
+| Level | Operational / Management |
+| STCW / model course | A-III/1 · operate fuel systems, purifiers · A-III/2 · operation and maintenance of machinery, fuel quality |
+| Initial condition | Full away at sea |
+| Time allowed | 75 min (simulated) |
+
+**Briefing.** Sea passage on the fuel bunkered at the last port. The report of the shore laboratory on the bunker sample arrives during the watch. Find out with your own tests what is in the settling tank, what the purifiers let through and what reaches the engine. Protect the main engine, improve the cleaning and prove with a sample after the purifiers that the cleaned fuel is fit for the engine. The service tank holds a day of fuel: it cannot be cleaned within the watch.
+
+**Programmed events** at 0:45 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Fuel in the service tank tested: cat fines above the limit of the engine found | 10 | after 0:45 |
+| Settling tank tested | 5 | after 0:45 |
+| Main engine on clean fuel within 40 minutes: cat fines at the engine below 15 mg/kg | 20 | within 40:00 of 0:45 |
+| Change-over without thermal shock: no fuel temperature gradient alarm | 10 | maintain |
+| Both HFO purifiers in service in parallel with the throughput reduced to 1.2 m³/h or less and the oil at 95 °C or more | 20 | after 0:45 |
+| Result proved: sample after the purifiers with 15 mg/kg or less | 15 | after 0:45 |
+| Main engine kept in service at sea speed, fuel pressure at the engine normal | 10 | maintain |
+| Service tank kept above 60 % | 5 | maintain |
+
+**Malfunctions to be diagnosed (5 points each):** Fuel – Cat fines stirred up in the settling tank (heavy weather, fuel at the limit).
+
+**Guidance for the trainee (shown on request):**
+
+- Samples for the laboratory: settling tank, after the purifiers, service tank. Engine builders ask for no more than 15 mg/kg of aluminium + silicon at the engine.
+- The hard particles are small: they need time in the bowl. Halve the throughput and run both purifiers in parallel at the highest separation temperature; set the throughput on the fuel transfer page.
+- What is already in the service tank goes to the engine. Diesel oil is clean: change over in small steps (about 2 °C per minute at the engine), the fuel pumps seize on a temperature shock. Start the change-over first and set up the purifiers while it runs.
+- Abrasive fuel wears fuel pumps and liners for as long as it is burned: the time until the engine is on clean fuel counts.
+
+## Malfunction library (246)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -869,6 +937,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | FO heater steam valve failed closed | on/off |  |
 | Viscosimeter reading low (drift) | variable |  |
 | FO circulating pump pressure reduced | variable |  |
+| Cat fines stirred up in the settling tank (heavy weather, fuel at the limit) | variable | Fuel analysis; reduce the purifier throughput, run both purifiers, drain the tanks |
 | No.1 HFO purifier water seal broken | on/off |  |
 | No.2 HFO purifier water seal broken | on/off |  |
 
@@ -938,6 +1007,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Boiler heating surfaces fouled | variable |  |
 | Boiler feed control valve sticking | variable |  |
 | Boiler tube leakage | variable |  |
+| Dump condenser tube leaking: sea water in the condensate | variable | Chlorides in the hotwell and in the boiler water rise |
 | Steam line leakage | variable |  |
 | Heating coil leak - oil in condensate | variable |  |
 | Rapid soot build-up in exhaust gas economiser | variable |  |
@@ -1066,7 +1136,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.1 Provision Ref. Compressor: overload trip | on/off |  |
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 
-## Alarm list (233)
+## Alarm list (234)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -1175,6 +1245,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | BLR-PH | Steam pressure high | > 8.2 | 3 |
 | BLR-TRIP | Boiler burner lock-out | status | 0 |
 | BLR-HW-L | Hotwell level low | < 0.2 | 5 |
+| BLR-SAL | Condensate salinity high (salinometer of the hotwell) | > 15 | 30 |
 | BLR-OIL | Oil content in condensate high | > 10 | 5 |
 | EGE-TH | Exhaust gas economiser outlet temperature high (soot fire) | > 360 | 5 |
 | EGE-CIRC | EGE circulating pumps stopped with ME running | status | 30 |

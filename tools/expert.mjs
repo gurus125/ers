@@ -221,6 +221,42 @@ const PLAYS = {
     wait(done('bowl_lopur'), 1500, 5); sim.set('m.lopur.iso', 0, 'LO Purifier: lock removed'); sim.valve('loPurFeed', 1); sim.motor('lopur', 'start');
     wait((s) => s.mec.bridgeOrder === 9, 600); sim.telegraph(9);
   },
+  boilerwater({ sim, at, wait, report }) {
+    const test = (id) => { sim.set('chem.req', 'test:' + id, 'Sample for the laboratory'); sim.run(185); };
+    const done = (id) => (s) => s.mt.hist.some((r) => r.id === id && r.res === 'done');
+    const last = () => sim.s.chem.res.filter((r) => r.id === 'blr').at(-1).v;
+    at(240); test('hw'); report('cond_leak'); test('blr');
+    // consumers for the surplus steam, so that the dump valve shuts
+    sim.set('fo.spBunk', 60, 'Bunker tanks temperature set-point'); sim.set('fo.spSett', 85, 'Settling tank temperature set-point');
+    wait((s) => !(s.stm.dump > 0), 900, 5);
+    sim.set('mt.req', 'start:condleak', 'Permit to work signed'); sim.run(5);
+    // with the condenser shut for the work no more salt comes in: contaminated condensate out, fresh water in, boiler blown down
+    sim.valve('blrBlow', 1);
+    const flush = () => { sim.valve('hwDrain', 1); wait((s) => s.stm.hw.level < 0.25, 900, 5); sim.valve('hwDrain', 0); wait((s) => s.stm.hw.level >= 0.48, 900, 5); };
+    for (let i = 0; i < 4 && sim.s.chem.hw.cl > 30; i++) flush();
+    wait(done('condleak'), 2400, 5);
+    sim.set('fo.spBunk', 45, 'Bunker tanks temperature set-point'); sim.set('fo.spSett', 72, 'Settling tank temperature set-point');
+    wait((s) => s.chem.hw.cl < 50, 1200, 10);
+    // blow down until the chlorides are in range, then restore the reserves
+    for (let i = 0; i < 6; i++) { test('blr'); if (last().cl <= 170) break; sim.run(420); }
+    sim.valve('blrBlow', 0);
+    const v = last(); sim.set('chem.req', `dose:alk:${Math.max(0, Math.ceil((190 - v.alk) / 5))}`, 'Chemical dosing'); sim.run(2);
+    sim.set('chem.req', `dose:po4:${Math.max(0, Math.ceil((36 - v.po4) / 2.5))}`, 'Chemical dosing');
+    sim.run(600); test('blr');
+  },
+  catfines({ sim, at, report }) {
+    const test = (id) => { sim.set('chem.req', 'test:' + id, 'Sample for the laboratory'); sim.run(185); };
+    at(60); test('serv'); report('fo_catfines');
+    // clean fuel to the engine first: gradual change-over to diesel oil
+    sim.set('fo.sel', 0.05, 'FO change-over valve'); let k = 1, tk = sim.s.t;
+    const co = (sec) => { for (let i = 0; i < sec; i++) { sim.run(1); if (k < 20 && sim.s.t - tk >= 150) { k++; tk = sim.s.t; sim.set('fo.sel', k / 20, 'FO change-over valve'); } } };
+    // while it runs: both purifiers in parallel at half throughput, then the samples
+    sim.set('fo.purSet', 1.1, 'HFO purifier throughput setting [m3/h]');
+    sim.motor('hpur2', 'start'); sim.valve('hpur2Feed', 1); co(180);
+    sim.set('chem.req', 'test:sett', 'Sample for the laboratory'); co(185);
+    sim.set('chem.req', 'test:pur', 'Sample for the laboratory'); co(185);
+    co(3000);
+  },
   economy({ sim, at, wait, T, report }) {
     // once the ship has settled, one revolution at a time until she is on the booked time
     const step = () => { sim.run(60); const p = passagePlan(sim.s); if (p && sim.s.voy.steady && Math.abs(p.late) * 60 > 4) sim.set('mec.fine', Math.max(-15, Math.min(10, sim.s.mec.fine + (p.late > 0 ? 1 : -1))), 'Speed fine setting'); };

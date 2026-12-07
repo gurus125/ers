@@ -91,6 +91,11 @@ export function steam(host, ui) {
   m.val(1010, 115, { label: '', fn: (s) => s.stm.pHdr, unit: 'bar', dec: 2, w: 90 });
   m.val(900, 160, { label: 'Steam flow', fn: (s) => s.stm.steam, unit: 'kg/h', dec: 0, w: 110 });
   m.lamp(920, 225, { label: 'Safety valve', fn: (s) => s.stm.sv, color: 'red' }); m.lamp(920, 255, { label: 'Dump valve open', fn: (s) => s.stm.dump > 0.01, color: 'amber' });
+  // blow-down
+  m.pipe([[808, 430], [1010, 430], [1010, 460]], 'cond', (s) => s.stm.bd > 0.001, { thin: true });
+  m.valve(870, 430, 'blrBlow', { label: 'Blow-down valve', ly: -18, name: 'Boiler blow-down valve' });
+  m.val(830, 470, { label: 'Blow-down flow', fn: (s) => (s.stm.bd || 0) * 3600, unit: 'kg/h', dec: 0, w: 100 });
+  m.text(1010, 476, 'to the blow-down tank', { cls: 'note', anchor: 'middle' });
   // consumers
   const cons = [['FO heaters', 'foh'], ['Service tank', 'serv'], ['Settling tank', 'sett'], ['Bunker tanks', 'bunk'], ['Purifier heaters', 'pur'], ['LO purifier', 'lopur'], ['JCW preheater', 'pre'], ['Trace heating', 'trace']];
   m.box(1110, 150, 460, 300, 'STEAM CONSUMERS (kW)');
@@ -116,8 +121,10 @@ export function steam(host, ui) {
   m.pipe([[400, 660], [400, 740]], 'cond', (s) => s.stm.feed > 5); m.pipe([[400, 700], [500, 700], [500, 540], [520, 540]], 'cond', (s) => s.stm.feed > 5);
   m.cvalve(450, 700, 'blrLvl', { ty: 30 });
   m.val(240, 790, { label: 'Feed flow', fn: (s) => s.stm.feed, unit: 'kg/h', dec: 0, w: 100 });
-  m.valve(110, 790, 'hwMake', { label: 'Make-up from FW', name: 'Hotwell make-up valve' });
+  m.valve(100, 790, 'hwMake', { label: 'Make-up from FW', name: 'Hotwell make-up valve' });
+  m.valve(185, 790, 'hwDrain', { label: 'Drain', name: 'Hotwell drain valve' });
   m.val(350, 790, { label: 'Oil in condensate', fn: (s) => s.stm.oilCont, unit: 'ppm', w: 110, alarm: 'BLR-OIL' });
+  m.val(240, 842, { label: 'Condensate salinity', fn: (s) => s.chem.hw.cl, unit: 'ppm', dec: 0, w: 100, alarm: 'BLR-SAL' });
   m.text(60, 600, 'condensate returns', { cls: 'note' });
   m.text(980, 500, 'Raising steam from cold: check level → feed pump → burner AUTO + ON → close the vent at about 1 bar →', { cls: 'note' });
   m.text(980, 518, 'open the main stop valve slowly above 4 bar → open consumers one at a time. At sea the economiser carries the', { cls: 'note' });

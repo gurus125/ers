@@ -15,6 +15,8 @@ const fault = (id, sev = 1) => (sim) => sim.fault(id, sev);
 const answered = (i) => (s) => s.mec.ecrTg === i || s.mec.loc === 'bridge';
 /** Just-in-time arrival: the ship is steady and predicted within `min` minutes of the booked time. */
 const onTime = (min) => (s) => { const p = passagePlan(s); return !!p && !!s.voy.steady && p.late !== null && Math.abs(p.late) * 60 <= min; };
+/** Boiler water (true values or a test result) within the recommended limits for chlorides, P-alkalinity and phosphate. */
+const waterOk = (b) => b.cl <= 200 && b.alk >= 100 && b.alk <= 300 && b.po4 >= 20 && b.po4 <= 50;
 /** A maintenance job has been completed. */
 const jobDone = (id) => (s) => s.mt.hist.some((r) => r.id === id && r.res === 'done');
 const trimOk = (s) => Math.abs(s.bal.trim - trimOpt(s.bal.draft)) <= 0.3;
@@ -473,6 +475,56 @@ export const SCENARIOS = [
       { text: 'Exhaust temperature of cylinder 4 within 15 K of the mean of the units at sea speed', pts: 5, from: 90, check: (s) => jobDone('inj4')(s) && s.me.rpm > 100 && Math.abs(s.me.cyl[3].texh - s.me.cyl.reduce((a, c) => a + c.texh, 0) / 6) < 15 },
       { text: 'No permit broken while people were working', pts: 10, maintain: true, check: (s) => s.mt.unsafe === 0 },
       { text: 'Electrical power kept throughout, engine not shut down by the safety system', pts: 5, maintain: true, check: (s) => s.el.bus.live && !s.mec.sd },
+    ],
+  },
+  {
+    id: 'boilerwater', title: '23. Boiler water: sea water in the condensate', level: 'Operational / Management', ic: 'sea', minutes: 110,
+    stcw: 'A-III/1 · operate boilers and associated auxiliaries, water treatment · A-III/4 · boiler watch',
+    brief: 'Sea passage. The boiler water was near its limits at the last test: chlorides high, alkalinity and phosphate low. During the watch the feed water becomes contaminated. Find the source with the laboratory tests and report it, stop the contamination, get rid of the contaminated condensate and bring the boiler water back into the recommended range by blowing down and dosing. Prove the result with a test. Use the time acceleration: water treatment is slow.',
+    hints: [
+      'Test the condensate and the boiler water on the page Water treatment & laboratory: a test takes three minutes, one sample at a time.',
+      'Chlorides in the condensate can only come from sea water: the dump condenser is the only place where the two meet.',
+      'The permit for the condenser needs the steam dump shut: find consumers for the surplus steam of the economiser (tank heating) or reduce its output.',
+      'For the work the sea water side of the condenser is shut, so no more salt comes in. Salt leaves the boiler only with the blow-down and the feed that replaces it must be clean: drain and refill the hotwell during the repair. Watch the hotwell level, the feed pumps need water.',
+      'Blowing down also takes alkalinity and phosphate out, and the hardness of the sea water has used some of the reserve: dose after the blow-down, wait for it to mix, then test.',
+    ],
+    setup: (sim) => { Object.assign(sim.s.chem.blr, { cl: 165, alk: 125, po4: 23 }); },
+    events: [{ at: 60, run: fault('cond_leak', 0.8) }],
+    diag: ['cond_leak'],
+    tasks: [
+      { text: 'Condensate tested after the salinity alarm: chlorides found', pts: 10, from: 60, check: (s) => s.chem.res.some((r) => r.id === 'hw' && r.v.cl > 15) },
+      { text: 'Boiler water tested during the contamination', pts: 5, from: 60, check: (s) => s.chem.res.some((r) => r.id === 'blr' && r.t > s.scn.t0 + 60) },
+      { text: 'Steam dump shut and the leaking condenser tube plugged under a permit to work', pts: 20, from: 60, check: jobDone('condleak') },
+      { text: 'Contaminated condensate removed: hotwell chlorides below 50 ppm', pts: 10, from: 60, check: (s) => jobDone('condleak')(s) && s.chem.hw.cl < 50 },
+      { text: 'Boiler water in the recommended range with the leak stopped: chlorides, P-alkalinity and phosphate', pts: 20, from: 60, check: (s) => jobDone('condleak')(s) && waterOk(s.chem.blr) },
+      { text: 'Result proved: boiler water test after the repair with chlorides, alkalinity and phosphate in range', pts: 10, from: 60, check: (s) => { const j = s.mt.hist.find((x) => x.id === 'condleak' && x.res === 'done'); return !!j && s.chem.res.some((r) => r.id === 'blr' && r.t > j.t && waterOk(r.v)); } },
+      { text: 'Plant back to normal: blow-down and hotwell drain shut, economiser circulating, burner on automatic', pts: 10, from: 60, check: (s) => jobDone('condleak')(s) && waterOk(s.chem.blr) && !s.v.blrBlow && !s.v.hwDrain && (s.m.egc1.on || s.m.egc2.on) && !!s.stm.brn.auto && !!s.stm.brn.sw },
+      { text: 'Boiler kept in service: water level between the alarms, steam pressure above 4.5 bar', pts: 10, maintain: true, check: (s) => s.stm.level > 30 && s.stm.level < 82 && s.stm.p > 4.5 },
+      { text: 'No permit broken while people were working', pts: 5, maintain: true, check: (s) => s.mt.unsafe === 0 },
+    ],
+  },
+  {
+    id: 'catfines', title: '24. Fuel cleanliness: cat fines in the bunkers', level: 'Operational / Management', ic: 'sea', minutes: 75,
+    stcw: 'A-III/1 · operate fuel systems, purifiers · A-III/2 · operation and maintenance of machinery, fuel quality',
+    brief: 'Sea passage on the fuel bunkered at the last port. The report of the shore laboratory on the bunker sample arrives during the watch. Find out with your own tests what is in the settling tank, what the purifiers let through and what reaches the engine. Protect the main engine, improve the cleaning and prove with a sample after the purifiers that the cleaned fuel is fit for the engine. The service tank holds a day of fuel: it cannot be cleaned within the watch.',
+    hints: [
+      'Samples for the laboratory: settling tank, after the purifiers, service tank. Engine builders ask for no more than 15 mg/kg of aluminium + silicon at the engine.',
+      'The hard particles are small: they need time in the bowl. Halve the throughput and run both purifiers in parallel at the highest separation temperature; set the throughput on the fuel transfer page.',
+      'What is already in the service tank goes to the engine. Diesel oil is clean: change over in small steps (about 2 °C per minute at the engine), the fuel pumps seize on a temperature shock. Start the change-over first and set up the purifiers while it runs.',
+      'Abrasive fuel wears fuel pumps and liners for as long as it is burned: the time until the engine is on clean fuel counts.',
+    ],
+    setup: (sim) => { const fo = sim.s.fo; fo.sett.cat = 80; fo.serv.cat = 27; fo.loop.c = 27 * (1 - fo.loop.x); fo.eng.cat = fo.loop.c; fo.bunkP.cat = 78; fo.bunkS.cat = 78; sim.fault('fo_catfines', 0.75); },
+    events: [{ at: 45, run: msg('Message from the office: the analysis of the bunker sample shows 78 mg/kg aluminium + silicon, above the 60 mg/kg of the specification. Check what reaches the engine and report your actions.') }],
+    diag: ['fo_catfines'],
+    tasks: [
+      { text: 'Fuel in the service tank tested: cat fines above the limit of the engine found', pts: 10, from: 45, check: (s) => s.chem.res.some((r) => r.id === 'serv' && r.v.cat > 15) },
+      { text: 'Settling tank tested', pts: 5, from: 45, check: (s) => s.chem.res.some((r) => r.id === 'sett' && r.t > s.scn.t0) },
+      { text: 'Main engine on clean fuel within 40 minutes: cat fines at the engine below 15 mg/kg', pts: 20, from: 45, within: 2400, check: (s) => s.fo.eng.cat < 15 && s.me.rpm > 60 },
+      { text: 'Change-over without thermal shock: no fuel temperature gradient alarm', pts: 10, maintain: true, check: (s) => !(s.al.st['ME-FO-DT'] && s.al.st['ME-FO-DT'].a) },
+      { text: 'Both HFO purifiers in service in parallel with the throughput reduced to 1.2 m³/h or less and the oil at 95 °C or more', pts: 20, from: 45, check: (s) => s.fo.purSet <= 1.2 && s.fo.pur.every((p) => p.ok === 1 && p.tFeed >= 95) },
+      { text: 'Result proved: sample after the purifiers with 15 mg/kg or less', pts: 15, from: 45, check: (s) => s.chem.res.some((r) => r.id === 'pur' && r.t > s.scn.t0 && r.v.cat <= 15) },
+      { text: 'Main engine kept in service at sea speed, fuel pressure at the engine normal', pts: 10, maintain: true, check: (s) => s.me.rpm > 95 && s.fo.eng.p > 5 },
+      { text: 'Service tank kept above 60 %', pts: 5, maintain: true, check: (s) => s.fo.serv.vol > 24 },
     ],
   },
 ];

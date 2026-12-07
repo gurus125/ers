@@ -114,6 +114,7 @@ def('BLR-PL', 'Steam pressure low', 'STEAM', (s) => s.stm.p, 'lo', 4.5, 20, (s) 
 def('BLR-PH', 'Steam pressure high', 'STEAM', (s) => s.stm.p, 'hi', 8.2, 3);
 def('BLR-TRIP', 'Boiler burner lock-out', 'STEAM', (s) => (s.stm.brn.state === 'lockout' ? 1 : 0), 'on', 1, 0);
 def('BLR-HW-L', 'Hotwell level low', 'STEAM', (s) => s.stm.hw.level, 'lo', 0.2, 5);
+def('BLR-SAL', 'Condensate salinity high (salinometer of the hotwell)', 'STEAM', (s) => (s.chem ? s.chem.hw.cl : 0), 'hi', 15, 30);
 def('BLR-OIL', 'Oil content in condensate high', 'STEAM', (s) => s.stm.oilCont, 'hi', 10, 5);
 def('EGE-TH', 'Exhaust gas economiser outlet temperature high (soot fire)', 'STEAM', (s) => s.stm.tEgeOut, 'hi', 360, 5);
 def('EGE-CIRC', 'EGE circulating pumps stopped with ME running', 'STEAM', (s) => (s.m.egc1.on || s.m.egc2.on ? 0 : 1), 'on', 1, 30, (s) => s.me.load < 20);

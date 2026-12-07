@@ -1,6 +1,6 @@
 # Description of the User Interface
 
-*Engine Room Simulator 1.9.0 (2026-12-07) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.10.0 (2026-12-07) · MT TRAINING STAR · two-stroke diesel product tanker*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.2.3].
@@ -15,7 +15,7 @@ together. All operation is by mouse or touch.
 | Area of the screen | Function |
 |---|---|
 | Top bar | Ship time and exercise time, plant state (RUN / FREEZE, time factor), alarm counter with acknowledge and horn silence, replay button, button for a further window, panel dimmer, zoom, sound on/off and volume; a tag next to the title names the plant shown when the window is a further screen or a station of a watch team |
-| Navigation column | The 38 pages in 5 groups; a badge on a page shows alarms standing in that system |
+| Navigation column | The 39 pages in 5 groups; a badge on a page shows alarms standing in that system |
 | Page | Mimic diagram or panel. Pumps, fans, valves, breakers and controllers are operated by clicking the symbol; values are shown next to the measuring point; colours follow the state (running green, tripped red flashing, stand-by amber) |
 | Alarm line | Latest alarm with tag and time, always visible |
 | Replay bar | Shown in replay mode: start, previous / next action, play / pause, time slider, speed ¼× … 30×, resume from here, save and open recording, exit |
@@ -97,6 +97,7 @@ names the role behind every action taken on another station.
 | Fuel transfer & purifiers | Bunker, settling and service tanks with heating, transfer pumps, two HFO purifiers and one MDO purifier, overflow and sludge tanks. |
 | Compressed air | Two starting air compressors, emergency compressor, receivers, control and service air with reducing station and dryer. |
 | Steam plant | Oil-fired auxiliary boiler with burner management (purge, ignition, flame, trips), exhaust gas economiser with circulating pumps, feed pumps, hot well, level and pressure control, steam consumers, dump condenser. |
+| Water treatment & laboratory | Sampling and testing of boiler water, condensate, jacket and LT cooling water, system oil and fuel with the results against the recommended limits; boiler water dosing (alkalinity, phosphate, oxygen scavenger pump), blow-down valve; inhibitor dosing of the cooling circuits; test log with export. |
 | Bilge & OWS | Bilge wells, bilge holding tank, 15 ppm oily water separator with oil content monitor and three-way valve, bilge and sludge pumps, emergency bilge suction. |
 | Steering gear | Steering gear with two pump units, rudder angle, telemotor, alarms, local (emergency) steering. |
 | Sewage & incinerator | Sewage treatment plant (aeration, chlorination, discharge) and sludge / garbage incinerator. |

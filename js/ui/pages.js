@@ -14,6 +14,7 @@ import { eltest } from './pages/eltest.js';
 import { bridge } from './pages/bridge.js';
 import { voyage, reports } from './pages/voyage.js';
 import { maintenance } from './pages/maint.js';
+import { lab } from './pages/lab.js';
 
 const P = (id, group, name, build, al = []) => ({ id, group, name, build, alarms: al });
 
@@ -41,6 +42,7 @@ export const PAGES = [
   P('transfer', 'Systems', 'Fuel transfer & purifiers', transfer),
   P('air', 'Systems', 'Compressed air', air, ['AIR']),
   P('steam', 'Systems', 'Steam plant', steam, ['STEAM']),
+  P('lab', 'Systems', 'Water treatment & laboratory', lab),
   P('bilge', 'Systems', 'Bilge & OWS', bilge, ['AUX']),
   P('steering', 'Systems', 'Steering gear', steering),
   P('waste', 'Systems', 'Sewage & incinerator', waste),

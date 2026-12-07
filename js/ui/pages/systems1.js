@@ -309,6 +309,8 @@ export function transfer(host, ui) {
     m.lamp(985, y + 30, { label: 'ALARM', fn: (s) => p(s).ok === 2, color: 'red', r: 6 });
   }
   m.pipe([[1060, 200], [1060, 400]], 'fo', (s) => s.fo.pur.some((p) => p.ok === 1)); m.pipe([[1060, 290], [1140, 290]], 'fo', (s) => s.fo.pur.some((p) => p.ok === 1));
+  m.val(870, 510, { label: 'Throughput setting, each purifier', fn: (s) => s.fo.purSet, unit: 'm³/h', dec: 1, w: 120, set: () => ui.numPopup('Purifier throughput (feed pump setting)', 'fo.purSet', { min: 0.6, max: 2.3, step: 0.1, unit: 'm³/h' }) });
+  m.text(870, 562, 'A lower throughput cleans better (water, cat fines).', { cls: 'note' });
   m.valve(826, 300, 'stmPur', { label: 'Heaters steam', name: 'Purifier feed heaters steam valve' });
   tk(1140, 120, 170, 210, 'HFO SERVICE', (s) => s.fo.serv, FO.capServ);
   m.val(1150, 345, { label: 'Water', fn: (s) => s.fo.serv.water * 100, unit: '%', dec: 2, w: 80 });

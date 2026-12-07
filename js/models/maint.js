@@ -108,6 +108,8 @@ J('burner', 'Steam', 'Boiler burner: clean the nozzle, check the flame eye and t
 J('blrwash', 'Steam', 'Boiler: water washing of the heating surfaces', 6, [BLR_OFF, BLR_COLD], ['blr_tube_foul'], { int: 4000, key: 'blr' });
 J('blrfeed', 'Steam', 'Boiler feed control valve: overhaul', 1.5, [['Boiler level controller in MANUAL', (s) => !s.ctl.blrLvl.auto]], ['blr_feed_valve']);
 J('blrtube', 'Steam', 'Boiler: plug the leaking tube', 10, [BLR_OFF, BLR_COLD, shut('stmMain', 'Boiler main steam stop valve'), shut('blrFeedV', 'Boiler feed valve')], ['blr_tube_leak']);
+J('condleak', 'Steam', 'Dump condenser: find and plug the leaking tube', 3, [['No steam dumped to the condenser', (s) => !(s.stm.dump > 0)]], ['cond_leak']);
+J('descale', 'Steam', 'Boiler: chemical cleaning of the water side (scale)', 8, [BLR_OFF, BLR_COLD], [], { done: (s) => { s.chem.blr.scale = 0; } });
 J('stmleak', 'Steam', 'Steam line: renew the leaking joint', 1.5, [], ['stm_leak']);
 J('coil', 'Steam', 'Heating coils: find the leaking coil and blank it', 2, [], ['stm_coil_leak']);
 J('egewash', 'Steam', 'Exhaust gas economiser: water washing', 4, [ME_STOP, COOL], ['ege_soot'], { int: 3000, key: 'me', done: (s) => { s.stm.egeSoot = 0.02; } });

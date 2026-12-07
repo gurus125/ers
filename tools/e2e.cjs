@@ -63,6 +63,18 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
     await ins.evaluate(() => { ers.sim.set('mt.rate', 30, null); ers.sim.run(400); ers.sim.set('m.mac2.iso', 0, 'lock removed'); }); await ins.waitForTimeout(600);
     const mt3 = await ins.evaluate(() => document.querySelector('#hist').innerText);
     check('work record shows the finished job and what was found', /No\.2 main air compressor/.test(mt3) && /completed/.test(mt3) && /nothing abnormal found/.test(mt3));
+    // laboratory: sample, result against the limits, dosing and blow-down
+    await ins.evaluate(() => ers.ui.go('lab')); await ins.waitForTimeout(600);
+    await ins.click('button[data-test="blr"]'); await ins.waitForTimeout(700);
+    const lb1 = await ins.evaluate(() => ({ id: ers.sim.s.chem.test.id, prog: document.querySelector('#prog').innerText }));
+    await ins.evaluate(() => ers.sim.run(185)); await ins.waitForTimeout(600);
+    const lb2 = await ins.evaluate(() => ({ last: document.querySelector('#last').innerText, log: document.querySelectorAll('#log tbody tr').length }));
+    check('laboratory: boiler water sample tested, result shown against the recommended limits', lb1.id === 'blr' && /Testing/.test(lb1.prog) && /P-alkalinity/.test(lb2.last) && /100 – 300/.test(lb2.last) && /in range/.test(lb2.last) && lb2.log === 1, lb2.last.replace(/\s+/g, ' ').slice(60, 130));
+    await ins.fill('#qalk', '2'); await ins.click('button[data-dose="alk"]'); await ins.waitForTimeout(500);
+    await ins.click('#blow'); await ins.waitForTimeout(700);
+    const lb3 = await ins.evaluate(() => ({ used: ers.sim.s.chem.used.alk, blow: ers.sim.s.v.blrBlow, bd: document.querySelector('#bd').innerText, info: document.querySelector('#binfo').innerText }));
+    await ins.click('#blow'); await ins.waitForTimeout(300);
+    check('laboratory: chemical dosed and blow-down valve operated from the page', lb3.used === 2 && lb3.blow === 1 && /kg\/h/.test(lb3.bd) && /Used: 2\.0 kg alkalinity/.test(lb3.info), lb3.bd);
     check('no script errors on the instructor station', errs.length === 0, errs.slice(0, 3).join(' | '));
 
     // ---------------- classroom: instructor -> trainee ----------------

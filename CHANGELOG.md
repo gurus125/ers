@@ -7,6 +7,32 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.10.0 – 2026-12-07
+
+Purpose: add the part of the watch that no instrument shows – the condition of boiler water,
+cooling water, system oil and fuel, found by sampling and testing and kept right by dosing,
+blowing down and the setting of the purifiers.
+
+| Action | Alteration achieved |
+|---|---|
+| Added the water and oil condition model (`js/models/chem.js`) | Boiler water by mass balance: chlorides, P-alkalinity and phosphate stay behind when the water evaporates and leave only with the blow-down. Oxygen of the feed follows the hotwell temperature; the scavenger is dosed with the feed by a pump with adjustable stroke and its reserve decays. Nitrite, chlorides and pH of the jacket and LT cooling water with dilution by make-up and consumption by combustion gas. Insolubles of the system oil as a balance of the residues from the engine and the removal by the purifier |
+| Added malfunction *Dump condenser tube leaking* and alarm BLR-SAL | Sea water enters the condensate: the salinometer of the hotwell alarms within minutes, the boiler chlorides rise, the hardness uses up phosphate and alkalinity; with the phosphate gone scale forms and lowers the heat transfer of the boiler; very high salt content gives foaming and an unsteady level. Two repair jobs: plugging the tube (steam dump shut; the sea water side is shut for the work) and cleaning the water side of the boiler |
+| Changed the steam plant | Blow-down valve (up to 1.1 t/h) and hotwell drain with their flows on the mimic, condensate salinity instrument |
+| Added cat fines to the fuel model | Aluminium + silicon carried from the bunker delivery through bunker, settling and service tanks to the engine. The purifiers let 30 % through at full throughput and 11 % at the lowest, more with cold oil; the throughput is set on the fuel transfer mimic. Above 15 mg/kg at the engine the fuel pumps and, more slowly, the liners wear. Malfunction *Cat fines stirred up in the settling tank* |
+| Added page *Water treatment & laboratory* | Eight sample points (boiler water, condensate, jacket and LT cooling water, system oil, fuel in the settling tank, after the purifiers and in the service tank). A test takes three minutes and returns the values with the reading error and resolution of a shipboard test kit against the recommended limits; one sample at a time. Dosing of alkalinity and phosphate product, scavenger pump stroke, blow-down valve, inhibitor for both cooling circuits, test log with CSV export |
+| Added exercise 23 | Boiler water: sea water in the condensate. Find the source by testing, report it, shut the steam dump and have the tube plugged under a permit, flush the hotwell, blow down and dose until the boiler water is in range, and prove it with a test |
+| Added exercise 24 | Fuel cleanliness: the shore analysis shows cat fines above the specification. Test what is in the tanks and what the purifiers let through, change the engine over to diesel oil without thermal shock, run both purifiers in parallel at reduced throughput and prove the result with a sample after the purifiers |
+| Added check-list 34 and a model note | Sampling, testing and dosing routine; what each result means and what to do about it |
+| Changed the debriefing report | Section *Laboratory tests and treatment*: every test of the exercise with the results outside the limits named, chemicals used, quantity blown down |
+| Extended the exercise editor | Seven more plant conditions: a named sample tested, boiler water in range, boiler and condensate chlorides, cooling water in range, cat fines at the engine, insolubles of the system oil (71 conditions) |
+| Extended the automatic tests | `tools/chem.mjs` (57 checks: chloride balance, blow-down, dosing, contamination and repair, scale, oxygen and scavenger, cooling water, insolubles, purifier efficiency against throughput and temperature, wear, laboratory timing, error and resolution, older snapshots, idle trainee); functional test B-06; two more browser checks and the new page |
+| Regenerated initial conditions | All conditions with treated boiler and cooling water and clean fuel; older snapshots are completed when loaded |
+
+Limits and reaction quantities are typical values for a low-pressure auxiliary boiler, nitrite
+treated cooling water and a two-stroke engine on residual fuel. They are not the figures of a
+particular chemical supplier or engine builder, whose instructions apply on board. Scale and wear
+by abrasive fuel develop within hours instead of weeks.
+
 ## 1.9.0 – 2026-12-07
 
 Purpose: let the trainee do what an engineer does after the diagnosis – isolate the machine safely,

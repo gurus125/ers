@@ -57,6 +57,7 @@ add('fo_bunker_water', 'Fuel', 'Water in bunker fuel');
 add('fo_heater_fail', 'Fuel', 'FO heater steam valve failed closed', false);
 add('fo_visc_sensor', 'Fuel', 'Viscosimeter reading low (drift)');
 add('fcp_wear', 'Fuel', 'FO circulating pump pressure reduced');
+add('fo_catfines', 'Fuel', 'Cat fines stirred up in the settling tank (heavy weather, fuel at the limit)', true, 'Fuel analysis; reduce the purifier throughput, run both purifiers, drain the tanks');
 add('pur_seal1', 'Fuel', 'No.1 HFO purifier water seal broken', false);
 add('pur_seal2', 'Fuel', 'No.2 HFO purifier water seal broken', false);
 // air
@@ -105,6 +106,7 @@ add('blr_burner_foul', 'Steam', 'Boiler burner nozzle fouled');
 add('blr_tube_foul', 'Steam', 'Boiler heating surfaces fouled');
 add('blr_feed_valve', 'Steam', 'Boiler feed control valve sticking');
 add('blr_tube_leak', 'Steam', 'Boiler tube leakage');
+add('cond_leak', 'Steam', 'Dump condenser tube leaking: sea water in the condensate', true, 'Chlorides in the hotwell and in the boiler water rise');
 add('stm_leak', 'Steam', 'Steam line leakage');
 add('stm_coil_leak', 'Steam', 'Heating coil leak - oil in condensate');
 add('ege_soot', 'Steam', 'Rapid soot build-up in exhaust gas economiser');

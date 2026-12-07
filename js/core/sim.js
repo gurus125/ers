@@ -8,7 +8,7 @@ import { initShip, stepShip } from '../models/ship.js';
 import { initEL, stepEL, genStart, genStop, genClose, genOpen, genReset, upgradeEL } from '../models/electrical.js';
 import { initCooling, stepCooling } from '../models/cooling.js';
 import { initLube, stepLube } from '../models/lube.js';
-import { initFuel, stepFuel } from '../models/fuel.js';
+import { initFuel, stepFuel, upgradeFuel } from '../models/fuel.js';
 import { initAir, stepAir } from '../models/air.js';
 import { initSteam, stepSteam, burnerReset } from '../models/steam.js';
 import { initAux, initWaste, stepAux } from '../models/aux.js';
@@ -19,6 +19,7 @@ import { initInertGas, stepInertGas, upgradeInertGas } from '../models/inertgas.
 import { initInsul, stepInsul } from '../models/insul.js';
 import { initVoyage, stepVoyage } from '../models/voyage.js';
 import { initMaint, stepMaint } from '../models/maint.js';
+import { initChem, stepChem } from '../models/chem.js';
 
 export const VERSION = 3;
 export const DT = 0.05;
@@ -39,7 +40,7 @@ export function coldState() {
   for (const id in MOTORS) s.m[id] = newMotor();
   s.al = initAlarms(); initWatch(s);
   s.me = initME(); s.mec = initMEC(); s.ship = initShip(); s.el = initEL(); s.el.edg.auto = 0;
-  initSteam(s); initAux(s); initWaste(s); initCooling(s); initLube(s); initFuel(s); initAir(s); initPTO(s); initHull(s); initEmission(s); initInertGas(s); initInsul(s); initVoyage(s); initMaint(s);
+  initSteam(s); initAux(s); initWaste(s); initCooling(s); initLube(s); initFuel(s); initAir(s); initPTO(s); initHull(s); initEmission(s); initInertGas(s); initInsul(s); initVoyage(s); initMaint(s); initChem(s);
   return s;
 }
 
@@ -77,6 +78,7 @@ export class Sim {
     stepShip(s, dt);
     stepVoyage(s, dt, this.log);
     stepMaint(s, dt, this.log);
+    stepChem(s, dt, this.log);
     for (const h of this.hooks) h(this, dt);
     s.t += dt; s.clock = (s.clock + dt) % 86400;
     // edge-triggered event records
@@ -225,6 +227,9 @@ export class Sim {
     if (!s.ins) initInsul(s);
     if (!s.voy) initVoyage(s);
     if (!s.mt) initMaint(s);
+    if (!s.chem) initChem(s);
+    if (s.fo.sett.cat === undefined) upgradeFuel(s.fo);
+    if (s.v.blrBlow === undefined) { s.v.blrBlow = 0; s.v.hwDrain = 0; }
     this.s = s; this.acc = 0;
   }
 }

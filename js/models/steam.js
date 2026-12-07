@@ -16,7 +16,7 @@ export function initSteam(s) {
   };
   s.ctl.blrLvl = newCtl(50, 0);
   s.ctl.blrP = newCtl(STM.pSet, 0.3);
-  Object.assign(s.v, { stmMain: 0, stmVent: 1, hwMake: 1, blrFeedV: 1 });
+  Object.assign(s.v, { stmMain: 0, stmVent: 1, hwMake: 1, blrFeedV: 1, blrBlow: 0, hwDrain: 0 });
 }
 
 export function burnerReset(s) { const b = s.stm.brn; b.trip = ''; if (b.state === 'lockout') b.state = 'off'; }
@@ -71,7 +71,8 @@ export function stepSteam(s, dt) {
   }
   const qFuel = b.state === 'fire' || b.state === 'ign' ? b.load * STM.qBurner : 0;
   st.mFuel = qFuel / (s.fo.blrSel ? 40.4e6 : 42.7e6);
-  const qB = qFuel * STM.eff * (1 - 0.25 * (f.blr_tube_foul || 0));
+  const cw = s.chem ? s.chem.blr : { scale: 0, carry: 0 };           // water side: scale on the heating surfaces, foaming
+  const qB = qFuel * STM.eff * (1 - 0.25 * (f.blr_tube_foul || 0)) * (1 - 0.2 * cw.scale);
 
   // ---------------- exhaust gas economiser ----------------
   const me = s.me, circ = m.egc1.on + m.egc2.on > 0;
@@ -103,19 +104,24 @@ export function stepSteam(s, dt) {
 
   // ---------------- feed water ----------------
   const hw = st.hw;
-  st.level = (st.mw - 3000) / 20 + 5 * sat01(msTot / 0.5);            // % with swell
+  st.level = (st.mw - 3000) / 20 + 5 * sat01(msTot / 0.5)            // % with swell
+    + 9 * cw.carry * sat01(msTot / 0.3) * Math.sin(s.t * 0.9) * Math.sin(s.t * 0.23);   // foaming water: the level cannot be read steadily
   const nFw = m.bfw1.on + m.bfw2.on;
   const uf = pid(s.ctl.blrLvl, st.level, dt, { kp: 0.04, ti: 60, rev: false });
   const mFw = nFw && hw.level > 0.04 && v.blrFeedV ? uf * 1.3 * (1 - 0.7 * (f.blr_feed_valve || 0)) : 0;
   st.feed = mFw * 3600;
   const tubeLeak = (f.blr_tube_leak || 0) * 0.15;
-  st.mw = clamp(st.mw + (mFw - msTot - tubeLeak) * dt, 0, 5600);
+  const bd = (v.blrBlow || 0) * 0.3 * Math.sqrt(sat01(st.p / 7));      // blow-down to the bilge well / overboard [kg/s]
+  st.mw = clamp(st.mw + (mFw - msTot - tubeLeak - bd) * dt, 0, 5600);
+  st.bd = bd; st.evap = msTot;
   // hotwell: condensate returns, make-up from fresh water
   const ret = 0.92 * ms + dump;
   const mk = v.hwMake && hw.level < 0.5 && s.fw.p > 2 ? 0.5 : 0;
-  hw.level = clamp(hw.level + ((ret + mk - mFw) / 3000) * dt, 0, 1);
+  const dr = v.hwDrain && hw.level > 0.02 ? 2.0 : 0;                    // drain to the bilge well: to get rid of contaminated condensate
+  hw.level = clamp(hw.level + ((ret + mk - mFw - dr) / 3000) * dt, 0, 1);
   hw.t = lag(hw.t, ret > 0.01 ? 88 : Math.max(env.tER, hw.t - 0.001), 600, dt);
   s.fw.use += mk * dt;
+  st.ret = ret; st.mk = mk;
   st.oilCont = lag(st.oilCont, (f.stm_coil_leak || 0) * 30, 120, dt);     // ppm oil in condensate
 
   // ---------------- drum energy balance ----------------

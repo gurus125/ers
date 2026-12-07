@@ -1,6 +1,6 @@
 # Operation Manual
 
-*Engine Room Simulator 1.9.0. Document required by DNV-ST-0033 [1.8.2.6] and [2.2.1.3], for regular
+*Engine Room Simulator 1.10.0. Document required by DNV-ST-0033 [1.8.2.6] and [2.2.1.3], for regular
 use at the simulator centre. The plant procedures for the trainee are on the* Procedures & model
 *page of every station; exercises, malfunctions and alarms are listed in* `../instructor-guide.md`.
 
@@ -146,6 +146,16 @@ fast the work goes (real time to thirty times faster; six times is the normal se
 change of one and a half hours then takes a quarter of an hour) and how many working parties the
 trainee has. Jobs, their results and broken permits are listed in the section *Maintenance and
 repairs* of the debriefing report.
+
+Boiler water, condensate, cooling water, system oil and fuel are sampled and tested on the page
+*Water treatment & laboratory*; chemicals are dosed and the boiler is blown down from the same
+page or from the steam mimic. A test takes three minutes of simulated time, so the time
+acceleration is useful in exercises on water treatment. The recommended limits on the page are
+typical values for the plant of the simulator: tell the trainees that on board the instructions of
+the chemical supplier and of the engine builder apply. Scale and wear by abrasive fuel develop
+within hours instead of weeks, so that cause and effect fit into one exercise. All tests of an
+exercise, with the results outside the limits marked, and the chemicals used are listed in the
+section *Laboratory tests and treatment* of the debriefing report.
 
 The debriefing report of an exercise at sea carries a section *Fuel and voyage* with distance,
 speed, fuel by grade and consumer, carbon dioxide and the voyage reports taken; the reports can also
