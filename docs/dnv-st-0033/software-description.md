@@ -1,6 +1,6 @@
 # Description of Functions Covered by Software
 
-*Engine Room Simulator 1.8.0. Document required by DNV-ST-0033 [1.8.2.5].*
+*Engine Room Simulator 1.9.0. Document required by DNV-ST-0033 [1.8.2.5].*
 
 ## 1. Software modules and versions
 
@@ -11,9 +11,9 @@ separately versioned modules: every station loads the same files from the server
 | Hardware unit | Software | Version |
 |---|---|---|
 | Trainee and instructor station | Web browser (Chrome, Edge or Firefox, current release) | as installed – record in the equipment list |
-| | Engine Room Simulator application (`index.html`, `css/`, `js/`, `ics/`) | 1.8.0 |
+| | Engine Room Simulator application (`index.html`, `css/`, `js/`, `ics/`) | 1.9.0 |
 | Server | Node.js runtime | 18 or later |
-| | `tools/serve.mjs` – file server, classroom relay, results store | 1.8.0 |
+| | `tools/serve.mjs` – file server, classroom relay, results store | 1.9.0 |
 
 The application uses no third-party libraries. Its parts:
 
@@ -21,13 +21,13 @@ The application uses no third-party libraries. Its parts:
 |---|---|---|
 | Simulation kernel | `js/core/sim.js` | Plant state, fixed-step integration, operator command interface, freeze and time factor, snapshot and restore |
 | Plant definition | `js/core/plant.js` | Vessel particulars, motors, feeders, telegraph |
-| Physical models | `js/models/*.js` | Sixteen model groups, see section 3 |
+| Physical models | `js/models/*.js` | Seventeen model groups, see section 3 |
 | Alarm system | `js/core/alarms.js` | 233 alarm points with limits, delays, inhibits and safety actions; channel test; dead-man alarm and unattended-machinery functions |
 | Malfunctions | `js/core/faults.js` | Library of 244 malfunctions and their scheduling |
 | Exercises | `js/core/scenarios.js` | Exercise definitions, programmed events, scoring |
 | Instructor exercises | `js/core/custom.js` | Library of plant conditions, validation and compilation of instructor-defined exercises |
 | Recorder | `js/core/recorder.js` | Key frames, action journal, replay, recording files |
-| User interface | `js/ui/*.js`, `js/ui/pages/*.js` | Mimic toolkit, 37 pages, pop-up panels, trends, sound |
+| User interface | `js/ui/*.js`, `js/ui/pages/*.js` | Mimic toolkit, 38 pages, pop-up panels, trends, sound |
 | Classroom client | `js/ui/net.js` | Station status, instructor commands, messages, results |
 | Plant link | `js/ui/link.js` | One plant on several windows and stations: publication of the plant, panels that show and operate it, rights of the roles |
 | Initial conditions | `ics/*.json` | Five complete plant states |
@@ -123,6 +123,7 @@ J moment of inertia, V volume, c specific heat. Units are SI with bar, °C, kW, 
 | Auxiliaries (`aux.js`) | Bilge wells and 15 ppm separator with oil content monitor; sewage plant; incinerator; electro-hydraulic steering gear (rudder rate from the number of running pumps, hydraulic pressure from rudder torque, follow-up and local non-follow-up control); provision refrigeration cycle; fire detection, fire main, water mist, CO₂ |
 | Hull, ballast, bunkers, deck (`hull.js`) | Tank volume balances; ballast pump flow divided between open tanks; treatment plant with filter loading, back-flush and UV intensity; draught from tonnes per centimetre, trim from longitudinal moment and MCT, heel from transverse moment and GM; bunker delivery with line pressure, overflow and spill; deck hydraulic power pack: pressure against the demand of mooring or anchoring, oil temperature and tank level |
 | Voyage and energy efficiency (`voyage.js`) | Fuel counted at every consumer by grade (main engine blend, diesel generators, boiler, inert gas generator, incinerator, emergency generator); CO2 = 3.114 t/t heavy fuel oil, 3.206 t/t diesel oil. EEOI = CO2 / (cargo × distance); AER = CO2 / (deadweight × distance) against the required value (1 − Z)·5247·DWT^−0.610 of the year, rating at 0.82 / 0.93 / 1.08 / 1.28 of it. Clean-ship reference: steady state of the hull and propeller equations at the present draught and best trim, in closed form (advance ratio from a quadratic, power ∝ n³); speed loss and power excess from 30 s means at steady speed. Passage plan: required speed from distance and time, fuel from the reference curve raised by the measured power excess and the shop-trial consumption curve corrected by the present deviation. Voyage reports hold the differences of the passage counters between two reports |
+| Maintenance (`maint.js`) | Running hours integrated for every machine in service. A job is a quantity of work [h] done by a working party at the work rate set by the instructor. Its permit is a list of logical conditions on the plant state, tested before the start and every second during the work. A finished job multiplies the severity of the malfunctions it covers by (1 − effectiveness): 1 for an overhaul, 0.3 to 0.6 for cleaning in service, one half for each of two units sharing a defect. The physical effect follows from the plant models, which read the same severities |
 | Emissions and exhaust gas cleaning (`emission.js`) | SO₂/CO₂ ratio = 43.3 × fuel sulphur of the blend at the engine; CO₂ from fuel and gas flow; specific NOx from load, scavenge temperature and combustion. Scrubber: removal 1 − e^(−NTU), NTU proportional to wash water / gas ratio, alkalinity and nozzle condition; discharge pH from SO₂ absorbed per m³; closed loop with process water pH balance and alkali dosing; gas-side pressure drop added to the engine back pressure; dry-running protection. SCR: reactor as a thermal mass before the turbine (lowers turbine inlet temperature while warming), conversion = min(dosing ratio, catalyst efficiency by temperature and fouling), ammonia slip from the surplus, PI control of dosing on measured NOx, release at 310 °C |
 | Inert gas and cargo (`inertgas.js`) | Oil-fired generator with burner sequence (purge, ignition, flame supervision, post-purge) and shut-downs; oxygen in the dry gas O₂ = 21(λ − 1)/λ with the air excess λ from the ratio controller, the operator's trim and the capacity; gas temperature from the sea water flow through chamber jacket and scrubbing tower; delivery to deck only below the oxygen limit, otherwise to the vent; PI pressure control of the deck main; deck water seal level from supply and carry-over. Cargo tanks as one gas volume: dp/dt = p₀(Q_gas − Q_cargo − Q_leak + Q_P/V)/V_ullage, oxygen from the mixing balance of delivered gas and air drawn in through the vacuum valves. Discharge rate limited by the running hydraulic power packs, pumps stopped at low-low tank pressure; cargo on board changes the draught |
 
@@ -144,10 +145,10 @@ is entered in `CHANGELOG.md`, and the tests are run again.
 
 `npm test` runs without a browser: consistency of every tag used by the pages; cold start from dead
 ship to full away by operator commands only, checked at every stage; large transients (crash astern, black-out recovery, synchronising, load step); every state-dependent
-malfunction (among them the inert gas plant and the engine in a seaway); insulation monitoring, insulation tester, protection relays, 24 V DC supply and the test facilities; all 21 exercises with an idle trainee (must fail) and a scripted expert (must reach
+malfunction (among them the inert gas plant and the engine in a seaway); insulation monitoring, insulation tester, protection relays, 24 V DC supply and the test facilities; all 22 exercises with an idle trainee (must fail) and a scripted expert (must reach
 100 %); manual synchronising and local engine control; design requirements from SOLAS and class
 rules; determinism of replay; instructor-defined exercises (every library condition on every initial
-condition, scoring, rejection of malformed definitions); voyage and energy efficiency (required carbon intensity and ratings, fuel account against the tank contents, clean-ship reference, fouled hull and rough propeller, trim, reports, passage plan); the plant link (complete and changed-value frames, equality of the panel state with the plant, repair after a lost frame, commands and the rights of every role) and the watch team relay (codes, keys, tokens, order of commands, removal, closing); main engine figures at full speed against typical values of a real engine and against the stored shop-trial curves; and the 24 tests of the functional test programme. Every one of these programmes ends with an error if a check fails. `npm run e2e`
+condition, scoring, rejection of malformed definitions); maintenance (permits in every initial condition, running hours, broken permit, effect of repairs on the plant, securing and return to service of the main engine); voyage and energy efficiency (required carbon intensity and ratings, fuel account against the tank contents, clean-ship reference, fouled hull and rough propeller, trim, reports, passage plan); the plant link (complete and changed-value frames, equality of the panel state with the plant, repair after a lost frame, commands and the rights of every role) and the watch team relay (codes, keys, tokens, order of commands, removal, closing); main engine figures at full speed against typical values of a real engine and against the stored shop-trial curves; and the 24 tests of the functional test programme. Every one of these programmes ends with an error if a check fails. `npm run e2e`
 opens every page in a browser and exercises the classroom network, a second screen of a station and a watch team with an engine room and a bridge station.
 
 Main engine performance along the propeller curve (power, specific fuel consumption, pressures,

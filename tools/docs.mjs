@@ -61,6 +61,7 @@ const ABOUT = {
   log: 'Alarm and event log: every alarm, return to normal, acknowledgement, operator action, bridge order and instructor action with its time; filter by kind, export as a text file for printing.',
   voyage: 'Fuel and carbon account of the whole ship: consumption by consumer and grade, carbon dioxide, fuel per mile, fuel cost at adjustable bunker prices, heat balance of the main engine and efficiency of the whole plant; carbon intensity (AER against the required CII of the year with rating A to E, EEOI) now and for the passage; passage counters and tank contents; just-in-time arrival (distance to go, required arrival, required speed and revolutions, fuel at the present and at the required speed); hull and propeller against the clean-ship curve (power excess, speed loss, slip); draught, trim, best trim and the cost of the present trim; departure, noon and arrival report buttons.',
   voyrep: 'Voyage reports: departure, noon and arrival reports with period, distance, mean speed, revolutions and slip, fuel by consumer and grade, carbon dioxide, specific consumption, carbon intensity and rating of the period, energy, tank contents, draught, trim and sea state; automatic noon report at 12:00 on passage; CSV export.',
+  maint: 'Planned maintenance list with running hours, interval and hours left of every job; permit to work with its conditions tested against the plant, lock-off of starters and generators from the permit; work in progress of the working parties with time left; work record with what was found; running hours of all machines.',
   logbook: 'Engine log book: watch readings of the plant taken manually or automatically, CSV export.',
   help: 'Operating procedures (check lists) for every system, description of the mathematical models, keyboard short-cuts.',
 };
@@ -225,7 +226,7 @@ const COMP = {
 const MAP = {
   deadship: ['1.6', '1.4'], steam: ['4.2', '1.5', '1.4'], prepare: ['1.4', '1.5'], manoeuvre: ['1.4'], seawatch: ['1.4', '1.5', '2.4'],
   anomalies: ['1.4', '1.5'], blackout: ['1.6', '1.4'], steering: ['1.4', '1.6'], scavfire: ['1.4'], flooding: ['1.5'], erfire: ['1.4', '1.6'],
-  arrival: ['1.4', '4.2'], marpol: ['1.5'], bunker: ['1.5', '2.4'], ballast: ['1.5', '2.4'], sgops: ['1.6', '1.4'], eca: ['1.4', '1.5'], cargo: ['1.5', '1.6', '1.4'], eltest: ['1.6'], localctl: ['1.4'], economy: ['2.4', '1.4', '1.5'],
+  arrival: ['1.4', '4.2'], marpol: ['1.5'], bunker: ['1.5', '2.4'], ballast: ['1.5', '2.4'], sgops: ['1.6', '1.4'], eca: ['1.4', '1.5'], cargo: ['1.5', '1.6', '1.4'], eltest: ['1.6'], localctl: ['1.4'], economy: ['2.4', '1.4', '1.5'], repair: ['1.4', '1.5'],
 };
 const missing = SCENARIOS.filter((s) => !MAP[s.id]).map((s) => s.id);
 if (missing.length) { console.error('docs.mjs: no competence mapping for exercise(s) ' + missing.join(', ')); process.exit(1); }

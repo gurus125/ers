@@ -1,6 +1,6 @@
 # Operation Manual
 
-*Engine Room Simulator 1.8.0. Document required by DNV-ST-0033 [1.8.2.6] and [2.2.1.3], for regular
+*Engine Room Simulator 1.9.0. Document required by DNV-ST-0033 [1.8.2.6] and [2.2.1.3], for regular
 use at the simulator centre. The plant procedures for the trainee are on the* Procedures & model
 *page of every station; exercises, malfunctions and alarms are listed in* `../instructor-guide.md`.
 
@@ -141,6 +141,12 @@ records of all stations are
 - downloadable as a spreadsheet file (link *Download all results (CSV)*), and
 - appended to the file `results/results.jsonl` in the simulator folder on the server.
 
+Repair work is done on the page *Maintenance & running hours*. The instructor chooses there how
+fast the work goes (real time to thirty times faster; six times is the normal setting, a fuel valve
+change of one and a half hours then takes a quarter of an hour) and how many working parties the
+trainee has. Jobs, their results and broken permits are listed in the section *Maintenance and
+repairs* of the debriefing report.
+
 The debriefing report of an exercise at sea carries a section *Fuel and voyage* with distance,
 speed, fuel by grade and consumer, carbon dioxide and the voyage reports taken; the reports can also
 be exported from the page *Voyage reports* (CSV). The carbon intensity figures are a training aid
@@ -168,7 +174,7 @@ control.
 |---|---|---|
 | Daily | Start-up table of section 2 | – |
 | After every software update | `npm test`; release number on all stations; entry in `CHANGELOG.md` | Change-log |
-| Annually (to retain a certificate) | `npm run dnv` – the 25 functional tests – and a manual run of tests P-02, P-07, P-09 and I-02 on one station following `test-programme.md`; sound and kiosk mode on every station | Signed copy of `test-report.md` |
+| Annually (to retain a certificate) | `npm run dnv` – the 26 functional tests – and a manual run of tests P-02, P-07, P-09 and I-02 on one station following `test-programme.md`; sound and kiosk mode on every station | Signed copy of `test-report.md` |
 | Before renewal | All of the above; documents brought up to date; change-log since the last certificate | Submission to the certifying body |
 
 A change to the models, alarm limits, malfunctions or exercises is a change to the simulator: it gets

@@ -300,6 +300,25 @@ test('B-04', 'Table 4-4 item 2.1.1 (provided in addition: fuel and carbon accoun
     return { pass, obs: `${f1(burned)} kg counted, ${f1(drawn)} kg out of the tanks in 30 min; ${f1(a.kn)} kn: ${f1(a.nm)} kg/nm, AER ${f2(a.aer)} (${a.r}), ${f1(a.ex)} % off the clean-ship curve; ${f1(b.kn)} kn at 100 rpm: ${f1(b.nm)} kg/nm, AER ${f2(b.aer)} (${b.r}), ${f1(b.ex)} %; ${f2(Math.abs(tr.d))} m from the best trim: +${f1(tr.c)} % resistance, +${f1(tr.ex)} % power; fouled hull: +${f1(fo.ex)} % power, speed ${f1(fo.loss)} %, slip ${f1(a.slip)} → ${f1(fo.slip)} %` };
   });
 
+test('B-05', 'Table 4-4 item 2.1.1 (provided in addition: maintenance and repair under a permit to work)', 'Isolation of machinery, repair work and return to service',
+  'At NAV. FULL set a blocked low sea chest strainer (80 %). Ask for the permit of the strainer job with the low suction still open. Change over to the high sea chest, shut the low suction and start the work. Open the low suction valve during the work. Shut it, start the job again and let it finish; change back to the low sea chest, stop the stand-by pump that started on the low pressure and select it stand-by again. Stop the engine by telegraph and try to engage the turning gear at once.',
+  'The permit is refused while the strainer is in use. With the suction changed over the work starts and takes 0.7 h of work on the time scale chosen. Opening the valve during the work is recorded as a broken permit: the crew is withdrawn and the defect stays. The finished job removes the blockage and the sea water pressure on the low suction is normal again. Running hours advance with the machines in service only. The turning gear does not engage while the propeller turns the shaft.',
+  'Safe isolation before work and the return to service belong to the routine of the watch. A repair must act on the same plant model as the malfunction, so that the result can be verified on the instruments.',
+  () => {
+    const sim = ic('sea'), s = sim.s, ask = () => { sim.set('mt.req', 'start:strlow', 'Permit to work signed'); sim.run(1); return s.mt.jobs.length === 1; };
+    const h0 = s.mt.h.me, hp = s.mt.h.php, pN = s.sw.p;
+    sim.fault('sw_str_low', 0.8); sim.run(120); const pF = s.sw.p;
+    const refused = !ask();
+    sim.valve('swHigh', 1); sim.valve('swLow', 0); sim.run(10); const started = ask();
+    sim.run(120); sim.valve('swLow', 1); sim.run(3); const broken = s.mt.unsafe === 1 && s.mt.jobs.length === 0 && !!s.f.sw_str_low;
+    sim.valve('swLow', 0); sim.run(3); ask(); const t0 = s.t; while (s.mt.jobs.length && s.t - t0 < 900) sim.run(1); const took = s.t - t0;
+    sim.valve('swLow', 1); sim.valve('swHigh', 0); const sb = s.m.swp1.on && s.m.swp2.on; if (sb) { sim.motor('swp2', 'stop'); sim.motor('swp2', 'stby'); } sim.run(120); const pR = s.sw.p;
+    sim.bridge(4); sim.telegraph(4); sim.run(90); sim.set('mec.tgEngaged', 1, 'Turning gear engaged'); sim.run(1);
+    const tg = !s.mec.tgEngaged && Math.abs(s.me.rpm) > 5;
+    const pass = sb && refused && started && broken && Math.abs(took - 420) < 5 && !s.f.sw_str_low && Math.abs(pR - pN) < 0.1 && pF < pN - 1 && s.mt.h.me > h0 + 0.15 && s.mt.h.php === hp && tg;
+    return { pass, obs: `stand-by pump ${sb ? 'started' : 'did NOT start'} on the blocked strainer; permit ${refused ? 'refused' : 'NOT refused'} with the strainer in use, ${started ? 'issued' : 'NOT issued'} after the change-over; valve opened during the work: ${broken ? 'permit broken, crew withdrawn, defect remains' : 'NOT detected'}; job finished in ${Math.round(took)} s; sea water pressure ${f2(pN)} bar clean, ${f2(pF)} bar blocked, ${f2(pR)} bar after the work; main engine counter +${f2(s.mt.h.me - h0)} h, stopped preheating pump +${f2(s.mt.h.php - hp)} h; turning gear ${tg ? 'refused' : 'NOT refused'} at ${f1(Math.abs(s.me.rpm))} rpm` };
+  });
+
 test('E-01', 'Table 4-5 item 3.1.2', 'Sea water temperature +1 °C to +30 °C',
   'At NAV. FULL set the sea water temperature to 1 °C, 15 °C and 30 °C and let the plant settle each time.',
   'The plant stays within its alarm limits at each temperature; the LT controller holds its set-point within ± 1 °C and the position of the cooler three-way valve changes with the sea temperature.',

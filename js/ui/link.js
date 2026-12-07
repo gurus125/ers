@@ -177,7 +177,7 @@ export const link = {
         if (m.m === 'set') {
           const path = String(m.a[0]); if (!/^[A-Za-z0-9_.]+$/.test(path)) return undefined;
           const top = path.split('.')[0], chTest = path === 'al.test' || path === 'al.testT';
-          if (!who.local && ((PROTECTED.includes(top) && !chTest) || (top === 'env' && !instr))) return say('Not available on this station');
+          if (!who.local && ((PROTECTED.includes(top) && !chTest) || (top === 'env' && !instr) || (top === 'mt' && path !== 'mt.req' && !instr))) return say('Not available on this station');   // maintenance records and work rate belong to the instructor
           if (!(top in sim.s)) return undefined;
         }
         if (m.m === 'log') {

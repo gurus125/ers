@@ -1,6 +1,6 @@
 # Description of the User Interface
 
-*Engine Room Simulator 1.8.0 (2026-12-07) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.9.0 (2026-12-07) · MT TRAINING STAR · two-stroke diesel product tanker*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.2.3].
@@ -15,7 +15,7 @@ together. All operation is by mouse or touch.
 | Area of the screen | Function |
 |---|---|
 | Top bar | Ship time and exercise time, plant state (RUN / FREEZE, time factor), alarm counter with acknowledge and horn silence, replay button, button for a further window, panel dimmer, zoom, sound on/off and volume; a tag next to the title names the plant shown when the window is a further screen or a station of a watch team |
-| Navigation column | The 37 pages in 5 groups; a badge on a page shows alarms standing in that system |
+| Navigation column | The 38 pages in 5 groups; a badge on a page shows alarms standing in that system |
 | Page | Mimic diagram or panel. Pumps, fans, valves, breakers and controllers are operated by clicking the symbol; values are shown next to the measuring point; colours follow the state (running green, tripped red flashing, stand-by amber) |
 | Alarm line | Latest alarm with tag and time, always visible |
 | Replay bar | Shown in replay mode: start, previous / next action, play / pause, time slider, speed ¼× … 30×, resume from here, save and open recording, exit |
@@ -115,6 +115,7 @@ names the role behind every action taken on another station.
 | Event log | Alarm and event log: every alarm, return to normal, acknowledgement, operator action, bridge order and instructor action with its time; filter by kind, export as a text file for printing. |
 | Engine log book | Engine log book: watch readings of the plant taken manually or automatically, CSV export. |
 | Voyage reports | Voyage reports: departure, noon and arrival reports with period, distance, mean speed, revolutions and slip, fuel by consumer and grade, carbon dioxide, specific consumption, carbon intensity and rating of the period, energy, tank contents, draught, trim and sea state; automatic noon report at 12:00 on passage; CSV export. |
+| Maintenance & running hours | Planned maintenance list with running hours, interval and hours left of every job; permit to work with its conditions tested against the plant, lock-off of starters and generators from the permit; work in progress of the working parties with time left; work record with what was found; running hours of all machines. |
 | Procedures & model | Operating procedures (check lists) for every system, description of the mathematical models, keyboard short-cuts. |
 
 ## Controls common to all mimic pages

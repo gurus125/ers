@@ -6,6 +6,7 @@ import { hms, fmt, clamp } from '../core/util.js';
 import { PAGES } from './pages.js';
 import { ScenarioEngine } from '../core/scenarios.js';
 import { net } from './net.js';
+import { JOB_BY_ID } from '../models/maint.js';
 import { link } from './link.js';
 import { sound } from './sound.js';
 import { Recorder } from '../core/recorder.js';
@@ -79,15 +80,25 @@ export const ui = {
     const d = openDlg(`<h4>${D.name}</h4><div class="state" id="mst"></div>
       <div class="row"><button data-op="start" class="green">START</button><button data-op="stop">STOP</button>
       <button data-op="stby" class="amber">STAND-BY</button><button data-op="reset">RESET TRIP</button></div>
-      <div class="state" style="margin-top:10px">${D.kW} kW · ${D.bus === 'esb' ? 'Emergency switchboard' : 'Main switchboard'}</div>`);
+      <div class="row" style="margin-top:8px"><button data-op="iso" id="miso"></button></div>
+      <div class="state" style="margin-top:10px">${D.kW} kW · ${D.bus === 'esb' ? 'Emergency switchboard' : 'Main switchboard'} · <span id="mhrs"></span></div>`);
     const st = d.querySelector('#mst');
     ui.dlgUpdate = (s) => {
       const m = s.m[id];
-      st.textContent = m.iso ? 'ISOLATED AND LOCKED OFF - remove the lock on the Insulation & protection page' : m.trip ? 'TRIPPED - reset required' : m.on ? 'Running' : m.cmd ? (m.lost ? 'Waiting - sequential restart / no power' : 'Start ordered - no power') : m.stby ? 'Stand-by (auto start)' : 'Stopped';
+      d.querySelector('#miso').textContent = m.iso ? 'REMOVE LOCK, CLOSE ISOLATOR' : 'ISOLATE AND LOCK OFF';
+      d.querySelector('#mhrs').textContent = s.mt ? Math.round(s.mt.h[id]).toLocaleString('en-US') + ' running hours' : '';
+      st.textContent = m.iso ? 'ISOLATED AND LOCKED OFF' : m.trip ? 'TRIPPED - reset required' : m.on ? 'Running' : m.cmd ? (m.lost ? 'Waiting - sequential restart / no power' : 'Start ordered - no power') : m.stby ? 'Stand-by (auto start)' : 'Stopped';
       d.querySelector('[data-op=start]').classList.toggle('on', !!m.cmd); d.querySelector('[data-op=stby]').classList.toggle('on', !!m.stby);
     };
     ui.dlgUpdate(sim.s);
-    d.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { const r = sim.motor(id, b.dataset.op); if (r) ui.toast(`${D.name}: ${r}`, 'bad'); if (b.dataset.op !== 'reset') closeDlg(); }));
+    d.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+      if (b.dataset.op === 'iso') {                    // local isolator with padlock
+        const m = sim.s.m[id];
+        if (!m.iso && (m.on || m.cmd || m.stby)) return ui.toast('Stop the motor first (and take it out of stand-by); start the stand-by unit before stopping a running pump.', 'bad');
+        if (m.iso && sim.s.mt && sim.s.mt.jobs.some((a) => JOB_BY_ID[a.id] && JOB_BY_ID[a.id].need.some((n) => n[2] === id))) return ui.toast('People are working on this machine: the key of the padlock is with the working party.', 'bad');
+        return sim.set(`m.${id}.iso`, m.iso ? 0 : 1, m.iso ? `${D.name}: lock removed, isolator closed` : `${D.name}: isolated and locked off`);
+      }
+      const r = sim.motor(id, b.dataset.op); if (r) ui.toast(`${D.name}: ${r}`, 'bad'); if (b.dataset.op !== 'reset') closeDlg(); }));
   },
   ctlPopup(id) {
     const M = CTL[id], c = () => sim.s.ctl[id];

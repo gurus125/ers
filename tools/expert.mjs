@@ -204,6 +204,23 @@ const PLAYS = {
     sim.set('mec.loc', 'ecr', 'ME control location');           // the lever of the control room stands at HALF AHEAD already
     at(1536); sim.telegraph(8);
   },
+  repair({ sim, at, wait, report }) {
+    const job = (id) => { sim.set('mt.req', 'start:' + id, 'Permit to work signed'); sim.run(1); };
+    const done = (id) => (s) => s.mt.hist.some((r) => r.id === id && r.res === 'done');
+    at(240); report('inj4');
+    wait((s) => s.mec.bridgeOrder === 6, 60); sim.telegraph(6);
+    wait((s) => s.mec.bridgeOrder === 4, 300); sim.telegraph(4);
+    // the planned job is prepared while the shaft runs down
+    sim.motor('lopur', 'stop'); sim.run(5); sim.set('m.lopur.iso', 1, 'LO Purifier: isolated and locked off'); sim.valve('loPurFeed', 0); job('bowl_lopur');
+    wait((s) => Math.abs(s.me.rpm) < 0.5, 1500, 5);
+    sim.set('mec.tgEngaged', 1, 'Turning gear engaged'); sim.valve('meStartV', 0);
+    sim.motor('fcp1', 'stop'); sim.motor('fcp2', 'stop'); sim.run(3); job('inj4');
+    wait(done('inj4'), 1500, 5);
+    sim.motor('fcp1', 'start'); sim.motor('fcp2', 'stby'); sim.set('mec.tgEngaged', 0, 'Turning gear disengaged'); sim.valve('meStartV', 1);
+    wait((s) => s.mec.bridgeOrder === 8, 300); sim.telegraph(8);
+    wait(done('bowl_lopur'), 1500, 5); sim.set('m.lopur.iso', 0, 'LO Purifier: lock removed'); sim.valve('loPurFeed', 1); sim.motor('lopur', 'start');
+    wait((s) => s.mec.bridgeOrder === 9, 600); sim.telegraph(9);
+  },
   economy({ sim, at, wait, T, report }) {
     // once the ship has settled, one revolution at a time until she is on the booked time
     const step = () => { sim.run(60); const p = passagePlan(sim.s); if (p && sim.s.voy.steady && Math.abs(p.late) * 60 > 4) sim.set('mec.fine', Math.max(-15, Math.min(10, sim.s.mec.fine + (p.late > 0 ? 1 : -1))), 'Speed fine setting'); };

@@ -712,6 +712,42 @@
 - More power for the speed and more slip, in calm water and at the best trim: what is left is the hull. Report it on the Assessment page.
 - When wind and sea get up the ship slows down at the same revolutions: correct the speed for the booked time again.
 
+### 22. Stop at sea for repairs: fuel valve change under a permit to work
+
+| | |
+|---|---|
+| Level | Operational / Management |
+| STCW / model course | A-III/1 · safe isolation of machinery before work, maintenance and repair · A-III/2 · plan and schedule operations |
+| Initial condition | Full away at sea |
+| Time allowed | 80 min (simulated) |
+
+**Briefing.** Sea passage at full ahead with sea room for two hours. One cylinder of the main engine develops a combustion defect. Find the unit and the cause from the cylinder readings and report the defect on the Assessment page: the bridge will then slow down and stop the ship for the repair. Secure the main engine, obtain the permit to work on the Maintenance page and have the defect rectified. Use the stop for planned maintenance that is overdue. Return everything to service: the bridge resumes the passage as soon as nothing blocks the start of the engine.
+
+**Programmed events** at 0:20, 1:30, 5:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Speed reduced and engine stopped on the telegraph orders of the bridge | 10 | after 1:30 |
+| Main engine secured for the work: shaft at rest, turning gear engaged, main starting air valve shut | 15 | after 1:30 |
+| Fuel valves of cylinder 4 changed under a permit to work | 25 | after 1:30 |
+| Overdue planned maintenance done during the stop: LO purifier bowl or No.2 air compressor valves | 10 | after 1:30 |
+| Machine of the planned job back in service: lock removed, purifier running on its feed or compressor in AUTO | 5 | after 1:30 |
+| Fuel circulation restored after the work: stand-by pump selected, viscosity at the engine below 17 cSt | 10 | after 1:30 |
+| Engine back at sea speed (above 100 rpm) within 30 minutes of the end of the work | 15 | after 1:30 |
+| Exhaust temperature of cylinder 4 within 15 K of the mean of the units at sea speed | 5 | after 1:30 |
+| No permit broken while people were working | 10 | maintain |
+| Electrical power kept throughout, engine not shut down by the safety system | 5 | maintain |
+
+**Malfunctions to be diagnosed (5 points each):** Main engine – Cyl 4: fuel injector worn / dripping.
+
+**Guidance for the trainee (shown on request):**
+
+- Compare exhaust temperature, maximum pressure and compression pressure of the units on the Cylinders page: a dripping fuel valve gives a hot exhaust with a low maximum pressure and a normal compression pressure.
+- After STOP the propeller keeps the shaft turning for several minutes. The turning gear can only be engaged when the shaft is at rest; then shut the main starting air valve.
+- A permit needs every condition fulfilled until the work is finished. Stop the fuel circulating pumps only for the work and start them again at once afterwards: heavy fuel cools in the pipes.
+- Two working parties are available: the overdue work on the LO purifier or on No.2 air compressor fits into the stop. Stop the machine, lock it off and shut its feed valve first; put it back in service afterwards.
+- Before the engine is given back: turning gear out, starting air open, fuel circulating with a stand-by pump selected.
+
 ## Malfunction library (244)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.

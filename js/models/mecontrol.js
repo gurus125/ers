@@ -57,6 +57,9 @@ export function stepMEC(s, dt) {
   // The remote control system needs the 24 V DC supply and its own electronics. Without either the levers on
   // the bridge and in the control room are dead: the governor keeps its last speed setting, and the engine
   // can be controlled only from the local stand.
+  // The turning gear pinion can only be brought into mesh with the shaft at rest.
+  if (mec.tgEngaged && !mec.pTgE && Math.abs(s.me.rpm) > 1.5) { mec.tgEngaged = 0; mec.note = 'ME     Turning gear NOT engaged: the shaft is turning (wait until it has stopped)'; }
+  mec.pTgE = mec.tgEngaged;
   // A failed remote control cannot take the engine back from the local stand either: the change-over is refused.
   mec.rcDead = !s.el.ctl24 || s.f.me_rc_fail ? 1 : 0;
   if (mec.rcDead && mec.loc !== 'local' && mec.pLoc === 'local') mec.loc = 'local';

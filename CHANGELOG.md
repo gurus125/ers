@@ -7,6 +7,29 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.9.0 – 2026-12-07
+
+Purpose: let the trainee do what an engineer does after the diagnosis – isolate the machine safely,
+have it repaired and bring it back into service – and give the plant the maintenance records of a
+ship in service: running hours and planned work that falls due.
+
+| Action | Alteration achieved |
+|---|---|
+| Added the maintenance model (`js/models/maint.js`) | Running hours counter for the main engine, the generators, boiler, inert gas generator, incinerator and each of the 70 electric drives, started from the records of a ship five years in service. 179 jobs: planned work with an interval in running hours (hours left, due, overdue) and repairs done on condition |
+| Added the permit to work | Every job has its conditions, tested against the plant: machine stopped, isolated and locked off, valves shut, main engine stopped with the shaft at rest, turning gear engaged and starting air shut, crankcase cooled down for 20 minutes, controller in manual. Work starts only with all conditions fulfilled; a condition broken while people are working withdraws the crew and is recorded as a broken permit |
+| Added repair work | A job is so many hours of work for one of two working parties, on a time scale set by the instructor (six times faster than real time unless changed). Finished work removes the malfunctions it covers – 221 of the 244 in the library – completely for an overhaul, in part for cleaning in service (compressor and turbine washing, back-flushing of the coolers); two units that share a defect take half each. Work on the wrong machine finds nothing |
+| Added page *Maintenance & running hours* | Job list with filter by system and state, the permit of the selected job with its conditions ticked live and lock-off buttons, work in progress with the time left, the work record with what was found, running hours of all machines |
+| Changed the motor panel | Each starter has its isolator with padlock on its own panel and shows the running hours; the lock cannot be removed while a working party is on the machine |
+| Changed the turning gear | It cannot be engaged while the shaft is turning: after stopping at sea the propeller keeps the shaft turning for several minutes |
+| Corrected the turbocharger compressor | A fouled compressor now loses efficiency as well as pressure ratio: lower scavenge air pressure, less air, higher exhaust temperatures (it only ran faster before). Washing in service recovers part of it |
+| Added exercise 22 | Stop at sea for repairs: a dripping fuel valve is found from the cylinder readings and reported, the bridge stops the ship, the engine is secured, the fuel valves are changed under a permit, overdue planned work is done with the second working party during the stop, everything is returned to service and the passage resumed |
+| Changed the fault reports | A defect that has been repaired still counts as a correct diagnosis when it is reported afterwards |
+| Changed the debriefing report | Section *Maintenance and repairs*: every job of the exercise with its result and what was found, broken permits marked |
+| Extended the exercise editor | Five more plant conditions: a named job completed, number of jobs completed, no permit broken, no planned work overdue, no work in progress (64 conditions) |
+| Extended the automatic tests | `tools/maint.mjs` (52 checks: job list and permits in every initial condition, running hours, refusal, time scale, broken permit, effect of the repair on the plant, partial cleaning, shared defects, working parties, lock-off, securing and return to service of the main engine, snapshots); functional test B-05; four more browser checks |
+| Regenerated initial conditions | All conditions with the same maintenance records; older snapshots get them when loaded |
+| Added operating procedures | Check-list 33 (permit to work: isolation, repair and return to service) and the model note on maintenance |
+
 ## 1.8.0 – 2026-12-07
 
 Purpose: give the engineers the view of the whole voyage that a ship energy efficiency management

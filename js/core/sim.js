@@ -18,6 +18,7 @@ import { initEmission, stepEmission } from '../models/emission.js';
 import { initInertGas, stepInertGas, upgradeInertGas } from '../models/inertgas.js';
 import { initInsul, stepInsul } from '../models/insul.js';
 import { initVoyage, stepVoyage } from '../models/voyage.js';
+import { initMaint, stepMaint } from '../models/maint.js';
 
 export const VERSION = 3;
 export const DT = 0.05;
@@ -38,7 +39,7 @@ export function coldState() {
   for (const id in MOTORS) s.m[id] = newMotor();
   s.al = initAlarms(); initWatch(s);
   s.me = initME(); s.mec = initMEC(); s.ship = initShip(); s.el = initEL(); s.el.edg.auto = 0;
-  initSteam(s); initAux(s); initWaste(s); initCooling(s); initLube(s); initFuel(s); initAir(s); initPTO(s); initHull(s); initEmission(s); initInertGas(s); initInsul(s); initVoyage(s);
+  initSteam(s); initAux(s); initWaste(s); initCooling(s); initLube(s); initFuel(s); initAir(s); initPTO(s); initHull(s); initEmission(s); initInertGas(s); initInsul(s); initVoyage(s); initMaint(s);
   return s;
 }
 
@@ -75,12 +76,14 @@ export class Sim {
     stepME(s, dt);
     stepShip(s, dt);
     stepVoyage(s, dt, this.log);
+    stepMaint(s, dt, this.log);
     for (const h of this.hooks) h(this, dt);
     s.t += dt; s.clock = (s.clock + dt) % 86400;
     // edge-triggered event records
     const el = s.el;
     if (el.lastSync) { this.log(el.lastSync, 'event'); el.lastSync = ''; }
-    if (el.note) { this.log(el.note, 'event'); el.note = ''; }               // test records of the electrical plant
+    if (el.note) { this.log(el.note, 'event'); el.note = ''; }
+    if (s.mec.note) { this.log(s.mec.note, 'event'); s.mec.note = ''; }               // test records of the electrical plant
   }
   /** Advance by simulated seconds. */
   run(seconds) { const n = Math.round(seconds / DT); for (let i = 0; i < n; i++) this.step(); }
@@ -221,6 +224,7 @@ export class Sim {
     upgradeEL(s.el); upgradeMEC(s.mec);
     if (!s.ins) initInsul(s);
     if (!s.voy) initVoyage(s);
+    if (!s.mt) initMaint(s);
     this.s = s; this.acc = 0;
   }
 }

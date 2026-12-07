@@ -1,6 +1,6 @@
 // Training exercises: briefing, timed events (bridge orders, faults), automatically checked
 // objectives and scoring for the debriefing report.
-import { TELEGRAPH } from './plant.js';
+import { TELEGRAPH, TG_STOP } from './plant.js';
 import { FAULT_BY_ID } from './faults.js';
 import { compile } from './custom.js';
 import { passagePlan } from '../models/voyage.js';
@@ -15,6 +15,8 @@ const fault = (id, sev = 1) => (sim) => sim.fault(id, sev);
 const answered = (i) => (s) => s.mec.ecrTg === i || s.mec.loc === 'bridge';
 /** Just-in-time arrival: the ship is steady and predicted within `min` minutes of the booked time. */
 const onTime = (min) => (s) => { const p = passagePlan(s); return !!p && !!s.voy.steady && p.late !== null && Math.abs(p.late) * 60 <= min; };
+/** A maintenance job has been completed. */
+const jobDone = (id) => (s) => s.mt.hist.some((r) => r.id === id && r.res === 'done');
 const trimOk = (s) => Math.abs(s.bal.trim - trimOpt(s.bal.draft)) <= 0.3;
 const atRpm = (i) => (s) => (TELEGRAPH[i].rpm === 0 ? Math.abs(s.me.rpm) < 12 && s.mec.state === 'stop' : Math.abs(s.me.rpm - TELEGRAPH[i].rpm) < 4);
 
@@ -440,6 +442,39 @@ export const SCENARIOS = [
       { text: 'Engine load changed on the load programme: limiters never cancelled, no slow-down or shut-down', pts: 10, maintain: true, check: (s) => !s.mec.cancelLim && !s.mec.sld && !s.mec.sd },
     ],
   },
+  {
+    id: 'repair', title: '22. Stop at sea for repairs: fuel valve change under a permit to work', level: 'Operational / Management', ic: 'sea', minutes: 80,
+    stcw: 'A-III/1 · safe isolation of machinery before work, maintenance and repair · A-III/2 · plan and schedule operations',
+    brief: 'Sea passage at full ahead with sea room for two hours. One cylinder of the main engine develops a combustion defect. Find the unit and the cause from the cylinder readings and report the defect on the Assessment page: the bridge will then slow down and stop the ship for the repair. Secure the main engine, obtain the permit to work on the Maintenance page and have the defect rectified. Use the stop for planned maintenance that is overdue. Return everything to service: the bridge resumes the passage as soon as nothing blocks the start of the engine.',
+    hints: [
+      'Compare exhaust temperature, maximum pressure and compression pressure of the units on the Cylinders page: a dripping fuel valve gives a hot exhaust with a low maximum pressure and a normal compression pressure.',
+      'After STOP the propeller keeps the shaft turning for several minutes. The turning gear can only be engaged when the shaft is at rest; then shut the main starting air valve.',
+      'A permit needs every condition fulfilled until the work is finished. Stop the fuel circulating pumps only for the work and start them again at once afterwards: heavy fuel cools in the pipes.',
+      'Two working parties are available: the overdue work on the LO purifier or on No.2 air compressor fits into the stop. Stop the machine, lock it off and shut its feed valve first; put it back in service afterwards.',
+      'Before the engine is given back: turning gear out, starting air open, fuel circulating with a stand-by pump selected.',
+    ],
+    events: [{ at: 20, run: msg('Bridge: we have sea room for the next two hours. If you need to stop the engine for repairs, report the defect and we will stop the ship.') }, { at: 90, run: fault('inj4', 0.75) }, { at: 300, run: msg('Bridge: the funnel smoke is darker than usual. Is everything in order with the main engine?') }],
+    tick: (sim, st) => {
+      const s = sim.s, t = s.t - st.t0;
+      if (!st.ph && st.reports.some((r) => r.id === 'inj4' && r.ok)) { st.ph = 1; st.tp = t; sim.bridge(6); sim.log('BRIDGE Defect report received. Slow ahead now, stop engine in two minutes. We resume the passage when the engine is ready.', 'msg'); }
+      else if (st.ph === 1 && t > st.tp + 120) { st.ph = 2; sim.bridge(TG_STOP); }
+      else if (st.ph === 2 && jobDone('inj4')(s) && !s.mec.blocked.length && (s.m.fcp1.on || s.m.fcp2.on)) { st.ph = 3; st.tp = t; sim.bridge(8); sim.log('BRIDGE Engine ready, thank you. Full ahead, navigation full in five minutes.', 'msg'); }
+      else if (st.ph === 3 && t > st.tp + 300) { st.ph = 4; sim.bridge(9); }
+    },
+    diag: ['inj4'],
+    tasks: [
+      { text: 'Speed reduced and engine stopped on the telegraph orders of the bridge', pts: 10, from: 90, check: (s) => s.mec.bridgeOrder === TG_STOP && s.mec.ecrTg === TG_STOP && s.mec.state === 'stop' },
+      { text: 'Main engine secured for the work: shaft at rest, turning gear engaged, main starting air valve shut', pts: 15, from: 90, check: (s) => s.mec.bridgeOrder === TG_STOP && Math.abs(s.me.rpm) < 0.5 && !!s.mec.tgEngaged && !(s.v.meStartV > 0) },
+      { text: 'Fuel valves of cylinder 4 changed under a permit to work', pts: 25, from: 90, check: jobDone('inj4') },
+      { text: 'Overdue planned maintenance done during the stop: LO purifier bowl or No.2 air compressor valves', pts: 10, from: 90, check: (s) => jobDone('bowl_lopur')(s) || jobDone('valv_mac2')(s) },
+      { text: 'Machine of the planned job back in service: lock removed, purifier running on its feed or compressor in AUTO', pts: 5, from: 90, check: (s) => (jobDone('bowl_lopur')(s) && !s.m.lopur.iso && !!s.m.lopur.on && s.v.loPurFeed > 0) || (jobDone('valv_mac2')(s) && !s.m.mac2.iso && !!s.air.auto2) },
+      { text: 'Fuel circulation restored after the work: stand-by pump selected, viscosity at the engine below 17 cSt', pts: 10, from: 90, check: (s) => jobDone('inj4')(s) && (s.m.fcp1.on || s.m.fcp2.on) && (s.m.fcp1.stby || s.m.fcp2.stby) && s.fo.eng.visc < 17 },
+      { text: 'Engine back at sea speed (above 100 rpm) within 30 minutes of the end of the work', pts: 15, from: 90, check: (s) => { const r = s.mt.hist.find((x) => x.id === 'inj4' && x.res === 'done'); return !!r && s.me.rpm > 100 && s.t - r.t < 1800; } },
+      { text: 'Exhaust temperature of cylinder 4 within 15 K of the mean of the units at sea speed', pts: 5, from: 90, check: (s) => jobDone('inj4')(s) && s.me.rpm > 100 && Math.abs(s.me.cyl[3].texh - s.me.cyl.reduce((a, c) => a + c.texh, 0) / 6) < 15 },
+      { text: 'No permit broken while people were working', pts: 10, maintain: true, check: (s) => s.mt.unsafe === 0 },
+      { text: 'Electrical power kept throughout, engine not shut down by the safety system', pts: 5, maintain: true, check: (s) => s.el.bus.live && !s.mec.sd },
+    ],
+  },
 ];
 
 export class ScenarioEngine {
@@ -493,7 +528,7 @@ export class ScenarioEngine {
   report(faultId) {
     const sc = this.active, st = this.sim.s.scn; if (!sc || !st) return false;
     if (st.reports.find((r) => r.id === faultId)) return true;
-    const ok = !!this.sim.s.f[faultId] || (sc.diag || []).includes(faultId) && st.reports.length >= 0 && this.wasInjected(faultId);
+    const ok = !!this.sim.s.f[faultId] || !!(this.sim.s.mt && this.sim.s.mt.fixed[faultId]) || (sc.diag || []).includes(faultId) && st.reports.length >= 0 && this.wasInjected(faultId);
     st.reports.push({ id: faultId, ok, t: this.sim.s.t - st.t0 });
     if (!ok) st.pen.wrong++;
     this.sim.log(`SCORE  Fault report "${FAULT_BY_ID[faultId] ? FAULT_BY_ID[faultId].name : faultId}": ${ok ? 'CORRECT' : 'not confirmed'}`, 'score');

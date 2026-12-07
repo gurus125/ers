@@ -13,6 +13,7 @@ import { inertgas } from './pages/cargo.js';
 import { eltest } from './pages/eltest.js';
 import { bridge } from './pages/bridge.js';
 import { voyage, reports } from './pages/voyage.js';
+import { maintenance } from './pages/maint.js';
 
 const P = (id, group, name, build, al = []) => ({ id, group, name, build, alarms: al });
 
@@ -53,5 +54,6 @@ export const PAGES = [
   P('log', 'Monitoring', 'Event log', eventLog),
   P('logbook', 'Monitoring', 'Engine log book', logbook),
   P('voyrep', 'Monitoring', 'Voyage reports', reports),
+  P('maint', 'Monitoring', 'Maintenance & running hours', maintenance),
   P('help', 'Monitoring', 'Procedures & model', help),
 ];

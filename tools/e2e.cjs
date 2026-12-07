@@ -50,6 +50,19 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
     await ins.evaluate(() => ers.ui.go('voyrep')); await ins.waitForTimeout(500);
     const vrep = await ins.evaluate(() => ({ rows: document.querySelectorAll('#page #tb tbody tr').length, txt: document.querySelector('#page #tb').textContent, n: ers.sim.s.voy.rep.length }));
     check('voyage reports: departure and noon report listed', vrep.n === 2 && vrep.rows === 2 && /Departure/.test(vrep.txt) && /Noon/.test(vrep.txt), `${vrep.rows} rows`);
+    // maintenance: planned work list, permit with lock-off, work in progress
+    await ins.evaluate(() => ers.ui.go('maint')); await ins.waitForTimeout(600);
+    const mt1 = await ins.evaluate(() => ({ rows: document.querySelectorAll('#jobs tbody tr').length, txt: document.querySelector('#jobs').innerText }));
+    check('maintenance page: overdue planned work listed', mt1.rows >= 4 && /OVERDUE/.test(mt1.txt) && /LO purifier/.test(mt1.txt), `${mt1.rows} jobs due`);
+    await ins.click('button[data-job="valv_mac2"]'); await ins.waitForTimeout(500);
+    const pBefore = await ins.evaluate(() => document.querySelector('#permit').innerText);
+    await ins.click('button[data-lock="mac2"]'); await ins.waitForTimeout(500);
+    await ins.click('button[data-start="valv_mac2"]'); await ins.waitForTimeout(900);
+    const mt2 = await ins.evaluate(() => ({ jobs: ers.sim.s.mt.jobs.map((a) => a.id), iso: ers.sim.s.m.mac2.iso, prog: document.querySelector('#prog').innerText, st: document.querySelector('#jobs').innerText }));
+    check('permit to work: starter locked off from the permit, work started', /✗/.test(pBefore) && mt2.iso === 1 && mt2.jobs[0] === 'valv_mac2' && /left/.test(mt2.prog) && /IN WORK/.test(mt2.st), mt2.prog.replace(/\s+/g, ' ').slice(0, 70));
+    await ins.evaluate(() => { ers.sim.set('mt.rate', 30, null); ers.sim.run(400); ers.sim.set('m.mac2.iso', 0, 'lock removed'); }); await ins.waitForTimeout(600);
+    const mt3 = await ins.evaluate(() => document.querySelector('#hist').innerText);
+    check('work record shows the finished job and what was found', /No\.2 main air compressor/.test(mt3) && /completed/.test(mt3) && /nothing abnormal found/.test(mt3));
     check('no script errors on the instructor station', errs.length === 0, errs.slice(0, 3).join(' | '));
 
     // ---------------- classroom: instructor -> trainee ----------------

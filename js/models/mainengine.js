@@ -108,6 +108,7 @@ export function stepME(s, dt) {
 
   // ---------------- compressor & scavenge receiver ----------------
   const pic = 1 + (P.picR - 1) * me.ntc * me.ntc * (1 - 0.12 * (f.tc_comp_foul || 0));
+  const etaC = P.etaC * (1 - 0.12 * (f.tc_comp_foul || 0));    // deposits on the wheel and diffuser cost pressure ratio and efficiency
   const dpFilt = 0.012 * (1 + 8 * (f.tc_filter || 0)) * (me.mAir / P.mAirR) ** 2;
   const dpCool = P.dpCool * (1 + 4 * (f.sac_air_foul || 0)) * (me.mAir / P.mAirR) ** 2;
   const nBl = s.m.blw1.on + s.m.blw2.on;
@@ -115,7 +116,7 @@ export function stepME(s, dt) {
   const pScav = Math.max((pAmb - dpFilt) * pic - dpCool + dpBl, 0.9);
   me.pScav = lag(me.pScav, pScav, 0.6, dt);
 
-  const tC2 = tAmbK * (1 + (Math.pow(pic, 0.2857) - 1) / P.etaC);      // compressor outlet [K]
+  const tC2 = tAmbK * (1 + (Math.pow(pic, 0.2857) - 1) / etaC);      // compressor outlet [K]
   me.tComp = tC2 - 273.15;
   const ltFlow = s.lt.fSac;                                             // cooling water availability 0..1
   const epsSac = 0.92 * (1 - 0.6 * (f.sac_water_foul || 0)) * Math.pow(ltFlow, 0.5);
@@ -194,7 +195,7 @@ export function stepME(s, dt) {
   const etaT = P.etaT * (1 - 0.25 * (f.tc_turb_foul || 0));
   const expT = 1 - Math.pow(Math.min(pBack / pe, 1), 0.2537);
   const pTurb = me.mGas * CP_GAS * tExhK * expT * etaT * P.etaTm;
-  const pComp = (me.mAir * CP_AIR * tAmbK * (Math.pow(pic, 0.2857) - 1)) / P.etaC;
+  const pComp = (me.mAir * CP_AIR * tAmbK * (Math.pow(pic, 0.2857) - 1)) / etaC;
   const wR = (P.ntcR * Math.PI) / 30;
   const brgDrag = 2.0e3 * me.ntc * (1 + 30 * (f.tc_bearing || 0));     // bearing friction power at speed [W]
   me.ntc = clamp(me.ntc + ((pTurb - pComp - brgDrag * me.ntc) / (P.Jtc * wR * wR * Math.max(me.ntc, 0.03))) * dt, 0, 1.25);

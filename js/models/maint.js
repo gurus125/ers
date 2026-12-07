@@ -1,0 +1,254 @@
+// Maintenance: running hours of the machinery, planned maintenance and repair work.
+// A job is done by the engine crew under a permit to work: every condition of the permit (machine
+// stopped, isolated and locked off, valves shut, engine secured ...) must be true before the work
+// starts and stay true until it is finished. Work that is finished rectifies the defects it covers:
+// the malfunctions are cleared, completely or in part, and the result is recorded. Work on the
+// wrong machine costs the time and finds nothing.
+import { MOTORS } from '../core/plant.js';
+import { FAULT_BY_ID } from '../core/faults.js';
+
+const N = (id) => MOTORS[id].name;
+/** Permit conditions: [text, test, key of a starter or generator that can be locked off from the permit]. */
+const locked = (id) => [`${N(id)}: stopped, isolated and locked off`, (s) => !s.m[id].on && !!s.m[id].iso, id];
+const idle = (text, ...ids) => [text, (s) => ids.every((id) => !s.m[id].on && !s.m[id].cmd && !s.m[id].stby)];
+const shut = (v, name) => [`${name} shut`, (s) => !(s.v[v] > 0)];
+const meStopped = (s) => Math.abs(s.me.rpm) < 0.5 && s.mec.state === 'stop';
+const ME_STOP = ['Main engine stopped', meStopped];
+const ME_SAFE = [ME_STOP, shut('meStartV', 'Main starting air valve'), ['Turning gear engaged', (s) => !!s.mec.tgEngaged]];
+const COOL = ['Engine stopped for at least 20 minutes (crankcase cooled down before the doors are opened)', (s) => meStopped(s) && s.mec.tStop > 1200];
+const FO_OFF = idle('Fuel oil circulating pumps stopped, not in stand-by (no pressure at the engine)', 'fcp1', 'fcp2');
+const JW_OFF = idle('Jacket cooling water pumps stopped, not in stand-by', 'jwp1', 'jwp2', 'php');
+const LO_OFF = idle('Main LO pumps stopped, not in stand-by', 'lop1', 'lop2');
+const PORT = ['Ship in port or at anchor', (s) => !!s.env.inPort];
+const genOff = (i) => [`DG${i + 1}: stopped, isolated and locked off`, (s) => s.el.gen[i].phase === 'stop' && !!s.el.gen[i].iso, 'g' + i];
+const TG_OFF = ['Turbo generator stopped, steam valve shut', (s) => s.el.tg.phase === 'stop' && !(s.v.tgStm > 0)];
+const BLR_OFF = ['Boiler burner switched off', (s) => s.stm.brn.state === 'off' && !s.stm.brn.sw];
+const BLR_COLD = ['Boiler pressure below 0.5 bar', (s) => s.stm.p < 0.5];
+const FWG_OFF = ['Fresh water generator shut down: jacket water and feed shut, ejector pump stopped', (s) => !(s.v.fwgJw > 0) && !(s.v.fwgFeed > 0) && !s.m.fwej.on];
+const IGG_OFF = ['Inert gas generator stopped', (s) => s.igg.state === 'stop'];
+
+const JOBS = [];
+/**
+ * id, system, name, h: hours of work, need: permit conditions, fix: malfunctions rectified.
+ * Options: int interval [running hours of `key`], eff part of the defect removed (1 = all),
+ * half: malfunction shared by two units (the first unit done takes away half), done(s): further effect.
+ */
+const J = (id, sys, name, h, need, fix, o = {}) => JOBS.push({ id, sys, name, h, need, fix: fix.filter((f) => FAULT_BY_ID[f]), key: 'cal', ...o });
+
+for (let k = 1; k <= 6; k++) {
+  J('inj' + k, 'Main engine', `Cyl ${k}: change the fuel valves`, 1.5, [...ME_SAFE, FO_OFF], ['inj' + k], { int: 8000, key: 'me' });
+  J('fpu' + k, 'Main engine', `Cyl ${k}: overhaul the fuel pump`, 4, [...ME_SAFE, FO_OFF], ['fpw' + k], { int: 16000, key: 'me' });
+  J('exv' + k, 'Main engine', `Cyl ${k}: change the exhaust valve`, 4, [...ME_SAFE, JW_OFF], ['exv' + k], { int: 16000, key: 'me' });
+  J('pis' + k, 'Main engine', `Cyl ${k}: piston overhaul, new rings, liner calibration`, 10, [...ME_SAFE, JW_OFF, LO_OFF, COOL], ['ring' + k, 'liner' + k, 'pcool' + k], { int: 16000, key: 'me' });
+}
+J('crank', 'Main engine', 'Crankcase inspection: main bearings and clearances', 6, [...ME_SAFE, LO_OFF, COOL], ['brg1', 'brg2', 'brg3', 'brg4', 'brg5', 'brg6', 'brg7', 'me_brg_wear', 'me_friction'], { int: 4000, key: 'me' });
+J('thrust', 'Main engine', 'Thrust bearing: inspect the pads, check the clearance', 4, [...ME_SAFE, LO_OFF, COOL], ['thrust_brg'], { int: 8000, key: 'me' });
+J('vit', 'Main engine', 'Fuel pump timing: check the lead and adjust', 3, [...ME_SAFE], ['vit_late']);
+J('cyllub', 'Main engine', 'Cylinder lubricator: overhaul', 1.5, [ME_STOP], ['cyl_lub_fail'], { int: 8000, key: 'me' });
+J('rcs', 'Main engine', 'Remote control system: find and change the defective module', 1, [['Engine stopped, or controlled from the local stand', (s) => s.mec.loc === 'local' || meStopped(s)]], ['me_rc_fail']);
+J('gov', 'Main engine', 'Governor actuator and linkage: renew the worn joints, adjust', 2, [...ME_SAFE], ['me_gov_hunt']);
+
+J('tcfilter', 'Turbocharger', 'Air intake filter: change the filter mats', 0.4, [], ['tc_filter'], { int: 500, key: 'me' });
+J('tcwc', 'Turbocharger', 'Compressor: water washing in service', 0.15, [['Main engine load above 50 %', (s) => s.me.load > 50]], ['tc_comp_foul'], { eff: 0.6, int: 150, key: 'me' });
+J('tcwt', 'Turbocharger', 'Turbine: water washing at reduced load', 0.5, [['Main engine running', (s) => Math.abs(s.me.rpm) > 20], ['Exhaust gas temperature before the turbine below 300 °C', (s) => s.me.tExh < 300]], ['tc_turb_foul', 'tc_nozzle'], { eff: 0.6, int: 500, key: 'me' });
+J('tcoh', 'Turbocharger', 'Turbocharger overhaul: rotor out, clean, new bearings', 12, [...ME_SAFE, LO_OFF], ['tc_bearing', 'tc_nozzle', 'tc_turb_foul', 'tc_comp_foul'], { int: 12000, key: 'me' });
+J('sacair', 'Turbocharger', 'Scavenge air cooler: chemical cleaning of the air side', 2, [ME_STOP], ['sac_air_foul'], { int: 4000, key: 'me' });
+J('sacwat', 'Turbocharger', 'Scavenge air cooler: clean the water side', 4, [ME_STOP, shut('ltSac', 'LT water to the scavenge air cooler')], ['sac_water_foul'], { int: 8000, key: 'me' });
+
+J('prop', 'Hull & propeller', 'Propeller polishing by divers', 6, [PORT, ...ME_SAFE], ['prop_foul'], { eff: 0.9 });
+J('hull', 'Hull & propeller', 'Underwater hull cleaning by divers', 10, [PORT, ...ME_SAFE], ['hull_foul'], { eff: 0.75 });
+
+J('strlow', 'Cooling', 'Low sea chest strainer: open and clean', 0.7, [shut('swLow', 'Low sea chest suction valve')], ['sw_str_low']);
+J('strhigh', 'Cooling', 'High sea chest strainer: open and clean', 0.7, [shut('swHigh', 'High sea chest suction valve')], ['sw_str_high']);
+J('ccflush', 'Cooling', 'Central coolers: back-flush the sea water side', 0.3, [], ['cc_foul'], { eff: 0.3, int: 700 });
+J('cc1', 'Cooling', 'No.1 central cooler: open and clean the plates', 5, [shut('swCc1', 'Sea water to No.1 central cooler')], [], { half: 'cc_foul', int: 8000 });
+J('cc2', 'Cooling', 'No.2 central cooler: open and clean the plates', 5, [shut('swCc2', 'Sea water to No.2 central cooler')], [], { half: 'cc_foul', int: 8000 });
+J('jwc', 'Cooling', 'Jacket water cooler: clean', 4, [ME_STOP, shut('ltJwc', 'LT water to the jacket water cooler')], ['jwc_foul'], { int: 8000, key: 'me' });
+J('ltleak', 'Cooling', 'LT fresh water system: find and repair the leak', 1.5, [], ['lt_leak']);
+J('jwleak', 'Cooling', 'Jacket cooling water system: repair the leak', 2, [ME_STOP], ['jw_leak']);
+J('htvalve', 'Cooling', 'Jacket water temperature control valve: free the spindle, overhaul the actuator', 1.5, [['Jacket water temperature controller in MANUAL', (s) => !s.ctl.htT.auto]], ['ht_valve_stuck']);
+J('jwgas', 'Cooling', 'Cylinder covers and liners: pressure test, change the cracked part', 8, [...ME_SAFE, JW_OFF], ['jw_gas']);
+
+J('lofilt', 'Lubrication', 'LO automatic filter: clean the filter candles', 1, [], ['lo_filter'], { int: 2000, key: 'me', done: (s) => { s.lo.filt = 0.03; } });
+J('loleak', 'Lubrication', 'LO system: find and repair the leak', 2, [ME_STOP], ['lo_leak']);
+J('lowater', 'Lubrication', 'Find and stop the water ingress into the LO sump', 3, [ME_STOP], ['lo_water']);
+J('loc', 'Lubrication', 'Main LO cooler: clean', 5, [ME_STOP, LO_OFF, shut('ltLoc', 'LT water to the LO cooler')], ['loc_foul'], { int: 8000, key: 'me' });
+J('bowl_lopur', 'Lubrication', 'LO purifier: clean the bowl, renew the seal rings', 2, [locked('lopur'), shut('loPurFeed', 'Feed valve of the LO purifier')], [], { int: 1500, key: 'lopur' });
+
+J('fofilt', 'Fuel', 'FO automatic filter: clean the filter candles', 1, [], ['fo_filter'], { int: 2000, key: 'me', done: (s) => { s.fo.filt = 0.03; } });
+J('foheat', 'Fuel', 'FO heater: overhaul the steam control valve', 1.5, [shut('stmFoH', 'Steam to the FO heater')], ['fo_heater_fail']);
+J('visco', 'Fuel', 'Viscosimeter: clean and calibrate', 1, [['Viscosity controller in MANUAL', (s) => !s.ctl.visc.auto]], ['fo_visc_sensor'], { int: 4000 });
+J('bowl_hpur1', 'Fuel', 'No.1 HFO purifier: clean the bowl, renew the seal rings', 2, [locked('hpur1'), shut('hpur1Feed', 'Feed valve of No.1 HFO purifier')], ['pur_seal1'], { int: 1500, key: 'hpur1' });
+J('bowl_hpur2', 'Fuel', 'No.2 HFO purifier: clean the bowl, renew the seal rings', 2, [locked('hpur2'), shut('hpur2Feed', 'Feed valve of No.2 HFO purifier')], ['pur_seal2'], { int: 1500, key: 'hpur2' });
+J('bowl_dpur', 'Fuel', 'MDO purifier: clean the bowl, renew the seal rings', 2, [locked('dpur')], [], { int: 3000, key: 'dpur' });
+
+J('airleak', 'Compressed air', 'Starting air system: find and repair the leak', 1.5, [], ['air_leak']);
+J('ctlair', 'Compressed air', 'Control air system: find and repair the leak', 1, [], ['ctl_air_leak']);
+J('valv_mac1', 'Compressed air', 'No.1 main air compressor: overhaul the valves', 3, [locked('mac1')], ['mac1_wear'], { int: 1000, key: 'mac1' });
+J('valv_mac2', 'Compressed air', 'No.2 main air compressor: overhaul the valves', 3, [locked('mac2')], ['mac2_wear'], { int: 1000, key: 'mac2' });
+
+for (let i = 0; i < 3; i++) {
+  const k = i + 1;
+  J('dg' + k, 'Electrical', `DG${k}: overhaul fuel pumps, rack linkage, governor and starting system`, 4, [genOff(i)], ['dg_fuel' + k, 'dg_hunt' + k, 'dg_nostart' + k, 'dg_trip' + k], { int: 4000, key: 'dg' + k });
+  J('dgc' + k, 'Electrical', `DG${k}: clean the coolers, change the LO filters, check the thermostats`, 3, [genOff(i)], ['dg_lo' + k, 'dg_ht' + k], { int: 2000, key: 'dg' + k });
+  J('avr' + k, 'Electrical', `DG${k}: change the voltage regulator`, 1, [genOff(i)], ['dg_avr' + k]);
+}
+J('dgfuel', 'Electrical', 'Generator fuel supply: clean the choked filter', 0.5, [], ['dg_fuel_block']);
+J('edg', 'Electrical', 'Emergency generator: starting system (battery, starter motor)', 1.5, [['Emergency generator stopped, automatic start off', (s) => s.el.edg.phase === 'stop' && !s.el.edg.auto]], ['edg_fail']);
+J('sgconv', 'Electrical', 'Shaft generator converter: change the power module, clean the cooler', 2, [['Shaft generator off, breaker open', (s) => !s.el.sg.on && !s.el.sg.cb]], ['sg_conv', 'sg_cool']);
+J('tgcond', 'Electrical', 'Turbo generator: find and seal the air leak of the condenser', 2, [TG_OFF], ['tg_vac']);
+J('tgoh', 'Electrical', 'Turbo generator: clean the nozzles, balance the rotor', 8, [TG_OFF], ['tg_vib', 'tg_nozzle'], { int: 16000, key: 'tgen' });
+J('chg', 'Electrical', '24 V battery charger: change the rectifier module', 1, [], ['chg_fail']);
+J('scope', 'Electrical', 'Synchroscope: change the instrument', 0.5, [], ['sync_scope']);
+J('efgalley', 'Electrical', 'Galley and laundry equipment: find and repair the earth fault', 1.5, [], ['ef_galley']);
+J('efdeck', 'Electrical', 'Deck machinery: find and repair the earth fault', 1.5, [], ['ef_deck']);
+J('ef24', 'Electrical', '24 V DC system: trace and clear the earth fault', 1, [], ['ef_24v']);
+
+J('burner', 'Steam', 'Boiler burner: clean the nozzle, check the flame eye and the igniter', 0.7, [BLR_OFF], ['blr_burner_foul', 'blr_flame'], { int: 600, key: 'blr' });
+J('blrwash', 'Steam', 'Boiler: water washing of the heating surfaces', 6, [BLR_OFF, BLR_COLD], ['blr_tube_foul'], { int: 4000, key: 'blr' });
+J('blrfeed', 'Steam', 'Boiler feed control valve: overhaul', 1.5, [['Boiler level controller in MANUAL', (s) => !s.ctl.blrLvl.auto]], ['blr_feed_valve']);
+J('blrtube', 'Steam', 'Boiler: plug the leaking tube', 10, [BLR_OFF, BLR_COLD, shut('stmMain', 'Boiler main steam stop valve'), shut('blrFeedV', 'Boiler feed valve')], ['blr_tube_leak']);
+J('stmleak', 'Steam', 'Steam line: renew the leaking joint', 1.5, [], ['stm_leak']);
+J('coil', 'Steam', 'Heating coils: find the leaking coil and blank it', 2, [], ['stm_coil_leak']);
+J('egewash', 'Steam', 'Exhaust gas economiser: water washing', 4, [ME_STOP, COOL], ['ege_soot'], { int: 3000, key: 'me', done: (s) => { s.stm.egeSoot = 0.02; } });
+
+J('fwgclean', 'Auxiliaries', 'Fresh water generator: chemical cleaning of the evaporator', 3, [FWG_OFF], ['fwg_scale'], { int: 2000, key: 'fwej' });
+J('fwgair', 'Auxiliaries', 'Fresh water generator: renew the leaking joints, vacuum test', 1.5, [FWG_OFF], ['fwg_air_leak']);
+J('fwgcond', 'Auxiliaries', 'Fresh water generator: plug the leaking condenser tube', 3, [FWG_OFF], ['fwg_cond_leak']);
+J('pipe', 'Auxiliaries', 'Damage control: clamp and blank the ruptured sea water pipe', 1, [], ['bilge_flood']);
+J('ows', 'Auxiliaries', 'Oily water separator: clean the coalescer, calibrate the 15 ppm monitor', 2, [locked('owsp')], ['ows_fail'], { int: 2000, key: 'owsp' });
+J('sgleak', 'Auxiliaries', 'Steering gear: repair the leaking pipe joint, adjust the pump', 1.5, [ME_STOP], ['sg_leak', 'sg_slow']);
+J('sgctl', 'Auxiliaries', 'Steering gear: change the follow-up control amplifier', 1, [], ['sg_ctl_fail']);
+J('refleak', 'Auxiliaries', 'Provision plant: leak test, repair and recharge', 2, [idle('Provision refrigeration compressors stopped', 'refc1', 'refc2')], ['ref_leak'], { done: (s) => { s.ref.gas = 1; } });
+J('sewline', 'Auxiliaries', 'Sewage discharge line: clear the blockage', 1, [locked('sewp')], ['sew_block']);
+J('incb', 'Auxiliaries', 'Incinerator burner: clean, check the flame eye', 0.7, [['Incinerator off', (s) => s.wst.inc.ph === 'off']], ['inc_flame']);
+J('uv', 'Auxiliaries', 'Ballast water treatment plant: change the UV lamps', 2, [locked('bwts')], ['bwts_uv'], { int: 3000, key: 'bwts' });
+J('deckhyd', 'Auxiliaries', 'Deck hydraulics: repair the leaking pipe', 1.5, [idle('Deck hydraulic pumps stopped', 'dhp1', 'dhp2')], ['deck_hyd_leak']);
+
+J('scrnoz', 'Emissions', 'Scrubber: clean the spray nozzles and the demister', 3, [idle('Scrubber wash water pumps stopped', 'scrp1', 'scrp2')], ['scr_nozzle', 'scr_demist']);
+J('urea', 'Emissions', 'SCR: clean the urea injection nozzle', 1, [locked('urp')], ['scr_urea_nozzle']);
+J('nox', 'Emissions', 'NOx analyser: calibrate with span gas', 0.5, [], ['scr_nox_sensor']);
+
+J('iggb', 'Cargo', 'Inert gas generator: clean the burner and the flame scanner', 1, [IGG_OFF], ['igg_flame']);
+J('iggr', 'Cargo', 'Inert gas generator: calibrate the air / fuel ratio controller', 1, [IGG_OFF], ['igg_ratio']);
+J('iggsw', 'Cargo', 'Inert gas scrubber: clean the sea water strainer', 0.5, [locked('igsw')], ['igg_sw']);
+J('iggseal', 'Cargo', 'Deck water seal: clear the supply line', 0.7, [], ['igg_seal']);
+J('pv', 'Cargo', 'Cargo tank pressure / vacuum valve: overhaul', 1.5, [], ['igg_leak']);
+
+// one overhaul job for every electric drive: covers its overload trip, earth fault and wear
+const WEAR = { swp1: ['swp1_wear'], lop1: ['lop1_wear'] }, HALF = { jwp1: 'jwp_wear', jwp2: 'jwp_wear', fcp1: 'fcp_wear', fcp2: 'fcp_wear' };
+for (const id in MOTORS) {
+  const kW = MOTORS[id].kW;
+  J('m_' + id, 'Pumps, fans and motors', `${N(id)}: overhaul (bearings, seals, coupling), insulation test`, kW > 80 ? 8 : kW > 20 ? 6 : 4, [locked(id)],
+    ['trip_' + id, 'ef_' + id, ...(WEAR[id] || [])], { int: 20000, key: id, half: HALF[id] });
+}
+
+export const MAINT_JOBS = JOBS;
+export const JOB_BY_ID = Object.fromEntries(JOBS.map((j) => [j.id, j]));
+export const JOB_SYSTEMS = [...new Set(JOBS.map((j) => j.sys))];
+
+/** Machines with a running hours counter that are not electric motors. */
+export const MACHINES = {
+  me: ['Main engine', (s) => Math.abs(s.me.rpm) > 5],
+  dg1: ['Diesel generator No.1', (s) => s.el.gen[0].phase === 'run'],
+  dg2: ['Diesel generator No.2', (s) => s.el.gen[1].phase === 'run'],
+  dg3: ['Diesel generator No.3', (s) => s.el.gen[2].phase === 'run'],
+  edg: ['Emergency generator', (s) => s.el.edg.phase === 'run'],
+  sgen: ['Shaft generator', (s) => !!s.el.sg.cb],
+  tgen: ['Turbo generator', (s) => s.el.tg.phase === 'run'],
+  blr: ['Auxiliary boiler burner', (s) => s.stm.brn.state === 'fire'],
+  igg: ['Inert gas generator', (s) => !!s.igg.flame],
+  inc: ['Incinerator', (s) => !!s.wst.inc.flame],
+};
+
+// deterministic figures for a ship five years in service
+const AGE = 43800;
+const hash = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 10000) / 10000; };
+const DUTY = { me: 0.63, dg1: 0.45, dg2: 0.42, dg3: 0.38, edg: 0.004, sgen: 0.3, tgen: 0.25, blr: 0.3, igg: 0.03, inc: 0.05, cal: 1, lopur: 0.85, hpur1: 0.5, hpur2: 0.45, dpur: 0.1, mac1: 0.06, mac2: 0.06, eac: 0.002, blw1: 0.08, blw2: 0.08,
+  erf1: 0.9, erf2: 0.85, tg: 0.01, firep: 0.02, efp: 0.003, wmp: 0.001, stlo: 0.95, fwhp: 0.3, sewb: 0.95, dsp: 0.95, accp: 0.7, refc1: 0.35, refc2: 0.33, bfd: 0.3, bfp: 0.3, fwej: 0.55, fwdp: 0.5, sgp1: 0.4, sgp2: 0.35 };
+const dutyOf = (k) => DUTY[k] ?? (MOTORS[k] && MOTORS[k].seq ? 0.48 : MOTORS[k] && MOTORS[k].ne ? 0.04 : 0.12);
+const DUE = { bowl_lopur: 1.06, valv_mac2: 1.14, tcwc: 1.3, ccflush: 1.03, burner: 0.96, tcfilter: 0.93 };   // work that is due in every initial condition
+
+export function initMaint(s) {
+  const h = { cal: AGE };
+  for (const k of [...Object.keys(MACHINES), ...Object.keys(MOTORS)]) h[k] = Math.round(AGE * dutyOf(k) * (0.9 + 0.2 * hash(k)));
+  const last = {};
+  for (const j of JOBS) if (j.int) last[j.id] = Math.round(h[j.key] - j.int * (DUE[j.id] ?? 0.05 + 0.8 * hash(j.id)));
+  s.mt = { h, last, jobs: [], hist: [], fixed: {}, half: {}, rate: 6, crew: 2, unsafe: 0, done: 0, req: '', acc: 0, accH: 0 };
+}
+
+/** Hours of work left of a planned job: negative when it is overdue. Null for work that is done on condition only. */
+export const hoursLeft = (s, j) => (j.int ? j.int - (s.mt.h[j.key] - s.mt.last[j.id]) : null);
+export const jobState = (s, j) => { if (s.mt.jobs.some((a) => a.id === j.id)) return 'work'; const l = hoursLeft(s, j); return l === null ? '' : l <= 0 ? 'over' : l < 0.1 * j.int ? 'due' : 'ok'; };
+/** Conditions of the permit that are not met, as texts. */
+export const permit = (s, j) => j.need.filter((n) => !n[1](s)).map((n) => n[0]);
+/** Minutes on the simulator for a job at the present work rate. */
+export const jobMinutes = (s, j) => (j.h * 60) / (s.mt.rate || 1);
+
+function start(s, id, log) {
+  const mt = s.mt, j = JOB_BY_ID[id];
+  if (!j || mt.jobs.some((a) => a.id === id)) return;
+  const miss = permit(s, j);
+  if (mt.jobs.length >= mt.crew) return log(`MAINT  Work not started: ${j.name} - the crew is occupied with ${mt.jobs.length} job${mt.jobs.length > 1 ? 's' : ''}`, 'event');
+  if (miss.length) return log(`MAINT  Work not started: ${j.name} - permit refused, not fulfilled: ${miss[0]}`, 'event');
+  mt.jobs.push({ id, t: 0 });
+  log(`MAINT  Permit issued, work started: ${j.name} (${j.h} h of work, about ${Math.round(jobMinutes(s, j))} min)`, 'event');
+}
+
+function record(s, r) { const mt = s.mt; mt.hist.push({ t: s.t, c: s.clock, ...r }); if (mt.hist.length > 200) mt.hist.splice(0, 50); }
+
+function finish(s, j, log) {
+  const mt = s.mt, found = [];
+  const clear = (f, eff) => {
+    if (!s.f[f]) return;
+    found.push(f); mt.fixed[f] = s.t;
+    if (eff < 1 && s.f[f] !== true) { s.f[f] *= 1 - eff; if (s.f[f] < 0.03) delete s.f[f]; } else delete s.f[f];
+  };
+  for (const f of j.fix) clear(f, j.eff || 1);
+  if (j.half && s.f[j.half]) {                       // defect shared by two units
+    if (!mt.half[j.half]) { clear(j.half, 0.5); if (s.f[j.half]) mt.half[j.half] = j.id; }
+    else if (mt.half[j.half] !== j.id) { clear(j.half, 1); delete mt.half[j.half]; }
+  }
+  if (j.done) j.done(s);
+  if (j.int) mt.last[j.id] = Math.round(mt.h[j.key]);
+  mt.done++;
+  record(s, { id: j.id, res: 'done', found });
+  const part = found.filter((f) => s.f[f]);
+  log(`MAINT  Work completed: ${j.name} - ${found.length ? 'found and rectified: ' + found.map((f) => FAULT_BY_ID[f].name + (part.includes(f) ? ' (improved, not removed)' : '')).join('; ') : 'nothing abnormal found'}`, 'event');
+}
+
+export function stepMaint(s, dt, log) {
+  const mt = s.mt;
+  if (mt.req) {
+    const [op, id] = String(mt.req).split(':'); mt.req = '';
+    if (op === 'start') start(s, id, log);
+    else if (op === 'stop') {
+      const k = mt.jobs.findIndex((a) => a.id === id);
+      if (k >= 0) { mt.jobs.splice(k, 1); record(s, { id, res: 'stopped', found: [] }); log(`MAINT  Work interrupted and closed up without result: ${JOB_BY_ID[id].name}`, 'event'); }
+    }
+  }
+  mt.acc += dt;
+  if (mt.acc < 1) return;
+  const d = mt.acc; mt.acc = 0;
+  mt.accH += d;
+  if (mt.accH >= 36) {                                // counters in steps of 0.01 h
+    const dh = mt.accH / 3600; mt.accH = 0;
+    mt.h.cal = +(mt.h.cal + dh).toFixed(2);
+    for (const k in MACHINES) if (MACHINES[k][1](s)) mt.h[k] = +(mt.h[k] + dh).toFixed(2);
+    for (const k in MOTORS) if (s.m[k].on) mt.h[k] = +(mt.h[k] + dh).toFixed(2);
+    for (const f in mt.half) if (!s.f[f]) delete mt.half[f];
+  }
+  for (let k = mt.jobs.length - 1; k >= 0; k--) {
+    const a = mt.jobs[k], j = JOB_BY_ID[a.id];
+    if (!j) { mt.jobs.splice(k, 1); continue; }
+    const miss = permit(s, j);
+    if (miss.length) {                                // the isolation was broken while people were working
+      mt.jobs.splice(k, 1); mt.unsafe++;
+      record(s, { id: a.id, res: 'unsafe', found: [], why: miss[0] });
+      log(`MAINT  UNSAFE - permit broken during the work, crew withdrawn: ${j.name} (no longer true: ${miss[0]})`, 'event');
+      continue;
+    }
+    a.t += d * mt.rate;
+    if (a.t >= j.h * 3600) { mt.jobs.splice(k, 1); finish(s, j, log); }
+  }
+}

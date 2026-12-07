@@ -1,6 +1,6 @@
 # Compliance Matrix – DNV-ST-0033 (April 2025), Machinery Operation, Class C and Class D
 
-*Engine Room Simulator 1.8.0 · MT TRAINING STAR · low-speed two-stroke diesel plant*
+*Engine Room Simulator 1.9.0 · MT TRAINING STAR · low-speed two-stroke diesel plant*
 
 This matrix is the developer's **self-assessment** against the standard. It is not a certificate and
 not a statement by DNV. Only DNV can issue a statement of compliance (to a simulator maker) or a
@@ -36,7 +36,7 @@ No applicable requirement is open on the software side. The remarks (◐) and th
 | 2.1.1.1 | Equipment has functionality similar to the real equipment | ✔ | Every simulated unit is operated as on board: starters with start / stop / stand-by / reset, breakers with synchronising, controllers with auto / manual, burner management with purge and flame supervision, 15 ppm equipment with automatic three-way valve | P-01 … P-12 |
 | 2.1.1.2 | Generic equipment follows IMO performance standards or common practice | ◐ | Generic plant. Design values checked against SOLAS and class rules by `tools/rules.mjs`: steering gear 35° to 30° in 28 s with one pump, emergency generator on load within 45 s, twelve consecutive starts from the air receivers, receivers charged in one hour; oily water separator 15 ppm alarm and automatic stop (MEPC.107(49) principle); ballast treatment with UV dose monitoring. No maker's type approval applies to generic equipment | `npm test` (rules), P-12 |
 | 2.1.1.3 | Behavioural characteristics (accuracy, reaction time, limitations) resemble real equipment | ✔ | Time constants from physics: start sequences, UV lamp warm-up, turbine roll-up, purifier start, heating of tanks, alarm delays; sensors with lag; pumps with curves; engines with thermal inertia | B-01, B-02, P-02 |
-| 2.1.1.4 | User manuals available to the learner during exercises | ✔ | *Procedures & model* page on every station (32 procedures, description of all controls); `docs/dnv-st-0033/user-interface.md` | Help page |
+| 2.1.1.4 | User manuals available to the learner during exercises | ✔ | *Procedures & model* page on every station (33 procedures, description of all controls); `docs/dnv-st-0033/user-interface.md` | Help page |
 | 2.1.1.5 a–c | Emulated instruments grouped realistically, proportions and ranges as real, lamps and readings can be dimmed | ✔ | Panels grouped by function (engine console, switchboard sections, local starters); panel dimmer 20–100 % in the top bar | UI |
 | 2.1.1.5 d | Computer-generated sound signals with adequate loudness and realistic tone | ◐ | Alarm horn, machinery sound and volume control are synthesised in the browser. Loudness depends on the loudspeakers of the station: to be set and checked at installation | I-installation check |
 | 2.1.1.6 a–f | Screen-based instruments: easy start, no access to other applications, hot keys disabled, closing controlled, window fixed, no access to configuration | ○ | The software part: one address starts the simulator; `?kiosk=1` runs full screen, hides instructor functions, blocks the context menu and the browser short-cuts for reload, print, save, open, new tab and close, and asks before leaving. **Operating-system keys (Alt+Tab, Alt+F4, Ctrl+Esc) cannot be blocked by a web page**: the training centre starts the browser in its kiosk mode (`chrome --kiosk`, Edge kiosk mode, or Windows assigned access). Described in the operation manual, section 3 | Operation manual |
@@ -60,15 +60,15 @@ No applicable requirement is open on the software side. The remarks (◐) and th
 | 2.2.1.4 | Replay of a full exercise with the learner's actions, slower and faster than real time | ✔ | Recorder: key frames every 10 s and a journal of all actions; replay at ¼× to 30×, jump to previous / next action, all pages show the replayed plant; recordings saved to file | I-02, `tools/replay.mjs` |
 | 2.2.1.5 | Scoring or grading method | ✔ | Objectives with points, time windows, "maintain" conditions, penalties, fault reports; pass mark; debriefing report. The instructor sets up further exercises and their scoring in the *Exercise editor* (events, objectives from a library of plant conditions, points, time windows) without programming | I-03 |
 | 2.2.1.6 | (should) Set the exercise to any replay position and let the learner start over | ✔ | RESUME FROM HERE in the replay bar | I-02 |
-| 2.2.1.7 (1) | Asynchronous: automated scoring | ✔ | All 21 exercises are scored without an instructor, with programmed events in place of instructor actions | I-03 |
+| 2.2.1.7 (1) | Asynchronous: automated scoring | ✔ | All 22 exercises are scored without an instructor, with programmed events in place of instructor actions | I-03 |
 | 2.2.1.7 (2) | Asynchronous: result available to instructor and assessor after completion | ○ | Results (station, name, exercise, score, pass, objectives, time) are stored on the station and sent to the server, listed on the Classroom page and downloadable as CSV. The centre must run the supplied server (`tools/serve.mjs`) or connect its learning-management system; a plain static host without it keeps results on the student's PC only | I-03, operation manual 5 |
 
 ## Table 4-2 – Competences addressed (class C and D)
 
 | STCW | Competence | Status | Exercises |
 |---|---|---|---|
-| A-III/1.4 | Operate main and auxiliary machinery and associated control systems | ✔ | 1–9, 11, 12, 16, 17, 18, 20, 21 |
-| A-III/1.5 | Operate fuel, lubrication, ballast and other pumping systems and associated control systems | ✔ | 2, 3, 5, 6, 10, 13, 14, 15, 17, 18, 21 |
+| A-III/1.4 | Operate main and auxiliary machinery and associated control systems | ✔ | 1–9, 11, 12, 16, 17, 18, 20, 21, 22 |
+| A-III/1.5 | Operate fuel, lubrication, ballast and other pumping systems and associated control systems | ✔ | 2, 3, 5, 6, 10, 13, 14, 15, 17, 18, 21, 22 |
 | A-III/1.6 | Operate electrical, electronic and control systems | ✔ | 1, 7, 8, 11, 16, 18, 19 |
 | A-III/2.4 | Manage fuel, lubrication and ballast operations | ✔ | 5, 14, 15, 21 |
 | A-III/4.2 | Boiler watch: water levels and steam pressures | ✔ | 2, 12 |
@@ -131,6 +131,7 @@ Details in `performance-description.md`, section 4.
 | 2.1.2 | Components with their processes and modelled control systems (sensors, controllers, actuators, valves) | ✔ | PI controllers with anti-wind-up acting through valves on the process; auto / manual, set-point, tuning; malfunctions of sensors (drifting viscosimeter) and of actuators (sticking control valves) | B-02 |
 | 2.1.5 | Injection and resetting of malfunctions at appropriate times | ✔ | Immediate, timed and exercise-programmed malfunctions; removal restores the healthy behaviour | B-03 |
 | – | *Not required by the standard, provided in addition:* fuel and carbon account of the ship, carbon intensity indicators, clean-ship reference for hull and propeller, trim, just-in-time arrival, voyage reports | ✔ | Page *Voyage & energy efficiency*, page *Voyage reports*, exercise 21. The carbon intensity shown is the calculation of MARPOL Annex VI for the passage; it is a training aid and not a statutory record | B-04 |
+| – | *Not required by the standard, provided in addition:* running hours and planned maintenance, repair work under a permit to work with the isolation tested against the plant (STCW A-III/1: safe isolation of machinery before personnel are permitted to work on it), exercise 22 | ✔ | `js/models/maint.js`: a finished job removes the malfunction in the same plant model, so the result is verified on the instruments; `tools/maint.mjs` | B-05 |
 | 2.1.3, 2.1.4, 2.1.6 – 2.1.9 | Class A / B only | – | Provided nevertheless: effect of sea water temperature (2.1.6) and air temperature (2.1.7) on the whole model, fuel quality malfunctions (2.1.8) | E-01 |
 | 2.2 – 2.4 | Electro-technical officers, gas and methanol fuels | – | Class S only, not claimed. For information, of the electro-technical items (2.2) the simulator can show: tests of the alarm system for unattended machinery spaces by channel test with engineer call (2.2.1); automatic slow-down and shut-down (2.2.2); test switches of the inert gas generator alarms and shut-downs and calibration of its oxygen analyser (2.2.3); test of the 24 V DC control supply on its battery (2.2.4; one 24 V system for the control consoles, the navigation and communication supplies are not separate); insulation test of generator stator and rotor with isolation rules, and the precautions for a brushless machine – AVR disconnected, rotating diodes short-circuited, damage if omitted (2.2.5, 2.2.8); four-quadrant power factor meter (2.2.6); secondary injection tests of the generator protection relays, setting and testing of the overcurrent relay (2.2.7, 2.2.10); test run of the emergency generator (2.2.9); shaft generator on and off load (2.2.11); paralleling with the synchroscope and, with the synchroscope defective, with lamps (2.2.13); recovery from dead ship (2.2.15, exercise 1). Not simulated: high voltage (2.2.12; the plant is 450 V) and maintenance of an air circuit breaker (2.2.14; only its TEST position is represented). Gas and methanol fuels (2.3, 2.4) are not simulated | P-15, exercise 19 |
 
@@ -154,7 +155,7 @@ Details in `performance-description.md`, section 4.
 | 1.8.3.1 | Simulation objectives, cross-reference to STCW competences | ✔ | `performance-description.md` sections 1, 4 and 6 |
 | 1.8.3.2 | Operating capabilities and limitations | ✔ | `performance-description.md` sections 2 and 3 |
 | 1.8.3.3 | Variety of conditions, including emergencies | ✔ | `performance-description.md` section 6 (exercises 6 – 11), malfunction library in `equipment-list.md` |
-| 1.8.4 | Test programme | ✔ | `test-programme.md` (25 tests), results of the last run in `test-report.md` |
+| 1.8.4 | Test programme | ✔ | `test-programme.md` (26 tests), results of the last run in `test-report.md` |
 | 1.9.1.5 | Record of changes to the approved simulator | ✔ | `../../CHANGELOG.md`, release number on the Session page and in every report and recording |
 
 ## Remarks and open items

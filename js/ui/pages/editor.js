@@ -2,6 +2,7 @@
 // objectives picked from a library of plant conditions. Definitions are kept in this browser,
 // can be saved to / loaded from a file and are sent to trainee stations when the exercise starts.
 import { CONDITIONS, COND_BY_ID, ENV_KEYS, READING_NAMES, validate, compile, condText } from '../../core/custom.js';
+import { MAINT_JOBS } from '../../models/maint.js';
 import { FAULTS } from '../../core/faults.js';
 import { ALARMS } from '../../core/alarms.js';
 import { TELEGRAPH, MOTORS } from '../../core/plant.js';
@@ -26,6 +27,7 @@ export function editor(host, ui) {
     if (c.p === 'num') return `<input data-t="${i}" data-f="v" type="number" step="any" value="${k.v ?? c.def}" style="width:80px"> ${esc(c.unit)}`;
     if (c.p === 'tg') return `<select data-t="${i}" data-f="v">${TELEGRAPH.map((t, j) => opt(j, t.name, k.v ?? c.def)).join('')}</select>`;
     if (c.p === 'motor') return `<select data-t="${i}" data-f="v" style="max-width:230px">${Object.entries(MOTORS).map(([id, m]) => opt(id, m.name, k.v ?? c.def)).join('')}</select>`;
+    if (c.p === 'job') return `<select data-t="${i}" data-f="v" style="max-width:230px">${MAINT_JOBS.map((j) => opt(j.id, j.name, k.v ?? c.def)).join('')}</select>`;
     if (c.p === 'alarm') return `<select data-t="${i}" data-f="v" style="max-width:230px">${ALARMS.map((a) => opt(a.tag, a.tag + ' ' + a.text, k.v ?? c.def)).join('')}</select>`;
     return `<select data-t="${i}" data-f="v">${READING_NAMES.map((n) => opt(n, n, k.v ?? c.def)).join('')}</select> <input data-t="${i}" data-f="n" type="number" step="any" value="${k.n ?? 0}" style="width:80px">`;
   };

@@ -10,6 +10,7 @@ import { READINGS } from './readings.js';
 import { ratioLimit } from '../models/emission.js';
 import { passagePlan, ciiRequired } from '../models/voyage.js';
 import { trimOpt } from '../models/ship.js';
+import { MAINT_JOBS, JOB_BY_ID, jobState } from '../models/maint.js';
 
 const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
 const active = (s, tag) => !!(s.al.st[tag] && s.al.st[tag].a);
@@ -63,6 +64,11 @@ export const CONDITIONS = [
   { id: 'per_nm', grp: 'Voyage', text: 'Fuel per mile, all consumers, not above', p: 'num', unit: 'kg/nm', def: 85, check: (s, v) => s.voy.perNm > 0 && s.voy.perNm <= v },
   { id: 'cii', grp: 'Voyage', text: 'Carbon intensity now (AER) not above this share of the required CII', p: 'num', unit: '%', def: 93, check: (s, v) => s.voy.aer > 0 && (100 * s.voy.aer) / ciiRequired(s.voy.year) <= v },
   { id: 'voy_rep', grp: 'Voyage', text: 'Voyage reports on record (noon or arrival), at least', p: 'num', unit: 'reports', def: 1, check: (s, v) => s.voy.rep.filter((r) => r.k !== 'dep').length >= v },
+  { id: 'job_done', grp: 'Maintenance', text: 'Work completed under a permit:', p: 'job', def: 'bowl_lopur', check: (s, v) => s.mt.hist.some((r) => r.id === v && r.res === 'done') },
+  { id: 'jobs_done', grp: 'Maintenance', text: 'Maintenance jobs completed, at least', p: 'num', unit: 'jobs', def: 1, check: (s, v) => s.mt.done >= v },
+  { id: 'job_safe', grp: 'Maintenance', text: 'No permit to work broken while people were working', check: (s) => s.mt.unsafe === 0 },
+  { id: 'none_overdue', grp: 'Maintenance', text: 'No planned maintenance overdue', check: (s) => !MAINT_JOBS.some((j) => jobState(s, j) === 'over') },
+  { id: 'no_job', grp: 'Maintenance', text: 'No maintenance work in progress (all permits closed)', check: (s) => !s.mt.jobs.length },
   { id: 'igg', grp: 'Cargo', text: 'Inert gas delivered to deck within the oxygen limit', check: (s) => !!s.igg.toDeck },
   { id: 'tank_p', grp: 'Cargo', text: 'Cargo tank pressure at least', p: 'num', unit: 'kPa', def: 2, check: (s, v) => s.igg.pDeck >= v },
   { id: 'tank_o2', grp: 'Cargo', text: 'Cargo tank atmosphere oxygen not above', p: 'num', unit: '%', def: 8, check: (s, v) => s.igg.o2Tk <= v },
@@ -92,6 +98,7 @@ export function condText(k) {
   if (c.p === 'num') return `${c.text} ${k.v} ${c.unit}`;
   if (c.p === 'tg') return `${c.text} ${TELEGRAPH[k.v].name}`;
   if (c.p === 'motor') return `${c.text} ${MOTORS[k.v].name}`;
+  if (c.p === 'job') return `${c.text} ${JOB_BY_ID[k.v].name}`;
   if (c.p === 'alarm') return `${c.text} ${ALARM_BY_TAG[k.v].text}`;
   if (c.p === 'reading') return `${c.text} ${k.v} ${k.n} ${READ[k.v][1]}`;
   return c.text;
@@ -123,6 +130,7 @@ export function validate(d) {
     if (c.p === 'num') r.v = num(k.v, -1e6, 1e6, c.def);
     else if (c.p === 'tg') r.v = Math.round(num(k.v, 0, TELEGRAPH.length - 1, c.def));
     else if (c.p === 'motor') { if (!has(MOTORS, k.v)) throw new Error('unknown motor'); r.v = k.v; }
+    else if (c.p === 'job') { if (!has(JOB_BY_ID, k.v)) throw new Error('unknown maintenance job'); r.v = k.v; }
     else if (c.p === 'alarm') { if (!has(ALARM_BY_TAG, k.v)) throw new Error('unknown alarm'); r.v = k.v; }
     else if (c.p === 'reading') { if (!has(READ, k.v)) throw new Error('unknown measured value'); r.v = k.v; r.n = num(k.n, -1e6, 1e6, 0); }
     if (r.mode !== 'maintain') { r.from = Math.round(num(k.from, 0, o.minutes * 60, 0)); if (r.mode === 'within') r.within = Math.round(num(k.within, 10, o.minutes * 60, 300)); }

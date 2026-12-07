@@ -1,8 +1,8 @@
 # Functional test report
 
-Simulator software release 1.8.0 (2026-12-07) · model: MT TRAINING STAR · two-stroke diesel product tanker
+Simulator software release 1.9.0 (2026-12-07) · model: MT TRAINING STAR · two-stroke diesel product tanker
 
-Run of the test programme (`test-programme.md`) on 2026-12-07: **25 of 25 tests passed**.
+Run of the test programme (`test-programme.md`) on 2026-12-07: **26 of 26 tests passed**.
 
 | Test | Requirement | Result | Observed |
 |---|---|---|---|
@@ -26,10 +26,11 @@ Run of the test programme (`test-programme.md`) on 2026-12-07: **25 of 25 tests 
 | B-02 Controllers, sensors, actuators and valves | Table 4-4 item 2.1.2 | PASS | set-point 36→33 °C: PV 33.0 °C error 0.00 °C, output 0.31→0.38; manual 20 %: PV drifts to 44.9 °C |
 | B-03 Injection and resetting of malfunctions | Table 4-4 item 2.1.5; [2.2.1.2 g] | PASS | cylinder 3 exhaust +37.3 °C (below the 50 °C deviation alarm limit); 7.3 °C after removal; armed malfunction activated on time; library of 244 malfunctions |
 | B-04 Speed, trim and hull condition on the propeller load; fuel account and carbon intensity | Table 4-4 item 2.1.1 (provided in addition: fuel and carbon account, hull and propeller reference) | PASS | 667.5 kg counted, 667.7 kg out of the tanks in 30 min; 14.7 kn: 90.8 kg/nm, AER 5.67 (B), 0.0 % off the clean-ship curve; 13.1 kn at 100 rpm: 75.6 kg/nm, AER 4.72 (A), -0.0 %; 1.06 m from the best trim: +2.3 % resistance, +2.8 % power; fouled hull: +18.9 % power, speed -5.6 %, slip 10.4 → 14.4 % |
+| B-05 Isolation of machinery, repair work and return to service | Table 4-4 item 2.1.1 (provided in addition: maintenance and repair under a permit to work) | PASS | stand-by pump started on the blocked strainer; permit refused with the strainer in use, issued after the change-over; valve opened during the work: permit broken, crew withdrawn, defect remains; job finished in 419 s; sea water pressure 1.73 bar clean, 0.33 bar blocked, 1.73 bar after the work; main engine counter +0.24 h, stopped preheating pump +0.00 h; turning gear refused at 36.1 rpm |
 | E-01 Sea water temperature +1 °C to +30 °C | Table 4-5 item 3.1.2 | PASS | 1 °C: LT 36.0 °C, valve 16 %, scavenge air 47.1 °C, 0 alarms; 15 °C: LT 36.0 °C, valve 24 %, scavenge air 47.1 °C, 0 alarms; 30 °C: LT 36.0 °C, valve 56 %, scavenge air 47.1 °C, 0 alarms |
 | E-02 Ice loading on the hull | Table 4-5 item 3.1.3 | PASS | ice 0/10: 14.7 kn, 0.00 MPa, fuel index 75.5, 112 rpm; ice 5/10: 12.8 kn, 0.97 MPa, fuel index 83.0, 112 rpm; ice 10/10: 10.9 kn, 1.74 MPa, fuel index 90.7, 112 rpm |
 | I-01 Start, halt, reset in time and restart; change of operating environment | [2.2.1.2 a, b] | PASS | frozen: time held; restored state identical; speed 13.8 kn in heavy weather against 14.7 kn calm |
 | I-02 Replay of a full exercise, other than real time, and restart from a replay position | [2.2.1.4], [2.2.1.6] | PASS | 26 key frames; mid-exercise state identical, end state after 30× replay identical; 4 trainee actions in the replayed log; slow motion ok; resumed from T+4 min ok |
-| I-03 Scoring and grading, automated for student-led exercises | [2.2.1.5], [2.2.1.7] | PASS | no action: 0 %; correct procedure: 100 % (100/100 points, 8 objectives with time stamps); 21 exercises with automatic assessment |
+| I-03 Scoring and grading, automated for student-led exercises | [2.2.1.5], [2.2.1.7] | PASS | no action: 0 %; correct procedure: 100 % (100/100 points, 8 objectives with time stamps); 22 exercises with automatic assessment |
 
 This report is produced by the software itself. It is evidence for the developer's own verification; it does not replace the tests witnessed by the certifying body ([1.9.2]).

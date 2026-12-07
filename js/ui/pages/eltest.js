@@ -100,6 +100,7 @@ export function eltest(host, ui) {
     const s = S(), C = CIRCUITS[id];
     if (C.kind === 'motor') {
       const m = s.m[id];
+      if (m.iso && s.mt.jobs.some((a) => a.id === 'm_' + id || a.id === 'bowl_' + id || a.id === 'valv_' + id)) return ui.toast('People are working on this machine: the key of the padlock is with the working party.', 'bad');
       if (m.iso) return sim.set(`m.${id}.iso`, 0, `${C.name}: lock removed, isolator closed`);
       if (m.on || m.cmd || m.stby) return ui.toast('Stop the motor first (and take it out of stand-by); start the stand-by unit before stopping a running pump.', 'bad');
       return sim.set(`m.${id}.iso`, 1, `${C.name}: isolated and locked off`);
