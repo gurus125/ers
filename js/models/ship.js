@@ -2,6 +2,9 @@
 //  Propeller: open-water characteristics KT(J), KQ(J) linear in advance ratio, written in the
 //  four-quadrant bilinear form  T = rho D^4 (a0 n|n| - a1 |n| Va / D),  Q = rho D^5 (b0 n|n| - b1 |n| Va / D)
 //  Hull: surge equation (m + m_added) dV/dt = T (1 - t) - R(V),   R = kR V|V| (1 + weather + fouling)
+//  Draught and trim: the wetted hull grows with the draught; every draught has a trim at which the
+//  bulbous bow and the transom work best, and the resistance rises with the square of the distance
+//  from it (about 2 % at one metre, as in trim trials of tankers and bulk carriers).
 //  Heading: first-order Nomoto model  Tn r' + r = K delta.
 //  Sea state: the propeller works in the orbital motion of the waves and comes near the surface when
 //  the ship pitches. Torque and thrust fluctuate with the period of encounter; in heavy weather, and
@@ -19,11 +22,55 @@ export const SHIP = {
   kR: 10400,              // hull resistance coefficient, clean hull calm water [N/(m/s)^2]
   etaShaft: 0.99,
   nomotoK: 0.065, nomotoT: 28,
+  trimK: 0.02, trimMax: 0.15,   // added resistance per m2 of trim away from the best trim, and its upper limit
+  pitch: 0.78,            // pitch ratio used for the apparent slip
 };
 const KN = 0.514444;
 
 export function initShip() {
   return { v: 0, kn: 0, heading: 90, rot: 0, dist: 0, thrust: 0, qProp: 0, J: 0, slip: 0 };
+}
+
+/** Trim of least resistance [m, + by the stern] at a mean draught [m]: slightly by the head when loaded, by the stern in ballast. */
+export const trimOpt = (draft) => -0.1 + clamp((10.5 - draft) / 3.5, 0, 1);
+/** Parts of the hull resistance relative to the clean, loaded ship in calm water. */
+export function hullFactors(s) {
+  const b = s.bal;
+  return {
+    draft: b ? 0.78 + 0.22 * Math.min(b.draft / 10.7, 1.1) : 1,                                  // wetted surface and displacement
+    trim: b ? Math.min(SHIP.trimMax, SHIP.trimK * (b.trim - trimOpt(b.draft)) ** 2) : 0,        // trim away from the best trim
+    sea: (s.env.weather || 0) * 0.35,                                                           // wind and waves
+    foul: (s.f.hull_foul || 0) * 0.3,                                                           // marine growth
+  };
+}
+/** Advance ratio and torque coefficient at which hull and propeller are in balance on a straight course (resistance factor rf). */
+export function balance(rf, propFoul = 0) {
+  const P = SHIP, A = (P.kR * rf * P.D * P.D) / (1 - P.w) ** 2, B = (1 - P.t) * P.rho * P.D ** 4 * P.a1, C = (1 - P.t) * P.rho * P.D ** 4 * P.a0;
+  const J = (-B + Math.sqrt(B * B + 4 * A * C)) / (2 * A);
+  return { J, kq: (P.b0 - P.b1 * J) * (1 + 0.25 * propFoul) };
+}
+/** Steady ship speed [m/s] with the power pw [W] at the propeller. */
+export function speedAt(pw, rf, propFoul = 0) {
+  const { J, kq } = balance(rf, propFoul);
+  return (J * Math.cbrt(Math.max(pw, 0) / (2 * Math.PI * SHIP.rho * SHIP.D ** 5 * kq)) * SHIP.D) / (1 - SHIP.w);
+}
+/** Power at the propeller [W] for the steady ship speed v [m/s]. */
+export function powerAt(v, rf, propFoul = 0) {
+  const { J, kq } = balance(rf, propFoul);
+  return 2 * Math.PI * SHIP.rho * SHIP.D ** 5 * kq * ((v * (1 - SHIP.w)) / (J * SHIP.D)) ** 3;
+}
+
+/**
+ * Put the ship at the speed that belongs to the present revolutions, draught, trim, weather and hull
+ * condition (ahead). An exercise that starts with another hull condition than the initial condition
+ * uses it, so that the passage begins steady instead of with a quarter of an hour of slowing down.
+ */
+export function settle(s) {
+  const hf = hullFactors(s), n = s.me.rpm / 60;
+  if (n <= 0) return;
+  s.ship.v = (balance((1 + hf.sea + hf.foul) * hf.draft * (1 + hf.trim)).J * n * SHIP.D) / (1 - SHIP.w);
+  s.ship.kn = s.ship.v / KN;
+  if (s.voy) { s.voy.vF = s.ship.v; s.voy.vP = s.ship.v; s.voy.acc = 0; }
 }
 
 /** Propeller thrust [N] and torque [Nm] at shaft speed n [rev/s] and ship speed v [m/s]. */
@@ -54,7 +101,8 @@ export function stepShip(s, dt) {
   sh.qWave = sea.q; sh.pitch = sea.pitch; sh.emer = sea.emer;
   let { T, Q } = propLoad(n, sh.v, s.f);
   T *= sea.q; Q *= sea.q;
-  const rf = (1 + env.weather * 0.35 + (s.f.hull_foul || 0) * 0.3) * (s.bal ? 0.78 + 0.22 * Math.min(s.bal.draft / 10.7, 1.1) : 1);
+  const hf = hullFactors(s);
+  const rf = (1 + hf.sea + hf.foul) * hf.draft * (1 + hf.trim);
   const rud = (s.sg.rudder * Math.PI) / 180;
   const R = P.kR * rf * sh.v * Math.abs(sh.v) * (1 + 1.5 * rud * rud);
   // ice: resistance from breaking and clearing floes (partly speed dependent) and the local ice
@@ -73,5 +121,5 @@ export function stepShip(s, dt) {
   const va = sh.v * (1 - P.w);
   sh.J = Math.abs(n) > 0.05 ? va / (Math.abs(n) * P.D) : 0;
   // apparent slip relative to a pitch ratio of 0.78
-  sh.slip = Math.abs(n) > 0.05 ? (1 - sh.v / (Math.abs(n) * 0.78 * P.D)) * 100 : 0;
+  sh.slip = Math.abs(n) > 0.05 ? (1 - sh.v / (Math.abs(n) * P.pitch * P.D)) * 100 : 0;
 }

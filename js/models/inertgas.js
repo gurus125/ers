@@ -180,10 +180,10 @@ export function stepInertGas(s, dt) {
   g.o2Tk = clamp(g.o2Tk + ((g.qDeck * (g.o2 - g.o2Tk) + Math.max(pv, 0) * (21 - g.o2Tk)) / vUll / 3600) * dt, 0, 21);
 
   // ======================= consumption, motor loads =======================
+  g.mf = g.flame ? (g.q * G.fuel) / 3600 : 0;                                 // kg/s of marine diesel oil
   if (g.flame) {
-    const mf = (g.q * G.fuel) / 3600;                                         // kg/s
-    s.fo.doServ.vol = Math.max(0, s.fo.doServ.vol - (mf / 870) * dt);
-    g.fuelUsed += mf * dt; g.hours += dt / 3600;
+    s.fo.doServ.vol = Math.max(0, s.fo.doServ.vol - (g.mf / 870) * dt);
+    g.fuelUsed += g.mf * dt; g.hours += dt / 3600;
   }
   g.gasTotal += (g.qDeck / 3600) * dt;
   m.igb1.lf = m.igb2.lf = nB ? 0.45 + 0.55 * clamp(g.q / (nB * G.blower * G.cap), 0, 1) : 0.45;

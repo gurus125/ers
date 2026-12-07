@@ -42,6 +42,14 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
       });
       check(`page ${id}`, r.n > 20 && r.ovl.length === 0, r.ovl.length ? 'overlapping labels: ' + r.ovl.slice(0, 4).join(', ') : '');
     }
+    // voyage and energy efficiency: passage plan, report by button, report list
+    await ins.evaluate(() => { ers.ui.go('voyage'); ers.sim.run(900); ers.sim.set('voy.toGo', 130, 'Distance to go'); ers.sim.set('voy.eta', ers.sim.s.t + 36000, 'Required arrival'); }); await ins.waitForTimeout(900);
+    const vtxt = await ins.evaluate(() => document.querySelector('#page svg').textContent);
+    check('voyage page: rating, required speed and early arrival shown', /min early/.test(vtxt) && /13\.0\d/.test(vtxt) && /Power for this speed/.test(vtxt), (vtxt.match(/At this speed[^.]*\./) || [''])[0]);
+    await ins.evaluate(() => { const b = [...document.querySelectorAll('#page svg g.btn')].find((g) => g.textContent === 'NOON REPORT'); b.dispatchEvent(new MouseEvent('click', { bubbles: true })); }); await ins.waitForTimeout(500);
+    await ins.evaluate(() => ers.ui.go('voyrep')); await ins.waitForTimeout(500);
+    const vrep = await ins.evaluate(() => ({ rows: document.querySelectorAll('#page #tb tbody tr').length, txt: document.querySelector('#page #tb').textContent, n: ers.sim.s.voy.rep.length }));
+    check('voyage reports: departure and noon report listed', vrep.n === 2 && vrep.rows === 2 && /Departure/.test(vrep.txt) && /Noon/.test(vrep.txt), `${vrep.rows} rows`);
     check('no script errors on the instructor station', errs.length === 0, errs.slice(0, 3).join(' | '));
 
     // ---------------- classroom: instructor -> trainee ----------------
@@ -99,6 +107,9 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
     check('plant station lists the member', await host.evaluate(() => ers.link.team.members.length === 1 && ers.link.team.members[0].role === 'Engine room'));
     await mem.evaluate(() => ers.sim.motor('ltp2', 'start')); await mem.waitForTimeout(1000);
     check('team member operates the plant, the log names the station', await host.evaluate(() => ers.sim.s.m.ltp2.cmd === 1 && ers.sim.s.log.some((l) => l.w === 'Engine room')));
+    const nrep = await host.evaluate(() => ers.sim.s.voy.rep.length);
+    await mem.evaluate(() => ers.sim.set('voy.req', 'noon', 'Voyage report: Noon')); await mem.waitForTimeout(1200);
+    check('voyage report taken by a team member is on file on all stations', await host.evaluate((n) => ers.sim.s.voy.rep.length === n + 1, nrep) && await mem.evaluate((n) => ers.sim.s.voy.rep.length === n + 1 && ers.sim.s.voy.rep.at(-1).k === 'noon', nrep));
     await mem.evaluate(() => { ers.sim.fault('lo_leak', 0.5); ers.sim.frozen = true; ers.sim.bridge(2); }); await mem.waitForTimeout(1000);
     check('malfunction, freeze and telegraph order refused from a trainee member', await host.evaluate(() => !ers.sim.s.f.lo_leak && !ers.sim.frozen && ers.sim.s.mec.bridgeOrder === 4));
     const brg = await (await browser.newContext({ viewport: { width: 1600, height: 1000 } })).newPage(); watch(brg, 'bridge station');

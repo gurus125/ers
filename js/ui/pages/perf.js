@@ -110,12 +110,12 @@ export function perf(host, ui) {
     ROWS.forEach(([, , key, fn, dec, tol, bad], r) => {
       const c = cells[r], v = fn(s);
       c.meas.textContent = fmt(v, dec);
-      if (!ok) { c.ref.textContent = '–'; c.dev.textContent = '–'; c.barEl.setAttribute('width', 0); c.dev.setAttribute('fill', ''); return; }
+      if (!ok) { c.ref.textContent = '–'; c.dev.textContent = '–'; c.barEl.setAttribute('width', 0); c.dev.style.fill = ''; return; }
       const ref = shopRef(key, p), d = v - ref, rel = clamp(d / (2 * tol), -1, 1);
       const wrong = Math.abs(d) > tol && (bad === 'abs' || (bad === 'pos' ? d > 0 : d < 0));
       const col = wrong ? '#ff5a4d' : Math.abs(d) > tol ? '#ffb347' : '#34d17a';
       c.ref.textContent = fmt(ref, dec); const dr = Number(d.toFixed(dec)); c.dev.textContent = (dr > 0 ? '+' : dr < 0 ? '−' : '') + fmt(Math.abs(dr), dec);
-      c.dev.setAttribute('fill', col);
+      c.dev.style.fill = col;
       c.barEl.setAttribute('x', cx[4] + 50 + Math.min(0, rel * 40)); c.barEl.setAttribute('width', Math.abs(rel) * 40); c.barEl.setAttribute('fill', col);
     });
   });

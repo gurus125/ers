@@ -71,7 +71,8 @@ network or over the internet.
 | Main engine | 6-cylinder 500 × 2000 mm two-stroke, 9000 kW @ 120 rpm, turbocharger, scavenge air cooler, auxiliary blowers, per-cylinder pressures and temperatures (each cylinder slightly different), indicator diagram, load diagram with live operating point, performance monitoring against shop-trial curves |
 | Remote control | Bridge / ECR / local control, telegraph with reply and sub-telegraph, request for bridge control, wrong-way alarm, start sequence on air, governor, scavenge-air and torque limiters, load-up programme, barred speed range with alarm, slow-down and shut-down system; local (emergency) stand with reversing lever, start air, fuel lever and emergency telegraph |
 | Bridge | Navigation bridge page: telegraph handle, bridge panel of the remote control, shaft speed and speed log, steering stand with hand steering and autopilot, calls to the engine room, group alarm panel of the engine room |
-| Ship | Fixed-pitch propeller (four quadrants), hull resistance with weather, fouling, draught and ice, sea state on the propeller (load swings, racing in heavy weather), steering and heading |
+| Ship | Fixed-pitch propeller (four quadrants), hull resistance with weather, fouling, draught, trim and ice, sea state on the propeller (load swings, racing in heavy weather), steering and heading |
+| Voyage and energy | Fuel and CO₂ account by consumer and grade reconciled with the tanks, fuel per mile and fuel cost, heat balance of the main engine, carbon intensity (EEOI, AER against the required CII with rating A–E), clean-ship speed and power curve with power excess and speed loss, best trim and its cost, just-in-time arrival, departure / noon / arrival reports with CSV export |
 | Electrical | 3 diesel generators, shaft generator with converter, steam turbo generator, emergency generator, shore connection, synchroscope, synchronising lamps and manual synchronising, load-sharing modes, protection relays with adjustable settings and secondary injection test, preferential trips, power management, sequential restart |
 | Insulation and control supply | Unearthed 450 V and 220 V systems with insulation monitors and earth lamps, earth fault tracing by feeder and motor, 500 V insulation tester with isolation and lock-off rules, 24 V DC battery supply with charger and supply test |
 | Cooling | Sea water, central LT fresh water and jacket (HT) circuits with three-way temperature control, preheating |
@@ -83,8 +84,8 @@ network or over the internet.
 | Hull and deck | Ballast system with six tanks and UV treatment plant, draught / trim / heel, deck hydraulic power pack for mooring and anchoring |
 | Inert gas and cargo | Oil-fired inert gas generator with scrubbing tower, oxygen control, automatic venting, deck water seal and pressure control; test switches for its alarms and shut-downs, oxygen analyser calibration; cargo tank pressure and oxygen; cargo discharge by hydraulic power packs and its load on the power plant |
 | Emissions | Continuous emission monitoring (CO₂, SO₂/CO₂ ratio, NOx), wet SOx scrubber in open or closed loop with wash water monitoring, SCR reactor with urea dosing, sea areas with sulphur and NOx limits |
-| Monitoring | 233 alarms (process limits and motor trips) with delays and inhibits, alarm channel test, dead-man alarm and unattended-machinery (UMS) mode, trend recorder, event log, engine log book with CSV export |
-| Training | 5 initial conditions, 20 scored exercises plus an exercise editor for instructor-defined ones, 244 instructor malfunctions (immediate or armed for a later time), snapshots, exercise replay at ¼× to 30× with restart from any moment, printable debriefing report, classroom network with messages and collected results, several screens per station, watch teams on one plant with a bridge station, live instructor access, trainee kiosk mode, engine-room sound |
+| Monitoring | 233 alarms (process limits and motor trips) with delays and inhibits, alarm channel test, dead-man alarm and unattended-machinery (UMS) mode, trend recorder, event log, engine log book and voyage reports with CSV export |
+| Training | 5 initial conditions, 21 scored exercises plus an exercise editor for instructor-defined ones, 244 instructor malfunctions (immediate or armed for a later time), snapshots, exercise replay at ¼× to 30× with restart from any moment, printable debriefing report, classroom network with messages and collected results, several screens per station, watch teams on one plant with a bridge station, live instructor access, trainee kiosk mode, engine-room sound |
 
 ## Exercises
 
@@ -108,6 +109,7 @@ network or over the internet.
 18. Cargo discharge: power and inert gas
 19. Earth fault tracing and protection tests
 20. Remote control failure: manoeuvring from the local control stand
+21. Economical passage: just-in-time speed, trim and hull performance
 
 Objectives are checked automatically against the plant state; the Assessment page shows the score,
 penalties (black-outs, shut-downs, wrong fault reports) and the record of events.
@@ -200,7 +202,7 @@ full sea speed using only normal operator commands, so they are always consisten
 - the malfunctions that only show in a particular plant state,
 - insulation monitoring and tester, protection relay settings and tests, 24 V DC supply, alarm
   channel test, inert gas alarm tests,
-- all 20 exercises twice: with an idle trainee (must fail) and with a scripted expert (must pass),
+- all 21 exercises twice: with an idle trainee (must fail) and with a scripted expert (must pass),
 - manual synchronising and local control of the main engine,
 - design requirements: steering gear 35°–30° in 28 s on one pump, emergency generator on load within
   45 s, twelve consecutive main engine starts from the receivers, receivers charged within one hour,
@@ -209,7 +211,10 @@ full sea speed using only normal operator commands, so they are always consisten
 - the link between plant station, further screens and team stations: complete and changed-values
   frames, repair after a lost frame, commands, rights of the roles,
 - the watch team relay: team codes, plant keys, tokens, order of commands, removal and closing,
-- the 24 functional tests of the certification test programme.
+- voyage and energy efficiency: required CII and ratings, fuel account against the tank contents,
+  clean-ship reference, slow steaming, fouled hull and rough propeller, trim, voyage reports and
+  the just-in-time plan,
+- the 25 functional tests of the certification test programme.
 
 ## Simulator standard (DNV-ST-0033)
 

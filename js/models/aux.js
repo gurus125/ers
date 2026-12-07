@@ -62,9 +62,11 @@ function stepWaste(s, dt) {
     if (inc.tFur < 180) { inc.ph = 'off'; m.incf.cmd = 0; }
   } else inc.flame = 0;
   let q = 0;                                                                   // heat release [kW]
+  inc.mf = 0;
   if (inc.flame) {
     const mod = clamp((980 - inc.tFur) / 130, 0.25, 1);                        // burner modulates down once the furnace is hot
-    q += 160 * mod; s.fo.doServ.vol = Math.max(0, s.fo.doServ.vol - ((WASTE.incMdo * mod) / 870 / 3600) * dt);
+    q += 160 * mod; inc.mf = (WASTE.incMdo * mod) / 3600;                      // kg/s of marine diesel oil
+    s.fo.doServ.vol = Math.max(0, s.fo.doServ.vol - (inc.mf / 870) * dt);
     if (m.incp.on && inc.tFur > 650 && s.fo.sludge > 0.15) {
       inc.rate = WASTE.incRate * 1000;                                         // l/h
       const d = (WASTE.incRate / 3600) * dt; s.fo.sludge -= d; inc.burned += d;

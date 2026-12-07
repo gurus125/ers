@@ -7,6 +7,32 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.8.0 – 2026-12-07
+
+Purpose: give the engineers the view of the whole voyage that a ship energy efficiency management
+plan asks for – what every consumer burns, what a mile costs in fuel and carbon dioxide, whether
+hull and propeller are in order, what trim and speed do to it – and an exercise on running a
+passage economically.
+
+| Action | Alteration achieved |
+|---|---|
+| Added the voyage and energy model (`js/models/voyage.js`) | Fuel is counted where it is burned: main engine (the blend at the engine), diesel generators, boiler, inert gas generator, incinerator and emergency generator, by grade. Carbon dioxide follows with 3.114 t per t of heavy fuel oil and 3.206 t per t of diesel oil. Passage counters for time, distance, revolutions, fuel, carbon dioxide, shaft and electrical energy |
+| Added carbon intensity indicators | EEOI (CO2 per tonne of cargo and mile) and the attained carbon intensity of a tanker (AER, CO2 per deadweight tonne and mile), now and for the passage, against the required CII of a selectable year 2023 to 2030 (reference line 5247 x DWT^-0.610, reduction factors 5 to 21.5 %) with the rating A to E at 0.82, 0.93, 1.08 and 1.28 of the required value. The page states that a real rating covers a calendar year with ballast passages and port stays |
+| Added trim to the hull resistance | Every draught has a best trim (0.1 m by the head loaded, 0.9 m by the stern in ballast); resistance rises by 2 % per metre squared away from it, limited to 15 %. The loaded initial conditions are at their best trim and are unchanged by this |
+| Added the clean-ship reference | Speed and power curve of the clean hull in calm water at the present draught, from the steady state of the hull and propeller equations. Power excess and speed loss are evaluated at steady speed (less than 0.01 kn per minute) and held otherwise |
+| Added page *Voyage & energy efficiency* | Consumption by consumer and grade, carbon dioxide, fuel per mile, fuel cost at adjustable bunker prices, heat balance of the main engine, efficiency of the whole plant; carbon intensity scale with rating; passage counters and tank contents; just-in-time arrival; speed and power graph against the clean ship; draught, trim, best trim and what the present trim costs |
+| Added just-in-time arrival | With the distance to go and the required time of arrival the page shows the speed needed, about the revolutions for it, how early or late the ship is at the present speed and the fuel for the rest of the passage at both speeds |
+| Added voyage reports | Departure, noon and arrival reports with period, distance, mean speed, revolutions and slip, fuel by consumer and grade, carbon dioxide, specific consumption, carbon intensity and rating of the period, tank contents, draught and trim. Automatic noon report at 12:00 on passage, page *Voyage reports* with CSV export. The sea condition starts with its departure report |
+| Added exercise 21 | Economical passage: just-in-time speed, trim and hull performance - consumption on record before and after, speed for the booked arrival, shaft generator instead of the diesel generator, trim corrected with treated ballast, fouled hull recognised from power excess and slip, speed corrected when the weather changes |
+| Corrected the fuel tanks | Heated fuel expands in its tank (the sounding rises, the mass stays), the purifier feed heater and the overflow of the service tank conserve mass and heat. Fuel counted at the consumers now agrees with the fall of the tank contents within 1 % |
+| Changed the debriefing report | Section *Fuel and voyage*: distance, speed, slip, fuel by grade and consumer, carbon dioxide, fuel per mile, carbon intensity of the passage and the voyage reports taken during the exercise |
+| Extended the trend recorder | Four more signals: fuel of all consumers, carbon dioxide, fuel per mile, power above the clean ship |
+| Extended the exercise editor | Five more plant conditions: trim within a margin of the best trim, arrival within a margin of the booked time, fuel per mile, carbon intensity against the required value, voyage reports on record (59 conditions) |
+| Corrected the performance page | The deviation figures are coloured by their tolerance as the bars are |
+| Extended the automatic tests | `tools/voyage.mjs` (46 checks: required CII and ratings, fuel account against the tanks, grades, clean-ship reference, slow steaming, shaft generator, fouled hull and rough propeller, trim, reports, passage plan, older snapshots) is part of `npm test`. Functional test B-04; expert play for exercise 21; browser checks for the two pages and a report from a team station |
+| Regenerated initial conditions | All conditions with the passage counters at zero; older snapshots get their voyage account when loaded |
+| Added operating procedures | Check-list 32 (economical passage: speed, generators, trim and the voyage reports) and the model note on voyage and energy efficiency |
+
 ## 1.7.0 – 2026-12-07
 
 Purpose: take the step from a trainer on one screen towards the arrangement of a simulator room – a

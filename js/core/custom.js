@@ -8,6 +8,8 @@ import { FAULT_BY_ID } from './faults.js';
 import { ALARM_BY_TAG } from './alarms.js';
 import { READINGS } from './readings.js';
 import { ratioLimit } from '../models/emission.js';
+import { passagePlan, ciiRequired } from '../models/voyage.js';
+import { trimOpt } from '../models/ship.js';
 
 const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
 const active = (s, tag) => !!(s.al.st[tag] && s.al.st[tag].a);
@@ -51,11 +53,16 @@ export const CONDITIONS = [
   { id: 'heel', grp: 'Hull', text: 'List not more than', p: 'num', unit: '°', def: 1, check: (s, v) => Math.abs(s.bal.heel) <= v },
   { id: 'draft', grp: 'Hull', text: 'Mean draught at least', p: 'num', unit: 'm', def: 8, check: (s, v) => s.bal.draft >= v },
   { id: 'bal_clean', grp: 'Hull', text: 'No untreated ballast water handled', check: (s) => s.bal.untreated < 1 },
+  { id: 'trim_best', grp: 'Hull', text: 'Trim within this distance of the best trim for the draught', p: 'num', unit: 'm', def: 0.3, check: (s, v) => Math.abs(s.bal.trim - trimOpt(s.bal.draft)) <= v },
   { id: 'bunk', grp: 'Hull', text: 'Bunkers received, at least', p: 'num', unit: 'm³', def: 100, check: (s, v) => s.bk.recv >= v },
   { id: 'no_spill', grp: 'Hull', text: 'No oil spill', check: (s) => s.bk.spill < 0.001 && !s.blg.illegal },
   { id: 'sox', grp: 'Emissions', text: 'SO2/CO2 ratio within the limit of the sea area', check: (s) => s.me.mFuel < 0.005 || s.egc.ratio <= ratioLimit(s) },
   { id: 'nox', grp: 'Emissions', text: 'NOx not above', p: 'num', unit: 'g/kWh', def: 3.4, check: (s, v) => s.me.mFuel < 0.005 || s.egc.nox <= v },
   { id: 'scr_closed', grp: 'Emissions', text: 'Scrubber in closed loop with alkali dosing', check: (s) => s.egc.mode === 'closed' && s.egc.wash > 10 && !!s.m.naohp.on },
+  { id: 'jit', grp: 'Voyage', text: 'Steady, arrival predicted within this margin of the booked time', p: 'num', unit: 'min', def: 10, check: (s, v) => { const p = passagePlan(s); return !!p && !!s.voy.steady && p.late !== null && Math.abs(p.late) * 60 <= v; } },
+  { id: 'per_nm', grp: 'Voyage', text: 'Fuel per mile, all consumers, not above', p: 'num', unit: 'kg/nm', def: 85, check: (s, v) => s.voy.perNm > 0 && s.voy.perNm <= v },
+  { id: 'cii', grp: 'Voyage', text: 'Carbon intensity now (AER) not above this share of the required CII', p: 'num', unit: '%', def: 93, check: (s, v) => s.voy.aer > 0 && (100 * s.voy.aer) / ciiRequired(s.voy.year) <= v },
+  { id: 'voy_rep', grp: 'Voyage', text: 'Voyage reports on record (noon or arrival), at least', p: 'num', unit: 'reports', def: 1, check: (s, v) => s.voy.rep.filter((r) => r.k !== 'dep').length >= v },
   { id: 'igg', grp: 'Cargo', text: 'Inert gas delivered to deck within the oxygen limit', check: (s) => !!s.igg.toDeck },
   { id: 'tank_p', grp: 'Cargo', text: 'Cargo tank pressure at least', p: 'num', unit: 'kPa', def: 2, check: (s, v) => s.igg.pDeck >= v },
   { id: 'tank_o2', grp: 'Cargo', text: 'Cargo tank atmosphere oxygen not above', p: 'num', unit: '%', def: 8, check: (s, v) => s.igg.o2Tk <= v },

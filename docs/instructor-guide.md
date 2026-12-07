@@ -676,6 +676,42 @@
 - Pass the barred speed range 52-60 rpm in one step of the fuel lever.
 - While the remote control is failed its alarm stands and the engine cannot be given back. After the repair: put the lever of the control room at the order of the bridge, then select ECR - the governor takes the engine over at the speed it has.
 
+### 21. Economical passage: just-in-time speed, trim and hull performance
+
+| | |
+|---|---|
+| Level | Management |
+| STCW / model course | A-III/2 plan and schedule operations · operation, surveillance and performance assessment · MARPOL Annex VI (SEEMP, CII) |
+| Initial condition | Full away at sea |
+| Time allowed | 90 min (simulated) |
+
+**Briefing.** Loaded sea passage at NAV. FULL. The berth is delayed: the pilot is booked in 10 h 30 min and the pilot station is 136 miles ahead, so full speed would only buy an hour at anchor. The master leaves the engine setting to you: arrive on time with the least fuel. Put the consumption on record before and after, make the electricity on the shaft generator, bring the ship to her best trim and judge on the page Voyage & energy efficiency whether hull and propeller are in order. Use time acceleration between the steps: the ship needs a quarter of an hour to settle at a new speed.
+
+**Programmed events** at 0:20, 60:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Consumption at full speed on record: voyage report taken before the speed is reduced | 10 | action |
+| Just-in-time speed set and steady: arrival predicted within 10 minutes of the booked time | 20 | within 50:00 of 0:20 |
+| Switchboard on the shaft generator alone, a diesel generator stand-by in AUTO | 10 | action |
+| Ship brought within 0.3 m of her best trim | 15 | action |
+| Ballast system secured: pumps and treatment plant stopped, suction, overboard and tank valves closed | 5 | action |
+| Speed corrected after the weather change: arrival again within 10 minutes of the booked time | 10 | within 25:00 of 65:00 |
+| Voyage report for at least 20 minutes at the economical speed with the ship at her best trim | 10 | action |
+| No untreated ballast water discharged | 10 | maintain |
+| Engine load changed on the load programme: limiters never cancelled, no slow-down or shut-down | 10 | maintain |
+
+**Malfunctions to be diagnosed (5 points each):** Hull & propeller – Hull fouling.
+
+**Guidance for the trainee (shown on request):**
+
+- Take a noon report after a few minutes: it records the consumption at full speed.
+- Voyage & energy efficiency shows the required speed and about the revolutions for it. Reduce with the fine setting of the control console and let the load programme bring the engine down.
+- Shaft generator: converter ON, SYNC & CLOSE, then stop the diesel generator and leave it stand-by in AUTO.
+- Trim: the fore peak is too full. Start the treatment plant, wait for the UV lamps, line up tank suction to overboard through the plant and pump out until the trim is in the green band. Then secure the system.
+- More power for the speed and more slip, in calm water and at the best trim: what is left is the hull. Report it on the Assessment page.
+- When wind and sea get up the ship slows down at the same revolutions: correct the speed for the booked time again.
+
 ## Malfunction library (244)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.

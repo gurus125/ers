@@ -16,6 +16,8 @@ import { ALARMS } from '../js/core/alarms.js';
 import { FAULTS } from '../js/core/faults.js';
 import { RELEASE } from '../js/core/version.js';
 import { ocTripTime } from '../js/models/electrical.js';
+import { fuelSums, fuelOnBoard, ciiRating } from '../js/models/voyage.js';
+import { hullFactors, trimOpt } from '../js/models/ship.js';
 
 const ic = (name) => { const sim = new Sim(); sim.restore(readFileSync(new URL(`../ics/${name}.json`, import.meta.url), 'utf8')); sim.s.log = []; return sim; };
 const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
@@ -281,6 +283,23 @@ test('B-03', 'Table 4-4 item 2.1.5; [2.2.1.2 g]', 'Injection and resetting of ma
   });
 
 // ------------------------------------------------------------------ Table 4-5 operating environment
+test('B-04', 'Table 4-4 item 2.1.1 (provided in addition: fuel and carbon account, hull and propeller reference)', 'Speed, trim and hull condition on the propeller load; fuel account and carbon intensity',
+  'At NAV. FULL keep the fuel account for half an hour and compare it with the tank contents. Reduce to 100 rpm and wait for steady speed. Fill the fore peak to 900 m³ (about one metre by the head). Empty it again and set 50 % hull fouling.',
+  'Fuel counted at the consumers agrees with the fall of the tank contents within 3 %, CO2 follows with 3.114 and 3.206 t/t. At 100 rpm the fuel per mile is at least 15 % lower and the ship still lies on her clean-ship curve within 1 %; the carbon intensity improves by a rating. The trim by the head costs about 2 % of resistance. The fouled hull shows as more than 10 % power for the speed with a higher slip.',
+  'The propeller load is the link between ship and engine: the same hull and propeller equations give the load diagram, the speed and the consumption, so the energy indicators must be consistent with the plant.',
+  () => {
+    const sim = ic('sea'), s = sim.s, mass = () => { const r = fuelOnBoard(s); return (r.hfo + r.mdo) * 1000 + s.fo.sludge * 950; };
+    sim.run(60); const m0 = mass(), q0 = fuelSums(s.voy).all; sim.run(1800);
+    const burned = fuelSums(s.voy).all - q0, drawn = m0 - mass(), q = fuelSums(s.voy), co2 = Math.abs(s.voy.co2 - (q.hfo * 3.114 + q.mdo * 3.206)) < 1;
+    const a = { nm: s.voy.perNm, aer: s.voy.aer, r: ciiRating(s.voy.aer, s.voy.year), ex: s.voy.pEx, slip: s.ship.slip, kn: s.ship.kn };
+    sim.set('mec.fine', -12, 'Speed fine setting'); sim.run(2400);
+    const b = { nm: s.voy.perNm, aer: s.voy.aer, r: ciiRating(s.voy.aer, s.voy.year), ex: s.voy.pEx, kn: s.ship.kn, st: s.voy.steady };
+    sim.set('bal.t.fpt', 900, null); sim.run(1500); const tr = { d: s.bal.trim - trimOpt(s.bal.draft), c: hullFactors(s).trim * 100, ex: s.voy.pEx, kn: s.ship.kn };
+    sim.set('bal.t.fpt', 60, null); sim.fault('hull_foul', 0.5); sim.run(1500); const fo = { ex: s.voy.pEx, loss: s.voy.sLoss, slip: s.ship.slip };
+    const pass = Math.abs(burned / drawn - 1) < 0.03 && co2 && Math.abs(a.ex) < 1 && b.nm < 0.85 * a.nm && b.st === 1 && Math.abs(b.ex) < 1 && b.r < a.r && Math.abs(tr.d) > 0.9 && tr.c > 1.6 && tr.c < 3 && tr.ex > 1.5 && tr.kn < b.kn && fo.ex > 10 && fo.loss < -3 && fo.slip > a.slip + 2;
+    return { pass, obs: `${f1(burned)} kg counted, ${f1(drawn)} kg out of the tanks in 30 min; ${f1(a.kn)} kn: ${f1(a.nm)} kg/nm, AER ${f2(a.aer)} (${a.r}), ${f1(a.ex)} % off the clean-ship curve; ${f1(b.kn)} kn at 100 rpm: ${f1(b.nm)} kg/nm, AER ${f2(b.aer)} (${b.r}), ${f1(b.ex)} %; ${f2(Math.abs(tr.d))} m from the best trim: +${f1(tr.c)} % resistance, +${f1(tr.ex)} % power; fouled hull: +${f1(fo.ex)} % power, speed ${f1(fo.loss)} %, slip ${f1(a.slip)} → ${f1(fo.slip)} %` };
+  });
+
 test('E-01', 'Table 4-5 item 3.1.2', 'Sea water temperature +1 °C to +30 °C',
   'At NAV. FULL set the sea water temperature to 1 °C, 15 °C and 30 °C and let the plant settle each time.',
   'The plant stays within its alarm limits at each temperature; the LT controller holds its set-point within ± 1 °C and the position of the cooler three-way valve changes with the sea temperature.',

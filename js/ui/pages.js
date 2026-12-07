@@ -12,6 +12,7 @@ import { perf } from './pages/perf.js';
 import { inertgas } from './pages/cargo.js';
 import { eltest } from './pages/eltest.js';
 import { bridge } from './pages/bridge.js';
+import { voyage, reports } from './pages/voyage.js';
 
 const P = (id, group, name, build, al = []) => ({ id, group, name, build, alarms: al });
 
@@ -27,6 +28,7 @@ export const PAGES = [
   P('cylinders', 'Propulsion', 'Cylinders & indicator', cylinders),
   P('turbo', 'Propulsion', 'Turbocharger & air', turbo),
   P('perf', 'Propulsion', 'Load diagram & performance', perf),
+  P('voyage', 'Propulsion', 'Voyage & energy efficiency', voyage),
   P('msb', 'Electrical', 'Main switchboard', msb, ['ELEC']),
   P('esb', 'Electrical', 'Emergency & distribution', esb),
   P('sgtg', 'Electrical', 'Shaft & turbo generator', sgtg),
@@ -50,5 +52,6 @@ export const PAGES = [
   P('trends', 'Monitoring', 'Trends', trends),
   P('log', 'Monitoring', 'Event log', eventLog),
   P('logbook', 'Monitoring', 'Engine log book', logbook),
+  P('voyrep', 'Monitoring', 'Voyage reports', reports),
   P('help', 'Monitoring', 'Procedures & model', help),
 ];

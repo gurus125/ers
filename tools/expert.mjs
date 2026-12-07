@@ -6,6 +6,8 @@ import { Sim } from '../js/core/sim.js';
 import { SCENARIOS, ScenarioEngine } from '../js/core/scenarios.js';
 import { STAGES, until } from '../js/core/procedures.js';
 import { takeReadings, READINGS } from '../js/core/readings.js';
+import { passagePlan } from '../js/models/voyage.js';
+import { trimOpt } from '../js/models/ship.js';
 
 const verbose = process.argv.includes('-v'), only = process.argv.find((a, i) => i > 1 && !a.startsWith('-'));
 
@@ -202,6 +204,25 @@ const PLAYS = {
     sim.set('mec.loc', 'ecr', 'ME control location');           // the lever of the control room stands at HALF AHEAD already
     at(1536); sim.telegraph(8);
   },
+  economy({ sim, at, wait, T, report }) {
+    // once the ship has settled, one revolution at a time until she is on the booked time
+    const step = () => { sim.run(60); const p = passagePlan(sim.s); if (p && sim.s.voy.steady && Math.abs(p.late) * 60 > 4) sim.set('mec.fine', Math.max(-15, Math.min(10, sim.s.mec.fine + (p.late > 0 ? 1 : -1))), 'Speed fine setting'); };
+    const tune = (end) => { while (T() < end) step(); };
+    at(150); sim.set('voy.req', 'noon', 'Voyage report: Noon');
+    at(160); sim.set('mec.fine', Math.round((sim.s.me.rpm * passagePlan(sim.s).req) / sim.s.ship.kn) - 112, 'Speed fine setting');
+    at(200); sim.sgen('on'); sim.sgen('close'); wait((s) => s.el.sg.cb && s.el.sg.p > 250, 300);
+    for (let i = 0; i < 3; i++) if (sim.s.el.gen[i].cb) sim.gen(i, 'stop');
+    // trim: the fore peak is pumped out through the treatment plant with one pump (shaft generator alone on the board)
+    sim.motor('bwts', 'start'); wait((s) => s.bal.uvi > 95, 600, 2);
+    for (const v of ['balSuc', 'balOvb', 'bal_fpt']) sim.valve(v, 1);
+    sim.motor('bap1', 'start');
+    while (Math.abs(sim.s.bal.trim - trimOpt(sim.s.bal.draft)) > 0.22 && T() < 5000) step();
+    sim.motor('bap1', 'stop'); for (const v of ['balSuc', 'balOvb', 'bal_fpt']) sim.valve(v, 0); sim.run(30); sim.motor('bwts', 'stop');
+    tune(3400); report('hull_foul');
+    at(3660); sim.set('mec.fine', sim.s.mec.fine + 3, 'Speed fine setting');
+    tune(5150);
+    at(5200); sim.set('voy.req', 'noon', 'Voyage report: Noon');
+  },
 };
 
 let worst = 100;
@@ -211,7 +232,7 @@ for (const id of Object.keys(PLAYS)) {
   worst = Math.min(worst, r.pct);
   console.log(`${id.padEnd(10)} ${String(r.pct).padStart(3)} %  (${r.got}/${r.max}, penalties ${r.pen}: BO ${st.pen.blackout} SD ${st.pen.sd} SLD ${st.pen.sld})`);
   sc.tasks.forEach((k, i) => { const ok = st.done[i] !== undefined && !st.failed[i]; if (!ok || verbose) console.log(`     ${ok ? '✓' : '✗'} ${k.text}${st.failed[i] ? '  [failed at ' + Math.round(st.failed[i]) + ' s]' : ''}`); });
-  if (verbose) console.log(sim.s.log.filter((l) => l.k === 'alarm').slice(0, 14).map((l) => '       ' + Math.round(l.t) + ' ' + l.x).join('\n'));
+  if (verbose) console.log(sim.s.log.filter((l) => l.k === 'alarm' || (process.argv.includes('-vv') && l.k === 'score')).slice(0, 14).map((l) => '       ' + Math.round(l.t) + ' ' + l.x).join('\n'));
 }
 console.log(`\nlowest score ${worst} %`);
 process.exit(worst >= 85 ? 0 : 1);

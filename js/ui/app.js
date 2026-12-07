@@ -38,6 +38,7 @@ export const TREND = {
     ['Bus frequency', (s) => s.el.bus.f, 'Hz'], ['Bus load', (s) => s.el.bus.p, 'kW'], ['DG1 load', (s) => s.el.gen[0].p, 'kW'], ['DG2 load', (s) => s.el.gen[1].p, 'kW'],
     ['Steam pressure', (s) => s.stm.p, 'bar'], ['Boiler level', (s) => s.stm.level, '%'], ['FO viscosity', (s) => s.fo.viscMeas, 'cSt'], ['FO temp', (s) => s.fo.eng.temp, '°C'],
     ['Start air', (s) => s.air.pMain, 'bar'], ['DG3 load', (s) => s.el.gen[2].p, 'kW'], ['Rudder', (s) => s.sg.rudder, '°'], ['ME SFOC', (s) => s.me.sfoc, 'g/kWh'],
+    ['Fuel, all consumers', (s) => s.voy.fH + s.voy.fD, 'kg/h'], ['Carbon dioxide', (s) => s.voy.co2h, 'kg/h'], ['Fuel per mile', (s) => s.voy.perNm, 'kg/nm'], ['Power above clean ship', (s) => s.voy.pEx, '%'],
   ],
   data: [], last: -1e9,
   reset() { this.i = 0; this.count = 0; this.last = -1e9; },
@@ -119,6 +120,14 @@ export const ui = {
       <span class="spacer"></span><button id="nok" class="on">SET</button></div><div class="state" style="margin-top:8px">Range ${o.min} … ${o.max} ${o.unit || ''}</div>`);
     const inp = d.querySelector('#nv'); inp.focus(); inp.select();
     const ok = () => { const v = clamp(+inp.value, o.min, o.max); if (Number.isFinite(v)) sim.set(path, v, title); closeDlg(); };
+    d.querySelector('#nok').onclick = ok; inp.onkeydown = (e) => { if (e.key === 'Enter') ok(); };
+  },
+  /** Numeric entry popup for a value that is not stored as it is entered: cb(value). */
+  numEntry(title, o, cb) {
+    const d = openDlg(`<h4>${title}</h4><div class="row"><input id="nv" type="number" step="${o.step || 1}" min="${o.min}" max="${o.max}" value="${o.value ?? ''}" style="width:110px"><span>${o.unit || ''}</span>
+      <span class="spacer"></span><button id="nok" class="on">SET</button></div><div class="state" style="margin-top:8px">Range ${o.min} … ${o.max} ${o.unit || ''}</div>`);
+    const inp = d.querySelector('#nv'); inp.focus(); inp.select();
+    const ok = () => { const v = clamp(+inp.value, o.min, o.max); if (Number.isFinite(v)) cb(v); closeDlg(); };
     d.querySelector('#nok').onclick = ok; inp.onkeydown = (e) => { if (e.key === 'Enter') ok(); };
   },
   confirm(text, yes) {

@@ -2,6 +2,7 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { Sim } from '../js/core/sim.js';
 import { STAGES } from '../js/core/procedures.js';
+import { resetVoyage } from '../js/models/voyage.js';
 
 const out = new URL('../ics/', import.meta.url);
 mkdirSync(out, { recursive: true });
@@ -9,6 +10,7 @@ const sim = new Sim();
 const save = (file, name, clock) => {
   const s = sim.s; s.name = name; if (clock !== undefined) s.clock = clock;
   const j = JSON.parse(sim.snapshot()); j.log = []; j.t = 0; j.scn = null;
+  resetVoyage(j); if (file === 'sea') j.voy.req = 'dep';              // passage counters start with the session; at sea a departure report is on file
   for (const k of Object.keys(j.al.st)) { j.al.st[k].k = 1; j.al.st[k].t = 0; }
   writeFileSync(new URL(file + '.json', out), JSON.stringify(j));
   console.log(file.padEnd(8), name, `alarms=${s.al.n} bus=${s.el.bus.p.toFixed(0)}kW rpm=${s.me.rpm.toFixed(0)} steam=${s.stm.p.toFixed(1)}bar`);

@@ -3,6 +3,9 @@
 import { TELEGRAPH } from './plant.js';
 import { FAULT_BY_ID } from './faults.js';
 import { compile } from './custom.js';
+import { passagePlan } from '../models/voyage.js';
+import { trimOpt, settle } from '../models/ship.js';
+import { stepHull } from '../models/hull.js';
 
 const run = (s) => s.mec.state === 'run';
 const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
@@ -10,6 +13,9 @@ const msg = (text) => (sim) => sim.log('BRIDGE ' + text, 'msg');
 const order = (i) => (sim) => sim.bridge(i);
 const fault = (id, sev = 1) => (sim) => sim.fault(id, sev);
 const answered = (i) => (s) => s.mec.ecrTg === i || s.mec.loc === 'bridge';
+/** Just-in-time arrival: the ship is steady and predicted within `min` minutes of the booked time. */
+const onTime = (min) => (s) => { const p = passagePlan(s); return !!p && !!s.voy.steady && p.late !== null && Math.abs(p.late) * 60 <= min; };
+const trimOk = (s) => Math.abs(s.bal.trim - trimOpt(s.bal.draft)) <= 0.3;
 const atRpm = (i) => (s) => (TELEGRAPH[i].rpm === 0 ? Math.abs(s.me.rpm) < 12 && s.mec.state === 'stop' : Math.abs(s.me.rpm - TELEGRAPH[i].rpm) < 4);
 
 export const SCENARIOS = [
@@ -402,6 +408,36 @@ export const SCENARIOS = [
       { text: 'Engine never started or run the wrong way', pts: 3, maintain: true, check: (s) => !(s.al.st['ME-WRONGWAY'] && s.al.st['ME-WRONGWAY'].a) },
       { text: 'Barred speed range passed quickly (no critical speed alarm)', pts: 2, maintain: true, check: (s) => !(s.al.st['ME-BARRED'] && s.al.st['ME-BARRED'].a) },
       { text: 'No shut-down, no start failure, starting air above 15 bar', pts: 3, maintain: true, check: (s) => !s.mec.sd && !s.mec.startFail && s.air.pMain > 15 },
+    ],
+  },
+  {
+    id: 'economy', title: '21. Economical passage: just-in-time speed, trim and hull performance', level: 'Management', ic: 'sea', minutes: 90,
+    stcw: 'A-III/2 plan and schedule operations · operation, surveillance and performance assessment · MARPOL Annex VI (SEEMP, CII)',
+    brief: 'Loaded sea passage at NAV. FULL. The berth is delayed: the pilot is booked in 10 h 30 min and the pilot station is 136 miles ahead, so full speed would only buy an hour at anchor. The master leaves the engine setting to you: arrive on time with the least fuel. Put the consumption on record before and after, make the electricity on the shaft generator, bring the ship to her best trim and judge on the page Voyage & energy efficiency whether hull and propeller are in order. Use time acceleration between the steps: the ship needs a quarter of an hour to settle at a new speed.',
+    hints: [
+      'Take a noon report after a few minutes: it records the consumption at full speed.',
+      'Voyage & energy efficiency shows the required speed and about the revolutions for it. Reduce with the fine setting of the control console and let the load programme bring the engine down.',
+      'Shaft generator: converter ON, SYNC & CLOSE, then stop the diesel generator and leave it stand-by in AUTO.',
+      'Trim: the fore peak is too full. Start the treatment plant, wait for the UV lamps, line up tank suction to overboard through the plant and pump out until the trim is in the green band. Then secure the system.',
+      'More power for the speed and more slip, in calm water and at the best trim: what is left is the hull. Report it on the Assessment page.',
+      'When wind and sea get up the ship slows down at the same revolutions: correct the speed for the booked time again.',
+    ],
+    setup: (sim) => { const s = sim.s; s.f.hull_foul = 0.35; s.bal.t.fpt = 620; stepHull(s, 0); settle(s); s.voy.toGo = 136; s.voy.eta = s.t + 10.5 * 3600; },   // draught and trim of the new ballast, ship at her speed for this hull
+    events: [
+      { at: 20, run: msg('Bridge: berth delayed. Pilot station 136 miles, pilot booked in 10 h 30 min. Chief, set the revolutions for a just-in-time arrival and keep me posted on the consumption.') },
+      { at: 3600, run: (sim) => { sim.set('env.weather', 0.35, 'Weather / sea state'); sim.log('BRIDGE Wind and sea are getting up from ahead, we are losing speed. Keep the booked time.', 'msg'); } },
+    ],
+    diag: ['hull_foul'],
+    tasks: [
+      { text: 'Consumption at full speed on record: voyage report taken before the speed is reduced', pts: 10, check: (s) => s.voy.rep.some((r) => r.k === 'noon' && r.rpm > 108 && r.dist >= 0.5) },
+      { text: 'Just-in-time speed set and steady: arrival predicted within 10 minutes of the booked time', pts: 20, from: 20, within: 3000, check: onTime(10) },
+      { text: 'Switchboard on the shaft generator alone, a diesel generator stand-by in AUTO', pts: 10, check: (s) => s.el.sg.cb && nGen(s) === 0 && s.el.pms.auto && s.el.gen.some((g) => g.mode === 'auto' && g.phase === 'stop' && !g.trip) },
+      { text: 'Ship brought within 0.3 m of her best trim', pts: 15, check: trimOk },
+      { text: 'Ballast system secured: pumps and treatment plant stopped, suction, overboard and tank valves closed', pts: 5, check: (s) => trimOk(s) && !s.m.bap1.on && !s.m.bap2.on && !s.m.bwts.on && !s.v.balSuc && !s.v.balOvb && !s.v.balSea && !['fpt', 'w1p', 'w1s', 'w2p', 'w2s', 'apt'].some((k) => s.v['bal_' + k]) },
+      { text: 'Speed corrected after the weather change: arrival again within 10 minutes of the booked time', pts: 10, from: 3900, within: 1500, check: onTime(10) },
+      { text: 'Voyage report for at least 20 minutes at the economical speed with the ship at her best trim', pts: 10, check: (s) => s.voy.rep.some((r) => r.k === 'noon' && r.rpm < 108 && r.h >= 0.33 && Math.abs(r.trim - trimOpt(r.draft)) <= 0.31) },
+      { text: 'No untreated ballast water discharged', pts: 10, maintain: true, check: (s) => s.bal.ovbBad < 5 },
+      { text: 'Engine load changed on the load programme: limiters never cancelled, no slow-down or shut-down', pts: 10, maintain: true, check: (s) => !s.mec.cancelLim && !s.mec.sld && !s.mec.sd },
     ],
   },
 ];

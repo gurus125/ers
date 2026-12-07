@@ -33,7 +33,9 @@ function heatTank(tk, volCap, sp, valve, uaCoil, tStm, pStm, env, dt, rho) {
   const mass = Math.max(tk.vol, 1) * rho;
   let q = 0;
   if (valve && pStm > 1 && tk.t < sp) q = Math.min(uaCoil * (tStm - tk.t), 40e3 * (sp - tk.t + 0.5));
+  const r0 = rhoHFO(tk.t);
   tk.t += ((q - (60 + 1.6 * volCap) * (tk.t - env.tER)) / (mass * CP_FO)) * dt;
+  tk.vol *= r0 / rhoHFO(tk.t);                                       // the oil expands as it warms: the sounding rises, the mass stays
   return Math.max(q, 0);
 }
 
@@ -85,7 +87,7 @@ export function stepFuel(s, dt) {
         const wOut = fo.sett.water * (1 - 0.97 * eff);
         const dvw = dv * (fo.sett.water - wOut);
         fo.sludge += dvw + dv * 0.004;
-        const add = dv - dvw - dv * 0.004;
+        const add = ((dv - dvw - dv * 0.004) * rhoHFO(fo.sett.t)) / rhoHFO(p.tFeed);   // clean oil, expanded in the feed heater
         fo.serv.t = (fo.serv.t * fo.serv.vol + p.tFeed * add) / (fo.serv.vol + add);
         fo.serv.water = (fo.serv.water * fo.serv.vol + wOut * add) / (fo.serv.vol + add);
         fo.serv.vol += add;
@@ -94,7 +96,10 @@ export function stepFuel(s, dt) {
     p.flow = flow;
   }
   // service tank overflows back to settling tank
-  if (fo.serv.vol > 0.985 * FO.capServ) { const dv = fo.serv.vol - 0.985 * FO.capServ; fo.serv.vol -= dv; fo.sett.vol += dv; }
+  if (fo.serv.vol > 0.985 * FO.capServ) {
+    const dv = fo.serv.vol - 0.985 * FO.capServ; fo.serv.vol -= dv;
+    fo.sett.t = (fo.sett.t * fo.sett.vol + fo.serv.t * dv) / (fo.sett.vol + dv); fo.sett.vol += dv;     // the hot overflow warms the settling tank
+  }
   if (fo.sett.vol > FO.capSett) { fo.ovf += fo.sett.vol - FO.capSett; fo.sett.vol = FO.capSett; }
   // water settles out and can be drained
   if (v.foSettDrain) { const dv = (0.6 / 3600) * dt; fo.sett.vol -= dv; fo.sett.water = Math.max(0, fo.sett.water - (dv * 0.8) / Math.max(fo.sett.vol, 1)); fo.sludge += dv; }
