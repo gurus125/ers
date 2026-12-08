@@ -12,6 +12,7 @@ import { sound } from './sound.js';
 import { Recorder } from '../core/recorder.js';
 import { RELEASE } from '../core/version.js';
 import { WATCH } from '../core/alarms.js';
+import { GUIDE_BY_ID, guideProgress } from '../core/guided.js';
 
 const $ = (q) => document.querySelector(q);
 const sim = new Sim();
@@ -211,6 +212,40 @@ function teamPage(h) {
 }
 function rebuild() { link.epoch++; show(cur ? cur.id : PAGES[0].id); }
 
+// ---------------- guided procedure ----------------
+// One procedure can be followed at a time: its steps latch as the plant shows them done.
+const guide = { follow: '', latch: [], prog: null, t: 0 };
+const gbar = $('#guidebar');
+ui.guide = guide;
+ui.pageName = (id) => (PAGES.find((p) => p.id === id) || { name: id }).name;
+ui.guideStart = (id) => {
+  const g = GUIDE_BY_ID[id]; if (!g) return;
+  guide.follow = id; guide.latch = []; guide.t = sim.s.t; guide.prog = guideProgress(g, sim.s, guide.latch);
+  sim.log(`GUIDE  Guided procedure followed: ${g.title}`, 'event'); updateGuide(sim.s);
+};
+ui.guideStop = () => { guide.follow = ''; guide.prog = null; updateGuide(sim.s); };
+gbar.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-go],[data-x]');
+  if (t && t.dataset.x) return ui.guideStop();
+  show(t && t.dataset.go ? t.dataset.go : 'guide');
+});
+function updateGuide(s) {
+  const g = GUIDE_BY_ID[guide.follow];
+  document.body.classList.toggle('guiding', !!g);
+  if (!g) { if (!gbar.hidden) gbar.hidden = true; return; }
+  if (s.t < guide.t - 1) guide.latch = [];                     // another plant state has been loaded: the procedure starts again
+  guide.t = s.t;
+  const p = guide.prog = guideProgress(g, s, guide.latch), esc = (x) => x.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const bad = p.st.map((x, i) => (x === 'viol' || x === 'lost' ? i + 1 : 0)).filter(Boolean);
+  const step = p.next >= 0 ? g.steps[p.next] : null;
+  const html = `<span class="gtag">GUIDE</span><b>${esc(g.title)}</b>` +
+    (step ? `<span style="color:var(--dim)">step ${p.next + 1} · ${p.n} of ${p.total} done</span><span class="gstep" title="Show all steps">▶ ${esc(step.text)}</span><button data-go="${step.page}">${esc(ui.pageName(step.page))}</button>`
+      : `<span class="gstep" style="color:#34d17a;font-weight:600">✓ Procedure complete: all ${p.total} steps carried out</span>`) +
+    (bad.length ? `<span class="gwarn" title="A condition of the procedure is not met at present">check step ${bad.join(', ')}</span>` : '') + `<button data-x="1" title="Stop following the procedure">✕</button>`;
+  if (gbar._h !== html) { gbar.innerHTML = html; gbar._h = html; }
+  if (gbar.hidden) gbar.hidden = false;
+}
+
 // ---------------- top bar ----------------
 const SPEEDS = [1, 2, 5, 10, 30, 60];
 function buildTop() {
@@ -314,6 +349,7 @@ function tick() {
     horn(sim.s, now);
     if (!document.hidden) {                                  // a hidden window keeps the plant running but draws nothing
       updateTop(sim.s);
+      updateGuide(sim.s);
       if (curPage && curPage.update) curPage.update(sim.s);
       if (ui.dlgUpdate) ui.dlgUpdate(sim.s);
       sound.update(sim.s, sim.frozen || (rec.replaying && !rec.playing));

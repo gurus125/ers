@@ -16,11 +16,13 @@ import { voyage, reports } from './pages/voyage.js';
 import { maintenance } from './pages/maint.js';
 import { lab } from './pages/lab.js';
 import { orb } from './pages/orb.js';
+import { guide } from './pages/guide.js';
 
 const P = (id, group, name, build, al = []) => ({ id, group, name, build, alarms: al });
 
 export const PAGES = [
   P('session', 'Training', 'Session & exercises', session),
+  P('guide', 'Training', 'Guided procedures', guide),
   P('assess', 'Training', 'Assessment', assess),
   { ...P('instructor', 'Training', 'Instructor station', instructor), instr: true },
   P('class', 'Training', 'Classroom network', classroom),

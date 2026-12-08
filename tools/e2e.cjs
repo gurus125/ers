@@ -104,6 +104,18 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
     check('lubricating oil page: lubricator control with feed rate factor, sulphur entry and two service tanks', /CYLINDER LUBRICATOR CONTROL/.test(cy.txt) && /Feed rate factor/.test(cy.txt) && /Fuel sulphur entered/.test(cy.txt) && /BN 100/.test(cy.txt) && /BN 40/.test(cy.txt) && Math.abs(cy.ord - 0.81) < 0.005, `ordered ${cy.ord.toFixed(2)} g/kWh`);
     check('laboratory: scavenge drain oil sampled and reported with residual BN and iron', cy2.on === 'drain' && !!cy2.r && cy2.r.v.bn > 30 && cy2.r.v.fe < 100 && /Scavenge drain oil/.test(cy3) && /Residual base number/.test(cy3), cy2.r ? `BN ${cy2.r.v.bn}, iron ${cy2.r.v.fe} mg/kg` : '');
     check('exercise 26 (cylinder oil for the fuel in use) is in the library', cy.ex);
+    // guided procedures: follow one, the bar shows the next step, steps are ticked by the plant, the bar leads to the page
+    await ins.evaluate(async () => { ers.sim.restore(await (await fetch('ics/inport.json')).text()); ers.ui.go('guide'); }); await ins.waitForTimeout(600);
+    await ins.click('button[data-g="standby"]'); await ins.waitForTimeout(250); await ins.click('button[data-act="follow"]'); await ins.waitForTimeout(350);
+    const g1 = await ins.evaluate(() => ({ bar: document.querySelector('#guidebar').innerText, hidden: document.querySelector('#guidebar').hidden, n: ers.ui.guide.prog.n, log: ers.sim.s.log.some((l) => /^GUIDE /.test(l.x)) }));
+    await ins.evaluate(() => { ers.sim.set('el.pms.minGens', 2, 'PMS minimum generators'); ers.sim.motor('sgp1', 'start'); ers.sim.motor('sgp2', 'start'); ers.sim.run(180); }); await ins.waitForTimeout(500);
+    const g2 = await ins.evaluate(() => ({ bar: document.querySelector('#guidebar').innerText, n: ers.ui.guide.prog.n, next: ers.ui.guide.prog.next, rows: document.querySelectorAll('#gsteps tbody tr').length }));
+    await ins.click('#guidebar button[data-go]'); await ins.waitForTimeout(600);
+    const g3 = await ins.evaluate(() => location.hash);
+    await ins.click('#guidebar button[data-x]'); await ins.waitForTimeout(300);
+    const g4 = await ins.evaluate(() => document.querySelector('#guidebar').hidden && !document.body.classList.contains('guiding'));
+    check('guided procedure followed: bar under the top bar with the next step, use noted in the event log', !g1.hidden && /GUIDE/.test(g1.bar) && /Stand-by for departure/.test(g1.bar) && /Second generator/.test(g1.bar) && g1.n === 0 && g1.log, g1.bar.replace(/\s+/g, ' ').slice(0, 90));
+    check('steps are ticked by the plant; the bar moves on and leads to the page of the next step', g2.n === 2 && g2.next === 2 && g2.rows === 9 && /Turning gear/.test(g2.bar) && g3 === '#ecr' && g4, `${g2.n} steps ticked, page ${g3}`);
     check('no script errors on the instructor station', errs.length === 0, errs.slice(0, 3).join(' | '));
 
     // ---------------- classroom: instructor -> trainee ----------------

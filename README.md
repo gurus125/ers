@@ -88,7 +88,7 @@ network or over the internet.
 | Inert gas and cargo | Oil-fired inert gas generator with scrubbing tower, oxygen control, automatic venting, deck water seal and pressure control; test switches for its alarms and shut-downs, oxygen analyser calibration; cargo tank pressure and oxygen; cargo discharge by hydraulic power packs and its load on the power plant |
 | Emissions | Continuous emission monitoring (CO₂, SO₂/CO₂ ratio, NOx), wet SOx scrubber in open or closed loop with wash water monitoring, SCR reactor with urea dosing, sea areas with sulphur and NOx limits |
 | Monitoring | 250 alarms (process limits and motor trips) with delays and inhibits, alarm channel test, dead-man alarm and unattended-machinery (UMS) mode, trend recorder, event log, engine log book and voyage reports with CSV export |
-| Training | 5 initial conditions, 26 scored exercises plus an exercise editor for instructor-defined ones, 250 instructor malfunctions (immediate or armed for a later time), snapshots, exercise replay at ¼× to 30× with restart from any moment, printable debriefing report, classroom network with messages and collected results, several screens per station, watch teams on one plant with a bridge station, live instructor access, trainee kiosk mode, engine-room sound |
+| Training | 5 initial conditions, 7 guided procedures whose steps are verified against the live plant (the next step stays in view on every page), 26 scored exercises plus an exercise editor for instructor-defined ones, 250 instructor malfunctions (immediate or armed for a later time), snapshots, exercise replay at ¼× to 30× with restart from any moment, printable debriefing report, classroom network with messages and collected results, several screens per station, watch teams on one plant with a bridge station, live instructor access, trainee kiosk mode, engine-room sound |
 
 ## Exercises
 
@@ -175,6 +175,12 @@ An instructor guide with every exercise (briefing, objectives, points, guidance)
 library and the alarm list is in [`docs/instructor-guide.md`](docs/instructor-guide.md). It is
 generated from the simulator's own definitions with `npm run guide`.
 
+For the trainees there is a workbook, [`docs/trainee-workbook.md`](docs/trainee-workbook.md): eight
+worksheets (readings and their limits, propeller curve, heat balance, cylinder oil feed rate,
+generator economy, boiler water dosing, fuel change-over, slow steaming) with tables to fill in on the
+simulator, calculations and questions, and a key for the instructor. It is generated with the other
+documents, so the key always holds the figures of the release.
+
 ## Project layout
 
 ```
@@ -197,6 +203,7 @@ npm run faults              # audit: effect of every malfunction at sea
 node tools/shoptest.mjs     # main engine performance and heat balance along the propeller curve
 node tools/reference.mjs    # main engine and auxiliary systems against the engine maker's published data
 node tools/cyloil.mjs       # cylinder oil feed rate, oil grades, drain oil analysis
+node tools/guided.mjs       # guided procedures: every step met when the scripted watch-keeper has done the work
 npm run dnv                 # functional test programme of the certification file, writes the test report
 npm run docs                # regenerate instructor guide and certification documents
 npm run e2e                 # optional browser check of every page, the classroom network, a second screen and a watch team (needs Playwright)
@@ -236,7 +243,7 @@ full sea speed using only normal operator commands, so they are always consisten
 - the main engine against the maker's published performance data at four loads and three ambient
   conditions, the auxiliary systems against the maker's list of capacities, and the generator
   engines against the published consumption, operating values and protection set points,
-- the 30 functional tests of the certification test programme.
+- the 31 functional tests of the certification test programme.
 
 ## Simulator standard (DNV-ST-0033)
 

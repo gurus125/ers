@@ -4,6 +4,7 @@ import { writeFileSync, readFileSync } from 'node:fs';
 import { SCENARIOS } from '../js/core/scenarios.js';
 import { FAULTS, FAULT_BY_ID } from '../js/core/faults.js';
 import { ALARMS } from '../js/core/alarms.js';
+import { GUIDES } from '../js/core/guided.js';
 
 const IC = {};
 for (const k of ['cold', 'power', 'inport', 'standby', 'sea']) IC[k] = JSON.parse(readFileSync(new URL(`../ics/${k}.json`, import.meta.url), 'utf8')).name;
@@ -61,6 +62,12 @@ for (const sc of SCENARIOS) {
   o.push('');
   if (sc.diag && sc.diag.length) o.push(`**Malfunctions to be diagnosed (5 points each):** ${sc.diag.map((id) => (FAULT_BY_ID[id] ? `${FAULT_BY_ID[id].sys} – ${FAULT_BY_ID[id].name}` : id)).join('; ')}.\n`);
   if (sc.hints && sc.hints.length) o.push(`**Guidance for the trainee (shown on request):**\n\n${sc.hints.map((h) => `- ${h}`).join('\n')}\n`);
+}
+o.push(`## Guided procedures (${GUIDES.length})\n\nFor the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. A procedure followed is noted in the event log (\`GUIDE\`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.\n`);
+for (const g of GUIDES) {
+  o.push(`### ${g.title}\n\nFrom the initial condition *${IC[g.ic]}*. ${g.intro}\n`);
+  g.steps.forEach((x, i) => o.push(`${i + 1}. ${x.text}${x.keep ? ' *(to hold throughout)*' : ''}`));
+  o.push('');
 }
 o.push(`## Malfunction library (${FAULTS.length})\n\nMalfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.\n`);
 const groups = {};

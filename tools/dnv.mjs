@@ -12,6 +12,7 @@ import { orbAudit, opText, posAt, posText } from '../js/models/orb.js';
 import { Recorder } from '../js/core/recorder.js';
 import { SCENARIOS, ScenarioEngine } from '../js/core/scenarios.js';
 import { STAGES, until } from '../js/core/procedures.js';
+import { GUIDE_BY_ID, guideProgress } from '../js/core/guided.js';
 import { MOTORS } from '../js/core/plant.js';
 import { ALARMS } from '../js/core/alarms.js';
 import { FAULTS } from '../js/core/faults.js';
@@ -469,6 +470,24 @@ test('I-03', '[2.2.1.5], [2.2.1.7]', 'Scoring and grading, automated for student
     };
     const idle = run(false), good = run(true);
     return { pass: idle.r.pct < 70 && good.r.pct >= 90 && !!good.st.ended && Object.keys(good.st.done).length === good.sc.tasks.length, obs: `no action: ${idle.r.pct} %; correct procedure: ${good.r.pct} % (${good.r.got}/${good.r.max} points, ${Object.keys(good.st.done).length} objectives with time stamps); ${SCENARIOS.length} exercises with automatic assessment` };
+  });
+
+test('I-04', '[2.2.1.7] (provided in addition: guidance for student-led training)', 'Guided procedures verified against the plant',
+  'On the initial condition "In port - one generator" follow the procedure "Raising steam, heating the fuel, starting a purifier" and carry it out with the normal controls. On "Full away at sea" follow "Change-over from heavy fuel oil to diesel oil" and move the change-over valve to diesel oil in one movement.',
+  'At the start no step of the first procedure is ticked. Every step is ticked when the plant shows it done and the procedure is reported complete, with the condition "water level" held throughout. In the second case the condition "no fuel temperature gradient alarm" is shown as not met and the procedure is not complete.',
+  'Guidance for a student who works alone: the procedure is shown, each step is verified on the plant state and nothing is operated for the student. The same definitions are checked on every initial condition with every release (tools/guided.mjs).',
+  () => {
+    const follow = (sim, id, script) => {
+      const g = GUIDE_BY_ID[id], latched = [], order = [], viol = new Set(); let acc = 0;
+      const look = () => { const b = latched.slice(), p = guideProgress(g, sim.s, latched); latched.forEach((v, k) => { if (v && !b[k]) order.push(k + 1); }); p.st.forEach((x, k) => { if (x === 'viol') viol.add(k + 1); }); return p; };
+      const p0 = look(), hook = (sm, dt) => { acc += dt; if (acc >= 1) { acc = 0; look(); } };
+      sim.hooks.push(hook); script(sim); sim.hooks.splice(sim.hooks.indexOf(hook), 1);
+      return { p0, p: look(), order, viol: [...viol] };
+    };
+    const a = follow(ic('power'), 'steam', (x) => { STAGES.steam(x); until(x, (s) => s.stm.p > 6.05 && s.fo.pur.some((q) => q.ok === 1 && q.tFeed > 90), 7200, 5); });
+    const b = follow(ic('sea'), 'mdo', (x) => { x.set('fo.sel', 1, 'FO change-over valve'); x.run(1200); });
+    const pass = a.p0.n === 0 && a.p.complete && a.viol.length === 0 && a.order.length === a.p.total && a.order[0] === 1 && b.viol.length > 0 && !b.p.complete;
+    return { pass, obs: `raising steam: ${a.p0.n} of ${a.p0.total} steps ticked at the start, ${a.p.n} of ${a.p.total} at the end, order ${a.order.join(' ')}, conditions not met: ${a.viol.length ? a.viol.join(' ') : 'none'}; change-over in one movement: condition ${b.viol.join(', ')} shown as not met, procedure ${b.p.complete ? 'complete' : 'not complete'} (${b.p.n} of ${b.p.total})` };
   });
 
 // ------------------------------------------------------------------ run

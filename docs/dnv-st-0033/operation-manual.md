@@ -141,6 +141,20 @@ records of all stations are
 - downloadable as a spreadsheet file (link *Download all results (CSV)*), and
 - appended to the file `results/results.jsonl` in the simulator folder on the server.
 
+For the first sessions of a class, and for students who work alone, the page *Guided procedures*
+offers the standard sequences of the plant (dead ship to power, raising steam, preparing the main
+engine, stand-by, departure, arrival, fuel change-over). The trainee follows one procedure at a time;
+the step that comes next stays in view under the top bar with a button to the page it is carried out
+on. The steps are verified against the plant, not ticked by hand, and nothing is operated for the
+trainee. The event log shows the line `GUIDE` when a procedure was followed: decide for each
+exercise whether it may be used, and tell the trainees. The scoring does not change.
+
+The *trainee workbook* (`docs/trainee-workbook.md`) holds eight worksheets for work on the
+simulator without an instructor at the station: readings to take, calculations to make with them
+and questions. Print the worksheets for the trainees and keep the key, which is at the end of the
+document; its figures are produced by the simulator of the release and are regenerated with the
+other documents.
+
 Repair work is done on the page *Maintenance & running hours*. The instructor chooses there how
 fast the work goes (real time to thirty times faster; six times is the normal setting, a fuel valve
 change of one and a half hours then takes a quarter of an hour) and how many working parties the
@@ -201,7 +215,7 @@ control.
 |---|---|---|
 | Daily | Start-up table of section 2 | – |
 | After every software update | `npm test`; release number on all stations; entry in `CHANGELOG.md` | Change-log |
-| Annually (to retain a certificate) | `npm run dnv` – the 30 functional tests – and a manual run of tests P-02, P-07, P-09 and I-02 on one station following `test-programme.md`; sound and kiosk mode on every station | Signed copy of `test-report.md` |
+| Annually (to retain a certificate) | `npm run dnv` – the 31 functional tests – and a manual run of tests P-02, P-07, P-09 and I-02 on one station following `test-programme.md`; sound and kiosk mode on every station | Signed copy of `test-report.md` |
 | Before renewal | All of the above; documents brought up to date; change-log since the last certificate | Submission to the certifying body |
 
 A change to the models, alarm limits, malfunctions or exercises is a change to the simulator: it gets

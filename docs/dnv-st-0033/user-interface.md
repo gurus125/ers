@@ -1,6 +1,6 @@
 # Description of the User Interface
 
-*Engine Room Simulator 1.14.0 (2026-12-08) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.15.0 (2026-12-08) · MT TRAINING STAR · two-stroke diesel product tanker*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.2.3].
@@ -15,7 +15,7 @@ together. All operation is by mouse or touch.
 | Area of the screen | Function |
 |---|---|
 | Top bar | Ship time and exercise time, plant state (RUN / FREEZE, time factor), alarm counter with acknowledge and horn silence, replay button, button for a further window, panel dimmer, zoom, sound on/off and volume; a tag next to the title names the plant shown when the window is a further screen or a station of a watch team |
-| Navigation column | The 40 pages in 5 groups; a badge on a page shows alarms standing in that system |
+| Navigation column | The 41 pages in 5 groups; a badge on a page shows alarms standing in that system |
 | Page | Mimic diagram or panel. Pumps, fans, valves, breakers and controllers are operated by clicking the symbol; values are shown next to the measuring point; colours follow the state (running green, tripped red flashing, stand-by amber) |
 | Alarm line | Latest alarm with tag and time, always visible |
 | Replay bar | Shown in replay mode: start, previous / next action, play / pause, time slider, speed ¼× … 30×, resume from here, save and open recording, exit |
@@ -60,6 +60,7 @@ names the role behind every action taken on another station.
 | Page | Content and controls |
 |---|---|
 | Session & exercises | Release identification, initial conditions, exercise list with briefing, start of an exercise, snapshots (save / load to file), time factor and freeze. |
+| Guided procedures |  |
 | Assessment | Objectives of the running exercise with their state and time of achievement, score, penalties, fault report form for diagnosed malfunctions, printable debriefing report, replay. |
 | Instructor station | Instructor only. Malfunction library with severity, immediate or timed activation, list of active and armed malfunctions; environment (sea and air temperature, weather, ice, deck and hotel load); bridge orders; deck operation, cargo condition and cargo discharge rate; replay. |
 | Classroom network | Stations of the classroom with exercise, score, alarms and plant state; sending of initial conditions, exercises, malfunctions, orders, freeze and time factor to selected stations; view of a trainee plant and live access to it for the instructor; watch team: one plant opened with a team code and operated from several stations with roles (control room, engine room, switchboard, bridge, observer), list and removal of members; two-way text communication; exercise results of all stations with CSV download. |

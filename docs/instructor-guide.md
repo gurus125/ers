@@ -882,6 +882,113 @@
 - Change the oil in service by opening the outlet of the other tank before the first one is shut: with no tank open the lubricators run dry and the engine slows down. The oil already in the line is used up first, so the result comes after 20 to 30 minutes.
 - Compare the flow meter with what is ordered: ordered feed rate [g/kWh] × engine power [kW] / 1000 = kg/h. Lubricators that deliver less than ordered can be compensated with the running-in setting until they are overhauled at the next stop.
 
+## Guided procedures (7)
+
+For the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. A procedure followed is noted in the event log (`GUIDE`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.
+
+### Dead ship: electrical power and basic services
+
+From the initial condition *Dead ship (cold)*. No generator is running and the starting air receivers are nearly empty. The emergency generator starts from its own battery; with its power the emergency compressor fills the emergency receiver, which starts the first diesel generator.
+
+1. Start the emergency generator and close its breaker: emergency switchboard live
+2. Start the emergency air compressor, open the emergency receiver outlet to the generator engines and shut the supply from the main receivers; charge above 16 bar
+3. Start a diesel generator on diesel oil; when voltage and frequency are steady close its breaker: main switchboard live
+4. Emergency generator to AUTO: it opens its breaker, stops and stands by
+5. Start one sea water pump and one LT fresh water pump; select the second pumps as stand-by
+6. Engine room fans running
+7. Fresh water hydrophore pump running
+8. Main air compressors in AUTO, outlet of receiver 2 open, generator starting air from the main receivers again
+9. Emergency compressor stopped, emergency receiver outlet shut: the receiver is kept full for the next dead ship
+10. Sewage plant blower running, discharge pump in AUTO
+11. Deck seal water pump running (the deck water seal is supplied at all times)
+
+### Raising steam, heating the fuel, starting a purifier
+
+From the initial condition *In port - one generator running*. The auxiliary boiler is cold. Raise steam slowly with the vent open, then put the heating of the fuel tanks and the purifier in service. Heavy fuel oil cannot be pumped or cleaned cold.
+
+1. Start one boiler feed water pump, select the other as stand-by; check the water level
+2. Burner in AUTO and switched ON: purge, ignition, firing
+3. Shut the drum vent when the pressure has passed 1 bar
+4. Open the main stop valve when the pressure has passed 4 bar
+5. Steam to the heating coils of the settling, service and bunker tanks
+6. Steam to the heater of the HFO purifiers
+7. Steam to the trace heating of the fuel lines and to the fuel heaters of the engine
+8. Steam to the heater of the lubricating oil purifier
+9. Start an HFO purifier; open its feed when the bowl is up to speed
+10. Purifier separating with the oil above 90 °C
+11. HFO transfer pump in AUTO: it keeps the settling tank filled
+12. Steam pressure above 6 bar
+13. Boiler water level between 30 and 80 % throughout *(to hold throughout)*
+
+### Main engine auxiliaries and preheating
+
+From the initial condition *In port - one generator running*. Lubricating oil, jacket water and fuel must circulate, and the engine must be warm, long before it is started: the maker asks for at least 50 °C at the jacket water outlet. Carry out the procedure "Raising steam" first: preheating and fuel heating need steam.
+
+1. Start one main lubricating oil pump, select the other as stand-by: pressure at the engine above 2 bar
+2. Lubricating oil purifier running with its feed valve open
+3. Start one jacket water pump, select the other as stand-by
+4. Steam to the jacket water preheater
+5. Stern tube lubricating oil pump running
+6. Fuel supply pump and circulating pump running, the second pumps on stand-by: pressure at the engine above 6 bar
+7. Starting air receivers above 25 bar
+8. HFO service tank above 80 °C
+9. Change-over valve to HFO with the viscosity controller in AUTO
+10. Engine preheated: jacket water outlet above 55 °C
+
+### Stand-by for departure
+
+From the initial condition *In port - plant warm*. One hour before departure the engine room is made ready: power in reserve for the deck machinery and the thrusters, steering gear tested, the engine cleared of its interlocks and tried on air.
+
+1. Second generator on the board: power management to a minimum of two sets
+2. Both steering gear pumps running
+3. Turning gear stopped and disengaged
+4. Main starting air valve and control air valve open
+5. Circulating pump of the exhaust gas economiser running, the other on stand-by
+6. Jacket water preheater steam shut once the engine is warm
+7. Exhaust gas scrubber in open loop: sea suction and overboard valve open, one wash water pump running
+8. Scrubber damper to "gas through scrubber" when the wash water flows
+9. No start interlock active: the engine is ready
+
+### Manoeuvring and full away
+
+From the initial condition *Stand-by for departure*. The bridge rings its orders on the telegraph (free play: page Navigation bridge). Answer each order at once. After the last manoeuvre the bridge rings NAV. FULL: the load programme takes the engine up slowly, and the plant is changed to its sea condition.
+
+1. Answer the telegraph: engine started and running on the first order
+2. Every order answered within 30 seconds *(to hold throughout)*
+3. NAV. FULL ordered and answered: the load programme is running the engine up
+4. Sea speed reached: above 105 r/min
+5. One steering gear pump stopped and selected as stand-by
+6. Power management back to a minimum of one set: the second generator is unloaded and stopped
+7. Sewage plant: overboard discharge valve open (allowed at sea, more than 12 miles from land)
+8. No slow-down, no shut-down *(to hold throughout)*
+
+### Arrival and finished with engines
+
+From the initial condition *Full away at sea*. The bridge gives one hour of notice. The engine is brought down by the load programme, power and steering are doubled for the manoeuvres, and after "finished with engines" the engine is secured but kept circulating while it cools down.
+
+1. Second generator on the board before manoeuvring
+2. Both steering gear pumps running
+3. Fresh water generator out of service before port waters
+4. Engine brought down to manoeuvring speed on the order of the bridge
+5. Engine stopped on the order of the bridge
+6. Finished with engines: main starting air valve and control air valve shut
+7. Turning gear engaged
+8. Boiler burner in AUTO and ON: in port the oil-fired boiler carries the steam load
+9. Lubricating oil and jacket water kept circulating while the engine cools down *(to hold throughout)*
+
+### Change-over from heavy fuel oil to diesel oil at sea
+
+From the initial condition *Full away at sea*. Heavy fuel oil is at 130 °C or more at the engine, diesel oil must not be heated. The change is made in small steps so that the fuel pumps follow the temperature: not more than 2 °C a minute. The cylinder oil follows the fuel.
+
+1. Begin: change-over valve a first step towards diesel oil (5 %)
+2. No fuel temperature gradient alarm: 5 % every two to three minutes *(to hold throughout)*
+3. Change-over valve fully on diesel oil
+4. More than 90 % diesel oil in the fuel loop of the engine
+5. Steam to the fuel heaters shut
+6. Cylinder oil for low-sulphur fuel: outlet of the BN 40 tank open, then the BN 100 outlet shut
+7. Sulphur content of the diesel oil entered at the lubricator control (bunker delivery note)
+8. Engine kept in service: no slow-down, fuel pressure at the engine normal *(to hold throughout)*
+
 ## Malfunction library (250)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.

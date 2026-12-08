@@ -403,6 +403,7 @@ export function help(host) {
   <h3>Using the simulator</h3>
   <div class="card" style="line-height:1.65">
   <b>Mimics.</b> Click a pump or fan for START / STOP / STAND-BY, a valve to open or close it, a controller valve or set-point for its faceplate (AUTO / MAN, set-point, output, gain and integral time). Values with a coloured frame are in alarm.<br>
+  <b>Guided procedures.</b> New to the plant? The page Guided procedures gives the standard sequences step by step. Follow one and the step that comes next stays in view at the top of every page with a button to the page it is carried out on; a step is ticked when the plant shows that it has been done.<br>
   <b>Time.</b> 1× to 60× speed in the top bar; freeze with the pause button or the space bar. Slow processes (heating fuel, raising steam, change-over) are meant to be run faster than real time.<br>
   <b>Engine log book.</b> TAKE READINGS stores a line of about 30 plant values; compare the columns for trends and export the log as CSV.<br>
   <b>Trends.</b> Any four signals over 2 minutes to 2 hours – use them for controller tuning and fault finding.<br>
