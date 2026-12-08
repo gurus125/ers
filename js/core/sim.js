@@ -75,7 +75,7 @@ export class Sim {
     stepHull(s, dt);
     stepEmission(s, dt);
     stepInertGas(s, dt);
-    stepME(s, dt);
+    stepME(s, dt, this.log);
     stepShip(s, dt);
     stepVoyage(s, dt, this.log);
     stepMaint(s, dt, this.log);

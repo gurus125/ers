@@ -176,8 +176,9 @@ export const SCENARIOS = [
     hints: ['Scavenge fire: reduce to dead slow, cut out fuel on the affected unit, increase cylinder lubrication, do NOT stop unless necessary and never open the scavenge space until cool.', 'After the fire is out, restore the fuel pump and increase speed gradually.'],
     events: [{ at: 120, run: fault('ring4', 0.7) }, { at: 300, run: fault('scavfire4', 0.9) }],
     tick: (sim, st) => {
-      const s = sim.s;   // the fire burns out once the unit has been cut out at low load for three minutes
-      if (s.f.scavfire4) { if (s.me.cyl[3].cut && Math.abs(s.me.rpm) < 50) { st.x = (st.x || 0) + 0.5; if (st.x > 180) { sim.fault('scavfire4', 0); sim.fault('ring4', 0.15); sim.log('BRIDGE Engine room reports scavenge fire extinguished.', 'msg'); } } else st.x = 0; }
+      const s = sim.s;   // the model lets the fire burn out once the unit has been cut out at low load for three minutes
+      if (st.fire && !s.f.scavfire4) { sim.fault('ring4', 0.15); sim.log('BRIDGE Engine room reports scavenge fire extinguished.', 'msg'); }
+      st.fire = !!s.f.scavfire4;
     },
     diag: ['ring4', 'scavfire4'],
     tasks: [

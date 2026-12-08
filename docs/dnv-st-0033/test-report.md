@@ -1,6 +1,6 @@
 # Functional test report
 
-Simulator software release 1.15.0 (2026-12-08) · model: MT TRAINING STAR · two-stroke diesel product tanker
+Simulator software release 1.16.0 (2026-12-08) · model: MT TRAINING STAR · two-stroke diesel product tanker
 
 Run of the test programme (`test-programme.md`) on 2026-12-08: **31 of 31 tests passed**.
 
@@ -36,6 +36,6 @@ Run of the test programme (`test-programme.md`) on 2026-12-08: **31 of 31 tests 
 | I-01 Start, halt, reset in time and restart; change of operating environment | [2.2.1.2 a, b] | PASS | frozen: time held; restored state identical; speed 13.8 kn in heavy weather against 14.7 kn calm |
 | I-02 Replay of a full exercise, other than real time, and restart from a replay position | [2.2.1.4], [2.2.1.6] | PASS | 26 key frames; mid-exercise state identical, end state after 30× replay identical; 4 trainee actions in the replayed log; slow motion ok; resumed from T+4 min ok |
 | I-03 Scoring and grading, automated for student-led exercises | [2.2.1.5], [2.2.1.7] | PASS | no action: 0 %; correct procedure: 100 % (110/110 points, 9 objectives with time stamps); 26 exercises with automatic assessment |
-| I-04 Guided procedures verified against the plant | [2.2.1.7] (provided in addition: guidance for student-led training) | PASS | raising steam: 0 of 12 steps ticked at the start, 12 of 12 at the end, order 1 2 3 4 5 6 7 8 9 11 10 12, conditions not met: none; change-over in one movement: condition 2 shown as not met, procedure not complete (2 of 6) |
+| I-04 Guided procedures verified against the plant | [2.2.1.7] (provided in addition: guidance for student-led training) | PASS | raising steam: 0 of 12 steps ticked at the start, 12 of 12 at the end, order 1 2 3 4 5 6 7 8 9 11 10 12, conditions not met: none; change-over in one movement: condition 2 shown as not met, procedure not complete (2 of 6); scavenge fire: scavenge box of unit 4 at 193 °C at the start, fire out 180 s after the unit was cut out, 6 of 6 steps ticked, 82 r/min at the end, no shut-down |
 
 This report is produced by the software itself. It is evidence for the developer's own verification; it does not replace the tests witnessed by the certifying body ([1.9.2]).

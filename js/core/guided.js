@@ -2,9 +2,14 @@
 // verified against the live plant state. A learning aid for the first sessions: the step that comes
 // next is shown with the page it is carried out on; nothing is done for the trainee.
 //
+// A guide may carry `prepare(sim)`, which sets the situation it starts from (water in the bilges, a
+// generator trip, a fire) and a line `situation` that says so; it is applied when the trainee loads
+// the initial condition from the page of the guide.
+//
 // A step is `done` when its condition has been met once (it stays ticked); a ticked step whose
 // condition is no longer met is shown as `lost` (for example a stand-by selection that was taken
-// off again). Steps marked `keep` are conditions to hold through the whole procedure.
+// off again). A step marked `once` is an action that a later step rightly undoes (a pump started and
+// stopped again): it stays ticked. Steps marked `keep` are conditions to hold through the whole procedure.
 const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
 const stby = (s, a, b) => (s.m[a].on && s.m[b].stby) || (s.m[b].on && s.m[a].stby);
 const al = (s, tag) => !!(s.al.st[tag] && s.al.st[tag].a);
@@ -121,6 +126,115 @@ export const GUIDES = [
       { text: 'Engine kept in service: no slow-down, fuel pressure at the engine normal', page: 'ecr', keep: true, done: (s) => !s.mec.sld && s.fo.eng.p > 5 && s.me.rpm > 60 },
     ],
   },
+  {
+    id: 'fwg', ic: 'sea', title: 'Starting the fresh water generator',
+    intro: 'The evaporator boils sea water under vacuum with the heat of the jacket water. It is started only in open sea, with the engine at steady load. The jacket water is admitted slowly: taking the heat too quickly cools the engine.',
+    steps: [
+      { text: 'Start the ejector pump', page: 'jacket', done: (s) => s.m.fwej.on },
+      { text: 'Shut the vacuum breaker; wait for a vacuum of 90 % or more', page: 'jacket', done: (s) => !s.v.fwgVac && s.fwg.pShell < 0.11 },
+      { text: 'Open the feed water valve', page: 'jacket', done: (s) => !!s.v.fwgFeed },
+      { text: 'Admit jacket water to the evaporator in steps (25 %, 50 %, …) until the water boils', page: 'jacket', done: (s) => s.v.fwgJw > 0.2 && s.fwg.prod > 1 },
+      { text: 'Start the distillate pump', page: 'jacket', done: (s) => s.m.fwdp.on },
+      { text: 'Production above 15 t a day', page: 'jacket', done: (s) => s.fwg.prod > 15 },
+      { text: 'Salinity below 10 ppm and no dumping: open the valve to the fresh water tank', page: 'jacket', done: (s) => !!s.v.fwgToTank && s.fwg.sal < 10 && !s.fwg.dumping },
+      { text: 'Jacket water outlet of the engine stays above 75 °C', page: 'jacket', keep: true, done: (s) => s.ht.tOut > 75 },
+    ],
+  },
+  {
+    id: 'eca', ic: 'sea', title: 'Before an emission control area: scrubber and SCR',
+    intro: 'The ship stays on high-sulphur fuel and complies with the exhaust gas cleaning system. Inside the area the limits are an SO2/CO2 ratio of 4.3 (fuel of 0.10 % sulphur) and 3.4 g/kWh of NOx. The catalyst needs more than twenty minutes to warm up: begin early.',
+    steps: [
+      { text: 'Start the second wash water pump of the scrubber', page: 'emis', done: (s) => s.m.scrp1.on && s.m.scrp2.on },
+      { text: 'SO2/CO2 ratio at 4.3 or below', page: 'emis', done: (s) => s.egc.wash > 350 && s.egc.ratio <= 4.3 },
+      { text: 'Engage the SCR reactor: exhaust gas through the catalyst', page: 'emis', done: (s) => !!s.egc.scrOn },
+      { text: 'Start the urea dosing pump and select DOSING AUTO', page: 'emis', done: (s) => s.m.urp.on && !!s.egc.doseAuto },
+      { text: 'Catalyst warmed through to 310 °C: dosing begins by itself', page: 'emis', done: (s) => s.egc.tCat >= 310 },
+      { text: 'NOx at 3.4 g/kWh or below', page: 'emis', done: (s) => !!s.egc.scrOn && s.egc.nox <= 3.4 },
+      { text: 'No ammonia slip alarm, no scrubber trip', page: 'emis', keep: true, done: (s) => !al(s, 'SCR-NH3') && !s.egc.trip },
+    ],
+  },
+  {
+    id: 'sgtg', ic: 'sea', title: 'Shaft generator and turbo generator at sea',
+    intro: 'At steady sea speed the electrical power is taken from the main engine: the shaft generator from the shaft, the turbo generator from the surplus steam of the exhaust gas economiser. The diesel generators stop and stand by. Before manoeuvring the diesel generators take the load again.',
+    steps: [
+      { text: 'Shaft generator: excitation ON', page: 'sgtg', done: (s) => !!s.el.sg.on || !!s.el.sg.cb },
+      { text: 'Shaft generator synchronised and its breaker closed', page: 'sgtg', done: (s) => !!s.el.sg.cb },
+      { text: 'Diesel generators unloaded and stopped: the shaft generator carries the switchboard', page: 'msb', done: (s) => !!s.el.sg.cb && nGen(s) === 0 },
+      { text: 'Turbo generator: vacuum pump and lubricating oil pump running', page: 'sgtg', done: (s) => s.m.tgvp.on && s.m.tglo.on },
+      { text: 'Steam valve to the turbine open: casing warmed above 112 °C with the drain open, vacuum below 0.2 bar', page: 'sgtg', done: (s) => !!s.v.tgStm && s.el.tg.tCas > 112 && s.el.tg.vac < 0.2 },
+      { text: 'Turbine started and at speed', page: 'sgtg', done: (s) => s.el.tg.phase === 'run' },
+      { text: 'Casing drain shut', page: 'sgtg', done: (s) => s.el.tg.phase === 'run' && !s.v.tgDrain },
+      { text: 'Turbo generator breaker closed and delivering power', page: 'sgtg', done: (s) => !!s.el.tg.cb && s.el.tg.p > 20 },
+      { text: 'Switchboard frequency within 59.5 to 60.5 Hz, no black-out', page: 'msb', keep: true, done: (s) => !!s.el.bus.live && Math.abs(s.el.bus.f - 60) < 0.5 },
+    ],
+  },
+  {
+    id: 'ows', ic: 'sea', title: 'Bilge water: wells to the holding tank, holding tank through the 15 ppm separator',
+    situation: 'Water in the three bilge wells and 14 m³ in the bilge holding tank.',
+    prepare: (sim) => { const b = sim.s.blg; b.wFwd = 0.9; b.wAftP = 1.1; b.wAftS = 1.0; b.hold = 14; },
+    intro: 'Bilge water goes overboard only through the 15 ppm separator, with the ship en route and outside special areas, and every transfer and discharge is entered in the Oil Record Book. Note the time and the counters before you begin.',
+    steps: [
+      { text: 'Open the suction valves of the bilge wells and start the bilge pump to the holding tank', once: true, page: 'bilge', done: (s) => s.m.blgp.on && (!!s.v.blgFwd || !!s.v.blgAftP || !!s.v.blgAftS) },
+      { text: 'All three wells pumped down (below 0.3 m³ each)', page: 'bilge', done: (s) => s.blg.wFwd < 0.3 && s.blg.wAftP < 0.3 && s.blg.wAftS < 0.3 },
+      { text: 'Bilge pump stopped and the well suctions shut', page: 'bilge', done: (s) => s.blg.wFwd < 0.3 && s.blg.wAftP < 0.3 && s.blg.wAftS < 0.3 && !s.m.blgp.on && !s.v.blgFwd && !s.v.blgAftP && !s.v.blgAftS },
+      { text: 'Start the separator pump and open the overboard valve: discharge below 15 ppm', once: true, page: 'bilge', done: (s) => s.m.owsp.on && !!s.v.owsOvb },
+      { text: 'At least 1 m³ discharged through the separator', page: 'bilge', done: (s) => s.blg.ovb >= 1 },
+      { text: 'Separator stopped and the overboard valve shut', page: 'bilge', done: (s) => s.blg.ovb >= 1 && !s.m.owsp.on && !s.v.owsOvb },
+      { text: 'Oil Record Book: the transfer (code D) and the discharge through the separator entered', page: 'orb', done: (s) => ['well', 'ows'].every((k) => s.orb.ent.some((e) => e.k === k && !e.x)) },
+      { text: 'Nothing discharged unlawfully', page: 'bilge', keep: true, done: (s) => !s.blg.illegal && !(s.blg.ovbEmerg > 0) },
+    ],
+  },
+  {
+    id: 'bunker', ic: 'inport', title: 'Bunkering heavy fuel oil',
+    situation: 'A bunker barge is alongside with 300 m³ of fuel oil for the two bunker tanks (port 200 m³, starboard 230 m³ on board). Agreed: start at 50 m³/h, at most 200 m³/h, the ship stops the delivery.',
+    prepare: (sim) => { const fo = sim.s.fo; fo.bunkP.vol = 200; fo.bunkS.vol = 230; fo.ftpAuto = 0; sim.s.m.ftp.cmd = 0; },
+    intro: 'Most oil spills from ships happen while bunkering. Before the hose is connected the quantity, the rates and the signals are agreed with the barge, the tanks are sounded and the scuppers are plugged. The line is opened to the tanks before any rate is ordered, the delivery starts slowly and is slowed down again for topping off. Use time acceleration once the delivery is steady.',
+    steps: [
+      { text: 'Connect the bunker hose', once: true, page: 'bunker', done: (s) => !!s.bk.conn },
+      { text: 'Open the manifold valve and both filling valves before any rate is ordered', once: true, page: 'bunker', done: (s) => !!s.bk.conn && !!s.v.bkMan && !!s.v.bkP && !!s.v.bkS },
+      { text: 'Order the starting rate of 50 m³/h; check hose, manifold and soundings while the first 5 m³ come in', page: 'bunker', done: (s) => s.bk.recv > 5 },
+      { text: 'Order the full rate of 200 m³/h', once: true, page: 'bunker', done: (s) => s.bk.recv > 5 && s.bk.rate > 150 },
+      { text: 'Shut the filling valve of the fuller tank when it has its share – never the last open valve against the barge pump', once: true, page: 'bunker', done: (s) => s.bk.rate > 20 && (!s.v.bkP || !s.v.bkS) && (!!s.v.bkP || !!s.v.bkS) },
+      { text: 'Reduce to 50 m³/h for topping off', once: true, page: 'bunker', done: (s) => s.bk.recv > 250 && s.bk.rate > 1 && s.bk.rate < 80 },
+      { text: 'Order STOP shortly before 300 m³: 290 m³ or more received and the rate at zero', page: 'bunker', done: (s) => s.bk.recv >= 290 && s.bk.rate < 1 },
+      { text: 'Tanks level: port and starboard within 15 m³', page: 'bunker', done: (s) => s.bk.recv >= 290 && s.bk.rate < 1 && Math.abs(s.fo.bunkP.vol - s.fo.bunkS.vol) < 15 },
+      { text: 'Shut the filling valves and the manifold valve, disconnect the hose', page: 'bunker', done: (s) => s.bk.recv >= 290 && !s.bk.conn && !s.v.bkMan && !s.v.bkP && !s.v.bkS },
+      { text: 'Oil Record Book: the bunkering entered under code H with place, times, grade and tonnes', page: 'orb', done: (s) => s.orb.ent.some((e) => e.k === 'bunk' && !e.x) },
+      { text: 'Manifold pressure below 7 bar', page: 'bunker', keep: true, done: (s) => s.bk.pLine < 7 },
+      { text: 'No tank above 92 %, nothing spilled, nothing to the overflow tank', page: 'bunker', keep: true, done: (s) => Math.max(s.fo.bunkP.vol, s.fo.bunkS.vol) <= 0.92 * 400 + 0.5 && s.bk.spill <= 0 && s.fo.ovf < 2.0 },
+    ],
+  },
+  {
+    id: 'blackout', ic: 'sea', title: 'Emergency: black-out at sea',
+    situation: 'The running generator trips; the other two sets are in manual and do not start by themselves.',
+    prepare: (sim) => { sim.s.el.gen[1].mode = 'man'; sim.s.el.gen[2].mode = 'man'; sim.fault('dg_trip1', 1); sim.run(15); },
+    intro: 'Everything stops: lighting, pumps, steering gear, and the main engine shuts down on lubricating oil pressure. The emergency generator starts by itself and feeds the emergency switchboard. First power, then the pumps of the engine, then the engine – and tell the bridge.',
+    steps: [
+      { text: 'Emergency generator running and feeding the emergency switchboard (automatic: check it)', page: 'esb', done: (s) => s.el.esb.src === 'edg' || !!s.el.bus.live },
+      { text: 'Control lever of the main engine to STOP', once: true, page: 'ecr', done: (s) => s.mec.ecrTg === 4 },
+      { text: 'Start a stand-by diesel generator and close its breaker on the dead switchboard', page: 'msb', done: (s) => !!s.el.bus.live && nGen(s) >= 1 },
+      { text: 'Pumps of the main engine running again (sequential restart): lubricating oil, cooling water, fuel', page: 'overview', done: (s) => !!s.el.bus.live && s.lo.pIn > 2 && s.lt.flow > 300 && s.fo.eng.p > 6 && s.ht.flow > 15 },
+      { text: 'A steering gear pump running', page: 'steering', done: (s) => !!s.el.bus.live && (s.m.sgp1.on || s.m.sgp2.on) },
+      { text: 'Second generator on the board', page: 'msb', done: (s) => nGen(s) >= 2 },
+      { text: 'Shut-down cleared (lever at STOP, oil pressure back); main engine started again and running ahead', page: 'ecr', done: (s) => !!s.el.bus.live && !s.mec.sd && running(s) && s.me.rpm > 30 },
+      { text: 'Emergency generator stopped and back in AUTO', page: 'esb', done: (s) => !!s.el.bus.live && s.el.edg.phase === 'stop' && !!s.el.edg.auto },
+    ],
+  },
+  {
+    id: 'scavfire', ic: 'sea', title: 'Emergency: scavenge fire',
+    situation: 'Fire in the scavenge air space of cylinder 4.',
+    prepare: (sim) => { sim.fault('scavfire4', 0.9); sim.run(20); },
+    intro: 'Signs: scavenge box temperature of one unit high, exhaust temperature of that unit up, sparks and smoke, turbocharger surging. The safety system orders a slow-down; follow it with the lever, cut the fuel to the unit on fire, keep the cylinder oil going. The fire burns out in a few minutes once the unit no longer fires at low load. Do not stop the engine with the fire burning unless it spreads, and do not open the scavenge space until it is cold.',
+    steps: [
+      { text: 'Find the unit: scavenge box temperature high', page: 'cylinders', done: (s) => s.me.cyl.some((c) => c.tScav > 100) || s.me.cyl.some((c) => c.cut === 1) || !s.f.scavfire4 },
+      { text: 'The safety system slows the engine down by itself: inform the bridge and bring the control lever to DEAD SLOW or SLOW (below 55 r/min)', once: true, page: 'ecr', done: (s) => Math.abs(s.me.rpm) < 55 && running(s) && s.mec.ecrTg >= 5 && s.mec.ecrTg <= 6 },
+      { text: 'Cut out the fuel pump of the unit on fire', page: 'cylinders', done: (s) => s.me.cyl.some((c) => c.cut === 1) || !s.f.scavfire4 },
+      { text: 'Fire out: scavenge box temperature of the unit falling to that of the others', page: 'cylinders', done: (s) => !s.f.scavfire4 && s.me.cyl.every((c) => c.tScav < 120) },
+      { text: 'Fuel pump of the unit back in service', page: 'cylinders', done: (s) => !s.f.scavfire4 && s.me.cyl.every((c) => !c.cut) },
+      { text: 'Speed increased again in agreement with the bridge: above 80 r/min', page: 'ecr', done: (s) => !s.f.scavfire4 && s.me.cyl.every((c) => !c.cut) && s.me.rpm > 80 },
+      { text: 'Engine not shut down by the safety system', page: 'alarms', keep: true, done: (s) => !s.mec.sd },
+    ],
+  },
 ];
 export const GUIDE_BY_ID = Object.fromEntries(GUIDES.map((g) => [g.id, g]));
 
@@ -140,7 +254,7 @@ export function guideProgress(guide, s, latched) {
     try { ok = !!step.done(s); } catch (e) { ok = false; }
     if (step.keep) { st.push(ok ? 'keep' : 'viol'); return; }
     if (ok) latched[i] = 1;
-    if (latched[i]) { st.push(ok ? 'done' : 'lost'); n++; } else if (next < 0) { next = i; st.push('next'); } else st.push('todo');
+    if (latched[i]) { st.push(ok || step.once ? 'done' : 'lost'); n++; } else if (next < 0) { next = i; st.push('next'); } else st.push('todo');
   });
   const total = guide.steps.filter((x) => !x.keep).length;
   return { st, next, n, total, complete: n === total };

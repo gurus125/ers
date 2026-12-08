@@ -7,6 +7,42 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.16.0 – 2026-12-08
+
+Guided procedures for routine operations, bunkering and two emergencies; the simulator as one file
+that runs without a server.
+
+- **Seven more guided procedures** (fourteen with 127 steps): starting the fresh water generator;
+  scrubber and SCR before an emission control area; shaft generator and turbo generator at sea;
+  bilge wells to the holding tank and the holding tank through the 15 ppm separator, with the Oil
+  Record Book; bunkering heavy fuel oil; black-out at sea; scavenge fire.
+- **Procedures that begin from a situation.** The button on the page of such a procedure loads the
+  initial condition and sets the situation (water in the bilge wells, a bunker barge alongside, the
+  running generator tripped with the others in manual, a fire in the scavenge space of unit 4). A
+  trainee can so practise an emergency alone, as often as needed. The situation is noted in the
+  event log.
+- **Steps that a later step undoes** (a pump started and stopped again, the lever to STOP before the
+  engine is restarted) stay ticked instead of being shown as "no longer met".
+- **Scavenge fire in the engine model.** The fire now burns out by itself in the model, about three
+  minutes after the fuel of the unit has been cut out with the engine below 50 r/min; while the unit
+  fires or at higher speed it keeps burning. Before, only exercise 9 put the fire out; a fire set
+  from the instructor station burned until the instructor removed it. Exercise 9 is scored as
+  before.
+- The procedure selected on the page stays selected when an initial condition is loaded.
+- **Standalone file.** `npm run bundle` (`tools/bundle.mjs`) writes the whole simulator – program,
+  style sheet, the five initial conditions – into one HTML file of about 1.2 MB that opens from disk
+  by double-click, without a web server and without a network: for self-study on a trainee's own
+  laptop. Same code as the served simulator, joined without other software; classroom network, watch
+  teams and collected results are not in it (they need the relay). The trend recorder moved from the
+  application shell to its own module so that the modules form no cycle. `npm test` verifies that the
+  file can be built; the browser test builds it, opens it from disk, loads an initial condition and
+  opens a second screen.
+- Hand-written certification documents (compliance matrix, operation manual, software description)
+  now have their release number stamped by `npm run docs`; they had stayed at 1.11.0.
+- Functional test I-04 extended with the scavenge fire procedure; `tools/guided.mjs` carries out
+  all fourteen procedures with the normal operator commands and checks two wrong ways of doing
+  them; browser test extended.
+
 ## 1.15.0 – 2026-12-08
 
 Guided procedures: the standard sequences of the plant as check-lists that are verified against the

@@ -11,20 +11,23 @@ const load = (ic) => readFileSync(new URL(`../ics/${ic}.json`, import.meta.url),
 let fails = 0;
 const T = (name, ok, info = '') => { if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name.padEnd(86)} ${info}`); };
 const fresh = (ic) => { const sim = new Sim(); sim.restore(load(ic)); return sim; };
+/** The plant as the page of the guide sets it: initial condition and, where the guide has one, its situation. */
+const start = (g) => { const sim = fresh(g.ic); if (g.prepare) g.prepare(sim); return sim; };
 const pages = [...readFileSync(new URL('../js/ui/pages.js', import.meta.url), 'utf8').matchAll(/^\s*P\('(\w+)'/gm)].map((m) => m[1]);
 
 // ---------------- definitions ----------------
 {
   const steps = GUIDES.flatMap((g) => g.steps.map((x) => [g, x]));
-  T(`${GUIDES.length} procedures with ${steps.length} steps; identifiers unique`, GUIDES.length >= 7 && new Set(GUIDES.map((g) => g.id)).size === GUIDES.length, GUIDES.map((g) => `${g.id} ${g.steps.length}`).join(', '));
+  T(`${GUIDES.length} procedures with ${steps.length} steps; identifiers unique`, GUIDES.length >= 14 && new Set(GUIDES.map((g) => g.id)).size === GUIDES.length, GUIDES.map((g) => `${g.id} ${g.steps.length}`).join(', '));
   T('every step names a page of the simulator', steps.every(([, x]) => pages.includes(x.page)), steps.filter(([, x]) => !pages.includes(x.page)).map(([g, x]) => g.id + ':' + x.page).join(' '));
+  T('a procedure that sets a situation says which', GUIDES.every((g) => !g.prepare === !g.situation) && GUIDES.filter((g) => g.prepare).length >= 4, GUIDES.filter((g) => g.prepare).map((g) => g.id).join(' '));
   T('every procedure has an introduction and at least five steps to carry out', GUIDES.every((g) => g.intro.length > 80 && g.steps.filter((x) => !x.keep).length >= 5));
   let bad = '';
   for (const ic of ['cold', 'power', 'inport', 'standby', 'sea']) { const s = fresh(ic).s; for (const [g, x] of steps) { try { const r = x.done(s); if (r !== true && r !== false && r !== 0 && r !== 1) bad += ` ${ic}/${g.id}: "${x.text.slice(0, 30)}" gives ${String(r)}`; } catch (e) { bad += ` ${ic}/${g.id}: "${x.text.slice(0, 30)}" throws ${e.message}`; } } }
   T('every step can be evaluated on every initial condition and gives yes or no', !bad, bad.slice(0, 400));
   for (const g of GUIDES) {
-    const p = guideProgress(g, fresh(g.ic).s, []);
-    T(`"${g.id}" on its initial condition: work left to do, conditions to hold are met`, !p.complete && p.next >= 0 && !p.st.includes('viol'), `${p.n} of ${p.total} met at the start, next: step ${p.next + 1}`);
+    const p = guideProgress(g, start(g).s, []);
+    T(`"${g.id}" on its initial condition${g.prepare ? ' with its situation' : ''}: work left to do, conditions to hold are met`, !p.complete && p.next >= 0 && !p.st.includes('viol'), `${p.n} of ${p.total} met at the start, next: step ${p.next + 1}`);
   }
   const done = guideProgress(GUIDE_BY_ID.power, fresh('sea').s, []), l = []; guideProgress(GUIDE_BY_ID.standby, fresh('standby').s, l);
   const lost = fresh('standby'); lost.motor('sgp2', 'stop'); lost.run(5); const pl = guideProgress(GUIDE_BY_ID.standby, lost.s, l);
@@ -74,6 +77,90 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   // done wrongly: change-over in one movement
   const bad = fresh('sea'), r = follow(bad, 'mdo', (x) => { x.set('fo.sel', 1, 'FO change-over valve'); x.run(1200); });
   T('change-over in one movement: the condition "no temperature gradient alarm" is shown as violated', r.viol.includes(2), `violated: ${r.viol.join(' ')}`);
+}
+
+// ---------------- routine operations at sea ----------------
+{
+  const g = GUIDE_BY_ID.fwg, sim = start(g);
+  const r = follow(sim, 'fwg', (x) => {
+    x.motor('fwej', 'start'); x.valve('fwgVac', 0); until(x, (s) => s.fwg.pShell < 0.11, 900, 5); x.valve('fwgFeed', 1);
+    for (const o of [0.25, 0.5, 0.75]) { x.valve('fwgJw', o, 'FWG jacket water'); x.run(120); }
+    x.motor('fwdp', 'start'); until(x, (s) => s.fwg.prod > 15 && s.fwg.sal < 10 && !s.fwg.dumping, 1200, 5); x.valve('fwgToTank', 1); x.run(120);
+  }); report(r);
+  T('fresh water generator in production, jacket water outlet held', sim.s.fwg.prod > 15 && sim.s.ht.tOut > 75, `${sim.s.fwg.prod.toFixed(1)} t/day, ${sim.s.fwg.sal.toFixed(1)} ppm, jacket outlet ${sim.s.ht.tOut.toFixed(1)} °C`);
+}
+{
+  const g = GUIDE_BY_ID.eca, sim = start(g);
+  const r = follow(sim, 'eca', (x) => {
+    x.motor('scrp2', 'start'); x.run(300); x.set('egc.scrOn', 1, 'SCR reactor engaged'); x.motor('urp', 'start'); x.set('egc.doseAuto', 1, 'Urea dosing AUTO');
+    until(x, (s) => s.egc.tCat >= 310 && s.egc.nox <= 3.4, 3600, 10); x.run(120);
+  }); report(r);
+  T('inside the limits of the area', sim.s.egc.ratio <= 4.3 && sim.s.egc.nox <= 3.4, `SO2/CO2 ${sim.s.egc.ratio.toFixed(1)}, NOx ${sim.s.egc.nox.toFixed(1)} g/kWh, catalyst ${sim.s.egc.tCat.toFixed(0)} °C`);
+}
+{
+  const g = GUIDE_BY_ID.sgtg, sim = start(g);
+  const r = follow(sim, 'sgtg', (x) => {
+    x.run(30); x.sgen('on'); x.sgen('close'); until(x, (s) => s.el.sg.cb && s.el.sg.p > 250, 300, 1);
+    for (let i = 0; i < 3; i++) if (x.s.el.gen[i].cb) x.gen(i, 'stop');
+    x.motor('tgvp', 'start'); x.motor('tglo', 'start'); x.valve('tgStm', 1);
+    until(x, (s) => s.el.tg.tCas > 112 && s.el.tg.vac < 0.2, 1500, 2); x.tgen('start');
+    until(x, (s) => s.el.tg.phase === 'run', 300, 1); x.valve('tgDrain', 0); x.tgen('close'); x.run(300);
+  }); report(r);
+  T('switchboard carried by the shaft and the turbo generator', sim.s.el.gen.every((d) => !d.cb) && sim.s.el.bus.live && sim.s.el.tg.p > 20, `shaft generator ${sim.s.el.sg.p.toFixed(0)} kW, turbo generator ${sim.s.el.tg.p.toFixed(0)} kW`);
+}
+{
+  const g = GUIDE_BY_ID.ows, sim = start(g), s = sim.s;
+  const min = (c) => Math.round(c / 60) * 60 % 86400, enter = (k) => { const op = s.orb.ops.filter((o) => o.k === k).at(-1); sim.set('orb.req', { op: 'add', k, q: +op.q.toFixed(2), c0: min(op.c0), c1: min(op.c1), ret: +s.blg.hold.toFixed(2) }, 'Oil Record Book: entry signed'); sim.run(1); };
+  const r = follow(sim, 'ows', (x) => {
+    for (const v of ['blgFwd', 'blgAftP', 'blgAftS']) x.valve(v, 1); x.motor('blgp', 'start');
+    until(x, (q) => q.blg.wFwd < 0.25 && q.blg.wAftP < 0.25 && q.blg.wAftS < 0.25, 3000, 5); x.motor('blgp', 'stop'); for (const v of ['blgFwd', 'blgAftP', 'blgAftS']) x.valve(v, 0);
+    x.run(10); x.motor('owsp', 'start'); x.valve('owsOvb', 1); until(x, (q) => q.blg.ovb >= 1.05, 3000, 5); x.motor('owsp', 'stop'); x.valve('owsOvb', 0);
+    x.run(130); enter('well'); enter('ows');
+  }); report(r);
+  T('bilge water through the separator and entered in the Oil Record Book', s.blg.ovb >= 1 && !s.blg.illegal && s.orb.ent.length === 2, `${s.blg.ovb.toFixed(2)} m³ overboard below 15 ppm, ${s.orb.ent.length} entries`);
+}
+{
+  const g = GUIDE_BY_ID.bunker, sim = start(g), s = sim.s;
+  const r = follow(sim, 'bunker', (x) => {
+    x.run(30); x.bunker('connect'); for (const v of ['bkMan', 'bkP', 'bkS']) x.valve(v, 1);
+    x.bunker('rate', 50); until(x, (q) => q.bk.recv > 5.5, 2000, 2); x.bunker('rate', 200);
+    until(x, (q) => q.fo.bunkS.vol >= 364, 9000, 2); x.valve('bkS', 0);
+    until(x, (q) => q.bk.recv >= 286, 9000, 2); x.bunker('rate', 50);
+    until(x, (q) => q.bk.recv >= 298.8, 9000, 1); x.bunker('rate', 0);
+    until(x, (q) => q.bk.rate < 0.5, 600, 1); x.valve('bkP', 0); x.valve('bkMan', 0); x.bunker('disconnect');
+    x.run(130); const op = s.orb.ops.filter((o) => o.k === 'bunk').at(-1), min = (c) => Math.round(c / 60) * 60 % 86400;
+    x.set('orb.req', { op: 'add', k: 'bunk', q: +op.q.toFixed(1), c0: min(op.c0), c1: min(op.c1), grade: op.grade, txt: 'HFO bunker tanks port and starboard' }, 'Oil Record Book: entry signed'); x.run(1);
+  }); report(r);
+  T('bunkers on board, tanks level, nothing spilled', s.bk.recv >= 290 && s.bk.spill <= 0 && Math.abs(s.fo.bunkP.vol - s.fo.bunkS.vol) < 15, `${s.bk.recv.toFixed(0)} m³ received, port ${s.fo.bunkP.vol.toFixed(0)} m³, starboard ${s.fo.bunkS.vol.toFixed(0)} m³`);
+}
+
+// ---------------- emergencies ----------------
+{
+  const g = GUIDE_BY_ID.blackout, sim = start(g), s = sim.s;
+  T('black-out situation: switchboard dead, main engine shut down or without its pumps', !s.el.bus.live && s.lo.pIn < 2, `bus ${s.el.bus.live ? 'live' : 'dead'}, LO inlet ${s.lo.pIn.toFixed(2)} bar, emergency switchboard fed from ${s.el.esb.src}`);
+  const r = follow(sim, 'blackout', (x) => {
+    until(x, (q) => q.el.esb.src === 'edg', 60, 1); x.telegraph(4);
+    x.gen(1, 'start'); until(x, (q) => q.el.gen[1].phase === 'run' && q.el.gen[1].v > 0.95, 40, 1); x.gen(1, 'close'); x.run(40);
+    x.gen(2, 'start'); until(x, (q) => q.el.gen[2].phase === 'run' && q.el.gen[2].v > 0.95, 40, 1);
+    x.set('el.gen.2.mode', 'auto', 'DG3 PMS mode'); x.gen(2, 'sync'); until(x, (q) => q.el.gen[2].cb, 120, 1);
+    until(x, (q) => q.lo.pIn > 2 && q.ht.flow > 15 && q.fo.eng.p > 6 && (q.m.sgp1.on || q.m.sgp2.on), 180, 1);
+    until(x, (q) => !q.mec.sd, 120, 1); x.telegraph(9); until(x, (q) => q.me.rpm > 30, 300, 1);
+    until(x, (q) => q.el.edg.phase === 'stop', 600, 2);
+  }); report(r);
+  T('power and propulsion restored', s.el.bus.live && s.me.rpm > 30 && s.el.esb.src === 'msb', `${s.el.gen.filter((d) => d.cb).length} generators, ${s.me.rpm.toFixed(0)} r/min`);
+}
+{
+  const g = GUIDE_BY_ID.scavfire, sim = start(g), s = sim.s;
+  T('scavenge fire situation: scavenge box of unit 4 hot, engine still running', s.me.cyl[3].tScav > 100 && s.mec.state === 'run', `unit 4: ${s.me.cyl[3].tScav.toFixed(0)} °C, the others ${s.me.cyl[0].tScav.toFixed(0)} °C`);
+  const r = follow(sim, 'scavfire', (x) => {
+    x.bridge(5); x.telegraph(5); until(x, (q) => Math.abs(q.me.rpm) < 50, 300, 1);
+    x.set('me.cyl.3.cut', 1, 'Cyl 4 fuel pump lifted'); until(x, (q) => !q.f.scavfire4, 600, 2);
+    until(x, (q) => q.me.cyl[3].tScav < 100, 600, 2); x.set('me.cyl.3.cut', 0, 'Cyl 4 fuel pump restored');
+    x.bridge(8); x.telegraph(8); until(x, (q) => q.me.rpm > 82, 900, 2);
+  }); report(r);
+  // done wrongly: the engine is slowed down but the unit keeps firing
+  const bad = start(g); bad.bridge(5); bad.telegraph(5); bad.run(600);
+  T('engine slowed down but the unit not cut out: the fire keeps burning', !!bad.s.f.scavfire4 && bad.s.me.cyl[3].tScav > 150, `after ten minutes ${bad.s.me.cyl[3].tScav.toFixed(0)} °C at ${bad.s.me.rpm.toFixed(0)} r/min`);
 }
 
 console.log(fails ? `\n${fails} check(s) failed` : '\nguided procedures: all checks passed');

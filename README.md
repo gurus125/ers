@@ -19,7 +19,22 @@ node tools/serve.mjs 8080
 
 then browse to `http://localhost:8080/`. Any other static host works as well (nginx, IIS,
 GitHub Pages, `python3 -m http.server`). Opening `index.html` directly from disk does not work,
-because browsers block JavaScript modules on `file://`.
+because browsers block JavaScript modules on `file://` – for that, make the standalone file.
+
+### Standalone file (no server, no installation)
+
+```bash
+npm run bundle
+```
+
+writes `dist/engine-room-simulator.html`: the whole simulator – program, style sheet and the five
+initial conditions – in one file of a little over 1 MB. Copy it to a laptop or a USB stick and open
+it by double-click in a current Chrome, Edge or Firefox; nothing is installed and no network is
+needed. It is the same code as the served simulator, joined by `tools/bundle.mjs` without any other
+software; snapshots, the autosave and recordings are kept by the browser as usual, and further
+screens of the same plant open with **⧉**. The classroom network, watch teams and collected results
+are not available in it, because they need the relay of `tools/serve.mjs`. Make the file again
+after every update of the simulator; its release number is shown on the *Session & exercises* page.
 
 Each trainee station is simply a browser window; one PC per trainee or per watch team. A station
 with several monitors opens further windows of the same plant with the **⧉** button of the top bar –
@@ -88,7 +103,7 @@ network or over the internet.
 | Inert gas and cargo | Oil-fired inert gas generator with scrubbing tower, oxygen control, automatic venting, deck water seal and pressure control; test switches for its alarms and shut-downs, oxygen analyser calibration; cargo tank pressure and oxygen; cargo discharge by hydraulic power packs and its load on the power plant |
 | Emissions | Continuous emission monitoring (CO₂, SO₂/CO₂ ratio, NOx), wet SOx scrubber in open or closed loop with wash water monitoring, SCR reactor with urea dosing, sea areas with sulphur and NOx limits |
 | Monitoring | 250 alarms (process limits and motor trips) with delays and inhibits, alarm channel test, dead-man alarm and unattended-machinery (UMS) mode, trend recorder, event log, engine log book and voyage reports with CSV export |
-| Training | 5 initial conditions, 7 guided procedures whose steps are verified against the live plant (the next step stays in view on every page), 26 scored exercises plus an exercise editor for instructor-defined ones, 250 instructor malfunctions (immediate or armed for a later time), snapshots, exercise replay at ¼× to 30× with restart from any moment, printable debriefing report, classroom network with messages and collected results, several screens per station, watch teams on one plant with a bridge station, live instructor access, trainee kiosk mode, engine-room sound |
+| Training | 5 initial conditions, 14 guided procedures whose steps are verified against the live plant (the next step stays in view on every page) – eleven routine sequences and operations, bunkering, and two emergencies that load their situation, 26 scored exercises plus an exercise editor for instructor-defined ones, 250 instructor malfunctions (immediate or armed for a later time), snapshots, exercise replay at ¼× to 30× with restart from any moment, printable debriefing report, classroom network with messages and collected results, several screens per station, watch teams on one plant with a bridge station, live instructor access, trainee kiosk mode, engine-room sound |
 
 ## Exercises
 
@@ -204,6 +219,7 @@ node tools/shoptest.mjs     # main engine performance and heat balance along the
 node tools/reference.mjs    # main engine and auxiliary systems against the engine maker's published data
 node tools/cyloil.mjs       # cylinder oil feed rate, oil grades, drain oil analysis
 node tools/guided.mjs       # guided procedures: every step met when the scripted watch-keeper has done the work
+node tools/bundle.mjs --check  # standalone file: modules join without cycles, every import is exported, script parses
 npm run dnv                 # functional test programme of the certification file, writes the test report
 npm run docs                # regenerate instructor guide and certification documents
 npm run e2e                 # optional browser check of every page, the classroom network, a second screen and a watch team (needs Playwright)

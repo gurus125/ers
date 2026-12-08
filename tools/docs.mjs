@@ -313,3 +313,14 @@ for (const sc of SCENARIOS) pd.push(`| ${sc.title} | ${IC[sc.ic] || sc.ic} | ${s
 pd.push(`\nThe pass mark is 70 %. Briefings, objectives and guidance of every exercise are printed in the instructor guide.\n`);
 writeFileSync(new URL('performance-description.md', dir), pd.join('\n'));
 console.log(`written: docs/dnv-st-0033/user-interface.md (${PAGES.length} pages), equipment-list.md (${Object.keys(MOTORS).length} motors), performance-description.md (${SCENARIOS.length} exercises)`);
+
+// The documents written by hand carry the release they describe in their heading and in the table of
+// software parts: stamped here, so that they cannot fall behind the release.
+for (const f of ['compliance-matrix.md', 'operation-manual.md', 'software-description.md']) {
+  const u = new URL(f, dir), a = readFileSync(u, 'utf8');
+  const b = a.replace(/^(\*Engine Room Simulator )\d+\.\d+\.\d+/m, `$1${RELEASE.version}`)
+    .replace(/^(\| \| (?:Engine Room Simulator application|`tools\/serve\.mjs`)[^|]*\| )\d+\.\d+\.\d+( \|)$/gm, `$1${RELEASE.version}$2`);
+  if (!/^\*Engine Room Simulator \d+\.\d+\.\d+/m.test(b)) throw new Error(`${f}: heading with the release not found`);
+  if (b !== a) { writeFileSync(u, b); console.log(`release ${RELEASE.version} stamped in docs/dnv-st-0033/${f}`); }
+}
+

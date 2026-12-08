@@ -10,7 +10,7 @@ for (let k = 1; k <= 6; k++) {
   add('fpw' + k, 'Main engine', `Cyl ${k}: fuel pump plunger worn`, true, 'Low fuel quantity: low Pmax and exhaust temp');
   add('exv' + k, 'Main engine', `Cyl ${k}: exhaust valve leaking`, true, 'Low Pcomp, high exhaust temp');
   add('ring' + k, 'Main engine', `Cyl ${k}: piston ring blow-by`, true, 'Low Pcomp, scavenge box temp rising');
-  add('scavfire' + k, 'Main engine', `Cyl ${k}: scavenge space fire`, true, 'Slow down, cut fuel on unit, raise cylinder lubrication');
+  add('scavfire' + k, 'Main engine', `Cyl ${k}: scavenge space fire`, true, 'Slow down, cut fuel on unit, raise cylinder lubrication; burns out after about three minutes with the unit cut out below 50 r/min');
   add('pcool' + k, 'Main engine', `Cyl ${k}: piston cooling oil flow restricted`, true);
   add('liner' + k, 'Main engine', `Cyl ${k}: liner scuffing / lubrication failure`, true);
 }

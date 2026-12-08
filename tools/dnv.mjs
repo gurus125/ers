@@ -473,8 +473,8 @@ test('I-03', '[2.2.1.5], [2.2.1.7]', 'Scoring and grading, automated for student
   });
 
 test('I-04', '[2.2.1.7] (provided in addition: guidance for student-led training)', 'Guided procedures verified against the plant',
-  'On the initial condition "In port - one generator" follow the procedure "Raising steam, heating the fuel, starting a purifier" and carry it out with the normal controls. On "Full away at sea" follow "Change-over from heavy fuel oil to diesel oil" and move the change-over valve to diesel oil in one movement.',
-  'At the start no step of the first procedure is ticked. Every step is ticked when the plant shows it done and the procedure is reported complete, with the condition "water level" held throughout. In the second case the condition "no fuel temperature gradient alarm" is shown as not met and the procedure is not complete.',
+  'On the initial condition "In port - one generator" follow the procedure "Raising steam, heating the fuel, starting a purifier" and carry it out with the normal controls. On "Full away at sea" follow "Change-over from heavy fuel oil to diesel oil" and move the change-over valve to diesel oil in one movement. On the page of the procedure "Emergency: scavenge fire" load the initial condition with its situation and carry the procedure out.',
+  'At the start no step of the first procedure is ticked. Every step is ticked when the plant shows it done and the procedure is reported complete, with the condition "water level" held throughout. In the second case the condition "no fuel temperature gradient alarm" is shown as not met and the procedure is not complete. In the third case the fire is burning when the procedure starts, it goes out after the unit has been cut out at reduced speed, and the procedure is complete with the engine back above 80 r/min and no shut-down.',
   'Guidance for a student who works alone: the procedure is shown, each step is verified on the plant state and nothing is operated for the student. The same definitions are checked on every initial condition with every release (tools/guided.mjs).',
   () => {
     const follow = (sim, id, script) => {
@@ -486,8 +486,15 @@ test('I-04', '[2.2.1.7] (provided in addition: guidance for student-led training
     };
     const a = follow(ic('power'), 'steam', (x) => { STAGES.steam(x); until(x, (s) => s.stm.p > 6.05 && s.fo.pur.some((q) => q.ok === 1 && q.tFeed > 90), 7200, 5); });
     const b = follow(ic('sea'), 'mdo', (x) => { x.set('fo.sel', 1, 'FO change-over valve'); x.run(1200); });
-    const pass = a.p0.n === 0 && a.p.complete && a.viol.length === 0 && a.order.length === a.p.total && a.order[0] === 1 && b.viol.length > 0 && !b.p.complete;
-    return { pass, obs: `raising steam: ${a.p0.n} of ${a.p0.total} steps ticked at the start, ${a.p.n} of ${a.p.total} at the end, order ${a.order.join(' ')}, conditions not met: ${a.viol.length ? a.viol.join(' ') : 'none'}; change-over in one movement: condition ${b.viol.join(', ')} shown as not met, procedure ${b.p.complete ? 'complete' : 'not complete'} (${b.p.n} of ${b.p.total})` };
+    const fs = ic('sea'); GUIDE_BY_ID.scavfire.prepare(fs); const fire0 = !!fs.s.f.scavfire4, t0 = fs.s.me.cyl[3].tScav; let tOut = 0;
+    const c = follow(fs, 'scavfire', (x) => {
+      x.bridge(5); x.telegraph(5); until(x, (s) => Math.abs(s.me.rpm) < 50, 300, 1); x.set('me.cyl.3.cut', 1, 'Cyl 4 fuel pump lifted'); const t1 = x.s.t;
+      until(x, (s) => !s.f.scavfire4, 600, 2); tOut = x.s.t - t1; until(x, (s) => s.me.cyl[3].tScav < 100, 600, 2); x.set('me.cyl.3.cut', 0, 'Cyl 4 fuel pump restored');
+      x.bridge(8); x.telegraph(8); until(x, (s) => s.me.rpm > 82, 900, 2);
+    });
+    const pass = a.p0.n === 0 && a.p.complete && a.viol.length === 0 && a.order.length === a.p.total && a.order[0] === 1 && b.viol.length > 0 && !b.p.complete
+      && fire0 && t0 > 100 && !c.p0.complete && c.p.complete && c.viol.length === 0 && !fs.s.f.scavfire4 && !fs.s.mec.sd && fs.s.me.rpm > 80;
+    return { pass, obs: `raising steam: ${a.p0.n} of ${a.p0.total} steps ticked at the start, ${a.p.n} of ${a.p.total} at the end, order ${a.order.join(' ')}, conditions not met: ${a.viol.length ? a.viol.join(' ') : 'none'}; change-over in one movement: condition ${b.viol.join(', ')} shown as not met, procedure ${b.p.complete ? 'complete' : 'not complete'} (${b.p.n} of ${b.p.total}); scavenge fire: scavenge box of unit 4 at ${t0.toFixed(0)} °C at the start, fire out ${tOut.toFixed(0)} s after the unit was cut out, ${c.p.n} of ${c.p.total} steps ticked, ${fs.s.me.rpm.toFixed(0)} r/min at the end, ${fs.s.mec.sd ? 'shut down' : 'no shut-down'}` };
   });
 
 // ------------------------------------------------------------------ run

@@ -116,6 +116,15 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
     const g4 = await ins.evaluate(() => document.querySelector('#guidebar').hidden && !document.body.classList.contains('guiding'));
     check('guided procedure followed: bar under the top bar with the next step, use noted in the event log', !g1.hidden && /GUIDE/.test(g1.bar) && /Stand-by for departure/.test(g1.bar) && /Second generator/.test(g1.bar) && g1.n === 0 && g1.log, g1.bar.replace(/\s+/g, ' ').slice(0, 90));
     check('steps are ticked by the plant; the bar moves on and leads to the page of the next step', g2.n === 2 && g2.next === 2 && g2.rows === 9 && /Turning gear/.test(g2.bar) && g3 === '#ecr' && g4, `${g2.n} steps ticked, page ${g3}`);
+    // an emergency procedure: the initial condition is loaded together with its situation
+    await ins.evaluate(() => ers.ui.go('guide')); await ins.waitForTimeout(400);
+    await ins.click('button[data-g="scavfire"]'); await ins.waitForTimeout(300);
+    const g5 = await ins.evaluate(() => ({ txt: document.querySelector('#ghead').innerText, btn: document.querySelector('button[data-act="ic"]').innerText, n: document.querySelectorAll('#glist button').length }));
+    await ins.click('button[data-act="ic"]'); await ins.waitForTimeout(300); await ins.click('#cy'); await ins.waitForTimeout(1500);
+    const g6 = await ins.evaluate(() => ({ fire: !!ers.sim.s.f.scavfire4, follow: ers.ui.guide.follow, bar: document.querySelector('#guidebar').innerText, head: document.querySelector('#ghead').innerText, log: ers.sim.s.log.some((l) => /^GUIDE  Situation set/.test(l.x)), t4: ers.sim.s.me.cyl[3].tScav }));
+    await ins.click('#guidebar button[data-x]'); await ins.waitForTimeout(200);
+    await ins.evaluate(async () => { ers.sim.restore(await (await fetch('ics/inport.json')).text()); }); await ins.waitForTimeout(300);
+    check('guided procedures: fourteen, the emergency ones load their situation with the initial condition', g5.n === 14 && /Situation set with the initial condition/.test(g5.txt) && /AND SET THE SITUATION/.test(g5.btn) && g6.fire && g6.follow === 'scavfire' && /scavenge fire/i.test(g6.bar) && /scavenge fire/i.test(g6.head) && g6.log && g6.t4 > 100, `unit 4 scavenge box ${g6.t4.toFixed(0)} °C; ${g6.bar.replace(/\s+/g, ' ').slice(0, 70)}`);
     check('no script errors on the instructor station', errs.length === 0, errs.slice(0, 3).join(' | '));
 
     // ---------------- classroom: instructor -> trainee ----------------
@@ -198,6 +207,25 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
     check('team closed: members back on their own plants', await mem.evaluate(() => !ers.link.panel) && await brg.evaluate(() => !ers.link.panel));
     check('no script errors on screens and team stations', lerr.length === 0, lerr.slice(0, 3).join(' | '));
   } catch (e) { check('browser run completed', false, e.message); }
+  // ---------------- standalone file: built now, opened from disk without a server ----------------
+  try {
+    const os = require('node:os'), fs = require('node:fs'), { execFileSync } = require('node:child_process');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ers-')), file = path.join(dir, 'engine-room-simulator.html');
+    execFileSync(process.execPath, [path.join(__dirname, 'bundle.mjs'), '--out', file]);
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } }), sa = await ctx.newPage(), serr = [];
+    sa.on('pageerror', (e) => serr.push(e.message)); sa.on('requestfailed', (r) => serr.push('request ' + r.url().slice(-40)));
+    await sa.goto('file://' + file); await sa.waitForFunction(() => window.ers && ers.sim.s.t > 1, null, { timeout: 15000 });
+    await sa.evaluate(async () => { await ers.ui.loadIC('sea'); ers.ui.go('guide'); }); await sa.waitForTimeout(1500);
+    const a = await sa.evaluate(() => ({ sa: window.ERS_STANDALONE, rel: document.title, name: ers.sim.s.name, rpm: ers.sim.s.me.rpm, t: ers.sim.s.t, guides: document.querySelectorAll('#glist button').length, pages: document.querySelectorAll('#nav [data-page], #nav a').length, net: ers.net.available }));
+    await sa.evaluate(() => ers.ui.go('session')); await sa.waitForTimeout(400);
+    const lead = await sa.evaluate(() => document.querySelector('#page').innerText);
+    const [scr] = await Promise.all([ctx.waitForEvent('page'), sa.click('#btnScreen')]); await scr.waitForTimeout(3000);
+    const two = await scr.evaluate(() => ({ tag: document.querySelector('#linkTag').innerText, name: window.ers && ers.sim.s.name }));
+    check('standalone file opened from disk: plant runs, initial condition loads from the file, all pages there', !!a.sa && a.name === 'Full away at sea' && a.rpm > 100 && a.t > 0.5 && a.guides === 14 && a.net === false && /standalone file/i.test(lead), `release ${a.sa}, ${(fs.statSync(file).size / 1e6).toFixed(2)} MB, ${a.rpm.toFixed(0)} r/min`);
+    check('standalone file: a second screen of the same plant opens', /SCREEN/.test(two.tag) && two.name === 'Full away at sea', two.tag);
+    check('standalone file: no script errors, nothing requested from outside the file', serr.length === 0, serr.slice(0, 3).join(' | '));
+    fs.rmSync(dir, { recursive: true, force: true });
+  } catch (e) { check('standalone file run completed', false, e.message); }
   await browser.close(); srv.kill();
   console.log(fail ? `${fail} check(s) failed` : 'browser checks passed');
   process.exit(fail ? 1 : 0);

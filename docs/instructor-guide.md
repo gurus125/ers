@@ -882,9 +882,9 @@
 - Change the oil in service by opening the outlet of the other tank before the first one is shut: with no tank open the lubricators run dry and the engine slows down. The oil already in the line is used up first, so the result comes after 20 to 30 minutes.
 - Compare the flow meter with what is ordered: ordered feed rate [g/kWh] × engine power [kW] / 1000 = kg/h. Lubricators that deliver less than ordered can be compensated with the running-in setting until they are overhauled at the next stop.
 
-## Guided procedures (7)
+## Guided procedures (14)
 
-For the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. A procedure followed is noted in the event log (`GUIDE`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.
+For the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. Procedures that begin from a situation (water in the bilges, a bunker barge alongside, a black-out, a scavenge fire) set it when the initial condition is loaded with the button on their page; the two emergencies can so be practised by a trainee alone, as often as needed, before they are met in a scored exercise. A procedure followed is noted in the event log (`GUIDE`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.
 
 ### Dead ship: electrical power and basic services
 
@@ -989,6 +989,100 @@ From the initial condition *Full away at sea*. Heavy fuel oil is at 130 °C or m
 7. Sulphur content of the diesel oil entered at the lubricator control (bunker delivery note)
 8. Engine kept in service: no slow-down, fuel pressure at the engine normal *(to hold throughout)*
 
+### Starting the fresh water generator
+
+From the initial condition *Full away at sea*. The evaporator boils sea water under vacuum with the heat of the jacket water. It is started only in open sea, with the engine at steady load. The jacket water is admitted slowly: taking the heat too quickly cools the engine.
+
+1. Start the ejector pump
+2. Shut the vacuum breaker; wait for a vacuum of 90 % or more
+3. Open the feed water valve
+4. Admit jacket water to the evaporator in steps (25 %, 50 %, …) until the water boils
+5. Start the distillate pump
+6. Production above 15 t a day
+7. Salinity below 10 ppm and no dumping: open the valve to the fresh water tank
+8. Jacket water outlet of the engine stays above 75 °C *(to hold throughout)*
+
+### Before an emission control area: scrubber and SCR
+
+From the initial condition *Full away at sea*. The ship stays on high-sulphur fuel and complies with the exhaust gas cleaning system. Inside the area the limits are an SO2/CO2 ratio of 4.3 (fuel of 0.10 % sulphur) and 3.4 g/kWh of NOx. The catalyst needs more than twenty minutes to warm up: begin early.
+
+1. Start the second wash water pump of the scrubber
+2. SO2/CO2 ratio at 4.3 or below
+3. Engage the SCR reactor: exhaust gas through the catalyst
+4. Start the urea dosing pump and select DOSING AUTO
+5. Catalyst warmed through to 310 °C: dosing begins by itself
+6. NOx at 3.4 g/kWh or below
+7. No ammonia slip alarm, no scrubber trip *(to hold throughout)*
+
+### Shaft generator and turbo generator at sea
+
+From the initial condition *Full away at sea*. At steady sea speed the electrical power is taken from the main engine: the shaft generator from the shaft, the turbo generator from the surplus steam of the exhaust gas economiser. The diesel generators stop and stand by. Before manoeuvring the diesel generators take the load again.
+
+1. Shaft generator: excitation ON
+2. Shaft generator synchronised and its breaker closed
+3. Diesel generators unloaded and stopped: the shaft generator carries the switchboard
+4. Turbo generator: vacuum pump and lubricating oil pump running
+5. Steam valve to the turbine open: casing warmed above 112 °C with the drain open, vacuum below 0.2 bar
+6. Turbine started and at speed
+7. Casing drain shut
+8. Turbo generator breaker closed and delivering power
+9. Switchboard frequency within 59.5 to 60.5 Hz, no black-out *(to hold throughout)*
+
+### Bilge water: wells to the holding tank, holding tank through the 15 ppm separator
+
+From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: Water in the three bilge wells and 14 m³ in the bilge holding tank. Bilge water goes overboard only through the 15 ppm separator, with the ship en route and outside special areas, and every transfer and discharge is entered in the Oil Record Book. Note the time and the counters before you begin.
+
+1. Open the suction valves of the bilge wells and start the bilge pump to the holding tank
+2. All three wells pumped down (below 0.3 m³ each)
+3. Bilge pump stopped and the well suctions shut
+4. Start the separator pump and open the overboard valve: discharge below 15 ppm
+5. At least 1 m³ discharged through the separator
+6. Separator stopped and the overboard valve shut
+7. Oil Record Book: the transfer (code D) and the discharge through the separator entered
+8. Nothing discharged unlawfully *(to hold throughout)*
+
+### Bunkering heavy fuel oil
+
+From the initial condition *In port - plant warm*, with this situation set when it is loaded from the page of the procedure: A bunker barge is alongside with 300 m³ of fuel oil for the two bunker tanks (port 200 m³, starboard 230 m³ on board). Agreed: start at 50 m³/h, at most 200 m³/h, the ship stops the delivery. Most oil spills from ships happen while bunkering. Before the hose is connected the quantity, the rates and the signals are agreed with the barge, the tanks are sounded and the scuppers are plugged. The line is opened to the tanks before any rate is ordered, the delivery starts slowly and is slowed down again for topping off. Use time acceleration once the delivery is steady.
+
+1. Connect the bunker hose
+2. Open the manifold valve and both filling valves before any rate is ordered
+3. Order the starting rate of 50 m³/h; check hose, manifold and soundings while the first 5 m³ come in
+4. Order the full rate of 200 m³/h
+5. Shut the filling valve of the fuller tank when it has its share – never the last open valve against the barge pump
+6. Reduce to 50 m³/h for topping off
+7. Order STOP shortly before 300 m³: 290 m³ or more received and the rate at zero
+8. Tanks level: port and starboard within 15 m³
+9. Shut the filling valves and the manifold valve, disconnect the hose
+10. Oil Record Book: the bunkering entered under code H with place, times, grade and tonnes
+11. Manifold pressure below 7 bar *(to hold throughout)*
+12. No tank above 92 %, nothing spilled, nothing to the overflow tank *(to hold throughout)*
+
+### Emergency: black-out at sea
+
+From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: The running generator trips; the other two sets are in manual and do not start by themselves. Everything stops: lighting, pumps, steering gear, and the main engine shuts down on lubricating oil pressure. The emergency generator starts by itself and feeds the emergency switchboard. First power, then the pumps of the engine, then the engine – and tell the bridge.
+
+1. Emergency generator running and feeding the emergency switchboard (automatic: check it)
+2. Control lever of the main engine to STOP
+3. Start a stand-by diesel generator and close its breaker on the dead switchboard
+4. Pumps of the main engine running again (sequential restart): lubricating oil, cooling water, fuel
+5. A steering gear pump running
+6. Second generator on the board
+7. Shut-down cleared (lever at STOP, oil pressure back); main engine started again and running ahead
+8. Emergency generator stopped and back in AUTO
+
+### Emergency: scavenge fire
+
+From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: Fire in the scavenge air space of cylinder 4. Signs: scavenge box temperature of one unit high, exhaust temperature of that unit up, sparks and smoke, turbocharger surging. The safety system orders a slow-down; follow it with the lever, cut the fuel to the unit on fire, keep the cylinder oil going. The fire burns out in a few minutes once the unit no longer fires at low load. Do not stop the engine with the fire burning unless it spreads, and do not open the scavenge space until it is cold.
+
+1. Find the unit: scavenge box temperature high
+2. The safety system slows the engine down by itself: inform the bridge and bring the control lever to DEAD SLOW or SLOW (below 55 r/min)
+3. Cut out the fuel pump of the unit on fire
+4. Fire out: scavenge box temperature of the unit falling to that of the others
+5. Fuel pump of the unit back in service
+6. Speed increased again in agreement with the bridge: above 80 r/min
+7. Engine not shut down by the safety system *(to hold throughout)*
+
 ## Malfunction library (250)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
@@ -1001,42 +1095,42 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Cyl 1: fuel pump plunger worn | variable | Low fuel quantity: low Pmax and exhaust temp |
 | Cyl 1: exhaust valve leaking | variable | Low Pcomp, high exhaust temp |
 | Cyl 1: piston ring blow-by | variable | Low Pcomp, scavenge box temp rising |
-| Cyl 1: scavenge space fire | variable | Slow down, cut fuel on unit, raise cylinder lubrication |
+| Cyl 1: scavenge space fire | variable | Slow down, cut fuel on unit, raise cylinder lubrication; burns out after about three minutes with the unit cut out below 50 r/min |
 | Cyl 1: piston cooling oil flow restricted | variable |  |
 | Cyl 1: liner scuffing / lubrication failure | variable |  |
 | Cyl 2: fuel injector worn / dripping | variable | Low Pmax, high exhaust temp on the unit |
 | Cyl 2: fuel pump plunger worn | variable | Low fuel quantity: low Pmax and exhaust temp |
 | Cyl 2: exhaust valve leaking | variable | Low Pcomp, high exhaust temp |
 | Cyl 2: piston ring blow-by | variable | Low Pcomp, scavenge box temp rising |
-| Cyl 2: scavenge space fire | variable | Slow down, cut fuel on unit, raise cylinder lubrication |
+| Cyl 2: scavenge space fire | variable | Slow down, cut fuel on unit, raise cylinder lubrication; burns out after about three minutes with the unit cut out below 50 r/min |
 | Cyl 2: piston cooling oil flow restricted | variable |  |
 | Cyl 2: liner scuffing / lubrication failure | variable |  |
 | Cyl 3: fuel injector worn / dripping | variable | Low Pmax, high exhaust temp on the unit |
 | Cyl 3: fuel pump plunger worn | variable | Low fuel quantity: low Pmax and exhaust temp |
 | Cyl 3: exhaust valve leaking | variable | Low Pcomp, high exhaust temp |
 | Cyl 3: piston ring blow-by | variable | Low Pcomp, scavenge box temp rising |
-| Cyl 3: scavenge space fire | variable | Slow down, cut fuel on unit, raise cylinder lubrication |
+| Cyl 3: scavenge space fire | variable | Slow down, cut fuel on unit, raise cylinder lubrication; burns out after about three minutes with the unit cut out below 50 r/min |
 | Cyl 3: piston cooling oil flow restricted | variable |  |
 | Cyl 3: liner scuffing / lubrication failure | variable |  |
 | Cyl 4: fuel injector worn / dripping | variable | Low Pmax, high exhaust temp on the unit |
 | Cyl 4: fuel pump plunger worn | variable | Low fuel quantity: low Pmax and exhaust temp |
 | Cyl 4: exhaust valve leaking | variable | Low Pcomp, high exhaust temp |
 | Cyl 4: piston ring blow-by | variable | Low Pcomp, scavenge box temp rising |
-| Cyl 4: scavenge space fire | variable | Slow down, cut fuel on unit, raise cylinder lubrication |
+| Cyl 4: scavenge space fire | variable | Slow down, cut fuel on unit, raise cylinder lubrication; burns out after about three minutes with the unit cut out below 50 r/min |
 | Cyl 4: piston cooling oil flow restricted | variable |  |
 | Cyl 4: liner scuffing / lubrication failure | variable |  |
 | Cyl 5: fuel injector worn / dripping | variable | Low Pmax, high exhaust temp on the unit |
 | Cyl 5: fuel pump plunger worn | variable | Low fuel quantity: low Pmax and exhaust temp |
 | Cyl 5: exhaust valve leaking | variable | Low Pcomp, high exhaust temp |
 | Cyl 5: piston ring blow-by | variable | Low Pcomp, scavenge box temp rising |
-| Cyl 5: scavenge space fire | variable | Slow down, cut fuel on unit, raise cylinder lubrication |
+| Cyl 5: scavenge space fire | variable | Slow down, cut fuel on unit, raise cylinder lubrication; burns out after about three minutes with the unit cut out below 50 r/min |
 | Cyl 5: piston cooling oil flow restricted | variable |  |
 | Cyl 5: liner scuffing / lubrication failure | variable |  |
 | Cyl 6: fuel injector worn / dripping | variable | Low Pmax, high exhaust temp on the unit |
 | Cyl 6: fuel pump plunger worn | variable | Low fuel quantity: low Pmax and exhaust temp |
 | Cyl 6: exhaust valve leaking | variable | Low Pcomp, high exhaust temp |
 | Cyl 6: piston ring blow-by | variable | Low Pcomp, scavenge box temp rising |
-| Cyl 6: scavenge space fire | variable | Slow down, cut fuel on unit, raise cylinder lubrication |
+| Cyl 6: scavenge space fire | variable | Slow down, cut fuel on unit, raise cylinder lubrication; burns out after about three minutes with the unit cut out below 50 r/min |
 | Cyl 6: piston cooling oil flow restricted | variable |  |
 | Cyl 6: liner scuffing / lubrication failure | variable |  |
 | Main bearing 1 overheating | variable | Bearing temp and oil mist rise |

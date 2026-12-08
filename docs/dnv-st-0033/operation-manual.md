@@ -1,6 +1,6 @@
 # Operation Manual
 
-*Engine Room Simulator 1.11.0. Document required by DNV-ST-0033 [1.8.2.6] and [2.2.1.3], for regular
+*Engine Room Simulator 1.16.0. Document required by DNV-ST-0033 [1.8.2.6] and [2.2.1.3], for regular
 use at the simulator centre. The plant procedures for the trainee are on the* Procedures & model
 *page of every station; exercises, malfunctions and alarms are listed in* `../instructor-guide.md`.
 
@@ -143,7 +143,11 @@ records of all stations are
 
 For the first sessions of a class, and for students who work alone, the page *Guided procedures*
 offers the standard sequences of the plant (dead ship to power, raising steam, preparing the main
-engine, stand-by, departure, arrival, fuel change-over). The trainee follows one procedure at a time;
+engine, stand-by, departure, arrival, fuel change-over), routine operations at sea (fresh water
+generator, scrubber and SCR before an emission control area, shaft and turbo generator, bilge water
+through the 15 ppm separator), bunkering, and the first actions in two emergencies (black-out,
+scavenge fire). Procedures that begin from a situation set it when the initial condition is loaded
+with the button on their page. The trainee follows one procedure at a time;
 the step that comes next stays in view under the top bar with a button to the page it is carried out
 on. The steps are verified against the plant, not ticked by hand, and nothing is operated for the
 trainee. The event log shows the line `GUIDE` when a procedure was followed: decide for each
@@ -205,6 +209,14 @@ address; give the PIN to instructors only. Each student's plant is computed in t
 browser, so the server load and the network traffic are small and a slow connection does not disturb
 the simulation. Voice communication is by the centre's conferencing tool.
 
+For self-study without any network the centre can hand out the *standalone file*
+(`npm run bundle` writes `dist/engine-room-simulator.html`): the complete simulator of the release in
+one file that opens from disk in a current browser. It has no classroom functions – no instructor
+connection, no collected results – so it serves for practice (free operation, guided procedures,
+exercises with the debriefing report printed or saved by the student), not for assessment under
+supervision. Hand out a new file with every release; the release number is shown on the *Session &
+exercises* page.
+
 The PIN separates instructors from trainees. It is not strong protection: use HTTPS, change the PIN
 for every session, and do not expose the server to the internet without the centre's normal access
 control.
@@ -226,7 +238,7 @@ certifying body.
 
 | Symptom | Cause and remedy |
 |---|---|
-| Blank page, "module" error in the browser console | The page was opened from disk (`file://`). Open it through the server address |
+| Blank page, "module" error in the browser console | `index.html` was opened from disk (`file://`). Open it through the server address, or use the standalone file (section 6) |
 | Station not in the instructor's table | Different server address, or the server was restarted: reload the station |
 | Further window shows "Waiting for the main window of this station" | The first window of the station was closed or reloaded. Keep it open; the further windows continue by themselves when it is back |
 | Team station shows "No data from the plant" | Network interruption or the plant station was closed. The station connects again by itself and returns to its own plant after half a minute without success; join again when the plant station is back |

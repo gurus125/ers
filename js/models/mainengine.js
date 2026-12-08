@@ -111,7 +111,7 @@ function cycle(P, pScav, tScavK, mAirCyc, mf, lhv, o) {
   return { pcomp, pmax, lam, etaComb, Q, Wi, imep: Wi / P.Vs / 1e5, L, mref };
 }
 
-export function stepME(s, dt) {
+export function stepME(s, dt, log) {
   const me = s.me, P = ME, f = s.f, env = s.env, fo = s.fo.eng;
   const rps = Math.abs(me.rpm) / 60;
   const dir = me.rpm >= 0 ? 1 : -1;
@@ -217,6 +217,13 @@ export function stepME(s, dt) {
     // thermometer pocket lag; fades to engine-room temperature when stopped
     c.texh = lag(c.texh, rps > 0.1 ? Math.min(tEx - 273.15, 750) : Math.max(me.tMetal * 0.6, env.tER), rps > 0.1 ? 12 : 900, dt);
     c.tScav = lag(c.tScav, me.tScav + ring * 90 * sat01(me.idx / 40) + fire * 260, 20, dt);
+    // A scavenge fire lives on the oil and carbon in the scavenge space and on the sparks blown past
+    // the rings: with the fuel of the unit cut out and the engine at low load it burns out in about
+    // three minutes. At higher load, or with the unit firing, it keeps burning.
+    if (fire) {
+      c.fireT = c.cut && Math.abs(me.rpm) < 50 ? (c.fireT || 0) + dt : 0;
+      if (c.fireT > 180) { delete f['scavfire' + k]; c.fireT = 0; if (log) log(`ME     Scavenge fire of unit ${k} has burnt out: scavenge box temperature falling`, 'event'); }
+    } else if (c.fireT) c.fireT = 0;
     wi += r.Wi; mfTot += mfi; qWall += Qw; eExh += Eex;
     if (r.lam < lamMin) lamMin = r.lam;
     pmaxAvg += r.pmax / P.z;
