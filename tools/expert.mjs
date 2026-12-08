@@ -276,6 +276,17 @@ const PLAYS = {
     wait((s) => s.al.st['ME-EGB'].a, 600, 2); sim.run(45);
     sim.set('mec.fine', 1, 'Speed fine setting'); report('egb_shut');
   },
+  cyloil({ sim, at, wait, report }) {
+    const test = () => { sim.set('chem.req', 'test:drain', 'Sample for the laboratory'); sim.run(185); };
+    at(60); test();
+    // high-BN oil to the lubricators: open before shutting; sulphur of the fuel in use
+    sim.valve('cylOut1', 1, 'Cylinder oil service tank 1 outlet'); sim.run(5); sim.valve('cylOut2', 0, 'Cylinder oil service tank 2 outlet');
+    sim.set('lo.sSet', 2.7, 'Fuel sulphur content (from the bunker delivery note)'); sim.run(60);
+    // flow meter against the order: the lubricators deliver about two thirds
+    const s = sim.s, ord = (s.lo.cylOrd * s.me.power) / 1e6;
+    if (s.lo.cylFlow * 3600 < 0.9 * ord) { report('cyl_lub_low'); sim.set('lo.ri', Math.min(200, Math.ceil((100 * ord) / (s.lo.cylFlow * 3600) / 5) * 5), 'Cylinder lubrication running-in setting'); }
+    wait((x) => x.lo.drBn > 22 && x.lo.drFe < 160, 3000, 30); test();
+  },
   economy({ sim, at, wait, T, report }) {
     // once the ship has settled, one revolution at a time until she is on the booked time
     const step = () => { sim.run(60); const p = passagePlan(sim.s); if (p && sim.s.voy.steady && Math.abs(p.late) * 60 > 4) sim.set('mec.fine', Math.max(-15, Math.min(10, sim.s.mec.fine + (p.late > 0 ? 1 : -1))), 'Speed fine setting'); };

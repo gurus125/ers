@@ -179,14 +179,14 @@ const test = (sim, id) => { sim.set('chem.req', 'test:' + id, 'Sample'); sim.run
   let ok = true, grid = true;
   for (const id of Object.keys(SAMPLES)) {
     const r = test(sim, id);
-    const tr = id === 'blr' ? { ...s.chem.blr, cond: blrCond(s.chem.blr) } : id === 'hw' ? { cl: s.chem.hw.cl, o2: s.chem.hw.o2, oil: s.stm.oilCont, t: s.stm.hw.t } : id === 'ht' || id === 'lt' ? { ...s.chem[id], ph: coolPh(s.chem[id]) } : id === 'lo' ? { water: s.lo.water, insol: s.lo.insol, visc: loVisc40(s) } : id === 'pur' ? { water: 0, cat: s.fo.pur[0].cat } : { water: s.fo[id].water * 100, cat: s.fo[id].cat };
+    const tr = id === 'blr' ? { ...s.chem.blr, cond: blrCond(s.chem.blr) } : id === 'hw' ? { cl: s.chem.hw.cl, o2: s.chem.hw.o2, oil: s.stm.oilCont, t: s.stm.hw.t } : id === 'ht' || id === 'lt' ? { ...s.chem[id], ph: coolPh(s.chem[id]) } : id === 'lo' ? { water: s.lo.water, insol: s.lo.insol, visc: loVisc40(s) } : id === 'pur' ? { water: 0, cat: s.fo.pur[0].cat } : id === 'drain' ? { bn: s.lo.drBn, fe: s.lo.drFe } : { water: s.fo[id].water * 100, cat: s.fo[id].cat };
     for (const [k, , , , res] of SAMPLES[id][1]) {
       if (id === 'pur' && k === 'water') continue;
       if (Math.abs(r.v[k] - tr[k]) > 0.025 * Math.abs(tr[k]) + 0.51 * res + 0.02) { ok = false; console.log('     ', id, k, r.v[k], tr[k]); }
       if (Math.abs(r.v[k] / res - Math.round(r.v[k] / res)) > 1e-6) grid = false;
     }
   }
-  T('results of all eight sample points: true value within the reading error and resolution of the kit', ok && s.chem.res.length === 9);
+  T('results of all nine sample points: true value within the reading error and resolution of the kit', ok && s.chem.res.length === 10);
   T('results are multiples of the resolution of the kit', grid);
   T('samples and results are in the event log', logged(sim, /LAB {4}Sample taken: Boiler water/) && logged(sim, /LAB {4}Result Boiler water: P-alkalinity \d+ ppm CaCO3, Chlorides \d+ ppm/));
   const a = fresh(), b = fresh(); a.run(5); b.run(5);

@@ -157,6 +157,15 @@ within hours instead of weeks, so that cause and effect fit into one exercise. A
 exercise, with the results outside the limits marked, and the chemicals used are listed in the
 section *Laboratory tests and treatment* of the debriefing report.
 
+The cylinder condition of the main engine is read from the sample *Scavenge drain oil* on the same
+page (residual base number and iron); the lubricator control and the two cylinder oil service tanks
+are on the page *Lubricating oil*. The dosage rule – feed rate factor times fuel sulphur, never
+below 0.6 g/kWh – is the one the engine maker publishes for the engine type. The reaction of the
+drain oil and the limits shown (residual BN 15 to 70, iron 200 mg/kg) are the simulator's own model
+with typical values: tell the trainees that on board the maker's instructions for the engine and
+the advice of the oil supplier apply, and that liner damage, which the simulator shows within
+hours, takes weeks on a ship (exercise 26, check-list 37).
+
 The *Oil Record Book* page is the book of the ship: the trainee notes time and counters before
 and after an operation and makes the entry when it is finished. The comparison with the plant
 record at the foot of the page is shown on the plant station and to the instructor, not on the
@@ -192,7 +201,7 @@ control.
 |---|---|---|
 | Daily | Start-up table of section 2 | – |
 | After every software update | `npm test`; release number on all stations; entry in `CHANGELOG.md` | Change-log |
-| Annually (to retain a certificate) | `npm run dnv` – the 29 functional tests – and a manual run of tests P-02, P-07, P-09 and I-02 on one station following `test-programme.md`; sound and kiosk mode on every station | Signed copy of `test-report.md` |
+| Annually (to retain a certificate) | `npm run dnv` – the 30 functional tests – and a manual run of tests P-02, P-07, P-09 and I-02 on one station following `test-programme.md`; sound and kiosk mode on every station | Signed copy of `test-report.md` |
 | Before renewal | All of the above; documents brought up to date; change-log since the last certificate | Submission to the certifying body |
 
 A change to the models, alarm limits, malfunctions or exercises is a change to the simulator: it gets

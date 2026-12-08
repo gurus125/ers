@@ -2,6 +2,8 @@
 import { Mimic } from '../svg.js';
 import { fmt } from '../../core/util.js';
 import { FO } from '../../models/fuel.js';
+import { CYL } from '../../models/lube.js';
+import { EGC } from '../../models/emission.js';
 import { fuelVisc } from '../../core/props.js';
 
 const pair = (s, a, b) => s.m[a].on || s.m[b].on;
@@ -181,12 +183,28 @@ export function lube(host, ui) {
   m.valve(780, 700, 'stmLoPur', { label: 'Heater steam', name: 'LO purifier heater steam valve' });
   m.val(740, 760, { label: 'Feed temperature', fn: (s) => s.lo.purT, unit: '°C', w: 100 });
   m.val(740, 815, { label: 'Water in oil', fn: (s) => s.lo.water, unit: '%', dec: 2, w: 100, alarm: 'ME-LO-WAT' });
-  // cylinder oil
-  m.box(940, 610, 280, 250, 'CYLINDER LUBRICATION');
-  m.tank(960, 650, 90, 120, { label: 'CYL OIL', level: (s) => s.lo.cylTank / 1.2, text: (s) => fmt(s.lo.cylTank * 1000, 0) + ' l', kind: 'lo' });
-  m.valve(1005, 810, 'cylFill', { label: 'Fill', name: 'Cylinder oil service tank filling' });
-  m.val(1080, 670, { label: 'Feed rate', fn: (s) => s.lo.cylFlow * 3600, unit: 'kg/h', dec: 2, w: 110, alarm: 'ME-CYL-LO' });
-  m.val(1080, 725, { label: 'Specific feed', fn: (s) => (s.me.power > 1e5 ? (s.lo.cylFlow * 3.6e6) / (s.me.power / 1000) : 0), unit: 'g/kWh', dec: 2, w: 110 });
+  // cylinder oil: two grades, one in service
+  m.box(940, 610, 280, 250, 'CYLINDER OIL SERVICE TANKS');
+  for (const [i, x, bn, tk] of [[1, 962, 100, 'cylTank'], [2, 1092, 40, 'cylTank2']]) {
+    m.tank(x, 650, 86, 104, { label: 'BN ' + bn, level: (s) => s.lo[tk] / 1.2, text: (s) => fmt(s.lo[tk] * 1000, 0) + ' l', kind: 'lo' });
+    m.valve(x + 22, 800, i === 1 ? 'cylFill' : 'cylFill2', { label: 'Fill', ly: 24, name: `Cylinder oil service tank ${i} (BN ${bn}) filling` });
+    m.valve(x + 66, 800, 'cylOut' + i, { rot: 90, label: 'Outlet', lx: 4, ly: 24, name: `Cylinder oil service tank ${i} (BN ${bn}) outlet to the lubricators` });
+    m.pipe([[x + 66, 754], [x + 66, 788]], 'lo', (s) => s.v['cylOut' + i] && s.lo.cylFlow > 0, { thin: true });
+  }
+  m.dyn(1080, 850, (s) => (s.v.cylOut1 || s.v.cylOut2 ? '' : 'NO TANK OPEN TO THE LUBRICATORS'), { cls: 'note', anchor: 'middle' });
+  // lubricator control: sulphur- and load-dependent dosage
+  m.box(30, 560, 292, 300, 'CYLINDER LUBRICATOR CONTROL');
+  m.val(46, 600, { label: 'Feed rate factor', fn: (s) => s.lo.frf, unit: 'per % S', dec: 2, w: 122, set: () => ui.numPopup('Cylinder oil feed rate factor', 'lo.frf', { min: CYL.frfMin, max: CYL.frfMax, step: 0.01, unit: 'g/kWh per % sulphur' }) });
+  m.val(184, 600, { label: 'Fuel sulphur entered', fn: (s) => s.lo.sSet, unit: '% S', dec: 2, w: 120, set: () => ui.numPopup('Fuel sulphur content (from the bunker delivery note)', 'lo.sSet', { min: 0, max: 4.5, step: 0.05, unit: '% S' }) });
+  m.val(46, 660, { label: 'Running-in setting', fn: (s) => s.lo.ri, unit: '%', dec: 0, w: 122, set: () => ui.numPopup('Cylinder lubrication running-in setting', 'lo.ri', { min: 100, max: 200, step: 5, unit: '%' }) });
+  m.val(184, 660, { label: 'Ordered feed rate', fn: (s) => s.lo.cylOrd, unit: 'g/kWh', dec: 2, w: 120 });
+  m.val(46, 720, { label: 'Flow meter', fn: (s) => s.lo.cylFlow * 3600, unit: 'kg/h', dec: 2, w: 122, alarm: 'ME-CYL-LO' });
+  m.val(184, 720, { label: 'At this rate', fn: (s) => (s.lo.cylFlow * 86400) / CYL.rho * 1000, unit: 'l/day', dec: 0, w: 120 });
+  m.val(46, 780, { label: 'Oil at the lubricators', fn: (s) => s.lo.cylBn, unit: 'BN', dec: 0, w: 122 });
+  m.val(184, 780, { label: 'Used since the start', fn: (s) => s.lo.cylUsed / CYL.rho * 1000, unit: 'l', dec: 0, w: 120 });
+  m.text(40, 826, `Feed = factor × sulphur, at least ${CYL.feedMin} g/kWh`, { cls: 'note' });
+  m.text(40, 840, `Bunker notes: HFO ${EGC.sHfo.toFixed(2)} % S · MDO ${EGC.sMdo.toFixed(2)} % S`, { cls: 'note' });
+  m.text(40, 854, 'Cylinder condition: scavenge drain oil sample', { cls: 'note' });
   // stern tube
   m.box(1260, 110, 310, 750, 'STERN TUBE & SHAFTING');
   m.tank(1290, 160, 100, 110, { label: 'GRAVITY TK', level: (s) => s.lo.stTank, kind: 'lo' });

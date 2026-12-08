@@ -42,7 +42,8 @@ def('ME-WMC', 'Water mist catcher water level high', 'ME', (s) => s.me.wmc || 0,
 def('ME-SCAV-FIRE', 'Scavenge box fire detected - SLOW DOWN', 'ME', (s) => Math.max(...s.me.cyl.map((c) => c.tScav)), 'hi', 110, 5, null, 'sld');
 def('ME-LINER-TH', 'Cylinder liner temperature high', 'ME', (s) => Math.max(...s.me.cyl.map((c) => c.tLiner)), 'hi', 215, 10);
 def('ME-CYL-LO', 'Cylinder lubricator non-flow - SLOW DOWN', 'ME', (s) => s.lo.cylFlow, 'lo', 0.00005, 20, (s) => !run(s), 'sldc');
-def('ME-CYL-TK', 'Cylinder oil service tank level low', 'ME', (s) => s.lo.cylTank, 'lo', 0.25, 5);
+def('ME-CYL-TK', 'Cylinder oil service tank 1 (BN 100) level low', 'ME', (s) => s.lo.cylTank, 'lo', 0.25, 5);
+def('ME-CYL-TK2', 'Cylinder oil service tank 2 (BN 40) level low', 'ME', (s) => s.lo.cylTank2, 'lo', 0.25, 5);
 def('ME-TC-LO', 'Turbocharger LO outlet temperature high', 'ME', (s) => s.lo.tTc, 'hi', 85, 5);
 def('ME-TC-LOH', 'Turbocharger LO outlet temperature high-high - SLOW DOWN', 'ME', (s) => s.lo.tTc, 'hi', 95, 5, (s) => !run(s), 'sldc');
 def('ME-TC-OVS', 'Turbocharger speed high', 'ME', (s) => s.me.tcRpm, 'hi', 15900, 5);

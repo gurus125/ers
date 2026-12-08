@@ -44,7 +44,7 @@ for (let k = 1; k <= 6; k++) {
 J('crank', 'Main engine', 'Crankcase inspection: main bearings and clearances', 6, [...ME_SAFE, LO_OFF, COOL], ['brg1', 'brg2', 'brg3', 'brg4', 'brg5', 'brg6', 'brg7', 'me_brg_wear', 'me_friction'], { int: 4000, key: 'me' });
 J('thrust', 'Main engine', 'Thrust bearing: inspect the pads, check the clearance', 4, [...ME_SAFE, LO_OFF, COOL], ['thrust_brg'], { int: 8000, key: 'me' });
 J('vit', 'Main engine', 'Fuel pump timing: check the lead and adjust', 3, [...ME_SAFE], ['vit_late']);
-J('cyllub', 'Main engine', 'Cylinder lubricator: overhaul', 1.5, [ME_STOP], ['cyl_lub_fail'], { int: 8000, key: 'me' });
+J('cyllub', 'Main engine', 'Cylinder lubricator: overhaul', 1.5, [ME_STOP], ['cyl_lub_fail', 'cyl_lub_low'], { int: 8000, key: 'me' });
 J('rcs', 'Main engine', 'Remote control system: find and change the defective module', 1, [['Engine stopped, or controlled from the local stand', (s) => s.mec.loc === 'local' || meStopped(s)]], ['me_rc_fail']);
 J('gov', 'Main engine', 'Governor actuator and linkage: renew the worn joints, adjust', 2, [...ME_SAFE], ['me_gov_hunt']);
 

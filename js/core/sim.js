@@ -7,7 +7,7 @@ import { initMEC, stepMEC, upgradeMEC } from '../models/mecontrol.js';
 import { initShip, stepShip } from '../models/ship.js';
 import { initEL, stepEL, genStart, genStop, genClose, genOpen, genReset, upgradeEL } from '../models/electrical.js';
 import { initCooling, stepCooling } from '../models/cooling.js';
-import { initLube, stepLube } from '../models/lube.js';
+import { initLube, stepLube, upgradeLube } from '../models/lube.js';
 import { initFuel, stepFuel, upgradeFuel } from '../models/fuel.js';
 import { initAir, stepAir } from '../models/air.js';
 import { initSteam, stepSteam, burnerReset } from '../models/steam.js';
@@ -232,6 +232,7 @@ export class Sim {
     if (!s.chem) initChem(s);
     if (!s.orb) initOrb(s);
     if (s.fo.sett.cat === undefined) upgradeFuel(s.fo);
+    if (s.lo.frf === undefined) upgradeLube(s.lo, s.v);             // states saved before the cylinder oil feed rate control
     if (s.env.rh === undefined) s.env.rh = 60;                      // states saved before air humidity was modelled
     if (s.v.blrBlow === undefined) { s.v.blrBlow = 0; s.v.hwDrain = 0; }
     this.s = s; this.acc = 0;

@@ -94,6 +94,16 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
     const tb = await ins.evaluate(async () => ({ rh: ers.sim.s.env.rh, w: ers.sim.s.me.wCond * 86.4, egb: ers.sim.s.me.egb, txt: document.querySelector('#page svg.mimic').textContent, ex: (await import('/js/core/scenarios.js')).SCENARIOS.some((x) => x.id === 'tropics') }));
     check('humidity set from the instructor page; turbocharger page shows condensate and the bypass valve', tb.rh === 85 && tb.w > 5 && tb.egb > 0.2 && /Bypass valve \(EGB\)/.test(tb.txt) && /Cooler condensate/.test(tb.txt) && /Mist catcher level/.test(tb.txt) && /Intake air humidity/.test(tb.txt), `condensate ${tb.w.toFixed(1)} t/24h, bypass valve ${(tb.egb * 100).toFixed(0)} % open`);
     check('exercise 25 (tropical waters) is in the library', tb.ex);
+    // cylinder lubrication: control panel and tanks on the lubricating oil page, drain oil sample in the laboratory, exercise 26
+    await ins.evaluate(async () => { ers.sim.restore(await (await fetch('ics/sea.json')).text()); ers.sim.run(300); ers.ui.go('lube'); }); await ins.waitForTimeout(800);
+    const cy = await ins.evaluate(async () => ({ txt: document.querySelector('#page svg.mimic').textContent, ord: ers.sim.s.lo.cylOrd, ex: (await import('/js/core/scenarios.js')).SCENARIOS.some((x) => x.id === 'cyloil') }));
+    await ins.evaluate(() => ers.ui.go('lab')); await ins.waitForTimeout(500);
+    await ins.click('button[data-test="drain"]'); await ins.waitForTimeout(300);
+    const cy2 = await ins.evaluate(() => { const on = ers.sim.s.chem.test.id; ers.sim.run(200); return { on, r: ers.sim.s.chem.res.filter((x) => x.id === 'drain').at(-1) }; }); await ins.waitForTimeout(700);
+    const cy3 = await ins.evaluate(() => document.querySelector('#last').innerText);
+    check('lubricating oil page: lubricator control with feed rate factor, sulphur entry and two service tanks', /CYLINDER LUBRICATOR CONTROL/.test(cy.txt) && /Feed rate factor/.test(cy.txt) && /Fuel sulphur entered/.test(cy.txt) && /BN 100/.test(cy.txt) && /BN 40/.test(cy.txt) && Math.abs(cy.ord - 0.81) < 0.005, `ordered ${cy.ord.toFixed(2)} g/kWh`);
+    check('laboratory: scavenge drain oil sampled and reported with residual BN and iron', cy2.on === 'drain' && !!cy2.r && cy2.r.v.bn > 30 && cy2.r.v.fe < 100 && /Scavenge drain oil/.test(cy3) && /Residual base number/.test(cy3), cy2.r ? `BN ${cy2.r.v.bn}, iron ${cy2.r.v.fe} mg/kg` : '');
+    check('exercise 26 (cylinder oil for the fuel in use) is in the library', cy.ex);
     check('no script errors on the instructor station', errs.length === 0, errs.slice(0, 3).join(' | '));
 
     // ---------------- classroom: instructor -> trainee ----------------

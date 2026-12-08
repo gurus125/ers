@@ -162,8 +162,8 @@ simulator's own limits. Steam is checked at full load only (±20 %).
   for the engine type (before: 82 °C).
 - **Exhaust thermometers.** The thermometers after the exhaust valves read below the temperature in
   the receiver, as on the engine; before, they read above it.
-- **Cylinder oil.** Feed rate 0.8 g/kWh plus a small basic rate (0.9 g/kWh at sea); the maker gives
-  0.63 to 1.05 g/kWh for fuel with 2.1 to 3.5 % sulphur and 100 BN oil.
+- **Cylinder oil.** In 1.12.0: feed rate 0.8 g/kWh plus a small basic rate (0.9 g/kWh at sea).
+  Since 1.14.0 the dosage follows the published rule, see section 7.
 
 ## 4. Auxiliary systems
 
@@ -281,4 +281,51 @@ Simulator at five loads (`node tools/reference.mjs`; the sets share the load equ
   at 90 °C and the stop at 95 °C; the other set keeps the switchboard alive. Both are tested.
 - Not taken over: prelubrication, nozzle cooling, fuel pressure and turbocharger oil pressure
   channels (not modelled); the second high-temperature alarm stage at 93 °C.
+
+## 7. Cylinder lubrication and cylinder condition (1.14.0)
+
+The project guide of the engine type describes the cylinder lubrication as load-dependent and
+sulphur-dependent. What it publishes, and what the simulator now does with it (`CYL` in
+`js/models/lube.js`):
+
+| Item | Published | Simulator |
+|---|---|---|
+| Feed rate | feed rate factor × sulphur content of the fuel in % | the same; the sulphur content is entered by the operator from the bunker delivery note, it is not measured |
+| Feed rate factor | 0.20 to 0.40 g/kWh per % sulphur with a BN 100 cylinder oil | adjustable 0.20 to 0.40, as delivered 0.30: 0.81 g/kWh on fuel with 2.7 % sulphur |
+| Lowest feed rate | 0.6 g/kWh | 0.6 g/kWh: reached with fuel below 2 % sulphur at the factor 0.30 |
+| Dosage | proportional to the engine load | proportional to the load down to 25 % load, to the speed below it (the break point is a *typical* value) |
+| Running-in | increased feed rate for new liners and rings, reduced in steps | running-in setting 100 to 200 % of the ordered feed rate |
+
+Before 1.14.0 the lubricators delivered 0.8 g/kWh plus a basic rate whatever the fuel, and the
+simulator had one cylinder oil. It now carries two service tanks, BN 100 and BN 40, each with its
+outlet valve to the lubricators; the oil in the line is used up before the other grade arrives.
+
+**Not from the publication.** The guide gives the dosage, not the chemistry. The following are
+*own values of the simulator*, chosen so that the published factor range gives a plausible picture,
+and they must not be read as the maker's figures:
+
+- Residual base number of the scavenge drain oil = BN of the oil − 17 × sulphur % × c / feed rate
+  (g/kWh); c rises to 1.2 at low load and by 1 % for each °C of jacket water outlet temperature
+  below 75 °C. At 0.81 g/kWh and 2.7 % sulphur: 43.
+- Corrosive wear below a residual BN of 25; iron in the drain oil 55 mg/kg in good condition,
+  rising with the wear and falling with the dilution by a larger feed.
+- Limits shown in the laboratory: residual BN 15 to 70, iron not above 200 mg/kg. These are
+  *typical* guidance values of the kind found in service literature; on board the maker's
+  instructions for the engine and the oil supplier's advice apply.
+- Liner damage from a lasting shortfall develops in hours; on a ship it takes weeks.
+
+Simulator at sea speed on fuel with 2.7 % sulphur (`node tools/cyloil.mjs`):
+
+| Feed rate factor | 0.20 | 0.25 | 0.30 | 0.35 | 0.40 |
+|---|---|---|---|---|---|
+| Feed rate g/kWh | 0.60 (lowest) | 0.68 | 0.81 | 0.95 | 1.08 |
+| Residual BN of the drain oil | 24 | 32 | 43 | 51 | 58 |
+| Iron in the drain oil mg/kg | 81 | 65 | 54 | 47 | 41 |
+
+| Case | Feed rate g/kWh | Residual BN | Iron mg/kg |
+|---|---|---|---|
+| BN 40 oil and the low-sulphur setting left in service on 2.7 % sulphur fuel | 0.60 | 0 | about 680 |
+| BN 100 oil at the high-sulphur setting on distillate fuel (0.08 % S) | 0.81 | 98: deposits build | about 55 |
+| BN 40 oil, sulphur of the distillate fuel entered | 0.60 | 38 | about 75 |
+| Lubricators delivering 40 % of the order (malfunction), settings right | 0.32 | 2 | above 1 000 |
 

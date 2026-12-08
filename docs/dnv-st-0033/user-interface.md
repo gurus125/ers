@@ -1,6 +1,6 @@
 # Description of the User Interface
 
-*Engine Room Simulator 1.13.0 (2026-12-08) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.14.0 (2026-12-08) · MT TRAINING STAR · two-stroke diesel product tanker*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.2.3].

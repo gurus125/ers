@@ -1,9 +1,34 @@
 // Main engine lubricating oil system, cylinder lubrication, stern tube and LO purifier.
+//  Cylinder lubrication: load-dependent, sulphur-dependent dosage after the rule published in the
+//  engine maker's project guide: feed [g/kWh] = feed rate factor x fuel sulphur [%], not below
+//  0.6 g/kWh; factor 0.20-0.40 g/kWh per % S with a BN 100 oil. The dosage follows the load down to
+//  25 % and the speed below it. The sulphur content is not measured: the operator enters it from the
+//  bunker delivery note. What the oil has to do is neutralise the sulphuric acid on the liner:
+//    residual BN of the scavenge drain oil = BN of the oil - K x S x (condition factor) / feed
+//  With the reserve used up the liner corrodes (iron in the drain oil rises); with a large unused
+//  reserve the excess ash builds deposits on the piston top land.
 //  Screw pumps with relief valve; engine inlet pressure depends on flow and oil viscosity
 //  (Walther viscosity-temperature equation); oil cooler by epsilon-NTU with three-way valve.
 import { clamp, lag, pid, newCtl, hxEff, sat01 } from '../core/util.js';
 import { CP_LO, loVisc, hfg, tSat } from '../core/props.js';
 import { ME } from './mainengine.js';
+
+export const CYL = {
+  frfMin: 0.20, frfMax: 0.40, feedMin: 0.6,   // published: g/kWh per % sulphur (BN 100 oil), lowest feed rate [g/kWh]
+  bn: [100, 40],                              // base number of the oil in service tank 1 and 2 [mg KOH/g]
+  loadBreak: 0.25,                            // dosage proportional to speed below this load (typical)
+  k: 17,                                      // BN used up per % sulphur at 1 g/kWh (own value: residual BN 43 at 0.81 g/kWh, 2.7 % S)
+  vLine: 0.0015,                              // oil between the tanks and the lubricators [m3]
+  fe0: 55, feedRef: 0.8,                      // iron in the drain oil in good condition [mg/kg] at this feed rate
+  bnLow: 25, bnHigh: 70,                      // corrosion below / deposits above this residual BN (typical guidance, own values)
+  rho: 920,
+};
+/** Ordered feed rate [g/kWh] for a feed rate factor, the sulphur entered [%] and the running-in setting [%]. */
+export const cylFeedOrder = (frf, sulphur, ri = 100) => Math.max(frf * sulphur, CYL.feedMin) * ri / 100;
+export function upgradeLube(lo, v) {
+  Object.assign(lo, { cylTank2: 0.6, cylBn: CYL.bn[0], frf: 0.30, sSet: 2.7, ri: 100, cylOrd: 0, cylSpec: 0, drBn: 43, drFe: 55, cylW: 1, cylCorr: 0, cylDep: 0, cylUsed: 0 });
+  Object.assign(v, { cylFill2: 0, cylOut1: 1, cylOut2: 0 });
+}
 
 export function initLube(s) {
   s.lo = {
@@ -13,6 +38,7 @@ export function initLube(s) {
   };
   s.ctl.loT = newCtl(45, 0);
   Object.assign(s.v, { stmLoPur: 0, cylFill: 0, loFill: 0, loPurFeed: 0 });
+  upgradeLube(s.lo, s.v);
 }
 
 export function stepLube(s, dt) {
@@ -78,9 +104,36 @@ export function stepLube(s, dt) {
   lo.tTc = lag(lo.tTc, lo.tIn + 22 * me.ntc * me.ntc + 45 * (f.tc_bearing || 0) * me.ntc, 30, dt);
 
   // ---- cylinder lubrication ----
-  const feed = f.cyl_lub_fail ? 0 : (Math.abs(me.rpm) > 5 ? (me.power / 1000) * 0.80 / 3.6e6 + 0.0002 : 0);   // kg/s: 0.8 g/kWh and a basic rate (0.9 g/kWh at sea; maker 0.63-1.05 for 2.1-3.5 % sulphur)
-  lo.cylFlow = lo.cylTank > 0.02 ? feed : 0;
-  lo.cylTank = clamp(lo.cylTank - (lo.cylFlow / 920) * dt + (v.cylFill ? 0.0006 * dt : 0), 0, 1.2);
+  const run = Math.abs(me.rpm) > 5, pR = ME.pwrR / 1000, loadF = Math.max(me.power, 0) / ME.pwrR;
+  lo.cylOrd = cylFeedOrder(clamp(lo.frf, CYL.frfMin, CYL.frfMax), clamp(lo.sSet, 0, 5), clamp(lo.ri, 100, 200));
+  // dosage part of the control: load-proportional down to 25 % load, speed-proportional below
+  const pDose = Math.max(loadF, CYL.loadBreak * rpmF / Math.cbrt(CYL.loadBreak)) * pR;                    // kW the dosage is reckoned for
+  const open = [v.cylOut1 && lo.cylTank > 0.02 ? 1 : 0, v.cylOut2 && lo.cylTank2 > 0.02 ? 1 : 0], nOpen = open[0] + open[1];
+  const want = run && !f.cyl_lub_fail ? (lo.cylOrd * pDose / 3.6e6) * (1 - 0.6 * (f.cyl_lub_low || 0)) : 0;   // kg/s
+  lo.cylFlow = nOpen ? want : 0;
+  const qv = lo.cylFlow / CYL.rho;
+  lo.cylTank = clamp(lo.cylTank - (open[0] ? qv / nOpen : 0) * dt + (v.cylFill ? 0.0006 * dt : 0), 0, 1.2);
+  lo.cylTank2 = clamp(lo.cylTank2 - (open[1] ? qv / nOpen : 0) * dt + (v.cylFill2 ? 0.0006 * dt : 0), 0, 1.2);
+  lo.cylUsed += lo.cylFlow * dt;
+  if (nOpen) lo.cylBn += (qv / CYL.vLine) * ((open[0] * CYL.bn[0] + open[1] * CYL.bn[1]) / nOpen - lo.cylBn) * dt;   // the oil in the line is used up first
+  lo.cylSpec = me.power > 2e5 ? (lo.cylFlow * 3.6e6) / (me.power / 1000) : 0;                                // g/kWh actually delivered
+  // cylinder condition as the scavenge drain oil shows it
+  if (run && me.power > 2e5) {
+    const sFuel = s.egc ? s.egc.sFuel : 2.7;
+    const cond = (1 + 0.2 * sat01((0.6 - loadF) / 0.4)) * (1 + 0.01 * clamp(75 - s.ht.tOut, 0, 30));        // more acid condenses on a cool liner
+    const feed = Math.max(lo.cylSpec, 0.05);
+    const bnRes = lo.cylBn - (CYL.k * sFuel * cond) / feed;
+    const corr = 8 * sat01((CYL.bnLow - bnRes) / CYL.bnLow) ** 1.5;                                          // acid not neutralised: corrosive wear
+    const dry = 5 * sat01((0.5 - feed) / 0.5);                                                               // oil film too thin
+    let dmg = 0;
+    for (let k = 1; k <= 6; k++) dmg += (6 * (f['liner' + k] || 0) + 4 * (f['ring' + k] || 0)) / 6;
+    lo.cylW = 1 + corr + dry + 0.08 * Math.max((s.fo.eng.cat || 0) - 10, 0) + 3 * sat01((me.wCarry || 0) / 0.15) + dmg;
+    lo.drBn = lag(lo.drBn, clamp(bnRes, 0, 100), 480, dt);
+    lo.drFe = lag(lo.drFe, clamp(CYL.fe0 * lo.cylW * (CYL.feedRef / Math.max(feed, 0.2)), 0, 2500), 480, dt);
+    lo.cylCorr += Math.max(corr + dry - 0.5, 0) * dt / 3600;                                                 // exposure [h, weighted]
+    lo.cylDep += (loadF > CYL.loadBreak ? sat01((bnRes - CYL.bnHigh) / 30) : 0) * dt / 3600;                                              // unused alkaline ash: deposits
+    if (corr + dry > 2) { const d = 2e-6 * (corr + dry - 2) * dt; for (let k = 1; k <= 6; k++) f['liner' + k] = Math.min(0.9, (f['liner' + k] || 0) + d * (0.9 + 0.04 * k)); }   // training time scale: hours, not weeks
+  }
 
   // ---- stern tube ----
   lo.stTank = clamp(lo.stTank - (f.st_seal || 0) * 0.00012 * dt, 0, 1);

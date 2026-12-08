@@ -36,6 +36,7 @@ export const LIMITS = {
   pur: { water: [0, 0.2], cat: [0, 15] },
   serv: { water: [0, 0.2], cat: [0, 15] },
   sett: { water: [0, 0.5], cat: [0, 60] },
+  drain: { bn: [15, 70], fe: [0, 200] },             // at sea load; typical guidance values, the engine maker's instructions for the engine apply
 };
 /** Sample points with the determinands of the test kit: [key, name, unit, decimals, resolution]. */
 export const SAMPLES = {
@@ -47,6 +48,7 @@ export const SAMPLES = {
   pur: ['Fuel: after the HFO purifiers', [['water', 'Water', '%', 2, 0.05], ['cat', 'Cat fines (Al + Si)', 'mg/kg', 0, 2]]],
   serv: ['Fuel: HFO service tank', [['water', 'Water', '%', 2, 0.05], ['cat', 'Cat fines (Al + Si)', 'mg/kg', 0, 2]]],
   sett: ['Fuel: HFO settling tank', [['water', 'Water', '%', 2, 0.05], ['cat', 'Cat fines (Al + Si)', 'mg/kg', 0, 2]]],
+  drain: ['Scavenge drain oil (cylinder condition)', [['bn', 'Residual base number', 'mg KOH/g', 0, 1], ['fe', 'Iron', 'mg/kg', 0, 5]]],
 };
 
 export function initChem(s) {
@@ -82,6 +84,7 @@ function sample(s, id) {
   if (id === 'hw') return { cl: c.hw.cl, o2: c.hw.o2, oil: s.stm.oilCont, t: s.stm.hw.t };
   if (id === 'ht' || id === 'lt') return { no2: c[id].no2, cl: c[id].cl, ph: coolPh(c[id]) };
   if (id === 'lo') return { water: s.lo.water, insol: s.lo.insol, visc: loVisc40(s) };
+  if (id === 'drain') return { bn: s.lo.drBn, fe: s.lo.drFe };
   if (id === 'pur') {                                   // sample cock after the purifiers in service
     const on = s.fo.pur.filter((p) => p.ok === 1), eff = (p) => sat01((p.tFeed - 60) / 35);
     return { water: (100 * s.fo.sett.water * on.reduce((a, p) => a + 1 - 0.97 * eff(p), 0)) / on.length, cat: on.reduce((a, p) => a + (p.cat ?? s.fo.sett.cat), 0) / on.length };
@@ -94,6 +97,7 @@ function lab(s, dt, log) {
   if (c.req) {
     const [op, a, b] = String(c.req).split(':'); c.req = '';
     if (op === 'test' && a === 'pur' && !s.fo.pur.some((p) => p.ok === 1)) log('LAB    No sample: no HFO purifier is delivering', 'event');
+    else if (op === 'test' && a === 'drain' && !(Math.abs(s.me.rpm) > 5 && s.lo.cylFlow > 0)) log('LAB    No sample: the scavenge drains give oil only with the engine running', 'event');
     else if (op === 'test' && SAMPLES[a] && !T.id) { T.id = a; T.t = 0; log(`LAB    Sample taken: ${SAMPLES[a][0]}`, 'event'); }
     else if (op === 'dose' && a in c.pend) {
       const q = clamp(+b || 0, 0, 50);

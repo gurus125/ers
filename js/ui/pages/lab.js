@@ -13,7 +13,7 @@ const flag = (v, l) => (!l ? '' : v < l[0] ? 'LOW' : v > l[1] ? 'HIGH' : 'in ran
 export function lab(host, ui) {
   const sim = ui.sim;
   const d = page(host, `<h2>Water Treatment &amp; Laboratory</h2>
-    <p class="lead">The condition of boiler water, cooling water, system oil and fuel is not shown by any instrument: take a sample, test it and act on the result. A test takes three minutes. Boiler water is kept in range by dosing and by blowing down; salts that come in with the feed stay in the boiler until they are blown down. Cooling water needs its inhibitor reserve restored after every leak and make-up.</p>
+    <p class="lead">The condition of boiler water, cooling water, system oil, fuel and of the cylinder liners is not shown by any instrument: take a sample, test it and act on the result. A test takes three minutes. Boiler water is kept in range by dosing and by blowing down; salts that come in with the feed stay in the boiler until they are blown down. Cooling water needs its inhibitor reserve restored after every leak and make-up.</p>
     <div class="row" style="gap:14px;align-items:stretch;flex-wrap:wrap">
       <div class="card" style="flex:1 1 300px;min-width:280px"><h3 style="margin:0 0 8px">Take a sample and test</h3><div id="btns" style="display:flex;flex-direction:column;gap:6px">${Object.entries(SAMPLES).map(([k, v]) => `<button data-test="${k}" style="text-align:left">${esc(v[0])}</button>`).join('')}</div><div id="prog" style="margin-top:10px;color:var(--dim)"></div></div>
       <div class="card" style="flex:2 1 520px;min-width:340px;padding:0;overflow:auto"><table class="tbl" id="last"></table></div>

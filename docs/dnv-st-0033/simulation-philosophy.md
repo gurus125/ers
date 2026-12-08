@@ -27,7 +27,9 @@ maker's equipment.
 - **Checked against published data.** The main engine is compared, with every release, with the
   performance figures and capacities its maker publishes for an engine of the same bore, stroke and
   rating; differences are stated (`docs/reference-data.md`). It is not the model of one particular
-  ship: where a centre has the trial reports of a reference ship, those take precedence.
+  ship: where a centre has the trial reports of a reference ship, those take precedence. Where a
+  published rule is combined with a model of the simulator's own (cylinder lubrication: the dosage
+  is published, the chemistry of the drain oil is not), the documents say which part is which.
 - **Complete procedures.** The plant can be taken from dead ship to full sea speed and back using
   only the controls an engineer has on board. Nothing is started "by the simulator".
 - **Repeatable.** The model is deterministic. The same actions give the same result on every

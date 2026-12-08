@@ -851,7 +851,38 @@
 - The turbocharger of this engine is matched for part load. Above about 80 % load the control system opens a bypass valve round the turbine; the page shows its position, and an alarm comes when the position does not follow the order.
 - A bypass valve that stays shut: more air than the engine is matched for, scavenge pressure, compression pressure and turbocharger speed above the reference. Keep the load where the valve would be shut anyway and tell the bridge why.
 
-## Malfunction library (249)
+### 26. Cylinder oil for the fuel in use: feed rate and drain oil analysis
+
+| | |
+|---|---|
+| Level | Operational / Management |
+| STCW / model course | A-III/1 · operate main and auxiliary machinery and associated control systems · A-III/2 · operation, surveillance, performance assessment and maintaining safety of propulsion plant and auxiliary machinery |
+| Initial condition | Full away at sea |
+| Time allowed | 75 min (simulated) |
+
+**Briefing.** The vessel left the emission control area during the night and the main engine was changed back to heavy fuel oil: 2.7 % sulphur according to the bunker delivery note. You take over the watch at sea speed. The chief engineer wants the cylinder condition checked on every watch after a change of fuel: sample the scavenge drain oil in the laboratory, compare the lubricator settings and the cylinder oil in service with the fuel in use, put right what you find and prove the result with a second sample. Report every defect of the machinery.
+
+| Objective | Points | Type |
+|---|---|---|
+| Scavenge drain oil tested: residual BN below the limit found | 10 | action |
+| BN 100 cylinder oil in service within 25 minutes | 15 | within 25:00 of the start |
+| Fuel sulphur of the bunker delivery note entered at the lubricator control (2.7 %) | 15 | within 25:00 of the start |
+| Never without cylinder oil: no lubricator non-flow alarm, no slow-down | 10 | maintain |
+| Delivery of the lubricators made good: 0.75 g/kWh or more reaches the cylinders | 15 | within 50:00 of the start |
+| Result proved: drain oil sample with residual BN 15 to 70 and iron not above 200 mg/kg | 20 | action |
+| Liners protected: no scuffing developed | 5 | maintain |
+| Main engine kept in service at sea speed | 10 | maintain |
+
+**Malfunctions to be diagnosed (5 points each):** Main engine – Cylinder lubricators deliver less than ordered (worn plungers).
+
+**Guidance for the trainee (shown on request):**
+
+- Page Water treatment & laboratory: sample "Scavenge drain oil". The residual base number is the alkaline reserve the oil still has when it leaves the liner; iron is the liner and ring material it carries away. A residual BN near zero means the acid from the fuel sulphur is not neutralised.
+- Page Lubricating oil, cylinder lubricator control: the feed rate is the feed rate factor times the fuel sulphur entered, never below 0.6 g/kWh. The sulphur is not measured: it is entered from the bunker delivery note. Two service tanks: BN 100 for high-sulphur fuel, BN 40 for low-sulphur fuel.
+- Change the oil in service by opening the outlet of the other tank before the first one is shut: with no tank open the lubricators run dry and the engine slows down. The oil already in the line is used up first, so the result comes after 20 to 30 minutes.
+- Compare the flow meter with what is ordered: ordered feed rate [g/kWh] × engine power [kW] / 1000 = kg/h. Lubricators that deliver less than ordered can be compensated with the running-in setting until they are overhauled at the next stop.
+
+## Malfunction library (250)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -913,6 +944,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Increased mechanical friction | variable |  |
 | Injection timing retarded (all units) | variable |  |
 | Cylinder lubricator failure | on/off |  |
+| Cylinder lubricators deliver less than ordered (worn plungers) | variable | No alarm: the scavenge drain oil shows a low residual BN and high iron although the settings are right |
 | Remote control system failure (bridge and control room levers dead) | on/off | The engine keeps its last speed: take it over at the local control stand |
 | Governor hunting (actuator linkage worn) | variable | Fuel index and speed swing with a period of about 6 s; steady in local control |
 
@@ -1174,7 +1206,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.1 Provision Ref. Compressor: overload trip | on/off |  |
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 
-## Alarm list (249)
+## Alarm list (250)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -1208,7 +1240,8 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | ME-SCAV-FIRE | Scavenge box fire detected - SLOW DOWN | > 110 | 5 |
 | ME-LINER-TH | Cylinder liner temperature high | > 215 | 10 |
 | ME-CYL-LO | Cylinder lubricator non-flow - SLOW DOWN | < 0.00005 | 20 |
-| ME-CYL-TK | Cylinder oil service tank level low | < 0.25 | 5 |
+| ME-CYL-TK | Cylinder oil service tank 1 (BN 100) level low | < 0.25 | 5 |
+| ME-CYL-TK2 | Cylinder oil service tank 2 (BN 40) level low | < 0.25 | 5 |
 | ME-TC-LO | Turbocharger LO outlet temperature high | > 85 | 5 |
 | ME-TC-LOH | Turbocharger LO outlet temperature high-high - SLOW DOWN | > 95 | 5 |
 | ME-TC-OVS | Turbocharger speed high | > 15900 | 5 |

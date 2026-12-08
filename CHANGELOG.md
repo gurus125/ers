@@ -7,6 +7,31 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.14.0 – 2026-12-08
+
+Cylinder lubrication after the rule the engine maker publishes, and the cylinder condition it decides.
+
+- **Feed rate.** Feed rate = feed rate factor × sulphur content of the fuel, never below 0.6 g/kWh,
+  factor adjustable 0.20 to 0.40 g/kWh per % sulphur (published range for a BN 100 oil), dosage
+  proportional to the load and, below 25 % load, to the speed. The sulphur content is entered at the
+  lubricator control from the bunker delivery note. Running-in setting 100 to 200 %. Before, the
+  lubricators delivered 0.8 g/kWh plus a basic rate whatever the fuel.
+- **Two cylinder oils.** Service tanks for BN 100 and BN 40 oil, each with filling and outlet valve;
+  the oil in the line is used up before the other grade reaches the lubricators. With no outlet open
+  the lubricators run dry: non-flow alarm and slow-down. New alarm for the level of tank 2.
+- **Cylinder condition.** Residual base number and iron of the scavenge drain oil, found by a
+  laboratory sample (new sample point). Too little alkali for the fuel sulphur: corrosive wear, iron
+  rises, the liners suffer. Too much: deposit exposure. Cat fines, water carried over from the
+  scavenge air cooler, cool jackets, liner and ring defects show in the same sample.
+- **Malfunction** "cylinder lubricators deliver less than ordered": no alarm; found by comparing the
+  flow meter with the order and by the drain oil; compensated with the running-in setting until the
+  lubricators are overhauled (existing job).
+- **Exercise 26** "Cylinder oil for the fuel in use", check-list 37, two conditions for the exercise
+  editor, functional test B-09 (provided in addition to the standard), new test tool
+  `tools/cyloil.mjs` (36 checks) in `npm test`, five checks in `tools/reference.mjs`.
+- The chemistry of the drain oil (coefficients, limits) is the simulator's own and labelled as such
+  in `docs/reference-data.md` section 7; only the dosage rule is taken from the publication.
+
 ## 1.13.0 – 2026-12-08
 
 Purpose: bring the generator engines to the data published for an auxiliary engine of their size,

@@ -18,6 +18,7 @@ import { ME, pSatW } from '../js/models/mainengine.js';
 import { AIR } from '../js/models/air.js';
 import { FO } from '../js/models/fuel.js';
 import { DGE } from '../js/models/electrical.js';
+import { CYL, cylFeedOrder } from '../js/models/lube.js';
 
 export const REF = {
   load: [25, 50, 75, 100], rpm: [75.6, 95.2, 109.0, 120.0],          // % of 9 000 kW, propeller curve through the rating
@@ -170,6 +171,21 @@ for (const key of ['iso', 'trop', 'cold']) {
   ok('Lubricating oil in the sump', s.lo.sump >= c.sump, `${s.lo.sump.toFixed(1)} / ${c.sump} m³`);
   ok('Auxiliary blower motors', MOTORS.blw1.kW >= c.blower && MOTORS.blw2.kW >= c.blower, `2 x ${MOTORS.blw1.kW} / 2 x ${c.blower} kW`);
   ok('Rating: mean effective pressure 19.1 bar at 9 000 kW and 120 r/min', Math.abs(ME.pwrR / (ME.z * ME.Vs * (ME.rpmR / 60)) / 1e5 - 19.1) < 0.1, (ME.pwrR / (ME.z * ME.Vs * (ME.rpmR / 60)) / 1e5).toFixed(1) + ' bar');
+}
+// ---------------- cylinder lubrication ----------------
+// Maker (project guide of the engine type, cylinder lubrication): feed rate = feed rate factor x sulphur content of the fuel,
+// factor 0.20-0.40 g/kWh per % sulphur with a BN 100 oil, not below 0.6 g/kWh, dosage proportional to the engine load.
+{
+  console.log('\nCylinder lubrication');
+  const sim = ic(), s = sim.s; sim.run(900);
+  const spec = (s.lo.cylFlow * 3.6e9) / s.me.power;
+  ok('Feed rate factor of the simulator inside the published 0.20-0.40 g/kWh per % sulphur', s.lo.frf >= 0.2 && s.lo.frf <= 0.4 && CYL.frfMin === 0.2 && CYL.frfMax === 0.4, `${s.lo.frf.toFixed(2)}`);
+  ok('Feed rate delivered at sea = factor x sulphur of the fuel in use', Math.abs(spec - s.lo.frf * s.egc.sFuel) < 0.02, `${spec.toFixed(2)} g/kWh with ${s.egc.sFuel.toFixed(1)} % S`);
+  ok('Feed rate for 2.1 to 3.5 % sulphur at the factor 0.30: 0.63 to 1.05 g/kWh', Math.abs(cylFeedOrder(0.3, 2.1) - 0.63) < 1e-9 && Math.abs(cylFeedOrder(0.3, 3.5) - 1.05) < 1e-9, `${cylFeedOrder(0.3, 2.1).toFixed(2)} to ${cylFeedOrder(0.3, 3.5).toFixed(2)} g/kWh`);
+  ok('Lowest feed rate 0.6 g/kWh on low-sulphur fuel', cylFeedOrder(0.3, 0.1) === 0.6 && CYL.feedMin === 0.6, `${cylFeedOrder(0.3, 0.1).toFixed(2)} g/kWh at 0.1 % S`);
+  const l0 = s.me.load; setRpm(sim, 96); sim.run(1500);
+  const spec2 = (s.lo.cylFlow * 3.6e9) / s.me.power;
+  ok('Dosage proportional to the load: the same feed rate per kWh at reduced load', s.me.load < l0 - 15 && Math.abs(spec2 - spec) < 0.02, `${spec2.toFixed(2)} g/kWh at ${s.me.load.toFixed(0)} % load`);
 }
 // ---------------- generator engines ----------------
 // Published for an auxiliary engine of the size of the simulator's (seven cylinders 225 x 300 mm, 994 kW at 720 r/min; project

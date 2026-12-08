@@ -83,6 +83,8 @@ export const CONDITIONS = [
   { id: 'cool_water', grp: 'Laboratory', text: 'Jacket and LT cooling water in the recommended range (nitrite, chlorides, pH)', check: (s) => ['ht', 'lt'].every((k) => inRange(k, { ...s.chem[k], ph: coolPh(s.chem[k]) })) },
   { id: 'cat_eng', grp: 'Laboratory', text: 'Cat fines in the fuel at the engine not above', p: 'num', unit: 'mg/kg', def: 15, check: (s, v) => s.fo.eng.cat <= v },
   { id: 'lo_insol', grp: 'Laboratory', text: 'Insolubles in the system oil not above', p: 'num', unit: '%', def: 1, check: (s, v) => s.lo.insol <= v },
+  { id: 'cyl_bn', grp: 'Laboratory', text: 'Scavenge drain oil: residual BN in the recommended range and iron not above', p: 'num', unit: 'mg/kg', def: 200, check: (s, v) => s.lo.drBn >= LIMITS.drain.bn[0] && s.lo.drBn <= LIMITS.drain.bn[1] && s.lo.drFe <= v },
+  { id: 'cyl_feed', grp: 'Laboratory', text: 'Cylinder oil delivered to the engine at least', p: 'num', unit: 'g/kWh', def: 0.75, check: (s, v) => s.lo.cylSpec >= v },
   { id: 'igg', grp: 'Cargo', text: 'Inert gas delivered to deck within the oxygen limit', check: (s) => !!s.igg.toDeck },
   { id: 'tank_p', grp: 'Cargo', text: 'Cargo tank pressure at least', p: 'num', unit: 'kPa', def: 2, check: (s, v) => s.igg.pDeck >= v },
   { id: 'tank_o2', grp: 'Cargo', text: 'Cargo tank atmosphere oxygen not above', p: 'num', unit: '%', def: 8, check: (s, v) => s.igg.o2Tk <= v },

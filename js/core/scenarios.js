@@ -563,6 +563,33 @@ export const SCENARIOS = [
       { text: 'Main engine kept in service at sea speed', pts: 5, maintain: true, check: (s) => s.me.rpm > 100 },
     ],
   },
+  {
+    id: 'cyloil', title: '26. Cylinder oil for the fuel in use: feed rate and drain oil analysis', level: 'Operational / Management', ic: 'sea', minutes: 75,
+    stcw: 'A-III/1 · operate main and auxiliary machinery and associated control systems · A-III/2 · operation, surveillance, performance assessment and maintaining safety of propulsion plant and auxiliary machinery',
+    brief: 'The vessel left the emission control area during the night and the main engine was changed back to heavy fuel oil: 2.7 % sulphur according to the bunker delivery note. You take over the watch at sea speed. The chief engineer wants the cylinder condition checked on every watch after a change of fuel: sample the scavenge drain oil in the laboratory, compare the lubricator settings and the cylinder oil in service with the fuel in use, put right what you find and prove the result with a second sample. Report every defect of the machinery.',
+    hints: [
+      'Page Water treatment & laboratory: sample "Scavenge drain oil". The residual base number is the alkaline reserve the oil still has when it leaves the liner; iron is the liner and ring material it carries away. A residual BN near zero means the acid from the fuel sulphur is not neutralised.',
+      'Page Lubricating oil, cylinder lubricator control: the feed rate is the feed rate factor times the fuel sulphur entered, never below 0.6 g/kWh. The sulphur is not measured: it is entered from the bunker delivery note. Two service tanks: BN 100 for high-sulphur fuel, BN 40 for low-sulphur fuel.',
+      'Change the oil in service by opening the outlet of the other tank before the first one is shut: with no tank open the lubricators run dry and the engine slows down. The oil already in the line is used up first, so the result comes after 20 to 30 minutes.',
+      'Compare the flow meter with what is ordered: ordered feed rate [g/kWh] × engine power [kW] / 1000 = kg/h. Lubricators that deliver less than ordered can be compensated with the running-in setting until they are overhauled at the next stop.',
+    ],
+    setup: (sim) => {
+      const s = sim.s, lo = s.lo;
+      lo.sSet = 0.1; s.v.cylOut1 = 0; s.v.cylOut2 = 1; lo.cylBn = 40; lo.drBn = 0; lo.drFe = 760;    // as left after the passage on low-sulphur fuel
+      sim.fault('cyl_lub_low', 0.6);
+    },
+    diag: ['cyl_lub_low'],
+    tasks: [
+      { text: 'Scavenge drain oil tested: residual BN below the limit found', pts: 10, check: (s) => s.chem.res.some((r) => r.id === 'drain' && r.t > s.scn.t0 && r.v.bn < 15) },
+      { text: 'BN 100 cylinder oil in service within 25 minutes', pts: 15, within: 1500, check: (s) => !!s.v.cylOut1 && !s.v.cylOut2 },
+      { text: 'Fuel sulphur of the bunker delivery note entered at the lubricator control (2.7 %)', pts: 15, within: 1500, check: (s) => Math.abs(s.lo.sSet - 2.7) <= 0.2 },
+      { text: 'Never without cylinder oil: no lubricator non-flow alarm, no slow-down', pts: 10, maintain: true, check: (s) => !(s.al.st['ME-CYL-LO'] && s.al.st['ME-CYL-LO'].a) && !s.mec.sld },
+      { text: 'Delivery of the lubricators made good: 0.75 g/kWh or more reaches the cylinders', pts: 15, within: 3000, check: (s) => s.lo.cylSpec >= 0.75 && s.lo.cylBn > 70 },
+      { text: 'Result proved: drain oil sample with residual BN 15 to 70 and iron not above 200 mg/kg', pts: 20, check: (s) => s.chem.res.some((r) => r.id === 'drain' && r.t > s.scn.t0 && r.v.bn >= 15 && r.v.bn <= 70 && r.v.fe <= 200) },
+      { text: 'Liners protected: no scuffing developed', pts: 5, maintain: true, check: (s) => (s.f.liner1 || 0) < 0.06 },
+      { text: 'Main engine kept in service at sea speed', pts: 10, maintain: true, check: (s) => s.me.rpm > 100 },
+    ],
+  },
 ];
 
 export class ScenarioEngine {
