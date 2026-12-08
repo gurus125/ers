@@ -1,4 +1,4 @@
-# Reference data: main engine and its auxiliary systems
+# Reference data: main engine, its auxiliary systems and the generator engines
 
 The simulator is a generic plant. Its main engine is not a model of one maker's product, but it has
 to behave like engines of its size do. From release 1.12.0 its performance is checked against data
@@ -19,8 +19,9 @@ reference ship, and it is not a certification.
 | Source | Used for |
 |---|---|
 | Everllence (formerly MAN Energy Solutions), *Marine engine programme 2026* – [document](https://www.everllence.com/docs/default-source/marine-documents/everllence-marine-engine-programme-2026.pdf?sfvrsn=88c90321_24) | Reference conditions of the consumption figures (lower calorific value 42 700 kJ/kg; ISO conditions: air 25 °C, 1 000 mbar, cooling water 25 °C); tolerances of the consumption (5 % at 85–100 % load, 6 % at 65–85 %, 7 % at 50–65 %, below 50 % for guidance only) |
-| *Project guide* of a current 500 mm bore engine of the same maker – [printed edition](https://www.everllence.com/applications/projectguides/2stroke/content/printed/S50ME-C9_7-GI.pdf), [index of project guides](https://www.everllence.com/marine/products/planning-tools-and-downloads/project-guides) | Design values of the auxiliary systems (pump heads, temperatures, fuel viscosity at the engine); ambient conditions for which the power is valid (air 45 °C, sea water 32 °C); change of the consumption with the ambient conditions; exhaust gas bypass tuning; list of alarm, slow-down and shut-down channels; turbocharger overspeed protection |
+| *Project guide* of the engine type chosen in the calculation tool (in the maker's list of replaced engines) – [printed edition](https://www.everllence.com/applications/projectguides/2stroke/content/printed/replaced/S50ME-C8_5.pdf), [index of project guides](https://www.everllence.com/marine/products/planning-tools-and-downloads/project-guides); the guide of a current 500 mm bore engine – [printed edition](https://www.everllence.com/applications/projectguides/2stroke/content/printed/S50ME-C9_7-GI.pdf) – gives the same values | Design values of the auxiliary systems (pump heads, temperatures, fuel viscosity at the engine); ambient conditions for which the power is valid (air 45 °C, sea water 32 °C); change of the consumption with the ambient conditions; exhaust gas bypass tuning; list of alarm, slow-down and shut-down channels; turbocharger overspeed protection; capacities of generating sets of the same maker |
 | *CEAS engine calculations*, the maker's public online tool – [page](https://www.everllence.com/marine/products/planning-tools-and-downloads/ceas-engine-calculations/) | Engine data report and performance table for the rating of the simulator's engine, calculated on 8 December 2026: part-load figures at ISO, tropical and cold (10 °C) conditions, guidance figures for the steam from an exhaust gas boiler, heat flows, capacities of pumps, coolers, tanks and of the starting air system |
+| *Project guide* of a medium-speed generating set of the same maker (225 × 300 mm, 720 r/min) – [document](https://www.everllence.com/applications/projectguides/4stroke/Genset/PG_G-IMO_L2330H%20Mk2.pdf) | Generator engines: consumption at part load with tolerance and reference conditions, consumption at idle, normal operating values at full load, set points of alarm and automatic stop, starting air per start (release 1.13.0) |
 
 Engine chosen in the tool: six cylinders 500 × 2000 mm, type S50ME-C8.5 (in the catalogue of
 replaced engines; nominal rating 9 960 kW at 127 r/min), specified rating **9 000 kW at 120 r/min**
@@ -49,7 +50,7 @@ screens is about 5 % higher).
 | Scavenge air pressure bar abs | 1.43 / 1.47 (−3 %) | 2.28 / 2.25 (+1 %) | 3.19 / 3.26 (−2 %) | 3.84 / 3.91 (−2 %) | none stated |
 | Scavenge air temperature °C | 32 / 33 | 30 / 29 | 34 / 33 | 37 / 37 | none stated |
 | Scavenge air cooler heat, sensible kW | 207 / 270 (−23 %) | 996 / 1 060 (−6 %) | 2 000 / 2 280 (−12 %) | 2 856 / 3 190 (−10 %) | none stated |
-| Jacket water heat kW | 553 / 580 (−5 %) | 809 / 820 (−1 %) | 1 029 / 1 070 (−4 %) | 1 297 / 1 310 (−1 %) | +10 / −15 % |
+| Jacket water heat kW | 553 / 580 (−5 %) | 808 / 820 (−1 %) | 1 029 / 1 070 (−4 %) | 1 297 / 1 310 (−1 %) | +10 / −15 % |
 | Lubricating oil heat kW | 288 / 310 (−7 %) | 434 / 440 (−1 %) | 571 / 560 (+2 %) | 661 / 690 (−4 %) | ±10 % |
 | Steam from the exhaust gas boiler kg/h | 512 / 710 (−28 %) | 651 / 930 (−30 %) | 684 / 900 (−24 %) | 1 906 / 2 100 (−9 %) | guidance figure |
 <!-- /table:iso -->
@@ -65,7 +66,7 @@ screens is about 5 % higher).
 | Air consumption kg/s | 6.2 / 6.1 (+2 %) | 10.4 / 10.4 (0 %) | 14.3 / 15.2 (−6 %) | 17.2 / 17.9 (−4 %) |
 | Scavenge air pressure bar abs | 1.39 / 1.41 (−2 %) | 2.14 / 2.11 (+1 %) | 3.02 / 3.02 (0 %) | 3.59 / 3.65 (−2 %) |
 | Scavenge air temperature °C | 43 / 43 | 41 / 39 | 44 / 43 | 48 / 46 |
-| Scavenge air cooler heat, sensible kW | 241 / 280 (−14 %) | 1 001 / 1 030 (−3 %) | 2 035 / 2 190 (−7 %) | 2 847 / 3 080 (−8 %) |
+| Scavenge air cooler heat, sensible kW | 241 / 280 (−14 %) | 1 000 / 1 030 (−3 %) | 2 035 / 2 190 (−7 %) | 2 847 / 3 080 (−8 %) |
 | Jacket water heat kW | 572 / 590 (−3 %) | 831 / 830 (0 %) | 1 054 / 1 080 (−2 %) | 1 323 / 1 320 (0 %) |
 | Lubricating oil heat kW | 287 / 310 (−7 %) | 429 / 440 (−2 %) | 565 / 560 (+1 %) | 662 / 700 (−5 %) |
 | Condensate from the air cooler t/24 h | 2.9 / 5.2 | 12.5 / 15.4 | 21.1 / 26.7 | 25.4 / 32.6 |
@@ -185,7 +186,7 @@ serves three diesel generators, the auxiliaries and the accommodation:
 | Lubricating oil separator | 1 350 l/h | one separator, oil heated to 88 °C; the throughput is not a variable of the model |
 | Starting air receivers (12 starts) | 2 × 4.5 m³, 30 bar | 2 × 6.0 m³, 30 bar; 12 consecutive starts are tested in `tools/rules.mjs` |
 | Starting air compressors | 270 m³/h in total | 2 × 345 m³/h free air |
-| Auxiliary blowers | 2 × 35 kW | 2 × 40 kW |
+| Auxiliary blowers | 2 × 35 kW; start at 25 to 35 % load, stop at 30 to 40 % | 2 × 40 kW; start at 31 % load (scavenge pressure 0.54 bar), stop at 35 % (0.71 bar) |
 | Central cooler | 5 450 kW, 32 °C sea water, 36 °C fresh water | 6 800 kW at rated power with all consumers; with 32 °C sea water holds 36 °C up to 93 % load (control valve 92 % open) and 36.3 °C at rated power (valve fully open) |
 | Jacket water cooler / lubricating oil cooler | 1 460 kW / 770 kW | heat flows at full load 1 300 kW / 660 kW |
 
@@ -224,3 +225,60 @@ The project guide lists the channels that the engine maker requires; it does not
 
 Slow-downs of the simulator that are not on the maker's list for the engine (lubricating oil inlet
 temperature, cylinder lubricator, stern tube bearing) are common on ships' alarm lists and are kept.
+
+## 6. Generator engines (1.13.0)
+
+The simulator's three generating sets give 900 kW at 450 V, 60 Hz and 720 r/min. They are compared
+with the published data of a seven-cylinder medium-speed engine of 225 mm bore and 300 mm stroke:
+994 kW at 720 r/min, which with a generator efficiency of 95 % is 944 kW electrical – the
+simulator's generator is rated 5 % below what the engine can give.
+
+Taken from the publication and now used by the model (`DGE` in `js/models/electrical.js`):
+
+| Item | Published | Simulator before 1.13.0 |
+|---|---|---|
+| Consumption at 100 / 85 / 75 / 50 / 25 % load | 188.3 / 188.3 / 188.2 / 194.5 / 219.6 g/kWh at 42 700 kJ/kg, without engine-driven pumps, tolerance +5 %; 13 kg/h at idle | 192 g per kWh *electrical* at full load with a part-load term, the same mass for every fuel |
+| Lubricating oil pressure at the engine | normal 3.1 to 4.5 bar; alarm 3.0 bar; automatic stop 2.5 bar | 4.6 bar; alarm 2.5 bar; stop 1.5 bar |
+| Lubricating oil temperature at the engine inlet | set point 66 °C, normal 50 to 72 °C; alarm 85 °C; stop 95 °C | 58 to 70 °C; no alarm |
+| Cooling water at the engine outlet | set point 82 °C, normal 70 to 85 °C; alarm 90 °C; stop 95 °C | 76 to 85 °C; alarm 92 °C; stop 98 °C |
+| Exhaust gas after the cylinders | 315 to 430 °C at full load; alarm 450 °C | one exhaust temperature, 480 °C at full load, alarm 520 °C |
+| Exhaust gas after the turbocharger | 305 to 385 °C at full load | not shown |
+| Charge air after the cooler | 2.2 to 2.7 bar, 35 to 55 °C; alarm 65 °C | not shown |
+| Overspeed stop | 825 r/min | 828 r/min (115 %) |
+| Starting air | 1.5 Nm³ per start | 1.1 Nm³ |
+
+The consumption is now a quantity of heat: on heavy fuel oil of 40 500 kJ/kg the sets burn 5 % more
+mass than on the reference fuel. For the engine-driven pumps 2 % is added; the publication gives the
+addition by formula for each pump, and the 2 % is a *typical* value.
+
+Simulator at five loads (`node tools/reference.mjs`; the sets share the load equally, three sets at
+25 %, two at 50 %, one above):
+
+<!-- table:gen -->
+| Engine load | 25 % | 50 % | 75 % | 85 % | 100 % | Published, full load |
+|---|---|---|---|---|---|---|
+| Electrical output kW | 236 | 472 | 708 | 803 | 945 |  |
+| Fuel consumption g/kWh (simulator / published) | 224.1 / 219.6 (+2 %) | 198.5 / 194.5 (+2 %) | 192.0 / 188.2 (+2 %) | 192.1 / 188.3 (+2 %) | 192.1 / 188.3 (+2 %) | tolerance +5 % |
+| Lubricating oil pressure bar | 4.2 | 4.1 | 4.1 | 4.1 | 4.1 | 3.1 to 4.5 |
+| Lubricating oil at the engine inlet °C | 62 | 64 | 66 | 67 | 68 | 50 to 72 |
+| Cooling water at the engine outlet °C | 79 | 81 | 82 | 82 | 83 | 70 to 85 |
+| Exhaust gas after the cylinders °C | 236 | 293 | 349 | 371 | 405 | 315 to 430 |
+| Exhaust gas after the turbocharger °C | 220 | 250 | 280 | 292 | 310 | 305 to 385 |
+| Charge air pressure bar | 0.51 | 1.12 | 1.79 | 2.05 | 2.44 | 2.2 to 2.7 |
+| Charge air temperature °C | 44 | 47 | 49 | 50 | 52 | 35 to 55 |
+| Heat to the cooling water kW | 178 | 309 | 430 | 490 | 574 | coolers 901 kW at 100 % |
+<!-- /table:gen -->
+
+- **Heat to the cooling water.** The publication gives the capacities of the coolers (cylinder
+  cooling water 302 kW, charge air 505 kW, lubricating oil 94 kW at 994 kW). Together with the
+  published consumption, exhaust gas flow (8.2 t/h) and exhaust temperature they add up to 120 % of
+  the fuel heat: they are sizing figures with margins. The simulator's sets give the cooling water
+  what the fuel heat leaves after shaft power, exhaust gas and radiation – about 570 kW at full load.
+- **At 100 % engine load the generator is overloaded** (944 kW against 900 kW rated): the
+  overload, preferential trip and overcurrent alarms of the switchboard stand, as they should.
+- **Protection in the plant.** With the oil pressure of a set falling slowly the alarm comes at
+  3.0 bar and the engine stops at 2.5 bar; with its cooling water temperature rising the alarm comes
+  at 90 °C and the stop at 95 °C; the other set keeps the switchboard alive. Both are tested.
+- Not taken over: prelubrication, nozzle cooling, fuel pressure and turbocharger oil pressure
+  channels (not modelled); the second high-temperature alarm stage at 93 °C.
+

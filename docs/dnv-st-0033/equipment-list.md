@@ -1,6 +1,6 @@
 # Instrument and Equipment List
 
-*Engine Room Simulator 1.12.0 (2026-12-08) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.13.0 (2026-12-08) · MT TRAINING STAR · two-stroke diesel product tanker*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.2.4]. Part A lists what the training centre installs; part B lists the
@@ -17,7 +17,7 @@ simulated machinery, which is identical on every station because it is part of t
 | Server | Any PC with Node.js 18 or later running `tools/serve.mjs` (static files and classroom relay); or any static web host for stand-alone stations | |
 | Network | Local network or internet between stations and server; about 5 kbit/s per station, about 150 kbit/s to each station of a watch team | |
 | Printer (optional) | Any printer of the instructor PC for the alarm and event log and the debriefing report | |
-| Software release | Engine Room Simulator 1.12.0 of 2026-12-08 | |
+| Software release | Engine Room Simulator 1.13.0 of 2026-12-08 | |
 
 The simulator needs no licence dongle, no database and no connection to the internet. For remote (cloud) delivery
 the same folder is placed on a web server reachable by the students; see the operation manual.
@@ -126,7 +126,7 @@ the same folder is placed on a web server reachable by the students; see the ope
 | Galley & Laundry | 55 | Main switchboard 450 V | 1 |
 | Deck Machinery / Workshop | 40 | Main switchboard 450 V | 2 |
 
-### Alarm and monitoring system (243 alarm points)
+### Alarm and monitoring system (249 alarm points)
 
 | Group | Points | With automatic action (slow-down, shut-down, trip) |
 |---|---|---|
@@ -135,7 +135,7 @@ the same folder is placed on a web server reachable by the students; see the ope
 | Fuel oil | 16 | 0 |
 | Auxiliary systems, hull and deck | 48 | 0 |
 | Compressed air | 3 | 0 |
-| Electrical power plant | 104 | 0 |
+| Electrical power plant | 110 | 0 |
 | Steam plant | 11 | 0 |
 | Fire and safety | 1 | 0 |
 

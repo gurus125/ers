@@ -49,14 +49,18 @@ export function msb(host, ui) {
     m.val(x + 130, 455, { label: 'Reactive', fn: (s) => g(s).q, unit: 'kVAr', dec: 0, w: 100 });
     m.val(x + 244, 455, { label: 'Power factor', fn: (s) => g(s).pf, dec: 2, w: 100, unit: '' });
     m.dyn(x + 344, 451, (s) => { const G = g(s); return Math.hypot(G.p, G.q) < 6 ? '' : G.p < -5 ? 'REVERSE' : G.q >= 0 ? 'lag' : 'LEAD'; }, { anchor: 'end', cls: 'note' });
-    m.val(x + 16, 505, { label: 'Engine speed', fn: (s) => g(s).n * 720, unit: 'rpm', dec: 0, w: 100 });
-    m.val(x + 130, 505, { label: 'Exhaust temp', fn: (s) => g(s).tExh, unit: '°C', dec: 0, w: 100, alarm: `DG${i + 1}-EXH-TH` });
-    m.val(x + 244, 505, { label: 'Fuel rack', fn: (s) => (g(s).rack / (1 + EL.fric)) * 100, unit: '%', dec: 0, w: 100 });
-    m.val(x + 16, 555, { label: 'LO pressure', fn: (s) => g(s).pLo, unit: 'bar', w: 100, alarm: `DG${i + 1}-LO-PL` });
-    m.val(x + 130, 555, { label: 'CW outlet', fn: (s) => g(s).tHt, unit: '°C', dec: 0, w: 100, alarm: `DG${i + 1}-HT-TH` });
-    m.val(x + 244, 555, { label: 'Running hours', fn: (s) => g(s).hours, unit: 'h', w: 100 });
+    const W = 76, col = (n) => x + 16 + 84 * n;
+    m.val(col(0), 505, { label: 'Engine speed', fn: (s) => g(s).n * 720, unit: 'rpm', dec: 0, w: W });
+    m.val(col(1), 505, { label: 'Fuel rack', fn: (s) => (g(s).rack / (1 + EL.fric)) * 100, unit: '%', dec: 0, w: W });
+    m.val(col(2), 505, { label: 'Charge air', fn: (s) => g(s).pCa || 0, unit: 'bar', dec: 2, w: W });
+    m.val(col(3), 505, { label: 'Ch. air temp', fn: (s) => g(s).tCa ?? s.env.tER, unit: '°C', dec: 0, w: W, alarm: `DG${i + 1}-CA-TH` });
+    m.val(col(0), 555, { label: 'LO pressure', fn: (s) => g(s).pLo, unit: 'bar', w: W, alarm: `DG${i + 1}-LO-PL` });
+    m.val(col(1), 555, { label: 'LO inlet', fn: (s) => g(s).tLo, unit: '°C', dec: 0, w: W, alarm: `DG${i + 1}-LO-TH` });
+    m.val(col(2), 555, { label: 'CW outlet', fn: (s) => g(s).tHt, unit: '°C', dec: 0, w: W, alarm: `DG${i + 1}-HT-TH` });
+    m.val(col(3), 555, { label: 'Exh. cylinders', fn: (s) => g(s).tExh, unit: '°C', dec: 0, w: W, alarm: `DG${i + 1}-EXH-TH` });
     // engine control
     m.text(x + 16, 606, 'ENGINE', { cls: 'vlabel' });
+    m.dyn(x + 344, 606, (s) => `${g(s).hours.toFixed(0)} running hours`, { anchor: 'end', cls: 'note' });
     m.button(x + 16, 612, 76, 34, 'START', () => { const r = sim.gen(i, 'start'); if (r) ui.toast(`DG${i + 1}: ${r}`, 'bad'); }, { active: (s) => g(s).phase === 'start' || g(s).phase === 'run', color: 'green' });
     m.button(x + 98, 612, 76, 34, 'STOP', () => sim.gen(i, 'stop'), { active: (s) => g(s).phase === 'cool' || g(s).unload, color: 'amber' });
     m.button(x + 180, 612, 76, 34, 'RESET', () => sim.gen(i, 'reset'), { active: (s) => !!g(s).trip, color: 'red' });

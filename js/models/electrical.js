@@ -18,6 +18,32 @@ export const EL = {
 };
 const TAU = 2 * Math.PI;
 
+// Generator engines. The figures are those the maker publishes for a medium-speed auxiliary engine of this size
+// (seven cylinders 225 x 300 mm, 994 kW at 720 r/min, generator efficiency 95 %; sources in docs/reference-data.md):
+// fuel in kg/h against the fraction of the engine power on the reference fuel of 42.7 MJ/kg, without engine-driven
+// pumps (188 g/kWh from 75 to 100 % load, 195 at 50 %, 220 at 25 %, 13 kg/h at idle); normal values at full load and
+// the set points of alarm and automatic stop. The 2 % for the engine-driven pumps is a typical value.
+export const DGE = {
+  pR: 994, etaGen: 0.95, lcv: 42.7e6, pumps: 1.02,
+  fuel: [[0, 13], [0.25, 54.6], [0.5, 96.7], [0.75, 140.3], [0.85, 159.1], [1, 187.2], [1.1, 207.7]],
+  loP: 4.2, loAl: 3.0, loSd: 2.5,          // lubricating oil pressure at the engine inlet [bar]: normal 3.1-4.5
+  loT: 66, loTAl: 85, loTSd: 95,           // lubricating oil temperature at the engine inlet [C]: normal 50-72
+  htT: 82, htAl: 90, htSd: 95,             // cooling water at the engine outlet [C]: normal 70-85
+  exh: 405, exhAl: 450,                    // exhaust gas after the cylinders at full load [C]: normal 315-430
+  exhTc: 310,                              // exhaust gas after the turbocharger at full load [C]: normal 305-385
+  air: 8.03 * 994 / 3600, rad: 42e3,       // air flow at full load [kg/s] (8.03 kg/kWh), heat radiated to the engine room [W]
+  pCa: 2.4, tCaAl: 65,                     // charge air after the cooler: 2.2-2.7 bar, 35-55 C
+  ovs: 825 / 720,                          // overspeed stop: 825 r/min
+  startAir: 1.5,                           // starting air per start [Nm3]
+};
+/** Fuel consumption [kg/s] of one generator engine at the electrical output pEl [kW] on fuel of the calorific value lhv. */
+export function dgFuelRate(pEl, lhv = DGE.lcv) {
+  const x = clamp(Math.max(pEl, 0) / DGE.etaGen / DGE.pR, 0, 1.25), F = DGE.fuel;
+  let i = 1; while (i < F.length - 1 && x > F[i][0]) i++;
+  const kgh = F[i - 1][1] + ((F[i][1] - F[i - 1][1]) * (x - F[i - 1][0])) / (F[i][0] - F[i - 1][0]);
+  return (kgh * DGE.pumps * DGE.lcv) / lhv / 3600;
+}
+
 // Protection relay of each generator breaker. Currents per unit of the rated current (1443 A), power
 // per unit of 900 kW, voltage and frequency per unit of 450 V / 60 Hz, delays in seconds.
 //   oc / ocT  overcurrent long-time: pick-up, delay at 1.2 x pick-up (inverse time characteristic)
@@ -39,7 +65,7 @@ const avr = (g, k, f) => (1 - 0.5 * (f['dg_avr' + k] || 0)) * (g.avrDmg ? 0.06 :
 function newGen(i) {
   return {
     phase: 'stop', n: 0, ref: 1.0, rack: 0, boost: 0, pm: 0, cb: 0, vref: 1.0, v: 0, p: 0, q: 0, i: 0, pf: 1,
-    th: 0, mode: 'auto', prio: i + 1, t: 0, revT: 0, ocT: 0, uvT: 0, trip: '', tHt: 30, tLo: 30, pLo: 0, tExh: 30,
+    th: 0, mode: 'auto', prio: i + 1, t: 0, revT: 0, ocT: 0, uvT: 0, trip: '', tHt: 30, tLo: 30, pLo: 0, tExh: 30, tTc: 30, tCa: 30, pCa: 0,
     hours: 0, unload: 0, syncReq: 0, loT: 0, mf: 0,
     // test and maintenance: isolated and locked off, breaker in the TEST position, AVR disconnected and
     // rotating diodes short-circuited for insulation tests, AVR damaged / being replaced, winding temperature
@@ -83,7 +109,7 @@ export function genStart(s, i) {
   if (g.iso) return 'isolated and locked off';
   if (g.avrOut) return 'AVR disconnected for insulation test';
   if (s.air.pDg < 9) return 'starting air pressure low';
-  g.phase = 'start'; g.t = 0; s.el.dgAir += 1.4;
+  g.phase = 'start'; g.t = 0; s.el.dgAir += DGE.startAir * 1.293;      // kg of air per start
   return '';
 }
 export function genStop(s, i) {
@@ -290,23 +316,33 @@ export function stepEL(s, dt) {
     if (g.cb) g.test = 0;                                     // the TEST position exists only with the breaker open
     if (g.avrFix > 0) { g.avrFix -= dt; if (g.avrFix <= 0) { g.avrFix = 0; g.avrDmg = 0; } }
     // auxiliaries: engine-driven LO pump, HT cooling against LT system, exhaust
-    const pl = (4.6 * Math.min(g.n, 1) ** 2 + (bus.live && g.phase === 'stop' ? 0.5 : 0)) * (1 - 0.8 * (f['dg_lo' + k] || 0));
+    const pl = (DGE.loP * Math.min(g.n, 1) ** 2 + (bus.live && g.phase === 'stop' ? 0.5 : 0)) * (1 - 0.8 * (f['dg_lo' + k] || 0));
     g.pLo = lag(g.pLo, pl, 1, dt);
     const cool = s.lt.flow > 20 ? 1 : 0;
-    const tHtT = running ? (cool ? 76 + 9 * load + 25 * (f['dg_ht' + k] || 0) : 130) : Math.max(s.env.tER, bus.live ? 45 : 0);
+    const eLoad = clamp(Math.max(g.p, 0) / DGE.etaGen / DGE.pR, 0, 1.25), dFuel = f['dg_fuel' + k] || 0;      // engine load
+    const tHtT = running ? (cool ? DGE.htT - 4 + 5 * eLoad + 25 * (f['dg_ht' + k] || 0) : 130) : Math.max(s.env.tER, bus.live ? 45 : 0);
     g.tHt = lag(g.tHt, tHtT, running ? (cool ? 60 : 240) : 2400, dt);
-    g.tLo = lag(g.tLo, running ? 58 + 12 * load + (cool ? 0 : 30) : s.env.tER + 5, running ? 180 : 3000, dt);
-    g.tExh = lag(g.tExh, running ? 190 + 290 * load + 60 * (f['dg_fuel' + k] || 0) : s.env.tER, running ? 15 : 900, dt);
+    g.tLo = lag(g.tLo, running ? DGE.loT - 6 + 8 * eLoad + (cool ? 0 : 30) : s.env.tER + 5, running ? 180 : 3000, dt);
+    g.tExh = lag(g.tExh, running ? 180 + (DGE.exh - 180) * eLoad + 60 * dFuel : s.env.tER, running ? 15 : 900, dt);
+    g.tTc = lag(g.tTc ?? s.env.tER, running ? 190 + (DGE.exhTc - 190) * eLoad + 40 * dFuel : s.env.tER, running ? 25 : 900, dt);
+    g.pCa = running ? DGE.pCa * Math.max(g.boost - E.fric, 0) ** 1.15 * Math.min(g.n, 1.1) ** 2 : 0;
+    g.tCa = lag(g.tCa ?? s.env.tER, running ? (cool ? s.lt.tSup + 5 + 11 * eLoad : 60 + 50 * eLoad) : s.env.tER, running ? 60 : 1800, dt);
     if (running) {
       g.hours += dt / 3600;
-      g.mf = ((Math.max(g.p, 0) * (192 + 45 * (1 - load) ** 2) + 9000 * g.n) / 3.6e6);      // kg/s
+      const lhv = s.fo.dgSel === 1 ? s.fo.eng.lhv : DGE.lcv;
+      g.mf = dgFuelRate(g.p, lhv) * Math.min(1, 0.3 + 0.8 * g.n);      // kg/s
       dgFuel += g.mf;
-    } else g.mf = 0;
+      // heat to the cooling water (jackets, charge air, lubricating oil): what the fuel heat leaves after shaft power,
+      // exhaust gas and radiation
+      const mGas = DGE.air * (0.3 + 0.7 * eLoad) * Math.min(g.n, 1) + g.mf;
+      g.qCool = Math.max(g.mf * lhv - (Math.max(g.p, 0) / DGE.etaGen) * 1000 - mGas * 1070 * (g.tTc - s.env.tER) - DGE.rad * (0.5 + 0.5 * eLoad), 0);
+    } else { g.mf = 0; g.qCool = 0; }
     // engine protections
     if (g.phase === 'run' || g.phase === 'cool') {
-      if (g.n > 1.15) g.trip = 'Overspeed';
-      if (g.tHt > 98) g.trip = 'HT cooling water temperature high';
-      if (g.pLo < 1.5 && g.n > 0.8) { g.loT += dt; if (g.loT > 4) g.trip = 'LO pressure low'; } else g.loT = 0;
+      if (g.n > DGE.ovs) g.trip = 'Overspeed';
+      if (g.tHt > DGE.htSd) g.trip = 'HT cooling water temperature high';
+      if (g.tLo > DGE.loTSd) g.trip = 'LO temperature high';
+      if (g.pLo < DGE.loSd && g.n > 0.8) { g.loT += dt; if (g.loT > 4) g.trip = 'LO pressure low'; } else g.loT = 0;
       if (g.n < 0.3 && !g.cb && g.phase === 'run') { g.stT = (g.stT || 0) + dt; if (g.stT > 6) { g.trip = fuelOk ? 'Engine stalled' : 'Fuel starvation'; g.stT = 0; } } else g.stT = 0;
     }
     // breaker protections

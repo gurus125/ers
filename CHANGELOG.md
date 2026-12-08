@@ -7,6 +7,22 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.13.0 – 2026-12-08
+
+Purpose: bring the generator engines to the data published for an auxiliary engine of their size,
+and extend the reference comparison to them.
+
+| Action | Alteration achieved |
+|---|---|
+| Collected more public data | Project guide of the engine type used in the maker's calculation (same statements as the guide used before) and project guide of a medium-speed generating set of 994 kW at 720 r/min: consumption at part load, operating values at full load, set points of alarm and automatic stop. Sources in `docs/reference-data.md`, section 6 |
+| Changed the consumption of the generator engines | Published curve (188 g/kWh from 75 to 100 % load, 195 at 50 %, 220 at 25 %, 13 kg/h at idle, at 42.7 MJ/kg, plus 2 % for engine-driven pumps) in place of a formula per electrical kWh. The consumption is now a quantity of heat: on heavy fuel oil the sets burn 5 % more mass than on diesel oil. At sea with one set on 544 kW: 112 kg/h (before 117 kg/h) |
+| Changed the protection of the generator engines to the published set points | Lubricating oil pressure: alarm 3.0 bar (was 2.5), automatic stop 2.5 bar (was 1.5); cooling water outlet: alarm 90 °C (was 92), stop 95 °C (was 98); overspeed stop 825 r/min (was 828); new: lubricating oil temperature alarm 85 °C and stop 95 °C, charge air temperature alarm 65 °C. 249 alarm points |
+| Changed the operating values of the generator engines | Lubricating oil 4.2 bar and 62 to 68 °C at the engine inlet, cooling water outlet 78 to 83 °C, exhaust after the cylinders 405 °C at full load (alarm 450 °C) in place of one exhaust temperature of 480 °C; added exhaust after the turbocharger, charge air pressure and temperature. Shown on the power page |
+| Changed the heat of the generator engines to the cooling water | From the energy balance of each set (fuel heat less shaft power, exhaust gas and radiation): 344 kW at sea in place of 392 kW |
+| Changed the starting air of the generator engines | 1.5 Nm³ per start as published (was 1.1 Nm³) |
+| Extended the reference comparison | Section *generator engines* in `tools/reference.mjs`: consumption at five loads, values at full load against the published normal ranges, set points, protection acting in the plant at the published values; table in `docs/reference-data.md`. 63 checks in total |
+| Regenerated initial conditions | All conditions with the new values of the generator engines |
+
 ## 1.12.0 – 2026-12-08
 
 Purpose: check the main engine against data its maker publishes, and add what the comparison showed

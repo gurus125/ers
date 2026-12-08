@@ -1174,7 +1174,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.1 Provision Ref. Compressor: overload trip | on/off |  |
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 
-## Alarm list (243)
+## Alarm list (249)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -1271,19 +1271,25 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | EL-EF220 | 220 V system insulation low - earth fault | < 0.5 | 5 |
 | EL-EF24 | 24 V DC system earth fault | < 0.05 | 5 |
 | DG1-TRIP | DG1 tripped | status | 0 |
-| DG1-LO-PL | DG1 LO pressure low | < 2.5 | 3 |
-| DG1-HT-TH | DG1 HT cooling water temperature high | > 92 | 3 |
-| DG1-EXH-TH | DG1 exhaust gas temperature high | > 520 | 5 |
+| DG1-LO-PL | DG1 LO pressure low | < 3 | 3 |
+| DG1-LO-TH | DG1 LO temperature high | > 85 | 5 |
+| DG1-HT-TH | DG1 HT cooling water temperature high | > 90 | 3 |
+| DG1-EXH-TH | DG1 exhaust gas temperature after cylinders high | > 450 | 5 |
+| DG1-CA-TH | DG1 charge air temperature high | > 65 | 10 |
 | DG1-OC | DG1 overcurrent | > 1443 | 3 |
 | DG2-TRIP | DG2 tripped | status | 0 |
-| DG2-LO-PL | DG2 LO pressure low | < 2.5 | 3 |
-| DG2-HT-TH | DG2 HT cooling water temperature high | > 92 | 3 |
-| DG2-EXH-TH | DG2 exhaust gas temperature high | > 520 | 5 |
+| DG2-LO-PL | DG2 LO pressure low | < 3 | 3 |
+| DG2-LO-TH | DG2 LO temperature high | > 85 | 5 |
+| DG2-HT-TH | DG2 HT cooling water temperature high | > 90 | 3 |
+| DG2-EXH-TH | DG2 exhaust gas temperature after cylinders high | > 450 | 5 |
+| DG2-CA-TH | DG2 charge air temperature high | > 65 | 10 |
 | DG2-OC | DG2 overcurrent | > 1443 | 3 |
 | DG3-TRIP | DG3 tripped | status | 0 |
-| DG3-LO-PL | DG3 LO pressure low | < 2.5 | 3 |
-| DG3-HT-TH | DG3 HT cooling water temperature high | > 92 | 3 |
-| DG3-EXH-TH | DG3 exhaust gas temperature high | > 520 | 5 |
+| DG3-LO-PL | DG3 LO pressure low | < 3 | 3 |
+| DG3-LO-TH | DG3 LO temperature high | > 85 | 5 |
+| DG3-HT-TH | DG3 HT cooling water temperature high | > 90 | 3 |
+| DG3-EXH-TH | DG3 exhaust gas temperature after cylinders high | > 450 | 5 |
+| DG3-CA-TH | DG3 charge air temperature high | > 65 | 10 |
 | DG3-OC | DG3 overcurrent | > 1443 | 3 |
 | BLR-LL | Boiler water level low | < 30 | 5 |
 | BLR-LLL | Boiler water level low-low - burner trip | < 15 | 2 |

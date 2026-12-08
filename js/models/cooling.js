@@ -64,7 +64,7 @@ export function stepCooling(s, dt) {
 
   // heat loads on the LT circuit
   let qDg = 0;
-  for (const g of s.el.gen) if (g.n > 0.3) qDg += (Math.max(g.p, 0) * 0.62 + 55) * 1000;
+  for (const g of s.el.gen) if (g.n > 0.3) qDg += g.qCool ?? (Math.max(g.p, 0) * 0.62 + 55) * 1000;
   let qAux = 20e3;
   if (m.mac1.on) qAux += 30e3; if (m.mac2.on) qAux += 30e3;
   if (m.accp.on) qAux += 200e3;

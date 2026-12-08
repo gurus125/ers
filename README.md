@@ -87,7 +87,7 @@ network or over the internet.
 | Hull and deck | Ballast system with six tanks and UV treatment plant, draught / trim / heel, deck hydraulic power pack for mooring and anchoring |
 | Inert gas and cargo | Oil-fired inert gas generator with scrubbing tower, oxygen control, automatic venting, deck water seal and pressure control; test switches for its alarms and shut-downs, oxygen analyser calibration; cargo tank pressure and oxygen; cargo discharge by hydraulic power packs and its load on the power plant |
 | Emissions | Continuous emission monitoring (CO₂, SO₂/CO₂ ratio, NOx), wet SOx scrubber in open or closed loop with wash water monitoring, SCR reactor with urea dosing, sea areas with sulphur and NOx limits |
-| Monitoring | 243 alarms (process limits and motor trips) with delays and inhibits, alarm channel test, dead-man alarm and unattended-machinery (UMS) mode, trend recorder, event log, engine log book and voyage reports with CSV export |
+| Monitoring | 249 alarms (process limits and motor trips) with delays and inhibits, alarm channel test, dead-man alarm and unattended-machinery (UMS) mode, trend recorder, event log, engine log book and voyage reports with CSV export |
 | Training | 5 initial conditions, 25 scored exercises plus an exercise editor for instructor-defined ones, 249 instructor malfunctions (immediate or armed for a later time), snapshots, exercise replay at ¼× to 30× with restart from any moment, printable debriefing report, classroom network with messages and collected results, several screens per station, watch teams on one plant with a bridge station, live instructor access, trainee kiosk mode, engine-room sound |
 
 ## Exercises
@@ -233,7 +233,8 @@ full sea speed using only normal operator commands, so they are always consisten
 - the Oil Record Book: operations found at sea and in port, missing, wrong and false entries,
   striking through, positions, operations across midnight,
 - the main engine against the maker's published performance data at four loads and three ambient
-  conditions, and the auxiliary systems against the maker's list of capacities,
+  conditions, the auxiliary systems against the maker's list of capacities, and the generator
+  engines against the published consumption, operating values and protection set points,
 - the 29 functional tests of the certification test programme.
 
 ## Simulator standard (DNV-ST-0033)

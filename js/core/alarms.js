@@ -2,6 +2,7 @@
 // inhibit function and safety action ('sd' shut-down, 'sld' slow-down, 'sldc' cancellable slow-down).
 const run = (s) => Math.abs(s.me.rpm) > 20;
 const bus = (s) => s.el.bus.live;
+import { DGE } from '../models/electrical.js';
 import { BAL } from '../models/hull.js';
 import { FO } from '../models/fuel.js';
 import { IGG } from '../models/inertgas.js';
@@ -110,9 +111,12 @@ def('EL-EF24', '24 V DC system earth fault', 'ELEC', (s) => s.ins.r24, 'lo', INS
 for (let i = 0; i < 3; i++) {
   const g = (s) => s.el.gen[i];
   def(`DG${i + 1}-TRIP`, `DG${i + 1} tripped`, 'ELEC', (s) => (g(s).trip ? 1 : 0), 'on', 1, 0);
-  def(`DG${i + 1}-LO-PL`, `DG${i + 1} LO pressure low`, 'ELEC', (s) => g(s).pLo, 'lo', 2.5, 3, (s) => g(s).n < 0.8);
-  def(`DG${i + 1}-HT-TH`, `DG${i + 1} HT cooling water temperature high`, 'ELEC', (s) => g(s).tHt, 'hi', 92, 3);
-  def(`DG${i + 1}-EXH-TH`, `DG${i + 1} exhaust gas temperature high`, 'ELEC', (s) => g(s).tExh, 'hi', 520, 5);
+  // set points published by the maker of an auxiliary engine of this size (DGE in js/models/electrical.js)
+  def(`DG${i + 1}-LO-PL`, `DG${i + 1} LO pressure low`, 'ELEC', (s) => g(s).pLo, 'lo', DGE.loAl, 3, (s) => g(s).n < 0.8);
+  def(`DG${i + 1}-LO-TH`, `DG${i + 1} LO temperature high`, 'ELEC', (s) => g(s).tLo, 'hi', DGE.loTAl, 5);
+  def(`DG${i + 1}-HT-TH`, `DG${i + 1} HT cooling water temperature high`, 'ELEC', (s) => g(s).tHt, 'hi', DGE.htAl, 3);
+  def(`DG${i + 1}-EXH-TH`, `DG${i + 1} exhaust gas temperature after cylinders high`, 'ELEC', (s) => g(s).tExh, 'hi', DGE.exhAl, 5);
+  def(`DG${i + 1}-CA-TH`, `DG${i + 1} charge air temperature high`, 'ELEC', (s) => g(s).tCa ?? 0, 'hi', DGE.tCaAl, 10);
   def(`DG${i + 1}-OC`, `DG${i + 1} overcurrent`, 'ELEC', (s) => g(s).i, 'hi', 1443, 3);
 }
 // ---- steam ----
