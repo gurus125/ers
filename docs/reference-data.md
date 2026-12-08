@@ -1,0 +1,226 @@
+# Reference data: main engine and its auxiliary systems
+
+The simulator is a generic plant. Its main engine is not a model of one maker's product, but it has
+to behave like engines of its size do. From release 1.12.0 its performance is checked against data
+that an engine maker publishes for an engine of the same cylinder dimensions and rating, and the
+check is part of the automatic tests (`node tools/reference.mjs`).
+
+This file states which public data is used, what was taken from it, how the simulator compares and
+which differences remain. The maker's documents are not part of the repository; the figures below
+are quoted from them as facts, with the source. Limits and values that do **not** come from these
+sources are marked as *typical* or as *the simulator's own*.
+
+Status: a comparison with published design data. It is not a validation against measurements of a
+ship (shop trial, sea trial, engine log book), which a training centre has to supply for its own
+reference ship, and it is not a certification.
+
+## 1. Sources
+
+| Source | Used for |
+|---|---|
+| Everllence (formerly MAN Energy Solutions), *Marine engine programme 2026* – [document](https://www.everllence.com/docs/default-source/marine-documents/everllence-marine-engine-programme-2026.pdf?sfvrsn=88c90321_24) | Reference conditions of the consumption figures (lower calorific value 42 700 kJ/kg; ISO conditions: air 25 °C, 1 000 mbar, cooling water 25 °C); tolerances of the consumption (5 % at 85–100 % load, 6 % at 65–85 %, 7 % at 50–65 %, below 50 % for guidance only) |
+| *Project guide* of a current 500 mm bore engine of the same maker – [printed edition](https://www.everllence.com/applications/projectguides/2stroke/content/printed/S50ME-C9_7-GI.pdf), [index of project guides](https://www.everllence.com/marine/products/planning-tools-and-downloads/project-guides) | Design values of the auxiliary systems (pump heads, temperatures, fuel viscosity at the engine); ambient conditions for which the power is valid (air 45 °C, sea water 32 °C); change of the consumption with the ambient conditions; exhaust gas bypass tuning; list of alarm, slow-down and shut-down channels; turbocharger overspeed protection |
+| *CEAS engine calculations*, the maker's public online tool – [page](https://www.everllence.com/marine/products/planning-tools-and-downloads/ceas-engine-calculations/) | Engine data report and performance table for the rating of the simulator's engine, calculated on 8 December 2026: part-load figures at ISO, tropical and cold (10 °C) conditions, guidance figures for the steam from an exhaust gas boiler, heat flows, capacities of pumps, coolers, tanks and of the starting air system |
+
+Engine chosen in the tool: six cylinders 500 × 2000 mm, type S50ME-C8.5 (in the catalogue of
+replaced engines; nominal rating 9 960 kW at 127 r/min), specified rating **9 000 kW at 120 r/min**
+(mean effective pressure 19.1 bar – the rating of the simulator's engine), Tier II, low-load
+exhaust gas bypass tuning, fixed pitch propeller, fuel with up to 3.5 % sulphur, exhaust gas
+scrubber, central fresh water cooling, one high-efficiency turbocharger.
+
+## 2. Performance along the propeller curve
+
+Simulator against the maker's figures at the maker's reference conditions; release 1.12.0. The
+simulator is driven to each load on a propeller curve through the rating, with the air drawn in
+by the turbocharger held at the reference temperature and humidity and the cooling water to the
+air cooler at the reference temperature. Consumption is converted to
+42 700 kJ/kg (the simulator burns heavy fuel oil of about 40 500 kJ/kg, so the figure shown on its
+screens is about 5 % higher).
+
+**ISO conditions** – air 25 °C, 30 % relative humidity, scavenge air coolant 25 °C
+
+<!-- table:iso -->
+| Load | 25 % | 50 % | 75 % | 100 % | Tolerance stated by the maker |
+|---|---|---|---|---|---|
+| Fuel consumption g/kWh | 183.8 / 178.9 (+2.7 %) | 174.2 / 169.7 (+2.7 %) | 170.5 / 168.5 (+1.2 %) | 176.6 / 175.1 (+0.9 %) | 5 to 7 %; below 50 % load 8 %, for guidance |
+| Exhaust gas amount kg/s | 6.9 / 6.8 (+1 %) | 11.6 / 11.7 (0 %) | 15.9 / 17.0 (−6 %) | 19.3 / 20.0 (−3 %) | ±5 % |
+| Exhaust temperature after turbocharger °C | 235 / 242 (−7) | 218 / 229 (−11) | 208 / 212 (−4) | 257 / 259 (−2) | ±15 °C |
+| Air consumption kg/s | 6.7 / 6.7 (+1 %) | 11.4 / 11.5 (−1 %) | 15.6 / 16.6 (−6 %) | 18.8 / 19.5 (−3 %) | ±5 % |
+| Scavenge air pressure bar abs | 1.43 / 1.47 (−3 %) | 2.28 / 2.25 (+1 %) | 3.19 / 3.26 (−2 %) | 3.84 / 3.91 (−2 %) | none stated |
+| Scavenge air temperature °C | 32 / 33 | 30 / 29 | 34 / 33 | 37 / 37 | none stated |
+| Scavenge air cooler heat, sensible kW | 207 / 270 (−23 %) | 996 / 1 060 (−6 %) | 2 000 / 2 280 (−12 %) | 2 856 / 3 190 (−10 %) | none stated |
+| Jacket water heat kW | 553 / 580 (−5 %) | 809 / 820 (−1 %) | 1 029 / 1 070 (−4 %) | 1 297 / 1 310 (−1 %) | +10 / −15 % |
+| Lubricating oil heat kW | 288 / 310 (−7 %) | 434 / 440 (−1 %) | 571 / 560 (+2 %) | 661 / 690 (−4 %) | ±10 % |
+| Steam from the exhaust gas boiler kg/h | 512 / 710 (−28 %) | 651 / 930 (−30 %) | 684 / 900 (−24 %) | 1 906 / 2 100 (−9 %) | guidance figure |
+<!-- /table:iso -->
+
+**Tropical conditions** – air 45 °C, 60 % relative humidity, scavenge air coolant 36 °C
+
+<!-- table:trop -->
+| Load | 25 % | 50 % | 75 % | 100 % |
+|---|---|---|---|---|
+| Fuel consumption g/kWh | 185.7 / 180.8 (+2.7 %) | 177.2 / 171.5 (+3.3 %) | 173.3 / 170.3 (+1.8 %) | 177.7 / 176.9 (+0.4 %) |
+| Exhaust gas amount kg/s | 6.3 / 6.1 (+3 %) | 10.5 / 10.5 (0 %) | 14.4 / 15.2 (−5 %) | 17.4 / 18.0 (−3 %) |
+| Exhaust temperature after turbocharger °C | 275 / 280 (−5) | 273 / 277 (−4) | 258 / 260 (−2) | 308 / 311 (−3) |
+| Air consumption kg/s | 6.2 / 6.1 (+2 %) | 10.4 / 10.4 (0 %) | 14.3 / 15.2 (−6 %) | 17.2 / 17.9 (−4 %) |
+| Scavenge air pressure bar abs | 1.39 / 1.41 (−2 %) | 2.14 / 2.11 (+1 %) | 3.02 / 3.02 (0 %) | 3.59 / 3.65 (−2 %) |
+| Scavenge air temperature °C | 43 / 43 | 41 / 39 | 44 / 43 | 48 / 46 |
+| Scavenge air cooler heat, sensible kW | 241 / 280 (−14 %) | 1 001 / 1 030 (−3 %) | 2 035 / 2 190 (−7 %) | 2 847 / 3 080 (−8 %) |
+| Jacket water heat kW | 572 / 590 (−3 %) | 831 / 830 (0 %) | 1 054 / 1 080 (−2 %) | 1 323 / 1 320 (0 %) |
+| Lubricating oil heat kW | 287 / 310 (−7 %) | 429 / 440 (−2 %) | 565 / 560 (+1 %) | 662 / 700 (−5 %) |
+| Condensate from the air cooler t/24 h | 2.9 / 5.2 | 12.5 / 15.4 | 21.1 / 26.7 | 25.4 / 32.6 |
+| Steam from the exhaust gas boiler kg/h | 810 / 980 (−17 %) | 1 247 / 1 510 (−17 %) | 1 434 / 1 720 (−17 %) | 2 877 / 2 940 (−2 %) |
+<!-- /table:trop -->
+
+**Cold conditions** – air 10 °C, 60 % relative humidity, scavenge air coolant 10 °C. These figures
+were not used to set the model: they are a check of it.
+
+<!-- table:cold -->
+| Load | 25 % | 50 % | 75 % | 100 % |
+|---|---|---|---|---|
+| Fuel consumption g/kWh | 182.6 / 176.8 (+3.3 %) | 172.9 / 167.7 (+3.1 %) | 169.2 / 166.5 (+1.6 %) | 175.4 / 173.0 (+1.4 %) |
+| Exhaust gas amount kg/s | 7.0 / 7.0 (+1 %) | 12.0 / 12.0 (0 %) | 16.4 / 17.5 (−7 %) | 19.9 / 20.6 (−3 %) |
+| Exhaust temperature after turbocharger °C | 211 / 214 (−3) | 194 / 204 (−10) | 185 / 188 (−3) | 232 / 233 (−1) |
+| Air consumption kg/s | 6.9 / 6.9 (0 %) | 11.8 / 11.8 (0 %) | 16.0 / 17.2 (−7 %) | 19.5 / 20.1 (−3 %) |
+| Scavenge air pressure bar abs | 1.43 / 1.48 (−3 %) | 2.29 / 2.25 (+2 %) | 3.20 / 3.27 (−2 %) | 3.87 / 3.94 (−2 %) |
+| Scavenge air temperature °C | 17 / 18 | 14 / 14 | 18 / 19 | 22 / 23 |
+| Scavenge air cooler heat, sensible kW | 203 / 270 (−25 %) | 978 / 1 040 (−6 %) | 1 957 / 2 230 (−12 %) | 2 806 / 3 130 (−10 %) |
+| Jacket water heat kW | 538 / 570 (−6 %) | 793 / 810 (−2 %) | 1 013 / 1 050 (−4 %) | 1 274 / 1 290 (−1 %) |
+| Lubricating oil heat kW | 288 / 310 (−7 %) | 434 / 430 (+1 %) | 571 / 550 (+4 %) | 660 / 690 (−4 %) |
+| Condensate from the air cooler t/24 h | 0.0 / 0.0 | 0.1 / 0.5 | 0.6 / 1.3 | 0.0 / 1.7 |
+| Steam from the exhaust gas boiler kg/h | 307 / 440 (−30 %) | 241 / 560 (−57 %) | 124 / 400 (−69 %) | 1 311 / 1 540 (−15 %) |
+<!-- /table:cold -->
+
+First figure: simulator; second: maker. The present figures are printed by `node tools/reference.mjs`;
+the steam is the heat taken up by the simulator's boiler, expressed as saturated steam from its feed
+water of 88 °C.
+
+What the test accepts: the maker's tolerance where one is stated; below 50 % load, where the maker
+gives "larger tolerances" without a figure, 1.5 times the tolerance; for scavenge air pressure
+(±4 %), scavenge air temperature (±5 °C) and cooler heat (±15 %, ±30 % at 25 % load) the
+simulator's own limits. Steam is checked at full load only (±20 %).
+
+### Differences that remain
+
+- **Air and exhaust gas amount at 75 % load** are 5 to 7 % below the maker's figures, outside the
+  ±5 %. The test accepts 7.5 % at this point and says so. Reason: the maker's figures for one load
+  point add up to 102–105 % of the fuel heat – heat flows published for the sizing of coolers and of
+  the exhaust gas boiler lie on the safe side, and the consumption has a tolerance of its own. The
+  simulator's heat balance closes at 100 %, so its figures cannot all sit in the middle of the
+  maker's bands at the same time. They were placed so that consumption is 1 to 3 % above the maker's
+  nominal figure, heat flows and exhaust amounts slightly below, and temperatures within a few degrees.
+- **Scavenge air cooler heat** is 6 to 12 % below (23 % at a quarter load); the maker states no
+  tolerance. In tropical air the simulator adds the heat of condensation of the water to the cooling
+  water load (about 700 kW at full load), which the maker's table does not show.
+- **Condensate** is 20 to 25 % below the maker's figures at half load and above: the simulator's
+  air amount is 4 to 6 % smaller there and its scavenge air 1 to 2 °C warmer, so that it holds more
+  water.
+- **Steam from the exhaust gas boiler.** The maker's figures are a guide for the sizing of a boiler
+  (saturated steam of 7 bar absolute, gas cooled to 15 °C above the saturation temperature at 85 %
+  load). At full load the simulator's boiler makes 2 to 15 % less. At part load it makes 17 to 30 %
+  less at ISO and tropical conditions and only a quarter to a half of the guidance figure at 50 to
+  75 % load in cold air, for two reasons: it works at 7 bar gauge, where the water is 5 °C hotter,
+  and the simulator's exhaust is 3 to 11 °C cooler than the maker's. At these loads the gas leaves
+  the turbocharger only 20 to 50 °C above the temperature of the boiler water, so every degree counts
+  (the maker's own tolerance on the exhaust temperature, ±15 °C, is 30 % of the steam or more). For
+  the watch it means what it means on board: in cold weather at reduced speed the exhaust gas boiler
+  does not cover the steam demand and the oil-fired boiler has to help.
+- **Firing pressure.** The simulator limits the maximum pressure to 150 bar; this value is the
+  simulator's own (typical of earlier engines of this bore). The maker does not publish the firing
+  pressure of the reference engine in the sources used.
+- **Propeller.** With a clean hull at the loaded draught the simulator's propeller absorbs 93 % of
+  the rated power at 120 r/min: it runs 2.4 % "light". The maker recommends 4 to 7 % for a new design.
+- **Speed range.** The maker allows 105 % of the rated speed (126 r/min) and an overload of 110 % for
+  one hour in twelve. The simulator's remote control limits the order to 122 r/min; its overspeed
+  trip is set at 131 r/min (the simulator's own, typical value).
+
+## 3. What the comparison changed in the engine model (1.12.0)
+
+- **Exhaust gas bypass.** The reference engine is matched for part load: the turbocharger is small,
+  and above about 80 % load a valve round the turbine opens. This explains the maker's curves – lowest
+  consumption at 65 to 75 % load, lowest exhaust temperature at 70 to 75 %, both rising towards full
+  load – and it is now part of the model, with its control, its failures (stuck shut, stuck open),
+  its alarm and the turbocharger overspeed protection that the maker requires for such plants.
+  The opening schedule (from 78 % load, fully open at 100 %) and the size of the valve (7 % of the
+  turbine area) are the simulator's own, chosen so that the part-load curves follow the maker's.
+- **Air path.** Turbine and scavenging areas, compressor efficiency and the fall of the turbine
+  efficiency at low speed were set from the maker's air amounts and scavenge pressures.
+- **Heat to the jacket water** was 28 to 54 % below the maker's figures and is now inside the
+  tolerance; its share of the fuel heat rises towards low load as the maker's figures show.
+- **Consumption.** The curve has the shape of the maker's (minimum at part load); it rises when the
+  air excess falls, so that a fouled turbocharger or hot, humid air now cost fuel.
+- **Humid air.** The maker's tropical figures only make sense with the water that 45 °C air at 60 %
+  humidity carries: it is compressed with the air, and about 30 t a day condense in the scavenge air
+  cooler. The simulator now has a relative humidity of the outside air (instructor's setting,
+  60 % by default), the condensate, the water mist catcher with its drain and level alarm, and the
+  consequences of a blocked drain.
+- **Scavenge air cooler.** Its effectiveness now falls with the square of the air flow (0.93 at full
+  load, 0.96 at half load); the scavenge air temperature is within 2 °C of the maker's figures at
+  all eight points.
+- **Jacket water.** Set point 80 °C at the engine outlet, the upper limit the project guide gives
+  for the engine type (before: 82 °C).
+- **Exhaust thermometers.** The thermometers after the exhaust valves read below the temperature in
+  the receiver, as on the engine; before, they read above it.
+- **Cylinder oil.** Feed rate 0.8 g/kWh plus a small basic rate (0.9 g/kWh at sea); the maker gives
+  0.63 to 1.05 g/kWh for fuel with 2.1 to 3.5 % sulphur and 100 BN oil.
+
+## 4. Auxiliary systems
+
+Capacities the maker's report gives for the engine alone, and the simulator's plant, which also
+serves three diesel generators, the auxiliaries and the accommodation:
+
+| Item | Maker, engine alone | Simulator |
+|---|---|---|
+| Jacket cooling water pump | 80 m³/h, 3.0 bar | 90 m³/h in service |
+| Lubricating oil pump | 200 m³/h, 3.8 bar | 210 m³/h in service, 3.3 bar at the pump, 2.4 bar at the engine |
+| Central fresh water pump | 200 m³/h, 2.5 bar | 490 m³/h in service (all consumers) |
+| Sea water pump for central cooling | 270 m³/h, 2.0 bar | 550 m³/h in service (all consumers) |
+| Fuel oil supply / circulating pump | 4 bar / 6 bar | 3.9 bar after the supply pumps, 8.2 bar at the engine |
+| Fuel at the engine | viscosity meter set to 10 to 15 cSt, not below 2 cSt, not above 150 °C | 13 cSt at 130 °C on heavy fuel oil; alarms at 20 and 2 cSt |
+| Heavy fuel oil separator | 2 070 l/h | 2 × 2 300 l/h |
+| Heavy fuel oil settling tanks | 2 × 20.7 m³ (12 hours each) | one tank of 60 m³ |
+| Heavy fuel oil service tank | 21 m³ (12 hours) | 40 m³ |
+| Diesel oil service tank | 22.1 m³ (12 hours) | 20 m³ – 11 hours at full power |
+| Lubricating oil in the sump | at least 11.1 m³ | 14 m³ |
+| Lubricating oil separator | 1 350 l/h | one separator, oil heated to 88 °C; the throughput is not a variable of the model |
+| Starting air receivers (12 starts) | 2 × 4.5 m³, 30 bar | 2 × 6.0 m³, 30 bar; 12 consecutive starts are tested in `tools/rules.mjs` |
+| Starting air compressors | 270 m³/h in total | 2 × 345 m³/h free air |
+| Auxiliary blowers | 2 × 35 kW | 2 × 40 kW |
+| Central cooler | 5 450 kW, 32 °C sea water, 36 °C fresh water | 6 800 kW at rated power with all consumers; with 32 °C sea water holds 36 °C up to 93 % load (control valve 92 % open) and 36.3 °C at rated power (valve fully open) |
+| Jacket water cooler / lubricating oil cooler | 1 460 kW / 770 kW | heat flows at full load 1 300 kW / 660 kW |
+
+Temperatures from the project guide and the simulator's set points: jacket water outlet "as high
+as possible, but not above 80 °C" and at least 50 °C before starting (set point 80 °C, low
+temperature alarm 45 °C with the engine not preheated); lubricating oil 45 °C after the cooler
+(45 °C); cooling water to the air coolers at most 36 °C with central cooling (set point of the
+low-temperature circuit 36 °C, sea water up to 32 °C).
+
+## 5. Alarm, slow-down and shut-down channels
+
+The project guide lists the channels that the engine maker requires; it does not give limit values
+(they are part of the documentation of each engine). The limits of the simulator are therefore
+**typical values** and are to be replaced by those of the reference ship where they are known.
+
+| Maker's channel (function) | Simulator |
+|---|---|
+| Lubricating oil inlet pressure – slow-down / shut-down | `ME-LO-PSL` 1.5 bar (added in 1.12.0) / `ME-LO-PLL` 1.2 bar; alarm 1.8 bar |
+| Thrust bearing segment temperature – slow-down | `ME-THR-TH` 75 °C; shut-down at 90 °C is the simulator's own |
+| Piston cooling oil outlet temperature, no-flow – slow-down | `ME-PCO-TH` 70 °C, `ME-PCO-NF` |
+| Turbocharger lubricating oil outlet temperature – slow-down | `ME-TC-LOH` 95 °C (added); alarm 85 °C |
+| Main bearing oil outlet temperature – slow-down | `ME-BRG-TH` 75 °C |
+| Jacket water inlet pressure – slow-down | `ME-JW-PL` 1.8 bar |
+| Jacket water differential pressures across the engine – slow-down | not modelled (the inlet pressure is used) |
+| Jacket water outlet temperature – slow-down | `ME-JW-THH` 95 °C; alarm 90 °C |
+| Scavenge air receiver temperature – slow-down | `ME-SCAV-THH` 70 °C (added); alarm 60 °C |
+| Scavenge box fire – slow-down | `ME-SCAV-FIRE` 110 °C |
+| Exhaust gas before turbocharger – slow-down | `ME-TC-TINH` 530 °C (added); alarm 500 °C |
+| Exhaust gas after exhaust valve, high and deviation – slow-down | `ME-EXH-TH` 470 °C; `ME-EXH-DEVH` ±70 °C (added); deviation alarm ±50 °C |
+| Axial vibration – slow-down | not modelled |
+| Oil mist in the crankcase – slow-down | `ME-OMD` |
+| Turbocharger overspeed (plants with exhaust gas bypass) – slow-down | `ME-TC-OVSS` 16 300 rpm (added); alarm `ME-TC-OVS` 15 900 rpm; rated speed 15 500 rpm |
+| Engine overspeed – shut-down | `ME-OVSP` 131 r/min |
+| Water mist catcher water level – alarm | `ME-WMC` (added) |
+| Auxiliary blower failure – alarm | `ME-BLW` |
+
+Slow-downs of the simulator that are not on the maker's list for the engine (lubricating oil inlet
+temperature, cylinder lubricator, stern tube bearing) are common on ships' alarm lists and are kept.

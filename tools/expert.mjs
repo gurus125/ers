@@ -267,6 +267,15 @@ const PLAYS = {
     sim.set('chem.req', 'test:pur', 'Sample for the laboratory'); co(185);
     co(3000);
   },
+  tropics({ sim, at, wait, report }) {
+    // the level in the mist catcher rises: clear the drain before the water is carried over
+    at(120); wait((s) => s.me.wmc > 0.25, 900, 5);
+    sim.set('mt.req', 'start:wmcdrain', 'Permit to work signed'); sim.run(1); report('wmc_drain');
+    // more speed as ordered; the bypass valve does not follow: back below 80 % load, report
+    at(1510); sim.set('mec.fine', 6, 'Speed fine setting');
+    wait((s) => s.al.st['ME-EGB'].a, 600, 2); sim.run(45);
+    sim.set('mec.fine', 1, 'Speed fine setting'); report('egb_shut');
+  },
   economy({ sim, at, wait, T, report }) {
     // once the ship has settled, one revolution at a time until she is on the booked time
     const step = () => { sim.run(60); const p = passagePlan(sim.s); if (p && sim.s.voy.steady && Math.abs(p.late) * 60 > 4) sim.set('mec.fine', Math.max(-15, Math.min(10, sim.s.mec.fine + (p.late > 0 ? 1 : -1))), 'Speed fine setting'); };

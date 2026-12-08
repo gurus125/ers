@@ -1,6 +1,6 @@
 # Performance Description and STCW Cross-Reference
 
-*Engine Room Simulator 1.11.0 (2026-12-07) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.12.0 (2026-12-08) · MT TRAINING STAR · two-stroke diesel product tanker*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.3]. It states what the simulator can be used for, within which limits,
@@ -18,10 +18,10 @@ and which STCW competences its exercises address.
 
 ## 2. Capabilities
 
-- Complete plant operation from dead ship to full sea speed and back, with 70 motor starters, 234 alarm points and 40 operating pages.
+- Complete plant operation from dead ship to full sea speed and back, with 70 motor starters, 243 alarm points and 40 operating pages.
 - Deterministic, first-principles models (mass, energy and momentum balances; see the software description) computed with a fixed time step of 0.05 s; time factor 1× to 60×, freeze.
-- 246 malfunctions, with severity where physically meaningful, activated at once, at a set time or from the exercise programme.
-- 24 exercises with briefing, objectives, automatic scoring and debriefing report; 5 initial conditions; snapshots.
+- 249 malfunctions, with severity where physically meaningful, activated at once, at a set time or from the exercise programme.
+- 25 exercises with briefing, objectives, automatic scoring and debriefing report; 5 initial conditions; snapshots.
 - Recording of every exercise with replay at ¼× to 30×, restart from any replay position, recordings saved to a file.
 - Exercise editor: instructors define further exercises (events, objectives, scoring) from a library of 74 plant conditions; they are scored, recorded and reported like the built-in ones.
 - Classroom network: monitoring and control of all stations by the instructor, text communication, collection of results.
@@ -73,14 +73,15 @@ and which STCW competences its exercises address.
 | 22. Stop at sea for repairs: fuel valve change under a permit to work | Operational / Management | 80 min | ● | ○ |  |  |  |
 | 23. Boiler water: sea water in the condensate | Operational / Management | 110 min | ○ |  |  |  | ● |
 | 24. Fuel cleanliness: cat fines in the bunkers | Operational / Management | 75 min | ○ | ● |  |  |  |
+| 25. Tropical waters: humid air, condensate and the turbocharger bypass valve | Operational | 70 min | ● | ○ |  |  |  |
 
 ● main competence of the exercise · ○ also exercised
 
 ### Exercises per competence
 
-**Table A-III/1.4 Operate main and auxiliary machinery and associated control systems.** 19 exercises: 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 16, 17, 18, 20, 21, 22, 23, 24.
+**Table A-III/1.4 Operate main and auxiliary machinery and associated control systems.** 20 exercises: 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 16, 17, 18, 20, 21, 22, 23, 24, 25.
 
-**Table A-III/1.5 Operate fuel, lubrication, ballast and other pumping systems and associated control systems.** 13 exercises: 2, 3, 5, 6, 10, 13, 14, 15, 17, 18, 21, 22, 24.
+**Table A-III/1.5 Operate fuel, lubrication, ballast and other pumping systems and associated control systems.** 14 exercises: 2, 3, 5, 6, 10, 13, 14, 15, 17, 18, 21, 22, 24, 25.
 
 **Table A-III/1.6 Operate electrical, electronic and control systems.** 7 exercises: 1, 7, 8, 11, 16, 18, 19.
 
@@ -135,5 +136,6 @@ and are not part of the class C / D claim.
 | 22. Stop at sea for repairs: fuel valve change under a permit to work | Full away at sea | 10 | 115 | 1 |
 | 23. Boiler water: sea water in the condensate | Full away at sea | 9 | 105 | 1 |
 | 24. Fuel cleanliness: cat fines in the bunkers | Full away at sea | 8 | 100 | 1 |
+| 25. Tropical waters: humid air, condensate and the turbocharger bypass valve | Full away at sea | 7 | 100 | 2 |
 
 The pass mark is 70 %. Briefings, objectives and guidance of every exercise are printed in the instructor guide.

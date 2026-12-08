@@ -18,7 +18,7 @@ This folder holds the documentation that the standard (edition April 2025) asks 
 | 1.8.2.5 | [Software functions and mathematical models](software-description.md) | written |
 | 1.8.2.6, 2.2.1.3 | [Operation manual](operation-manual.md), [instructor guide](../instructor-guide.md) | written / generated |
 | 1.8.3 | [Performance description and STCW cross-reference](performance-description.md) | generated |
-| 1.8.4 | [Test programme](test-programme.md) – 28 functional tests with procedure, acceptance criterion and justification | generated |
+| 1.8.4 | [Test programme](test-programme.md) – 29 functional tests with procedure, acceptance criterion and justification | generated |
 | 1.9 | [Test report](test-report.md) – result of the last automatic run | generated |
 | 1.9.1.5 | [Change-log](../../CHANGELOG.md) | written |
 

@@ -68,12 +68,12 @@ network or over the internet.
 
 | Area | Content |
 |---|---|
-| Main engine | 6-cylinder 500 × 2000 mm two-stroke, 9000 kW @ 120 rpm, turbocharger, scavenge air cooler, auxiliary blowers, per-cylinder pressures and temperatures (each cylinder slightly different), indicator diagram, load diagram with live operating point, performance monitoring against shop-trial curves |
+| Main engine | 6-cylinder 500 × 2000 mm two-stroke, 9000 kW @ 120 rpm, turbocharger with exhaust gas bypass valve, scavenge air cooler with water mist catcher, auxiliary blowers, per-cylinder pressures and temperatures (each cylinder slightly different), indicator diagram, load diagram with live operating point, performance monitoring against shop-trial curves |
 | Remote control | Bridge / ECR / local control, telegraph with reply and sub-telegraph, request for bridge control, wrong-way alarm, start sequence on air, governor, scavenge-air and torque limiters, load-up programme, barred speed range with alarm, slow-down and shut-down system; local (emergency) stand with reversing lever, start air, fuel lever and emergency telegraph |
 | Bridge | Navigation bridge page: telegraph handle, bridge panel of the remote control, shaft speed and speed log, steering stand with hand steering and autopilot, calls to the engine room, group alarm panel of the engine room |
 | Ship | Fixed-pitch propeller (four quadrants), hull resistance with weather, fouling, draught, trim and ice, sea state on the propeller (load swings, racing in heavy weather), steering and heading |
 | Voyage and energy | Fuel and CO₂ account by consumer and grade reconciled with the tanks, fuel per mile and fuel cost, heat balance of the main engine, carbon intensity (EEOI, AER against the required CII with rating A–E), clean-ship speed and power curve with power excess and speed loss, best trim and its cost, just-in-time arrival, departure / noon / arrival reports with CSV export |
-| Maintenance | Running hours of every machine, planned maintenance list with work due and overdue, 181 jobs under a permit to work with conditions tested against the plant (lock-off, valves, engine secured), two working parties, repairs that remove the defect found – 222 of the 246 malfunctions – with cleaning in service and overhaul, work record |
+| Maintenance | Running hours of every machine, planned maintenance list with work due and overdue, 183 jobs under a permit to work with conditions tested against the plant (lock-off, valves, engine secured), two working parties, repairs that remove the defect found – 222 of the 246 malfunctions – with cleaning in service and overhaul, work record |
 | Electrical | 3 diesel generators, shaft generator with converter, steam turbo generator, emergency generator, shore connection, synchroscope, synchronising lamps and manual synchronising, load-sharing modes, protection relays with adjustable settings and secondary injection test, preferential trips, power management, sequential restart |
 | Insulation and control supply | Unearthed 450 V and 220 V systems with insulation monitors and earth lamps, earth fault tracing by feeder and motor, 500 V insulation tester with isolation and lock-off rules, 24 V DC battery supply with charger and supply test |
 | Cooling | Sea water, central LT fresh water and jacket (HT) circuits with three-way temperature control, preheating |
@@ -87,8 +87,8 @@ network or over the internet.
 | Hull and deck | Ballast system with six tanks and UV treatment plant, draught / trim / heel, deck hydraulic power pack for mooring and anchoring |
 | Inert gas and cargo | Oil-fired inert gas generator with scrubbing tower, oxygen control, automatic venting, deck water seal and pressure control; test switches for its alarms and shut-downs, oxygen analyser calibration; cargo tank pressure and oxygen; cargo discharge by hydraulic power packs and its load on the power plant |
 | Emissions | Continuous emission monitoring (CO₂, SO₂/CO₂ ratio, NOx), wet SOx scrubber in open or closed loop with wash water monitoring, SCR reactor with urea dosing, sea areas with sulphur and NOx limits |
-| Monitoring | 234 alarms (process limits and motor trips) with delays and inhibits, alarm channel test, dead-man alarm and unattended-machinery (UMS) mode, trend recorder, event log, engine log book and voyage reports with CSV export |
-| Training | 5 initial conditions, 24 scored exercises plus an exercise editor for instructor-defined ones, 246 instructor malfunctions (immediate or armed for a later time), snapshots, exercise replay at ¼× to 30× with restart from any moment, printable debriefing report, classroom network with messages and collected results, several screens per station, watch teams on one plant with a bridge station, live instructor access, trainee kiosk mode, engine-room sound |
+| Monitoring | 243 alarms (process limits and motor trips) with delays and inhibits, alarm channel test, dead-man alarm and unattended-machinery (UMS) mode, trend recorder, event log, engine log book and voyage reports with CSV export |
+| Training | 5 initial conditions, 25 scored exercises plus an exercise editor for instructor-defined ones, 249 instructor malfunctions (immediate or armed for a later time), snapshots, exercise replay at ¼× to 30× with restart from any moment, printable debriefing report, classroom network with messages and collected results, several screens per station, watch teams on one plant with a bridge station, live instructor access, trainee kiosk mode, engine-room sound |
 
 ## Exercises
 
@@ -141,9 +141,14 @@ All models are first-principles or standard engineering correlations, integrated
   through-flow against choked turbine flow, uniflow scavenging efficiency, air-excess-dependent
   combustion, dual (Seiliger) cycle efficiency, friction mean effective pressure and a cylinder
   energy balance that yields exhaust, liner, piston-cooling and jacket heat flows.
-  Calibrated against published data of engines of this size: at 120 rpm scavenge pressure 2.4 bar,
-  compression / maximum pressure 124 / 150 bar, 8 kg/kWh exhaust gas at 243 °C after the turbocharger,
-  heat balance about 50 % shaft, 23 % exhaust, 15 % air cooler, 5 % jacket water, 4 % lubricating oil
+  The turbocharger is matched for part load, with an exhaust gas bypass valve that opens above
+  78 % load; the air drawn in is humid, and what the cooled air cannot hold condenses in the
+  scavenge air cooler. Checked at 25, 50, 75 and 100 % load, at ISO, tropical and cold conditions, against
+  the figures the engine maker publishes for this bore, stroke and rating
+  ([`docs/reference-data.md`](docs/reference-data.md), `node tools/reference.mjs`). At 120 rpm in
+  service (93 % load): scavenge pressure 2.6 bar, compression / maximum pressure 132 / 150 bar,
+  7.6 kg/kWh exhaust gas at 262 °C after the turbocharger, heat balance about 48 % shaft, 24 %
+  exhaust, 15 % air cooler, 7 % jacket water, 4 % lubricating oil
   (`node tools/shoptest.mjs`, checked by `tools/perfcheck.mjs`).
 - **Indicator diagram** – crank-angle-resolved single-zone cylinder with Wiebe heat release, fitted
   to the firing pressure and IMEP of the mean-value model.
@@ -179,7 +184,8 @@ js/models/                physical models (no DOM – they also run in Node)
 js/ui/                    mimic toolkit, pages, popups, trends, link between screens and stations
 ics/                      initial conditions (generated)
 tools/                    static server and classroom relay, IC generator, headless tests
-docs/                     instructor guide (generated), certification file for DNV-ST-0033
+docs/                     instructor guide (generated), comparison with the engine maker's published
+                          data, certification file for DNV-ST-0033
 ```
 
 ## Development
@@ -189,6 +195,7 @@ npm test                    # complete headless verification (Node 18+), see bel
 npm run ics                 # regenerate initial conditions after changing a model
 npm run faults              # audit: effect of every malfunction at sea
 node tools/shoptest.mjs     # main engine performance and heat balance along the propeller curve
+node tools/reference.mjs    # main engine and auxiliary systems against the engine maker's published data
 npm run dnv                 # functional test programme of the certification file, writes the test report
 npm run docs                # regenerate instructor guide and certification documents
 npm run e2e                 # optional browser check of every page, the classroom network, a second screen and a watch team (needs Playwright)
@@ -206,7 +213,7 @@ full sea speed using only normal operator commands, so they are always consisten
 - the malfunctions that only show in a particular plant state,
 - insulation monitoring and tester, protection relay settings and tests, 24 V DC supply, alarm
   channel test, inert gas alarm tests,
-- all 24 exercises twice: with an idle trainee (must fail) and with a scripted expert (must pass),
+- all 25 exercises twice: with an idle trainee (must fail) and with a scripted expert (must pass),
 - manual synchronising and local control of the main engine,
 - design requirements: steering gear 35°–30° in 28 s on one pump, emergency generator on load within
   45 s, twelve consecutive main engine starts from the receivers, receivers charged within one hour,
@@ -225,7 +232,9 @@ full sea speed using only normal operator commands, so they are always consisten
   fines through the purifiers at different throughputs and their wear, laboratory tests,
 - the Oil Record Book: operations found at sea and in port, missing, wrong and false entries,
   striking through, positions, operations across midnight,
-- the 28 functional tests of the certification test programme.
+- the main engine against the maker's published performance data at four loads and three ambient
+  conditions, and the auxiliary systems against the maker's list of capacities,
+- the 29 functional tests of the certification test programme.
 
 ## Simulator standard (DNV-ST-0033)
 

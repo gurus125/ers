@@ -88,6 +88,12 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
     await ins.click('button[data-strike="1"]'); await ins.waitForTimeout(600);
     const ob4 = await ins.evaluate(() => ({ x: !!ers.sim.s.orb.ent[1].x, deco: getComputedStyle(document.querySelectorAll('#book tbody tr')[1]).textDecorationLine, aud: document.querySelector('#aud').innerText }));
     check('Oil Record Book: impossible time refused, false entry found by the comparison, struck through and kept', ob2 === 1 && ob3.n === 2 && /NO SUCH OPERATION/.test(ob3.aud) && ob4.x && /line-through/.test(ob4.deco) && !/NO SUCH OPERATION/.test(ob4.aud));
+    // humid air and the turbocharger bypass valve: instructor slider, turbocharger page, exercise 25
+    await ins.evaluate(async () => { ers.sim.restore(await (await fetch('ics/sea.json')).text()); ers.ui.go('instructor'); }); await ins.waitForTimeout(700);
+    await ins.evaluate(() => { for (const [k, v] of [['rh', 85], ['tAir', 34], ['tSea', 30]]) { const r = document.querySelector(`[data-env="${k}"]`); r.value = v; r.dispatchEvent(new Event('input')); } ers.sim.run(2400); ers.sim.s.mec.fine = 8; ers.sim.run(1500); ers.ui.go('turbo'); }); await ins.waitForTimeout(900);
+    const tb = await ins.evaluate(async () => ({ rh: ers.sim.s.env.rh, w: ers.sim.s.me.wCond * 86.4, egb: ers.sim.s.me.egb, txt: document.querySelector('#page svg.mimic').textContent, ex: (await import('/js/core/scenarios.js')).SCENARIOS.some((x) => x.id === 'tropics') }));
+    check('humidity set from the instructor page; turbocharger page shows condensate and the bypass valve', tb.rh === 85 && tb.w > 5 && tb.egb > 0.2 && /Bypass valve \(EGB\)/.test(tb.txt) && /Cooler condensate/.test(tb.txt) && /Mist catcher level/.test(tb.txt) && /Intake air humidity/.test(tb.txt), `condensate ${tb.w.toFixed(1)} t/24h, bypass valve ${(tb.egb * 100).toFixed(0)} % open`);
+    check('exercise 25 (tropical waters) is in the library', tb.ex);
     check('no script errors on the instructor station', errs.length === 0, errs.slice(0, 3).join(' | '));
 
     // ---------------- classroom: instructor -> trainee ----------------

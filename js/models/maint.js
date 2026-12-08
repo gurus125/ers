@@ -53,6 +53,8 @@ J('tcwc', 'Turbocharger', 'Compressor: water washing in service', 0.15, [['Main 
 J('tcwt', 'Turbocharger', 'Turbine: water washing at reduced load', 0.5, [['Main engine running', (s) => Math.abs(s.me.rpm) > 20], ['Exhaust gas temperature before the turbine below 300 °C', (s) => s.me.tExh < 300]], ['tc_turb_foul', 'tc_nozzle'], { eff: 0.6, int: 500, key: 'me' });
 J('tcoh', 'Turbocharger', 'Turbocharger overhaul: rotor out, clean, new bearings', 12, [...ME_SAFE, LO_OFF], ['tc_bearing', 'tc_nozzle', 'tc_turb_foul', 'tc_comp_foul'], { int: 12000, key: 'me' });
 J('sacair', 'Turbocharger', 'Scavenge air cooler: chemical cleaning of the air side', 2, [ME_STOP], ['sac_air_foul'], { int: 4000, key: 'me' });
+J('egbvalve', 'Turbocharger', 'Exhaust gas bypass valve: free the spindle, overhaul the actuator', 3, [ME_STOP], ['egb_shut', 'egb_open'], { int: 8000, key: 'me' });
+J('wmcdrain', 'Turbocharger', 'Water mist catcher: clear the drain line and the float trap', 0.5, [], ['wmc_drain'], { int: 2000, key: 'me' });
 J('sacwat', 'Turbocharger', 'Scavenge air cooler: clean the water side', 4, [ME_STOP, shut('ltSac', 'LT water to the scavenge air cooler')], ['sac_water_foul'], { int: 8000, key: 'me' });
 
 J('prop', 'Hull & propeller', 'Propeller polishing by divers', 6, [PORT, ...ME_SAFE], ['prop_foul'], { eff: 0.9 });

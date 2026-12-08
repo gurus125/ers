@@ -7,6 +7,32 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.12.0 – 2026-12-08
+
+Purpose: check the main engine against data its maker publishes, and add what the comparison showed
+to be missing – the matching of the turbocharger for part load, and the effect of humid air.
+
+| Action | Alteration achieved |
+|---|---|
+| Collected the maker's public data | Engine programme, project guide of the engine type, and an engine data report from the maker's online calculation tool for an engine of the simulator's bore, stroke and rating (9 000 kW at 120 r/min, low-load tuning with exhaust gas bypass). Sources, figures used and the comparison are in `docs/reference-data.md`; the documents themselves are not part of the release |
+| Added the reference comparison (`tools/reference.mjs`, part of `npm test`) | The plant is run at 25, 50, 75 and 100 % load on a propeller curve through the rating, at ISO, tropical and cold (10 °C) conditions; the cold figures were not used to set the model. Consumption, exhaust gas amount and temperature, air amount and the heat to jacket water and lubricating oil are checked against the maker's tolerances; scavenge pressure, scavenge temperature and air cooler heat against limits of the simulator's own; capacities of pumps, receivers, compressors and separators against the maker's list; steam from the exhaust gas boiler at full load against the maker's guidance figure; tank capacities. 55 checks. With `--write` the tool writes the comparison tables into `docs/reference-data.md` (part of `npm run docs`) |
+| Re-tuned the main engine model | Consumption now has its minimum at 65 to 75 % load (176.6 / 170.5 / 174.2 / 183.8 g/kWh at 100 / 75 / 50 / 25 % load, reference fuel 42.7 MJ/kg) instead of falling to full load; exhaust temperature after the turbocharger falls to 75 % load and rises again to full load; heat to jacket water and lubricating oil follows the maker's figures within 7 %. Shop-trial reference table and all initial conditions regenerated |
+| Added the exhaust gas bypass valve | Shut up to 78 % load, fully open at full load (7 % of the turbine area). Malfunctions *stuck shut* and *stuck open*, position deviation alarm, overhaul job with the engine stopped. Shown on the turbocharger page |
+| Added humid air | Relative humidity of the outside air is a condition of the exercise (instructor page, exercise editor, classroom network). The water vapour is compressed with the air; what the cooled air cannot hold condenses in the scavenge air cooler, gives its heat to the cooling water and is drained from the water mist catcher: nothing in temperate air, 10 to 25 t a day in the tropics. Malfunction *drain blocked*: level alarm, water carried into the cylinders, liner temperatures up; drain cleared under a permit to work without stopping |
+| Added alarms and slow-downs from the maker's list of channels | Lubricating oil inlet pressure low (slow-down), exhaust temperature deviation high (slow-down), exhaust temperature before the turbocharger high (slow-down), scavenge air temperature high (slow-down), turbocharger oil outlet temperature high (slow-down), turbocharger overspeed (alarm, then slow-down), mist catcher level, bypass valve position. Limits are typical values: the maker publishes the channels, not the settings. 243 alarm points |
+| Changed the scavenge air cooler | Effectiveness falls with the square of the air flow; scavenge air temperature now within 2 °C of the maker's figures at all eight reference points |
+| Changed the jacket water set point | 80 °C instead of 82 °C, the upper limit the project guide gives for the engine type |
+| Changed the cylinder oil feed | 0.8 g/kWh plus a basic rate (0.9 g/kWh at sea), inside the maker's range for the fuel sulphur content |
+| Added exercise 25 (tropical waters) | Humid air, blocked drain of the mist catcher, bypass valve sticking shut after the load is raised: clear the drain in time, find the fault from scavenge pressure and turbocharger speed, keep the load below 80 % until the valve is repaired |
+| Added check-list 36 and model notes | Tropical waters: condensate, mist catcher, cooling water, bypass valve; notes on the bypass, humid air and the reference comparison |
+| Extended the automatic tests | Functional test B-08; 10 more checks of malfunctions against the models; two more browser checks; `node tools/dnv.mjs --only=<test>` runs single functional tests |
+
+What the comparison does not show: the maker's figures are calculated for a standard engine of the
+type, not measured on a ship. The simulator remains a model of a typical plant; where a training
+centre has the shop-trial and sea-trial reports of a reference ship, those take precedence. Known
+difference: the air and exhaust gas amounts at 75 % load are 6 % below the maker's figures
+(tolerance 5 %); `docs/reference-data.md` lists all differences.
+
 ## 1.11.0 – 2026-12-07
 
 Purpose: make the record keeping of MARPOL Annex I part of the watch – the Oil Record Book is kept

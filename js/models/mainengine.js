@@ -3,7 +3,11 @@
 //  Air path      compressor (pressure ratio ~ N_tc^2) -> scavenge air cooler -> scavenge receiver
 //                -> cylinders (uniflow scavenging, compressible orifice flow) -> exhaust receiver
 //                -> turbine (choked-nozzle swallowing characteristic) -> exhaust gas economiser
+//                The turbocharger is matched for part load ("low-load tuning"): above about 80 % load a
+//                valve in a pipe round the turbine (exhaust gas bypass) opens progressively.
 //  Turbocharger  J dw/dt = (P_turbine - P_compressor) / w
+//  Humid air     the water vapour drawn in with the air is compressed with it; what the cooled, compressed air
+//                cannot hold condenses in the scavenge air cooler and is taken out by the water mist catcher
 //  Cylinders     scavenging efficiency 1 - exp(-k L); trapped excess-air ratio; Seiliger (dual) cycle
 //                efficiency from compression pressure, firing-pressure ratio and cut-off ratio;
 //                friction mean effective pressure; cylinder energy balance gives exhaust temperature
@@ -16,25 +20,29 @@ export const ME = {
   z: 6, bore: 0.5, stroke: 2.0,
   Vs: (Math.PI / 4) * 0.25 * 2.0,   // swept volume per cylinder [m3]
   rpmR: 120, pwrR: 9000e3,
-  mfMax: 0.0400,                    // fuel per injection at 100 % index [kg]
+  mfMax: 0.0416,                    // fuel per injection at 100 % index [kg]
   idxR: 89,                         // approx. index at MCR
   eps: 14.0, kc: 1.36,              // effective compression ratio, polytropic exponent
   Vtrap: 0.385,                     // cylinder volume at start of compression [m3]
   kSc: 1.85,                         // scavenging model constant (uniflow)
   afr: 14.5,
   xv0: 0.20,                        // share of heat released at constant volume
-  kEta: 0.92,                       // cycle quality factor (real-gas / heat-loss correction)
+  kEta: 0.903,                      // cycle quality factor (real-gas / heat-loss correction) at the reference air excess
+  kLam: 0.06, lamR: 2.3,            // ... and its fall with a smaller air excess (hotter gas, lower ratio of specific heats)
   pMaxLim: 150,                     // firing pressure limit [bar]
-  Aeq: 0.0570,                      // equivalent scavenging flow area [m2]
-  At: 0.0369,                       // turbine equivalent nozzle area [m2]
-  picR: 3.80,                       // compressor pressure ratio at rated TC speed
-  etaC: 0.85, etaT: 0.86, etaTm: 0.98,
+  Aeq: 0.0590,                      // equivalent scavenging flow area [m2]
+  At: 0.0318,                       // turbine equivalent nozzle area [m2]
+  Abp: 0.0022,                      // exhaust gas bypass: equivalent area of the fully open valve [m2]
+  egbL0: 78,                        // engine load at which the bypass valve starts to open [%]; fully open at 100 %
+  picR: 3.93,                       // compressor pressure ratio at rated TC speed
+  etaC: 0.865, etaT: 0.86, etaTm: 0.98,
+  etaLow: 0.22, etaLow3: 0.24,      // loss of turbine efficiency below the design speed: 1 - etaLow d^2 - etaLow3 d^3, d = 1 - n/n_rated
   ntcR: 15500,                      // rated TC speed [rpm]
   Jtc: 9.0,                         // TC rotor inertia [kg m2]
   dpCool: 0.035,                    // scavenge air cooler pressure drop at rated flow [bar]
   mAirR: 20,
-  fw: 0.062,                        // share of fuel heat lost to cylinder walls
-  fJw: 0.89, fLo: 0.11,             // wall heat to the jacket water / to the piston cooling oil
+  fw: 0.079, fwLow: 0.55, kWall: 0.055, // share of fuel heat lost to cylinder walls at full load; rise towards low load; its cost in work
+  fJw: 0.92, fLo: 0.08,             // wall heat to the jacket water / to the piston cooling oil
   fm0: 0.4, fmP: 0.003,             // friction mean pressure: constant part [bar], part per bar firing pressure
   J: 85000,                         // engine + shafting + propeller + entrained water [kg m2]
   Cmetal: 20e6,                     // thermal capacity of jacket-cooled metal [J/K]
@@ -43,6 +51,12 @@ export const ME = {
   kAirFlow: 0.9,                    // starting air mass per revolution per bar [kg/(rev bar)]
 };
 
+/** Saturation pressure of water vapour [bar] at a temperature [°C] (Magnus formula). */
+export const pSatW = (t) => 0.006112 * Math.exp((17.62 * t) / (243.12 + t));
+/** Water content of air [kg per kg of dry air] at a temperature [°C], relative humidity [%] and pressure [bar]. */
+export const humidity = (t, rh, p) => { const pv = Math.min((rh / 100) * pSatW(t), 0.9 * p); return (0.622 * pv) / (p - pv); };
+export const WMC = { cap: 120, hfg: 2.40e6 };   // water the mist catcher holds before it carries over [kg]; heat of condensation [J/kg]
+
 export function initME() {
   const cyl = [];
   for (let i = 0; i < ME.z; i++) {
@@ -50,9 +64,10 @@ export function initME() {
   }
   return {
     rpm: 0, ntc: 0, tcRpm: 0, pScav: 1.013, pExh: 1.013, tScav: 25, tComp: 25, tExh: 25, tTcOut: 25,
-    mAir: 0, mGas: 0, mFuel: 0, idx: 0, idxCmd: 0, startAir: 0, airFlow: 0,
+    mAir: 0, mGas: 0, mFuel: 0, idx: 0, idxCmd: 0, startAir: 0, airFlow: 0, egb: 0, egbCmd: 0,
     power: 0, torque: 0, imep: 0, bmep: 0, sfoc: 0, load: 0, smoke: 0, lam: 9,
     tMetal: 25, qJw: 0, qLo: 0, qSac: 0, pFric: 0, surge: 0, hours: 0, fuelTotal: 0,
+    xAir: 0, wCond: 0, wmc: 0, wCarry: 0, condTotal: 0,
     cyl,
   };
 }
@@ -81,12 +96,15 @@ function cycle(P, pScav, tScavK, mAirCyc, mf, lhv, o) {
     const tComp = tTrap * Math.pow(P.eps, P.kc - 1) * (1 - 0.1 * o.leak);
     const q = Q / mref, cv = 850, cp = 1140, k = P.kc;
     let alpha = 1 + (o.xv * q) / (cv * tComp);
-    const aLim = (P.pMaxLim / pcomp);
+    // the control system retards the injection to hold the firing pressure; with a compression pressure
+    // at the limit already, the fuel burns at nearly constant pressure
+    const aLim = Math.max(P.pMaxLim / pcomp, 1.02);
     let xv = o.xv;
-    if (alpha > aLim && aLim > 1) { alpha = aLim; xv = ((alpha - 1) * cv * tComp) / q; }
+    if (alpha > aLim) { alpha = aLim; xv = ((alpha - 1) * cv * tComp) / q; }
     const beta = 1 + ((1 - xv) * q) / (cp * alpha * tComp);
     etaTh = 1 - (1 / Math.pow(P.eps, k - 1)) * ((alpha * Math.pow(beta, k) - 1) / (alpha - 1 + k * alpha * (beta - 1)));
-    etaTh *= P.kEta * (1 - 0.35 * o.leak);
+    etaTh *= P.kEta * (1 - 0.35 * o.leak) * (1 - P.kWall * (o.wall - 1) ** 2)   // heat lost early in the expansion does no work
+      * (1 - P.kLam * clamp(P.lamR - lam, -0.4, 0.8));
     pmax = pcomp * alpha;
   }
   const Wi = etaTh * Q;
@@ -112,18 +130,33 @@ export function stepME(s, dt) {
   const dpFilt = 0.012 * (1 + 8 * (f.tc_filter || 0)) * (me.mAir / P.mAirR) ** 2;
   const dpCool = P.dpCool * (1 + 4 * (f.sac_air_foul || 0)) * (me.mAir / P.mAirR) ** 2;
   const nBl = s.m.blw1.on + s.m.blw2.on;
-  const dpBl = nBl ? Math.max(0, 0.085 * (1 - (me.mAir / (nBl * 5.5)) ** 2)) : 0;
+  const dpBl = nBl ? Math.max(0, 0.09 * (1 - (me.mAir / (nBl * 5.5)) ** 2)) : 0;
   const pScav = Math.max((pAmb - dpFilt) * pic - dpCool + dpBl, 0.9);
   me.pScav = lag(me.pScav, pScav, 0.6, dt);
 
   const tC2 = tAmbK * (1 + (Math.pow(pic, 0.2857) - 1) / etaC);      // compressor outlet [K]
+  // humid air: the engine room air holds the water of the outside air
+  const xIn = Math.min(humidity(env.tAir, env.rh === undefined ? 60 : env.rh, pAmb), humidity(env.tER, 100, pAmb));
+  const cpM = (CP_AIR + 1870 * xIn) / (1 + xIn);                       // specific heat of the moist air
+  me.xAir = xIn;
   me.tComp = tC2 - 273.15;
   const ltFlow = s.lt.fSac;                                             // cooling water availability 0..1
-  const epsSac = 0.92 * (1 - 0.6 * (f.sac_water_foul || 0)) * Math.pow(ltFlow, 0.5);
-  const tScavT = tC2 - epsSac * (tC2 - (s.lt.tSup + 273.15));
+  const epsSac = (0.972 - 0.047 * Math.min(me.mAir / P.mAirR, 1.2) ** 2) * (1 - 0.6 * (f.sac_water_foul || 0)) * Math.pow(ltFlow, 0.5);
+  // the auxiliary blowers draw from after the cooler; their compression heat stays in the air
+  const tScavT = tC2 - epsSac * (tC2 - (s.lt.tSup + 273.15)) + (nBl ? 5.5 : 0);
   me.tScav = lag(me.tScav, tScavT - 273.15, 15, dt);
-  const tScavK = me.tScav + 273.15;
-  me.qSac = Math.max(0, me.mAir * CP_AIR * (tC2 - tScavT));
+  const tScavK = me.tScav + 273.15 - 14 * sat01((me.wCarry || 0) / 0.2);   // water carried over evaporates in the receiver
+  // condensation: the air leaves the cooler saturated at most; the engine flow me.mAir is what remains
+  const xOut = Math.min(xIn, humidity(me.tScav - (nBl ? 5.5 : 0), 100, Math.max(me.pScav - dpBl, 0.9)));
+  const wCond = rps > 0.1 ? (me.mAir / (1 + xOut)) * (xIn - xOut) : 0;
+  me.wCond = lag(me.wCond || 0, wCond, 20, dt);
+  me.condTotal = (me.condTotal || 0) + me.wCond * dt;
+  // water mist catcher: drains continuously; with a blocked drain it fills and the water is carried into the cylinders
+  const blk = (f.wmc_drain || 0) * (s.mt && s.mt.jobs.some((j) => j.id === 'wmcdrain') ? 0 : 1);   // drained by hand while the trap is open for the work
+  me.wmc = clamp((me.wmc || 0) + ((me.wCond * blk - (1 - blk) * 0.5 * ((me.wmc || 0) > 0 ? 1 : 0)) / WMC.cap) * dt, 0, 1);
+  me.wCarry = me.wmc >= 1 ? me.wCond * blk : 0;                       // [kg/s] of water into the scavenge receiver
+  me.qSacS = Math.max(0, (me.mAir + me.wCond) * cpM * (tC2 - tScavT + (nBl ? 5.5 : 0)));   // sensible heat
+  me.qSac = me.qSacS + me.wCond * WMC.hfg;                                                // ... and the heat of condensation
 
   // ---------------- flow through engine and turbine: solve exhaust receiver pressure ----------------
   const aEng = P.Aeq * sat01(rps / 0.25);
@@ -131,9 +164,15 @@ export function stepME(s, dt) {
   const tExhK = me.tExh + 273.15 - egc.dTTurb;                        // turbine inlet (the SCR reactor takes heat while warming up)
   const pBack = pAmb + 0.025 * (1 + 4 * (s.stm.egeSoot || 0)) * (me.mGas / 18.5) ** 2 + egc.dpBar;
   const aT = P.At * (1 - 0.3 * (f.tc_nozzle || 0));
+  // exhaust gas bypass valve: positioned by the engine control system from the engine load
+  const egbCmd = clamp((me.load - P.egbL0) / (100 - P.egbL0), 0, 1) * (rps > 0.1 ? 1 : 0);
+  me.egbCmd = egbCmd;
+  const egbT = Math.max(egbCmd * (1 - (f.egb_shut || 0)), f.egb_open || 0);
+  me.egb = egbT === 0 && (me.egb || 0) < 1e-3 ? 0 : lag(me.egb || 0, egbT, 4, dt);
+  const aBp = P.Abp * me.egb, xT = aT / (aT + aBp);                 // share of the gas that passes the turbine
   const mf = me.mFuel;
   const flowEng = (pe) => (aEng * me.pScav * 1e5 * psi(pe / me.pScav, 1.4)) / Math.sqrt(R_AIR * tScavK);
-  const flowTurb = (pe) => (aT * pe * 1e5 * psi(pBack / pe, 1.34)) / Math.sqrt(R_AIR * tExhK);
+  const flowTurb = (pe) => ((aT + aBp) * pe * 1e5 * psi(pBack / pe, 1.34)) / Math.sqrt(R_AIR * tExhK);
   let lo = pBack, hi = Math.max(me.pScav, pBack + 1e-4), pe = lo;
   if (flowEng(lo) + mf <= flowTurb(lo) + 1e-9) pe = lo;
   else {
@@ -150,7 +189,7 @@ export function stepME(s, dt) {
   // ---------------- cylinders ----------------
   let wi = 0, mfTot = 0, qWall = 0, eExh = 0, lamMin = 99, pmaxAvg = 0;
   const mAirCyc = rps > 0.05 ? me.mAir / (P.z * rps) : 0;
-  const wallF = P.fw * clamp(1.45 - 0.45 * (me.idx / P.idxR), 1, 1.45);
+  const wallF = P.fw * clamp(1 + P.fwLow * (P.idxR / Math.max(me.idx, 5) - 1), 1, 2.4);   // a larger share at low load: more time per cycle
   for (let i = 0; i < P.z; i++) {
     const c = me.cyl[i], k = i + 1;
     const inj = f['inj' + k] || 0, fpw = f['fpw' + k] || 0, exv = f['exv' + k] || 0, ring = f['ring' + k] || 0;
@@ -159,7 +198,7 @@ export function stepME(s, dt) {
     let mfi = c.cut ? 0 : (me.idx / 100) * P.mfMax * (1 + cv.mf) * (1 - 0.4 * fpw) * fuelAvail * (1 - misfire);
     if (rps < 0.12) mfi = 0;
     const r = cycle(P, me.pScav, tScavK + ring * 30 + fire * 120, mAirCyc, mfi, fo.lhv, {
-      leak: clamp(exv + 0.8 * ring, 0, 1), pc: cv.pc,
+      leak: clamp(exv + 0.8 * ring, 0, 1), pc: cv.pc, wall: wallF / P.fw,
       comb: (1 - 0.12 * inj) * (1 - viscPen) * (1 - 0.1 * fire),
       xv: P.xv0 * (1 - 0.65 * inj) * (1 - 0.5 * (f.vit_late || 0)) * (1 - viscPen),
     });
@@ -170,7 +209,8 @@ export function stepME(s, dt) {
     // The thermometer in the exhaust valve housing sees the blow-down gas and only part of the scavenge
     // air that passes straight through at a high delivery ratio (auxiliary blower operation at low load).
     const mSens = mfi + Math.min(mAirCyc, 1.4 * r.mref);
-    const tEx = mTot > 1e-4 ? tScavK + Eex / (mSens * CP_GAS) + exv * 70 + fire * 60 + inj * 28 + cv.t * sat01(mfi / (0.3 * P.mfMax)) : tScavK;
+    // ... and reads a time average of the pulsating flow, which lies below the mass average in the receiver
+    const tEx = mTot > 1e-4 ? tScavK + (0.94 * Eex) / (mSens * CP_GAS) + exv * 70 + fire * 60 + inj * 28 + cv.t * sat01(mfi / (0.3 * P.mfMax)) : tScavK;
     c.pcomp = lag(c.pcomp, rps > 0.1 ? r.pcomp : me.pScav, 0.5, dt);
     c.pmax = lag(c.pmax, rps > 0.1 ? r.pmax : me.pScav, 0.5, dt);
     c.imep = r.imep; c.lam = r.lam; c.mf = mfi; c.L = r.L;
@@ -192,15 +232,15 @@ export function stepME(s, dt) {
   me.tExh = lag(me.tExh, rps > 0.1 ? Math.min(tExMix - 273.15, 800) : Math.max(me.tMetal * 0.6, env.tER), rps > 0.1 ? 6 : 900, dt);
 
   // ---------------- turbocharger ----------------
-  const etaT = P.etaT * (1 - 0.25 * (f.tc_turb_foul || 0));
+  const etaT = P.etaT * (1 - 0.25 * (f.tc_turb_foul || 0)) * (1 - P.etaLow * Math.max(0, 1 - me.ntc) ** 2 - P.etaLow3 * Math.max(0, 1 - me.ntc) ** 3);
   const expT = 1 - Math.pow(Math.min(pBack / pe, 1), 0.2537);
-  const pTurb = me.mGas * CP_GAS * tExhK * expT * etaT * P.etaTm;
-  const pComp = (me.mAir * CP_AIR * tAmbK * (Math.pow(pic, 0.2857) - 1)) / etaC;
+  const pTurb = xT * me.mGas * CP_GAS * tExhK * expT * etaT * P.etaTm;
+  const pComp = ((me.mAir + me.wCond) * cpM * tAmbK * (Math.pow(pic, 0.2857) - 1)) / etaC;
   const wR = (P.ntcR * Math.PI) / 30;
   const brgDrag = 2.0e3 * me.ntc * (1 + 30 * (f.tc_bearing || 0));     // bearing friction power at speed [W]
   me.ntc = clamp(me.ntc + ((pTurb - pComp - brgDrag * me.ntc) / (P.Jtc * wR * wR * Math.max(me.ntc, 0.03))) * dt, 0, 1.25);
   me.tcRpm = me.ntc * P.ntcR;
-  me.tTcOut = lag(me.tTcOut, rps > 0.1 ? tExhK * (1 - etaT * expT) - 273.15 : Math.max(me.tExh * 0.8, env.tER), 8, dt);
+  me.tTcOut = lag(me.tTcOut, rps > 0.1 ? tExhK * (1 - xT * etaT * expT) - 273.15 : Math.max(me.tExh * 0.8, env.tER), 8, dt);
   // surge indicator: low flow at high pressure ratio
   const flowExp = P.mAirR * Math.sqrt(Math.max(pic - 1, 0) / (P.picR - 1));
   me.surge = pic > 1.5 && me.mAir < 0.72 * flowExp ? 1 : 0;
@@ -255,7 +295,8 @@ export function stepME(s, dt) {
     const c = me.cyl[i], k = i + 1;
     const share = mfTot > 1e-6 ? (c.mf / mfTot) * P.z : 0;
     c.tJw = lag(c.tJw, s.ht.tIn + (s.ht.flow > 0.5 ? (me.qJw / P.z) * (0.5 + 0.5 * share) / ((s.ht.flow / P.z) * 4190) : (me.tMetal - s.ht.tIn)) + 25 * (f['liner' + k] || 0), 20, dt);
-    c.tLiner = lag(c.tLiner, me.tMetal + 95 * loadF * share + 140 * (f['liner' + k] || 0) + 60 * (f['ring' + k] || 0), 30, dt);
+    // water carried over from the mist catcher washes the oil film off the liners
+    c.tLiner = lag(c.tLiner, me.tMetal + 95 * loadF * share + 140 * (f['liner' + k] || 0) + 60 * (f['ring' + k] || 0) + 45 * sat01((me.wCarry || 0) / 0.15) * loadF, 30, dt);
     const pcFlow = s.lo.flow / P.z * 0.45 * (1 - 0.85 * (f['pcool' + k] || 0));    // kg/s piston cooling oil
     c.tPco = lag(c.tPco, s.lo.tIn + (pcFlow > 0.2 ? (P.fLo * qW / P.z * share) / (pcFlow * 1950) : (rps > 0.1 ? 60 : 0)), 15, dt);
     c.pcFlow = pcFlow;

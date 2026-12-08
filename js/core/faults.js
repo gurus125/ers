@@ -29,6 +29,9 @@ add('tc_nozzle', 'Turbocharger', 'Turbine nozzle ring fouled');
 add('tc_bearing', 'Turbocharger', 'Turbocharger bearing damage');
 add('sac_air_foul', 'Turbocharger', 'Scavenge air cooler fouled, air side');
 add('sac_water_foul', 'Turbocharger', 'Scavenge air cooler fouled, water side');
+add('egb_shut', 'Turbocharger', 'Exhaust gas bypass valve stuck shut', true, 'Above 80 % load: scavenge pressure, firing pressure and turbocharger speed above normal');
+add('egb_open', 'Turbocharger', 'Exhaust gas bypass valve stuck open', true, 'At part load: scavenge pressure and turbocharger speed low, exhaust temperatures high');
+add('wmc_drain', 'Turbocharger', 'Water mist catcher drain blocked', true, 'Humid air: the condensate of the scavenge air cooler collects and is carried into the cylinders');
 add('prop_foul', 'Hull & propeller', 'Propeller fouled / damaged (heavy running)');
 add('hull_foul', 'Hull & propeller', 'Hull fouling');
 // cooling

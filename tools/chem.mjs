@@ -106,7 +106,7 @@ const test = (sim, id) => { sim.set('chem.req', 'test:' + id, 'Sample'); sim.run
   T('cold hotwell (45 °C): three times the oxygen, scavenger reserve used up, oxygen passes into the boiler', s.chem.hw.o2 > 6 && b.n2h4 === 0 && b.o2 > 1 && b.corr > c0, `feed ${f1(s.chem.hw.o2)} mg/kg, reserve ${f2(hold)} → ${f2(b.n2h4)} ppm, ${f1(b.o2)} mg/kg unbound`);
   const need = scavStroke(s);
   T('stroke needed with the cold hotwell is beyond the pump: the hotwell must be heated', need >= 100, `${f0(need)} %`);
-  sim.run(7200);
+  sim.run(10800);
   T('hotwell hot again: the reserve returns with the normal stroke', b.n2h4 > 0.1 && b.o2 === 0 && s.stm.hw.t > 75, `hotwell ${f0(s.stm.hw.t)} °C, reserve ${f2(b.n2h4)} ppm`);
   sim.set('chem.blr.dose', 0, 'stroke'); sim.run(7200);
   T('scavenger pump at zero: reserve gone within two hours', b.n2h4 === 0 && b.o2 > 0.5);

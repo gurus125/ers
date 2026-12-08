@@ -245,9 +245,16 @@ export function turbo(host, ui) {
   m.val(140, 345, { label: 'Filter Δp', fn: (s) => 12 * (1 + 8 * (s.f.tc_filter || 0)) * (s.me.mAir / 20) ** 2, unit: 'mbar', dec: 0, w: 90 });
   // turbocharger
   m.el('path', { d: 'M250 260 L330 285 L330 315 L250 340 Z', class: 'eq' }); m.text(290, 250, 'Compressor', { cls: 'devlabel', anchor: 'middle' });
-  m.el('path', { d: 'M470 285 L550 260 L550 340 L470 315 Z', class: 'eq' }); m.text(560, 252, 'Turbine', { cls: 'devlabel' });
+  m.el('path', { d: 'M470 285 L550 260 L550 340 L470 315 Z', class: 'eq' }); m.text(500, 252, 'Turbine', { cls: 'devlabel', anchor: 'end' });
+  // exhaust gas bypass round the turbine (low-load tuning): opened by the engine control system above about 80 % load
+  m.pipe([[600, 178], [600, 380]], 'gas', (s) => run(s) && (s.me.egb || 0) > 0.03, { thin: true });
+  m.el('path', { d: 'M592 262 L608 262 L592 286 L608 286 Z', class: 'eq' });
+  m.val(505, 105, { label: 'Bypass valve (EGB)', fn: (s) => (s.me.egb || 0) * 100, unit: '%', dec: 0, w: 110, alarm: 'ME-EGB' });
+  m.val(60, 545, { label: 'Intake air humidity', fn: (s) => (s.me.xAir || 0) * 1000, unit: 'g/kg', dec: 1, w: 105 });
+  m.val(180, 545, { label: 'Cooler condensate', fn: (s) => (s.me.wCond || 0) * 86.4, unit: 't/24h', dec: 1, w: 105 });
+  m.val(300, 545, { label: 'Mist catcher level', fn: (s) => (s.me.wmc || 0) * 100, unit: '%', dec: 0, w: 100, alarm: 'ME-WMC' });
   m.el('rect', { x: 330, y: 295, width: 140, height: 10, class: 'eq' });
-  m.val(350, 318, { label: '', fn: (s) => s.me.tcRpm, unit: 'rpm', dec: 0, w: 100 });
+  m.val(350, 318, { label: '', fn: (s) => s.me.tcRpm, unit: 'rpm', dec: 0, w: 100, alarm: 'ME-TC-OVS' });
   m.val(350, 372, { label: 'TC LO outlet', fn: (s) => s.lo.tTc, unit: '°C', w: 100, alarm: 'ME-TC-LO' });
   m.lamp(365, 425, { label: 'SURGE', fn: (s) => s.me.surge, color: 'red' });
   m.pipe([[290, 340], [290, 470], [380, 470]], 'air', run);
@@ -269,7 +276,7 @@ export function turbo(host, ui) {
     m.val(x + 2, 300, { fn: (s) => s.me.cyl[i].texh, dec: 0, w: 66, alarm: 'ME-EXH-TH' });
     m.val(x + 2, 350, { fn: (s) => s.me.cyl[i].tScav, dec: 0, w: 66, alarm: 'ME-SCAV-FIRE' });
   }
-  m.text(656, 318, 'exhaust °C', { cls: 'note', anchor: 'end' }); m.text(656, 368, 'scav. box °C', { cls: 'note', anchor: 'end' });
+  m.text(1242, 318, 'exhaust °C', { cls: 'note' }); m.text(1242, 368, 'scav. box °C', { cls: 'note' });
   m.val(660, 520, { label: 'Scav. pressure', fn: (s) => s.me.pScav - 1.013, unit: 'bar', dec: 2, w: 100 });
   m.val(775, 520, { label: 'Scav. temp', fn: (s) => s.me.tScav, unit: '°C', w: 90, alarm: 'ME-SCAV-TH' });
   m.val(880, 520, { label: 'Air flow', fn: (s) => s.me.mAir, unit: 'kg/s', w: 95 });

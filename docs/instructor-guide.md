@@ -819,7 +819,39 @@
 - What is already in the service tank goes to the engine. Diesel oil is clean: change over in small steps (about 2 °C per minute at the engine), the fuel pumps seize on a temperature shock. Start the change-over first and set up the purifiers while it runs.
 - Abrasive fuel wears fuel pumps and liners for as long as it is burned: the time until the engine is on clean fuel counts.
 
-## Malfunction library (246)
+### 25. Tropical waters: humid air, condensate and the turbocharger bypass valve
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · operate main and auxiliary machinery and associated control systems · A-III/2 · operation, surveillance and performance assessment of propulsion plant |
+| Initial condition | Full away at sea |
+| Time allowed | 70 min (simulated) |
+
+**Briefing.** Sea passage in tropical waters: air 34 °C with 85 % humidity, sea water 30 °C. The air the engine draws in carries a great deal of water, which condenses in the scavenge air cooler. Follow the scavenge air system and the turbocharger on their page, compare with the reference values of the performance page and act on what you find. The bridge will ask for more speed during the watch. Report every defect you identify.
+
+**Programmed events** at 20:00, 25:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Water mist catcher drain cleared under a permit to work | 20 | action |
+| No water carried over into the scavenge air receiver | 15 | maintain |
+| Speed increased as ordered: 116 r/min or more | 10 | within 10:00 of 25:00 |
+| Bypass valve alarm: engine load back below 80 % within 5 minutes | 20 | after 25:00 |
+| Load kept below 80 % with the bypass valve out of order | 10 | maintain |
+| No slow-down, no turbocharger overspeed | 10 | maintain |
+| Main engine kept in service at sea speed | 5 | maintain |
+
+**Malfunctions to be diagnosed (5 points each):** Turbocharger – Water mist catcher drain blocked; Turbocharger – Exhaust gas bypass valve stuck shut.
+
+**Guidance for the trainee (shown on request):**
+
+- Page Scavenge air, turbocharger & exhaust gas: air humidity, condensate from the cooler in tonnes a day, level in the water mist catcher. A level that rises means the drain does not pass the water.
+- Water that the mist catcher cannot hold is carried into the cylinders and washes the oil film off the liners. Clearing the drain is a maintenance job that needs no stop; the trap is drained by hand while it is open.
+- The turbocharger of this engine is matched for part load. Above about 80 % load the control system opens a bypass valve round the turbine; the page shows its position, and an alarm comes when the position does not follow the order.
+- A bypass valve that stays shut: more air than the engine is matched for, scavenge pressure, compression pressure and turbocharger speed above the reference. Keep the load where the valve would be shut anyway and tell the bridge why.
+
+## Malfunction library (249)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -895,6 +927,9 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Turbocharger bearing damage | variable |  |
 | Scavenge air cooler fouled, air side | variable |  |
 | Scavenge air cooler fouled, water side | variable |  |
+| Exhaust gas bypass valve stuck shut | variable | Above 80 % load: scavenge pressure, firing pressure and turbocharger speed above normal |
+| Exhaust gas bypass valve stuck open | variable | At part load: scavenge pressure and turbocharger speed low, exhaust temperatures high |
+| Water mist catcher drain blocked | variable | Humid air: the condensate of the scavenge air cooler collects and is carried into the cylinders |
 
 ### Hull & propeller
 
@@ -1139,11 +1174,12 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.1 Provision Ref. Compressor: overload trip | on/off |  |
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 
-## Alarm list (234)
+## Alarm list (243)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
 | ME-LO-PL | ME LO inlet pressure low | < 1.8 | 3 |
+| ME-LO-PSL | ME LO inlet pressure low - SLOW DOWN | < 1.5 | 3 |
 | ME-LO-PLL | ME LO inlet pressure low-low - SHUT DOWN | < 1.2 | 2 |
 | ME-LO-TH | ME LO inlet temperature high | > 55 | 5 |
 | ME-LO-THH | ME LO inlet temperature high-high - SLOW DOWN | > 60 | 5 |
@@ -1163,13 +1199,21 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | ME-PCO-NF | Piston cooling oil non-flow - SLOW DOWN | < 1.2 | 4 |
 | ME-EXH-TH | Cylinder exhaust gas temperature high - SLOW DOWN | > 470 | 8 |
 | ME-EXH-DEV | Cylinder exhaust gas temperature deviation high | > 50 | 15 |
+| ME-EXH-DEVH | Cylinder exhaust gas temperature deviation high-high - SLOW DOWN | > 70 | 15 |
 | ME-TC-TIN | Turbocharger exhaust inlet temperature high | > 500 | 8 |
+| ME-TC-TINH | Turbocharger exhaust inlet temperature high-high - SLOW DOWN | > 530 | 8 |
 | ME-SCAV-TH | Scavenge air temperature high | > 60 | 10 |
+| ME-SCAV-THH | Scavenge air temperature high-high - SLOW DOWN | > 70 | 10 |
+| ME-WMC | Water mist catcher water level high | > 0.6 | 10 |
 | ME-SCAV-FIRE | Scavenge box fire detected - SLOW DOWN | > 110 | 5 |
 | ME-LINER-TH | Cylinder liner temperature high | > 215 | 10 |
 | ME-CYL-LO | Cylinder lubricator non-flow - SLOW DOWN | < 0.00005 | 20 |
 | ME-CYL-TK | Cylinder oil service tank level low | < 0.25 | 5 |
 | ME-TC-LO | Turbocharger LO outlet temperature high | > 85 | 5 |
+| ME-TC-LOH | Turbocharger LO outlet temperature high-high - SLOW DOWN | > 95 | 5 |
+| ME-TC-OVS | Turbocharger speed high | > 15900 | 5 |
+| ME-TC-OVSS | Turbocharger overspeed - SLOW DOWN | > 16300 | 3 |
+| ME-EGB | Exhaust gas bypass valve: position deviates from the order | > 0.3 | 30 |
 | ME-TC-SURGE | Turbocharger surging | status | 3 |
 | ME-SMOKE | ME exhaust smoke density high | > 60 | 10 |
 | ME-FO-PL | ME fuel oil inlet pressure low | < 5.5 | 4 |

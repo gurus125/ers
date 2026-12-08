@@ -76,7 +76,7 @@ export const net = {
       case 'clearFaults': for (const id of Object.keys(sim.s.f)) sim.fault(id, 0); for (const e of [...(sim.s.sched || [])]) sim.unschedule(e.id); break;
       case 'bridge': if (TELEGRAPH[c.i]) sim.bridge(c.i); break;
       case 'msg': sim.log('BRIDGE ' + String(c.text || '').slice(0, 200), 'msg'); break;
-      case 'env': if (['tSea', 'tAir', 'weather', 'deckLoad', 'accHeat', 'inPort', 'cargoRate'].includes(c.k) && Number.isFinite(+c.v)) { sim.set('env.' + c.k, +c.v, null); sim.log(`INSTR  Environment ${c.k} = ${c.v}`, 'instr'); } break;
+      case 'env': if (['tSea', 'tAir', 'rh', 'weather', 'deckLoad', 'accHeat', 'inPort', 'cargoRate'].includes(c.k) && Number.isFinite(+c.v)) { sim.set('env.' + c.k, +c.v, null); sim.log(`INSTR  Environment ${c.k} = ${c.v}`, 'instr'); } break;
       case 'restore': try { ui.restore(c.json); scn.attach(); ui.toast(`${who} loaded a plant state`, 'bridge'); } catch (e) { ui.toast('Cannot load state: ' + e.message, 'bad'); } break;
       case 'sendSnapshot': this.wantSnapshot = true; this.beat(); break;
       case 'ack': sim.ack(); break;

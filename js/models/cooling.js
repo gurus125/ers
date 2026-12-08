@@ -11,7 +11,7 @@ export function initCooling(s) {
   s.lt = { flow: 0, p: 0.5, tSup: 25, tRet: 25, tCcOut: 25, fSac: 0, q: 0, exp: 0.7, qAux: 0 };
   s.ht = { flow: 0, q: 0, p: 0.6, tIn: 25, tOut: 25, tAfterFwg: 25, exp: 0.7, qJwc: 0, qPre: 0, qFwg: 0 };
   s.ctl.ltT = newCtl(36, 0.3);
-  s.ctl.htT = newCtl(82, 0);
+  s.ctl.htT = newCtl(80, 0);
   Object.assign(s.v, { swLow: 1, swHigh: 0, swOvb: 1, swCc1: 1, swCc2: 1, ltSac: 1, ltLoc: 1, ltJwc: 1, ltDg: 1, ltAux: 1, htMake: 0, ltMake: 0 , stmPre: 0 });
   s.ht.preSp = 65;
 }

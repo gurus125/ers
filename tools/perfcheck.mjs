@@ -23,9 +23,9 @@ const read = (s) => ({ idx: s.me.idx, sfoc: s.me.sfoc, pScav: s.me.pScav - s.env
   ok('exhaust after cylinders 340-420 C', inR(r.tExh, 340, 420), r.tExh.toFixed(0));
   ok('exhaust after turbocharger 220-270 C', inR(r.tTcOut, 220, 270), r.tTcOut.toFixed(0));
   ok('specific exhaust gas amount 7.2-8.8 kg/kWh', inR(kgkWh, 7.2, 8.8), kgkWh.toFixed(1));
-  ok('brake thermal efficiency 48-51.5 %', inR((100 * s.me.power) / qF, 48, 51.5), ((100 * s.me.power) / qF).toFixed(1));
+  ok('brake thermal efficiency 47-50.5 %', inR((100 * s.me.power) / qF, 47, 50.5), ((100 * s.me.power) / qF).toFixed(1));
   ok('heat to scavenge air cooler 13-18 % of fuel heat', inR((100 * s.me.qSac) / qF, 13, 18), ((100 * s.me.qSac) / qF).toFixed(1));
-  ok('heat to jacket water 4-7 %, to lubricating oil 3-5.5 %', inR((100 * s.me.qJw) / qF, 4, 7) && inR((100 * s.me.qLo) / qF, 3, 5.5), `${((100 * s.me.qJw) / qF).toFixed(1)} / ${((100 * s.me.qLo) / qF).toFixed(1)}`);
+  ok('heat to jacket water 6-9 %, to lubricating oil 3-5.5 %', inR((100 * s.me.qJw) / qF, 6, 9) && inR((100 * s.me.qLo) / qF, 3, 5.5), `${((100 * s.me.qJw) / qF).toFixed(1)} / ${((100 * s.me.qLo) / qF).toFixed(1)}`);
   const t = s.me.cyl.map((c) => c.texh), spread = Math.max(...t) - Math.min(...t);
   ok('cylinders differ slightly (exhaust spread 5-25 C)', inR(spread, 5, 25), spread.toFixed(0) + ' C');
   ok('no alarms', s.al.n === 0, String(s.al.n));

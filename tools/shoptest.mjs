@@ -15,6 +15,7 @@ for (const rpm of targets) {
   // use fine adjustment on the nearest telegraph step
   let best = 9; for (let i = 5; i <= 9; i++) if (Math.abs(TELEGRAPH[i].rpm - rpm) < Math.abs(TELEGRAPH[best].rpm - rpm)) best = i;
   sim.bridge(best); sim.telegraph(best); sim.s.mec.fine = rpm - TELEGRAPH[best].rpm;
+  sim.s.lo.filt = 0.05;   // the trial takes 15 hours: the lubricating oil filter is cleaned between the load points
   sim.run(3600); until(sim, (s) => Math.abs(s.me.rpm - rpm) < 0.6, 3600, 10); sim.run(1500);
   const s = sim.s, me = s.me, c = me.cyl[0];
   const qFuel = me.mFuel * s.fo.eng.lhv / 1000, pB = me.power / 1000;
@@ -24,7 +25,7 @@ for (const rpm of targets) {
     'Pscav': (me.pScav - 1.013).toFixed(2), 'Pexh': (me.pExh - 1.013).toFixed(2), 'TC rpm': me.tcRpm.toFixed(0), 'Tscav': me.tScav.toFixed(0), 'Texh cyl': c.texh.toFixed(0), 'T TCin': me.tExh.toFixed(0), 'T TCout': me.tTcOut.toFixed(0),
     'Pcomp': c.pcomp.toFixed(0), 'Pmax': c.pmax.toFixed(0), 'IMEP': me.imep.toFixed(1), 'BMEP': me.bmep.toFixed(1), 'mech%': (100 * me.bmep / Math.max(me.imep, 0.01)).toFixed(1), 'lambda': c.lam.toFixed(2), 'air kg/s': me.mAir.toFixed(1),
     'eff%': (100 * pB / qFuel).toFixed(1), 'JW%': (100 * me.qJw / 1000 / qFuel).toFixed(1), 'LO%': (100 * me.qLo / 1000 / qFuel).toFixed(1), 'SAC%': (100 * me.qSac / 1000 / qFuel).toFixed(1), 'exh%': (100 * qExh / qFuel).toFixed(1),
-    'sum%': (100 * (pB + (me.qJw + me.qLo + me.qSac) / 1000 + qExh) / qFuel).toFixed(0), 'EGE kW': (s.stm.egeQ / 1000).toFixed(0), 'steam bar': s.stm.p.toFixed(1), 'alarms': s.al.n,
+    'sum%': (100 * (pB + (me.qJw + me.qLo + me.qSac) / 1000 + qExh) / qFuel).toFixed(0), 'EGE kW': (s.stm.egeQ / 1000).toFixed(0), 'steam bar': s.stm.p.toFixed(1), 'alarms': Object.keys(s.al.st).filter((k) => s.al.st[k].a).join(',') || '0',
   });
 }
 const keys = Object.keys(rows[0]);

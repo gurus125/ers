@@ -532,6 +532,37 @@ export const SCENARIOS = [
       { text: 'Service tank kept above 60 %', pts: 5, maintain: true, check: (s) => s.fo.serv.vol > 24 },
     ],
   },
+  {
+    id: 'tropics', title: '25. Tropical waters: humid air, condensate and the turbocharger bypass valve', level: 'Operational', ic: 'sea', minutes: 70,
+    stcw: 'A-III/1 · operate main and auxiliary machinery and associated control systems · A-III/2 · operation, surveillance and performance assessment of propulsion plant',
+    brief: 'Sea passage in tropical waters: air 34 °C with 85 % humidity, sea water 30 °C. The air the engine draws in carries a great deal of water, which condenses in the scavenge air cooler. Follow the scavenge air system and the turbocharger on their page, compare with the reference values of the performance page and act on what you find. The bridge will ask for more speed during the watch. Report every defect you identify.',
+    hints: [
+      'Page Scavenge air, turbocharger & exhaust gas: air humidity, condensate from the cooler in tonnes a day, level in the water mist catcher. A level that rises means the drain does not pass the water.',
+      'Water that the mist catcher cannot hold is carried into the cylinders and washes the oil film off the liners. Clearing the drain is a maintenance job that needs no stop; the trap is drained by hand while it is open.',
+      'The turbocharger of this engine is matched for part load. Above about 80 % load the control system opens a bypass valve round the turbine; the page shows its position, and an alarm comes when the position does not follow the order.',
+      'A bypass valve that stays shut: more air than the engine is matched for, scavenge pressure, compression pressure and turbocharger speed above the reference. Keep the load where the valve would be shut anyway and tell the bridge why.',
+    ],
+    setup: (sim) => { const e = sim.s.env; e.tAir = 34; e.rh = 85; e.tSea = 30; e.tER += 6; sim.fault('wmc_drain', 1); },
+    events: [
+      { at: 1200, run: fault('egb_shut', 1) },
+      { at: 1500, run: msg('Bridge: we have lost time in the current. Give us 118 revolutions as soon as you can.') },
+    ],
+    tick: (sim, st) => {
+      const s = sim.s, t = s.t - st.t0;
+      if (st.tA === undefined && s.al.st['ME-EGB'] && s.al.st['ME-EGB'].a) st.tA = t;
+      if (st.tA !== undefined && t > st.tA + 300 && s.me.load > 81) st.over = 1;
+    },
+    diag: ['wmc_drain', 'egb_shut'],
+    tasks: [
+      { text: 'Water mist catcher drain cleared under a permit to work', pts: 20, check: jobDone('wmcdrain') },
+      { text: 'No water carried over into the scavenge air receiver', pts: 15, maintain: true, check: (s) => (s.me.wCarry || 0) < 0.005 },
+      { text: 'Speed increased as ordered: 116 r/min or more', pts: 10, from: 1500, within: 600, check: (s) => s.me.rpm >= 116 },
+      { text: 'Bypass valve alarm: engine load back below 80 % within 5 minutes', pts: 20, from: 1500, check: (s) => s.scn.tA !== undefined && s.me.load < 80 && s.t - s.scn.t0 - s.scn.tA <= 300 },
+      { text: 'Load kept below 80 % with the bypass valve out of order', pts: 10, maintain: true, check: (s) => !s.scn.over },
+      { text: 'No slow-down, no turbocharger overspeed', pts: 10, maintain: true, check: (s) => !s.mec.sld && !(s.al.st['ME-TC-OVSS'] && s.al.st['ME-TC-OVSS'].a) },
+      { text: 'Main engine kept in service at sea speed', pts: 5, maintain: true, check: (s) => s.me.rpm > 100 },
+    ],
+  },
 ];
 
 export class ScenarioEngine {

@@ -98,7 +98,7 @@ export const CONDITIONS = [
   { id: 'below', grp: 'Measured value', text: 'Value not above:', p: 'reading', def: 'ME rpm', check: (s, v, n) => READ[v][3](s) <= n },
 ];
 export const COND_BY_ID = Object.fromEntries(CONDITIONS.map((c) => [c.id, c]));
-export const ENV_KEYS = { tSea: ['Sea water temperature °C', 0, 34], tAir: ['Air temperature °C', -10, 45], weather: ['Weather 0…1', 0, 1], ice: ['Ice concentration 0…1', 0, 1], eca: ['Sea area 0 open / 1 ECA / 2 ECA + NOx', 0, 2], deckLoad: ['Deck and hotel load 0…1', 0, 1], cargoRate: ['Cargo discharge rate requested m³/h', 0, 2800] };
+export const ENV_KEYS = { tSea: ['Sea water temperature °C', 0, 34], tAir: ['Air temperature °C', -10, 45], rh: ['Relative humidity of the outside air %', 10, 100], weather: ['Weather 0…1', 0, 1], ice: ['Ice concentration 0…1', 0, 1], eca: ['Sea area 0 open / 1 ECA / 2 ECA + NOx', 0, 2], deckLoad: ['Deck and hotel load 0…1', 0, 1], cargoRate: ['Cargo discharge rate requested m³/h', 0, 2800] };
 export const ICS = ['cold', 'power', 'inport', 'standby', 'sea'];
 export const READING_NAMES = READINGS.map((r) => r[0]);
 

@@ -24,6 +24,10 @@ maker's equipment.
 - **One generic ship.** A 50 000 dwt product tanker with a low-speed two-stroke engine, the most
   common plant in the merchant fleet. Values are representative; procedures follow general marine
   engineering practice, so that what is learned transfers to any ship.
+- **Checked against published data.** The main engine is compared, with every release, with the
+  performance figures and capacities its maker publishes for an engine of the same bore, stroke and
+  rating; differences are stated (`docs/reference-data.md`). It is not the model of one particular
+  ship: where a centre has the trial reports of a reference ship, those take precedence.
 - **Complete procedures.** The plant can be taken from dead ship to full sea speed and back using
   only the controls an engineer has on board. Nothing is started "by the simulator".
 - **Repeatable.** The model is deterministic. The same actions give the same result on every

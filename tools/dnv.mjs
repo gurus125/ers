@@ -242,7 +242,7 @@ test('P-16', 'Table 4-3 item 1.1.1 (operation from engine room, control room and
     sim.bridge(3); sim.telegraph(3); air(); fuel(28); sim.run(2.5); const ww = alarm(s, 'ME-WRONGWAY'), wrpm = s.me.rpm;
     fuel(0); sim.run(40); sim.set('mec.localDir', -1, 'Local reversing lever ASTERN'); air(); fuel(28); sim.run(6); fuel(17); sim.run(120); const f = s.me.rpm, ww2 = alarm(s, 'ME-WRONGWAY');
     sim.bridge(4); sim.telegraph(4); fuel(0); sim.run(60);
-    sim.bridge(6); sim.telegraph(6); sim.set('mec.localDir', 1, 'Local reversing lever AHEAD'); air(); fuel(28); sim.run(6); fuel(26); sim.run(90); const g = s.me.rpm, bar = alarm(s, 'ME-BARRED');
+    sim.bridge(6); sim.telegraph(6); sim.set('mec.localDir', 1, 'Local reversing lever AHEAD'); air(); fuel(28); sim.run(96); const g = s.me.rpm, bar = alarm(s, 'ME-BARRED');
     const pass = Math.abs(a - 50) < 3 && rc && Math.abs(b - a) < 3 && Math.abs(c - b) < 6 && refused && Math.abs(d - 35) <= 5 && Math.abs(e) < 3 && ww && wrpm > 8 && !ww2 && Math.abs(f + 35) <= 5 && g > 52 && g < 60 && bar && !s.mec.sd && !s.mec.startFail;
     return { pass, obs: `remote control failed at ${f1(a)} rpm: alarm, ${f1(b)} rpm one minute after the order to reduce; local stand ${f1(c)} rpm at the change-over, change back ${refused ? 'refused with the alarm standing' : 'NOT refused'}, ${f1(d)} rpm dead slow, ${f1(Math.abs(e))} rpm stopped; wrong-way start (${f1(wrpm)} rpm ahead against an astern order): alarm ${ww ? 'given' : 'missing'}; astern ${f1(f)} rpm, alarm ${ww2 ? 'standing' : 'cleared'}; ${f1(g)} rpm for 90 s: barred range alarm ${bar ? 'given' : 'missing'}` };
   });
@@ -342,7 +342,7 @@ test('B-06', 'Table 4-4 item 2.1.1 (provided in addition: water treatment, labor
     const st = lab('sett'), pf = lab('pur');
     sim.set('fo.purSet', 1.1, 'HFO purifier throughput setting'); sim.motor('hpur2', 'start'); sim.valve('hpur2Feed', 1); sim.run(180);
     const pr = lab('pur');
-    const water = !s.f.cond_leak && h0.cl <= 10 && h1.cl > 50 && tAl < 180 && b1.cl > b0.cl + 20 && b1.alk < b0.alk && b2.cl > b1.cl && b3.cl < b2.cl && b3.alk < b2.alk && h2.cl < 30 && b4.alk >= b3.alk + 10 && b4.alk <= b3.alk + 30;
+    const water = !s.f.cond_leak && h0.cl <= 10 && h1.cl > 50 && tAl < 180 && b1.cl > b0.cl + 20 && b1.alk <= b0.alk && b2.alk < b0.alk && b2.cl > b1.cl && b3.cl < b2.cl && b3.alk < b2.alk && h2.cl < 30 && b4.alk >= b3.alk + 10 && b4.alk <= b3.alk + 30;
     const fuel = st.cat > 70 && Math.abs(pf.cat / st.cat - 0.3) < 0.05 && pr.cat / st.cat < 0.19 && pr.cat <= 15;
     return { pass: water && fuel, obs: `boiler water at the start: chlorides ${b0.cl}, P-alkalinity ${b0.alk}, phosphate ${b0.po4} ppm; condensate ${h0.cl} ppm; salinity alarm ${tAl} s after the leak; after 30 min condensate ${h1.cl} ppm, boiler ${b1.cl} / ${b1.alk} / ${b1.po4} ppm; tube ${s.f.cond_leak ? 'NOT plugged' : 'plugged'}: boiler ${b2.cl} / ${b2.alk} / ${b2.po4} ppm; ${Math.round(s.chem.bdTotal)} kg blown down: ${b3.cl} / ${b3.alk} / ${b3.po4} ppm; after 4 kg of alkalinity product ${b4.alk} ppm, condensate ${h2.cl} ppm; cat fines: settling tank ${st.cat} mg/kg, after the purifier ${pf.cat} mg/kg at 2.3 m³/h and ${pr.cat} mg/kg with two purifiers at 1.1 m³/h` };
   });
@@ -367,6 +367,24 @@ test('B-07', 'Table 4-4 item 2.1.1 (provided in addition: Oil Record Book checke
     const a3 = orbAudit(s), fl = a3.rows.find((r) => r.op.k === 'fail');
     const pass = ops === 'well,ows' && a1.good === 1 && a1.wrong === 1 && /quantity/.test(why) && a2.clean && s.orb.ent.length === 3 && !!s.orb.ent[1].x && Math.abs(nm - s.ship.kn * (1500 / 3600)) < 0.3 && s.blg.ovb - m1 < 0.01 && !!fl && fl.why[0] === 'no entry' && !a3.clean;
     return { pass, obs: `plant record: ${s.orb.ops.slice(0, 2).map((o) => opText(s, o)).join('; ')}; discharge ${f2(qO)} m³ over ${f1(nm)} nm (${posText(pA)} to ${posText(pB)}); first comparison: ${a1.good} correct, ${a1.wrong} wrong (${why}); after striking through and re-entering: ${a2.clean ? 'book agrees' : 'book does NOT agree'}, ${s.orb.ent.length} entries of which ${s.orb.ent.filter((e) => e.x).length} struck through; separator malfunction: ${f2((s.blg.ovb - m1) * 1000)} l overboard, ${fl ? 'failure recorded, entry ' + (fl.i === undefined ? 'missing' : 'made') : 'failure NOT recorded'}` };
+  });
+
+test('B-08', 'Table 4-4 item 2.1.1 (provided in addition: humid air, turbocharger bypass valve, comparison with the engine maker\'s published data)', 'Outside air temperature and humidity on the main engine; turbocharger bypass valve',
+  'At NAV. FULL in temperate air read scavenge pressure, exhaust temperature after the turbocharger, specific consumption and the condensate from the scavenge air cooler. Change to tropical conditions (air 34 °C, 85 % relative humidity, sea 30 °C) and read again. Block the drain of the water mist catcher; clear it under a permit to work. Raise the speed to 120 r/min, read the position of the bypass valve, then let it stick shut; reduce to NAV. FULL.',
+  'In temperate air no condensate. In the tropics 5 to 30 t of condensate a day, lower scavenge pressure, exhaust at least 20 °C hotter, higher consumption, no alarm. With the drain blocked the level alarm of the mist catcher comes within 30 minutes and water is carried into the scavenge air receiver; after the drain is cleared the level falls to nothing. At 120 r/min the bypass valve is partly open; stuck shut, the valve alarm comes within one minute and scavenge pressure and turbocharger speed rise; at NAV. FULL, where the valve is ordered shut, the alarm clears.',
+  'The reaction of the engine to the outside air is what the watchkeeper meets on every passage through the tropics. The same quantities are compared at four loads and three ambient conditions with the figures the engine maker publishes for this bore, stroke and rating (node tools/reference.mjs, docs/reference-data.md); that comparison is part of every release test.',
+  () => {
+    const sim = ic('sea'), s = sim.s, me = s.me; s.mec.cancelLim = 0; const al = (k) => !!(s.al.st[k] && s.al.st[k].a);
+    const sfoc = () => (me.mFuel * 3.6e6) / me.power * 1000, rd = () => ({ p: me.pScav, t: me.tTcOut, b: sfoc(), w: me.wCond * 86.4, n: s.al.n });
+    s.env.tAir = 22; s.env.rh = 50; sim.run(1500); const a = rd();
+    s.env.tAir = 34; s.env.rh = 85; s.env.tSea = 30; s.env.tER += 6; sim.run(2700); const b = rd();
+    sim.fault('wmc_drain', 1); let tAl = 0; while (!al('ME-WMC') && tAl < 2400) { sim.run(10); tAl += 10; } sim.run(900); const carry = me.wCarry * 3600, lvl = me.wmc;
+    sim.set('mt.req', 'start:wmcdrain', 'Permit to work signed'); let n = 0; while ((s.mt.jobs.length || s.f.wmc_drain) && n++ < 3600) sim.run(1); sim.run(300); const lvl2 = me.wmc, carry2 = me.wCarry;
+    s.mec.fine = 8; sim.run(1800); const c = { egb: me.egb, p: me.pScav, n: me.tcRpm, load: me.load };
+    sim.fault('egb_shut', 1); let tE = 0; while (!al('ME-EGB') && tE < 300) { sim.run(5); tE += 5; } sim.run(300); const d = { egb: me.egb, p: me.pScav, n: me.tcRpm };
+    s.mec.fine = 0; sim.run(900); const cleared = !al('ME-EGB'), sld = s.mec.sld;
+    const pass = a.w < 0.5 && b.w > 5 && b.w < 30 && b.p < a.p - 0.05 && b.t > a.t + 20 && b.b > a.b && a.n === 0 && b.n === 0 && tAl < 1800 && carry > 100 && lvl2 === 0 && carry2 === 0 && c.egb > 0.3 && tE <= 60 && d.egb < 0.02 && d.p > c.p + 0.1 && d.n > c.n + 200 && cleared && !sld;
+    return { pass, obs: `temperate air: scavenge ${f2(a.p)} bar, after turbocharger ${Math.round(a.t)} °C, ${f1(a.b)} g/kWh, condensate ${f1(a.w)} t/24h; tropical: ${f2(b.p)} bar, ${Math.round(b.t)} °C, ${f1(b.b)} g/kWh, ${f1(b.w)} t/24h, ${b.n} alarms; drain blocked: level alarm after ${Math.round(tAl / 60)} min, level ${Math.round(lvl * 100)} %, ${Math.round(carry)} kg/h carried over; drain cleared: level ${Math.round(lvl2 * 100)} %; at ${Math.round(c.load)} % load bypass valve ${Math.round(c.egb * 100)} % open, ${f2(c.p)} bar, ${Math.round(c.n)} rpm; stuck shut: alarm after ${tE} s, ${f2(d.p)} bar, ${Math.round(d.n)} rpm; at NAV. FULL alarm ${cleared ? 'cleared' : 'NOT cleared'}` };
   });
 
 test('E-01', 'Table 4-5 item 3.1.2', 'Sea water temperature +1 °C to +30 °C',
@@ -438,7 +456,9 @@ test('I-03', '[2.2.1.5], [2.2.1.7]', 'Scoring and grading, automated for student
 
 // ------------------------------------------------------------------ run
 const results = [];
+const only = (process.argv.find((x) => x.startsWith('--only=')) || '').slice(7);   // --only=P-16,B-06 runs those tests and prints only
 for (const t of T) {
+  if (only && !only.split(',').includes(t.id)) continue;
   const w0 = Date.now(); let r;
   try { r = t.run(); } catch (e) { r = { pass: false, obs: 'ERROR ' + e.message }; }
   results.push({ ...t, ...r, ms: Date.now() - w0 });
@@ -447,7 +467,7 @@ for (const t of T) {
 const failed = results.filter((r) => !r.pass).length;
 console.log(`\n${results.length - failed} of ${results.length} functional tests passed`);
 
-if (!process.argv.includes('--check')) {
+if (!process.argv.includes('--check') && !only) {
   const dir = new URL('../docs/dnv-st-0033/', import.meta.url); mkdirSync(dir, { recursive: true });
   const head = `Simulator software release ${RELEASE.version} (${RELEASE.date}) · model: ${RELEASE.model}`;
   writeFileSync(new URL('test-programme.md', dir), `# Test programme for functionality\n\n${head}\n\nDocument required by DNV-ST-0033 [1.8.4] (function area machinery operation, classes C and D). Each test names the requirement addressed, the procedure, what is observed and the acceptance criterion with its justification. The tests are operational: they use the same commands as a trainee or instructor. They are executed automatically on the simulation core with \`npm run dnv\`; for a witnessed test the same procedures are carried out by hand on the operator pages named in the operation manual.\n\nGenerated by \`tools/dnv.mjs\` – do not edit by hand.\n\n${results.map((r) => `## ${r.id} ${r.title}\n\n- **Requirement:** ${r.ref}\n- **Procedure:** ${r.procedure}\n- **Acceptance criterion:** ${r.criterion}\n- **Justification:** ${r.why}\n`).join('\n')}`);

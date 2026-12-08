@@ -61,7 +61,7 @@ selected station loads the initial condition and shows the briefing. During the 
 | Play the bridge | Telegraph orders and messages from *Classroom network* or *Instructor station*. The *Navigation bridge* page is the bridge end of one plant: telegraph handle with the reply of the engineers, stand by / full away / finished with engines, request for bridge control, emergency stop and cancel functions, steering stand, calls. In a watch team a trainee station can take the bridge role |
 | Talk with trainees | Communication panel (text); voice by the centre's intercom or conferencing tool |
 | Introduce a malfunction | *Instructor station*: find it in the library, set the severity, switch it ON or arm it with a delay; or send it to selected stations from *Classroom network* |
-| Change sea or air temperature, weather, ice, hotel load, sea area (emission limits) | *Instructor station*, Environment. Weather above about 0.6 is heavy weather: the propeller load swings and at full speed the engine races – agree a reduced speed as the bridge |
+| Change sea or air temperature, humidity of the air, weather, ice, hotel load, sea area (emission limits) | *Instructor station*, Environment. Humid air above about 30 °C gives condensate in the scavenge air cooler (turbocharger page). Weather above about 0.6 is heavy weather: the propeller load swings and at full speed the engine races – agree a reduced speed as the bridge |
 | Play the cargo control room | *Instructor station*, Cargo control room: ask for a discharge rate (0 – 2800 m³/h). The trainee must have power, inert gas and the cargo power packs ready; the request is also a programme event of the exercise editor (cargo discharge rate) |
 | Have routine electrical tests carried out | The trainee uses the *Insulation & protection* page (insulation tester, relay test set, battery supply test), the alarm channel test on the *Alarm list* page and the test switches on the *Inert gas* page. Every test and every refused unsafe attempt is written to the event log; a hidden defect (relay that does not trip, analyser reading low, earth fault in a standing motor) is set from the malfunction library |
 | See what a trainee is doing | VIEW in the station table opens a copy of that plant. LIVE joins the running plant: every page shows it as the trainee sees it, and the instructor can operate it, insert malfunctions, freeze and change the time factor. LEAVE THE TEAM on the *Classroom network* page returns to the instructor's own plant |
@@ -192,7 +192,7 @@ control.
 |---|---|---|
 | Daily | Start-up table of section 2 | – |
 | After every software update | `npm test`; release number on all stations; entry in `CHANGELOG.md` | Change-log |
-| Annually (to retain a certificate) | `npm run dnv` – the 26 functional tests – and a manual run of tests P-02, P-07, P-09 and I-02 on one station following `test-programme.md`; sound and kiosk mode on every station | Signed copy of `test-report.md` |
+| Annually (to retain a certificate) | `npm run dnv` – the 29 functional tests – and a manual run of tests P-02, P-07, P-09 and I-02 on one station following `test-programme.md`; sound and kiosk mode on every station | Signed copy of `test-report.md` |
 | Before renewal | All of the above; documents brought up to date; change-log since the last certificate | Submission to the certifying body |
 
 A change to the models, alarm limits, malfunctions or exercises is a change to the simulator: it gets

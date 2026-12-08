@@ -12,6 +12,7 @@ const def = (tag, text, grp, fn, type, lim, dly = 2, inh = null, act = '') => A.
 
 // ---- main engine ----
 def('ME-LO-PL', 'ME LO inlet pressure low', 'ME', (s) => s.lo.pIn, 'lo', 1.8, 3, (s) => !run(s) && !s.m.lop1.on && !s.m.lop2.on);
+def('ME-LO-PSL', 'ME LO inlet pressure low - SLOW DOWN', 'ME', (s) => s.lo.pIn, 'lo', 1.5, 3, (s) => !run(s), 'sld');
 def('ME-LO-PLL', 'ME LO inlet pressure low-low - SHUT DOWN', 'ME', (s) => s.lo.pIn, 'lo', 1.2, 2, (s) => !run(s), 'sd');
 def('ME-LO-TH', 'ME LO inlet temperature high', 'ME', (s) => s.lo.tIn, 'hi', 55, 5, null, '');
 def('ME-LO-THH', 'ME LO inlet temperature high-high - SLOW DOWN', 'ME', (s) => s.lo.tIn, 'hi', 60, 5, (s) => !run(s), 'sldc');
@@ -31,13 +32,21 @@ def('ME-PCO-TH', 'Piston cooling oil outlet temperature high - SLOW DOWN', 'ME',
 def('ME-PCO-NF', 'Piston cooling oil non-flow - SLOW DOWN', 'ME', (s) => Math.min(...s.me.cyl.map((c) => c.pcFlow || 0)), 'lo', 1.2, 4, (s) => !run(s), 'sld');
 def('ME-EXH-TH', 'Cylinder exhaust gas temperature high - SLOW DOWN', 'ME', (s) => Math.max(...s.me.cyl.map((c) => c.texh)), 'hi', 470, 8, null, 'sldc');
 def('ME-EXH-DEV', 'Cylinder exhaust gas temperature deviation high', 'ME', (s) => { const t = s.me.cyl.map((c) => c.texh); const a = t.reduce((x, y) => x + y, 0) / t.length; return Math.max(...t.map((x) => Math.abs(x - a))); }, 'hi', 50, 15, (s) => s.me.load < 25);
+def('ME-EXH-DEVH', 'Cylinder exhaust gas temperature deviation high-high - SLOW DOWN', 'ME', (s) => { const t = s.me.cyl.map((c) => c.texh); const a = t.reduce((x, y) => x + y, 0) / t.length; return Math.max(...t.map((x) => Math.abs(x - a))); }, 'hi', 70, 15, (s) => s.me.load < 25, 'sldc');
 def('ME-TC-TIN', 'Turbocharger exhaust inlet temperature high', 'ME', (s) => s.me.tExh, 'hi', 500, 8);
+def('ME-TC-TINH', 'Turbocharger exhaust inlet temperature high-high - SLOW DOWN', 'ME', (s) => s.me.tExh, 'hi', 530, 8, (s) => !run(s), 'sldc');
 def('ME-SCAV-TH', 'Scavenge air temperature high', 'ME', (s) => s.me.tScav, 'hi', 60, 10, (s) => !run(s));
+def('ME-SCAV-THH', 'Scavenge air temperature high-high - SLOW DOWN', 'ME', (s) => s.me.tScav, 'hi', 70, 10, (s) => !run(s), 'sldc');
+def('ME-WMC', 'Water mist catcher water level high', 'ME', (s) => s.me.wmc || 0, 'hi', 0.6, 10);
 def('ME-SCAV-FIRE', 'Scavenge box fire detected - SLOW DOWN', 'ME', (s) => Math.max(...s.me.cyl.map((c) => c.tScav)), 'hi', 110, 5, null, 'sld');
 def('ME-LINER-TH', 'Cylinder liner temperature high', 'ME', (s) => Math.max(...s.me.cyl.map((c) => c.tLiner)), 'hi', 215, 10);
 def('ME-CYL-LO', 'Cylinder lubricator non-flow - SLOW DOWN', 'ME', (s) => s.lo.cylFlow, 'lo', 0.00005, 20, (s) => !run(s), 'sldc');
 def('ME-CYL-TK', 'Cylinder oil service tank level low', 'ME', (s) => s.lo.cylTank, 'lo', 0.25, 5);
 def('ME-TC-LO', 'Turbocharger LO outlet temperature high', 'ME', (s) => s.lo.tTc, 'hi', 85, 5);
+def('ME-TC-LOH', 'Turbocharger LO outlet temperature high-high - SLOW DOWN', 'ME', (s) => s.lo.tTc, 'hi', 95, 5, (s) => !run(s), 'sldc');
+def('ME-TC-OVS', 'Turbocharger speed high', 'ME', (s) => s.me.tcRpm, 'hi', 15900, 5);
+def('ME-TC-OVSS', 'Turbocharger overspeed - SLOW DOWN', 'ME', (s) => s.me.tcRpm, 'hi', 16300, 3, null, 'sld');
+def('ME-EGB', 'Exhaust gas bypass valve: position deviates from the order', 'ME', (s) => Math.abs((s.me.egb || 0) - (s.me.egbCmd || 0)), 'hi', 0.3, 30, (s) => !run(s));
 def('ME-TC-SURGE', 'Turbocharger surging', 'ME', (s) => s.me.surge, 'on', 1, 3);
 def('ME-SMOKE', 'ME exhaust smoke density high', 'ME', (s) => s.me.smoke, 'hi', 60, 10);
 def('ME-FO-PL', 'ME fuel oil inlet pressure low', 'ME', (s) => s.fo.eng.p, 'lo', 5.5, 4, (s) => !run(s) && !s.m.fcp1.on && !s.m.fcp2.on);

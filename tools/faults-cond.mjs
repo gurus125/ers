@@ -124,5 +124,28 @@ for (const i of [0, 1, 2]) {
   T('rough sea: speed fluctuates with the waves', rough.hi - rough.lo > 1.5 && rough.hi - rough.lo < 8, `${rough.lo.toFixed(1)} .. ${rough.hi.toFixed(1)} rpm`);
   T('heavy sea: propeller racing, governor holds below overspeed', heavy.hi - heavy.lo > 10 && heavy.hi < 129 && !heavy.sim.s.mec.sd, `${heavy.lo.toFixed(1)} .. ${heavy.hi.toFixed(1)} rpm`);
   T('heavy sea costs ship speed', heavy.sim.s.ship.kn < calm.sim.s.ship.kn - 1, `${calm.sim.s.ship.kn.toFixed(1)} -> ${heavy.sim.s.ship.kn.toFixed(1)} kn`); }
+// exhaust gas bypass, humid air, and the slow-downs taken over from the engine maker's list of channels
+{ const full = () => { const sim = load('sea'); sim.s.mec.cancelLim = 0; sim.bridge(9); sim.telegraph(9); sim.s.mec.fine = 8; sim.run(2400); return sim; };
+  const watch = (sim, sec) => { const seen = new Set(); for (let k = 0; k < sec; k += 5) { sim.run(5); for (const a in sim.s.al.st) if (sim.s.al.st[a].a) seen.add(a); } return seen; };
+  let sim = full(); let p0 = sim.s.me.pScav, n0 = sim.s.me.tcRpm; sim.fault('egb_shut', 1); sim.run(300);
+  T('egb_shut: full speed, more air, valve alarm', sim.s.me.pScav > p0 + 0.2 && sim.s.me.tcRpm > n0 + 500 && al(sim.s, 'ME-EGB'), `${p0.toFixed(2)} -> ${sim.s.me.pScav.toFixed(2)} bar, ${n0.toFixed(0)} -> ${sim.s.me.tcRpm.toFixed(0)} rpm`);
+  sim = load('sea'); p0 = sim.s.me.pScav; const t0 = sim.s.me.tTcOut; sim.fault('egb_open', 1); sim.run(600);
+  T('egb_open: part load, less air, hotter exhaust', sim.s.me.pScav < p0 - 0.2 && sim.s.me.tTcOut > t0 + 25 && al(sim.s, 'ME-EGB'), `${p0.toFixed(2)} -> ${sim.s.me.pScav.toFixed(2)} bar, after turbocharger ${t0.toFixed(0)} -> ${sim.s.me.tTcOut.toFixed(0)} C`);
+  sim = load('sea'); sim.run(600); const dry = sim.s.me.wCond * 86.4; sim.s.env.tAir = 34; sim.s.env.rh = 85; sim.s.env.tSea = 30; sim.run(2400); const wet = sim.s.me.wCond * 86.4;
+  T('humid air: condensate from the air cooler', dry < 0.5 && wet > 5 && sim.s.me.wmc === 0, `${dry.toFixed(1)} -> ${wet.toFixed(1)} t/24h, mist catcher drained`);
+  const l0 = Math.max(...sim.s.me.cyl.map((c) => c.tLiner)); sim.fault('wmc_drain', 1); sim.run(2400);
+  T('wmc_drain: level alarm, water carried over', al(sim.s, 'ME-WMC') && sim.s.me.wCarry > 0.05 && Math.max(...sim.s.me.cyl.map((c) => c.tLiner)) > l0 + 15, `level ${(sim.s.me.wmc * 100).toFixed(0)} %, ${(sim.s.me.wCarry * 3600).toFixed(0)} kg/h into the receiver, liner ${l0.toFixed(0)} -> ${Math.max(...sim.s.me.cyl.map((c) => c.tLiner)).toFixed(0)} C`);
+  sim.fault('wmc_drain', 0); sim.run(600);
+  T('drain cleared: mist catcher empties', sim.s.me.wmc === 0 && sim.s.me.wCarry === 0, `level ${(sim.s.me.wmc * 100).toFixed(0)} %`);
+  for (const [id, sev, tag, why] of [['sac_water_foul', 0.5, 'ME-SCAV-THH', /Scavenge air temperature/], ['tc_bearing', 1, 'ME-TC-LOH', /Turbocharger LO/], ['exv3', 0.7, 'ME-EXH-DEVH', /deviation/]]) {
+    sim = load('sea'); sim.fault(id, sev); const seen = watch(sim, 300);
+    T(`${id}: ${tag}, slow-down`, seen.has(tag) && sim.s.mec.sld === 1 && why.test(sim.s.mec.sldReason), sim.s.mec.sldReason);
+  }
+  // lubricating oil pressure: slow-down between the alarm and the shut-down (stand-by pump not available)
+  sim = load('sea'); sim.s.m.lop2.stby = 0; sim.fault('lop1_wear', 0.56); const seen = watch(sim, 120);
+  T('LO pressure low: alarm, slow-down, no shut-down', seen.has('ME-LO-PL') && seen.has('ME-LO-PSL') && sim.s.mec.sld === 1 && !sim.s.mec.sd, `${sim.s.lo.pIn.toFixed(2)} bar, ${sim.s.mec.sldReason}`);
+  sim = full(); sim.fault('prop_foul', 0.29); sim.run(1200); sim.s.env.tAir = 12; sim.run(1800); sim.fault('egb_shut', 1); const sn = watch(sim, 300);
+  T('egb_shut, rated power, cool air: overspeed slow-down', sn.has('ME-TC-OVS') && sn.has('ME-TC-OVSS') && sim.s.mec.sld === 1, sim.s.mec.sldReason);
+}
 console.log(fails ? `\n${fails} FAILED` : '\nall state-dependent faults respond');
 process.exit(fails ? 1 : 0);

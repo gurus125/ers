@@ -78,7 +78,7 @@ export function stepLube(s, dt) {
   lo.tTc = lag(lo.tTc, lo.tIn + 22 * me.ntc * me.ntc + 45 * (f.tc_bearing || 0) * me.ntc, 30, dt);
 
   // ---- cylinder lubrication ----
-  const feed = f.cyl_lub_fail ? 0 : (Math.abs(me.rpm) > 5 ? (me.power / 1000) * 0.95 / 3.6e6 + 0.0004 : 0);   // kg/s (0.95 g/kWh)
+  const feed = f.cyl_lub_fail ? 0 : (Math.abs(me.rpm) > 5 ? (me.power / 1000) * 0.80 / 3.6e6 + 0.0002 : 0);   // kg/s: 0.8 g/kWh and a basic rate (0.9 g/kWh at sea; maker 0.63-1.05 for 2.1-3.5 % sulphur)
   lo.cylFlow = lo.cylTank > 0.02 ? feed : 0;
   lo.cylTank = clamp(lo.cylTank - (lo.cylFlow / 920) * dt + (v.cylFill ? 0.0006 * dt : 0), 0, 1.2);
 
