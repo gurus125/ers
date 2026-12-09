@@ -841,6 +841,34 @@ export const SCENARIOS = [
       { text: 'Electrical power kept, main engine not shut down', pts: 10, maintain: true, check: (s) => s.el.bus.live && !s.mec.sd },
     ],
   },
+  {
+    id: 'hculeak', title: '36. Hydraulic power supply: leaking high-pressure pipe', level: 'Operational', ic: 'sea', minutes: 50,
+    stcw: 'A-III/1 · operate main and auxiliary machinery and associated control systems · A-III/2 · detect and identify the cause of machinery malfunctions',
+    brief: 'Sea passage at full ahead. The main engine is electronically controlled: its fuel is injected and its exhaust valves are opened with system oil at 300 bar from the hydraulic power supply. A leakage alarm from a hydraulic cylinder unit comes up. Find the unit, report the defect, and take the unit out of service in the right order: load off first, then the inlet valve of the unit. The engine can go on running on five cylinders at reduced load. The leak grows as long as the pipe is under pressure.',
+    hints: [
+      'Page "Hydraulic power supply": the leakage lamp shows the unit. The high-pressure pipes are double-walled: the oil runs from the outer pipe to a leakage detector, not into the engine room.',
+      'The pumps make up for the leak with more stroke. Read the swash plates: when they reach 100 % there is nothing left, the pressure falls and the control system limits the fuel index.',
+      'A leak takes the same oil at any engine speed, but the pumps turn with the engine: slowing down does not help a large leak. Only shutting the unit stops it.',
+      'Report the defect. The bridge will reduce speed; answer the telegraph. A cylinder is not taken out at full load: wait until the engine is below 70 r/min.',
+      'Shut the inlet valve of the leaking unit only. That cylinder no longer injects fuel and its exhaust valve stays shut; the other five carry the load.',
+      'Below 25 % load the exhaust temperature deviation of the dead cylinder gives no slow-down. Do not ask more of five cylinders than the bridge has ordered.',
+    ],
+    events: [{ at: 20, run: msg('Bridge: good watch. Full ahead until further notice.') }, { at: 180, run: fault('hps_leak', 0.25) }],
+    tick: (sim, st) => {
+      const s = sim.s, t = s.t - st.t0, h = s.hps;
+      if (t > 180 && h.hcu[3] && s.f.hps_leak) s.f.hps_leak = Math.min(1, Math.max(s.f.hps_leak, 0.25 + (t - 180) / 2400));       // the crack grows while the pipe is under pressure
+      if (!st.ph && st.reports.some((r) => r.id === 'hps_leak' && r.ok)) { st.ph = 1; sim.bridge(7); sim.log('BRIDGE Hydraulic leak understood. We reduce to half ahead; take the unit out when the load is off and report.', 'msg'); }
+      if (!st.shut && !h.hcu[3]) { st.shut = 1; s.scn.x = Math.max(Math.abs(s.me.rpm), 1); }                                      // engine speed when the unit was shut
+    },
+    diag: ['hps_leak'],
+    tasks: [
+      { text: 'Load taken off first: engine below 70 r/min when the inlet valve of unit No.4 was shut', pts: 25, check: (s) => !s.hps.hcu[3] && s.scn.x > 0 && s.scn.x < 70 },
+      { text: 'Only the leaking unit out of service: the five others open, leakage alarm gone', pts: 20, check: (s) => !s.hps.hcu[3] && s.hps.hcu.filter((x) => x).length === 5 && s.hps.qLeak < 0.03 },
+      { text: 'Hydraulic pressure never below 195 bar with the engine running', pts: 15, maintain: true, check: (s) => s.hps.p >= 195 || Math.abs(s.me.rpm) <= 20 },
+      { text: 'Engine kept running: never stopped, no shut-down', pts: 15, maintain: true, check: (s) => !s.mec.sd && Math.abs(s.me.rpm) > 20 },
+      { text: 'Telegraph answered, engine on five cylinders at the speed ordered by the bridge', pts: 25, check: (s) => !s.hps.hcu[3] && s.mec.bridgeOrder === 7 && answered(7)(s) && atRpm(7)(s) && !s.hps.limOn },
+    ],
+  },
 ];
 
 const cmpGood = (s, i) => { const c = s.air.c[i]; return !!c.ld && c.tOn > 120 && c.pI > 4 && c.pI < 6 && c.tHp < 185 && c.tHp > 120; };

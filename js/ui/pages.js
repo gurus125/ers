@@ -20,6 +20,7 @@ import { compressor } from './pages/compressor.js';
 import { fwg } from './pages/fwg.js';
 import { boiler } from './pages/boiler.js';
 import { steering } from './pages/steering.js';
+import { hps } from './pages/hps.js';
 import { bridge } from './pages/bridge.js';
 import { voyage, reports } from './pages/voyage.js';
 import { maintenance } from './pages/maint.js';
@@ -41,6 +42,7 @@ export const PAGES = [
   P('ecr', 'Propulsion', 'ME control console', ecr, ['ME']),
   P('cylinders', 'Propulsion', 'Cylinders & indicator', cylinders),
   P('turbo', 'Propulsion', 'Turbocharger & air', turbo),
+  P('hps', 'Propulsion', 'Hydraulic power supply', hps),
   P('perf', 'Propulsion', 'Load diagram & performance', perf),
   P('voyage', 'Propulsion', 'Voyage & energy efficiency', voyage),
   P('msb', 'Electrical', 'Main switchboard', msb, ['ELEC']),

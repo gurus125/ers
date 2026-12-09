@@ -81,6 +81,8 @@ export const MOTORS = {
   incp: { name: 'Incinerator Sludge Dosing Pump', kW: 1, bus: 'msb', seq: 0 },
   firep: { name: 'Fire & GS Pump', kW: 55, bus: 'msb', seq: 0 },
   efp: { name: 'Emergency Fire Pump', kW: 30, bus: 'esb', seq: 0 },
+  hsp1: { name: 'No.1 ME Hydraulic Start-up Pump', kW: 15, bus: 'msb', seq: 0 },
+  hsp2: { name: 'No.2 ME Hydraulic Start-up Pump', kW: 15, bus: 'msb', seq: 0 },
   sgp1: { name: 'No.1 Steering Gear Pump', kW: 30, bus: 'msb', seq: 2 },
   sgp2: { name: 'No.2 Steering Gear Pump', kW: 30, bus: 'esb', seq: 2 },
   tgvp: { name: 'TG Condenser Vacuum / Condensate Pump', kW: 7, bus: 'msb', seq: 0 },

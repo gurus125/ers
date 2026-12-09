@@ -372,6 +372,14 @@ const PLAYS = {
     sim.run(10); sim.telegraph(sim.s.mec.bridgeOrder);                    // the bridge reduces speed: answer the telegraph
     sim.set('sg.fill', 1, 'Steering gear oil to tank 1'); wait((s) => !s.sg.fill, 600, 2);
   },
+  hculeak({ sim, at, wait, report }) {
+    // leakage alarm: the lamp on the page shows the unit; report, answer the telegraph, wait for the load to come off, shut the unit
+    wait((s) => !!(s.al.st['ME-HPS-LEAK'] && s.al.st['ME-HPS-LEAK'].a), 600, 2); sim.run(30);
+    report('hps_leak'); sim.run(10); sim.telegraph(sim.s.mec.bridgeOrder);
+    wait((s) => Math.abs(s.me.rpm) < 68, 900, 2);
+    sim.set('hps.hcu.3', 0, 'HCU No.4 hydraulic oil inlet valve SHUT');
+    wait((s) => Math.abs(s.me.rpm - 65) < 3, 600, 2);
+  },
   combustion({ sim, at, wait, report }) {
     const done = (id) => (s) => s.mt.hist.some((r) => r.id === id && r.res === 'done'), permit = (id) => { sim.set('mt.req', 'start:' + id, 'Permit to work signed'); sim.run(2); };
     // smoke with normal oxygen and a fuel temperature alarm: the heater. Diesel oil needs none.

@@ -16,6 +16,8 @@ import { clamp, lag, psi, sat01 } from '../core/util.js';
 import { CP_AIR, CP_GAS, R_AIR } from '../core/props.js';
 import { propLoad } from './ship.js';
 
+const HPS_UNEVEN = [0.5, -0.7, 0.2, 0.9, -0.4, -0.5];   // unequal injection with a fluctuating hydraulic pressure (hps.js)
+
 export const ME = {
   z: 6, bore: 0.5, stroke: 2.0,
   Vs: (Math.PI / 4) * 0.25 * 2.0,   // swept volume per cylinder [m3]
@@ -112,7 +114,7 @@ function cycle(P, pScav, tScavK, mAirCyc, mf, lhv, o) {
 }
 
 export function stepME(s, dt, log) {
-  const me = s.me, P = ME, f = s.f, env = s.env, fo = s.fo.eng;
+  const me = s.me, P = ME, f = s.f, env = s.env, fo = s.fo.eng, hps = s.hps;
   const rps = Math.abs(me.rpm) / 60;
   const dir = me.rpm >= 0 ? 1 : -1;
   const pAmb = env.pAmb, tAmbK = env.tER + 273.15;
@@ -195,12 +197,13 @@ export function stepME(s, dt, log) {
     const inj = f['inj' + k] || 0, fpw = f['fpw' + k] || 0, exv = f['exv' + k] || 0, ring = f['ring' + k] || 0;
     const fire = f['scavfire' + k] || 0;
     const cv = CYL_VAR[i];
-    let mfi = c.cut ? 0 : (me.idx / 100) * P.mfMax * (1 + cv.mf) * (1 - 0.4 * fpw) * fuelAvail * (1 - misfire);
+    // the hydraulic cylinder unit injects the fuel: no injection with its inlet valve shut or without hydraulic pressure
+    let mfi = c.cut || !hps.hcu[i] ? 0 : (me.idx / 100) * P.mfMax * (1 + cv.mf) * (1 - 0.4 * fpw) * fuelAvail * (1 - misfire) * hps.inj * (1 + hps.une * HPS_UNEVEN[i]);
     if (rps < 0.12) mfi = 0;
     const r = cycle(P, me.pScav, tScavK + ring * 30 + fire * 120, mAirCyc, mfi, fo.lhv, {
       leak: clamp(exv + 0.8 * ring, 0, 1), pc: cv.pc, wall: wallF / P.fw,
-      comb: (1 - 0.12 * inj) * (1 - viscPen) * (1 - 0.1 * fire),
-      xv: P.xv0 * (1 - 0.65 * inj) * (1 - 0.5 * (f.vit_late || 0)) * (1 - viscPen),
+      comb: (1 - 0.12 * inj) * (1 - viscPen) * (1 - 0.1 * fire) * (1 - 0.1 * hps.atom),
+      xv: P.xv0 * (1 - 0.65 * inj) * (1 - 0.5 * (f.vit_late || 0)) * (1 - viscPen) * (1 - 0.5 * hps.atom),
     });
     const Qw = wallF * r.Q;
     // unburnt fuel partly burns late in the exhaust

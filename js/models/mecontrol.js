@@ -6,6 +6,7 @@
 import { clamp, ramp } from '../core/util.js';
 import { TELEGRAPH, TG_STOP } from '../core/plant.js';
 import { ME } from './mainengine.js';
+import { HPS } from './hps.js';
 
 export const MEC = {
   fireRpm: 14, startIdx: 32, kp: 2.2, ki: 0.9,
@@ -37,6 +38,8 @@ function startBlocks(s) {
   if (s.v.meStartV < 0.5) b.push('Main starting valve closed');
   if (s.air.pMe < 12) mec.lowAir = 1; else if (s.air.pMe > 14.5) mec.lowAir = 0;
   if (mec.lowAir) b.push('Starting air pressure low');
+  if (s.hps.p < HPS.pReady - 10) mec.lowHyd = 1; else if (s.hps.p >= HPS.pReady) mec.lowHyd = 0;
+  if (mec.lowHyd) b.push('Hydraulic oil pressure low (start-up pump)');
   if (mec.sd) b.push('Shut-down active: ' + mec.sdReason);
   if (mec.emStop) b.push('Emergency stop activated');
   if (mec.loc === 'local') return b;                 // the local stand works without control air, control voltage and remote control
@@ -128,7 +131,7 @@ export function stepMEC(s, dt) {
     if (me.rpm * mec.dir < 8 && !me.startAir) idxCmd = Math.min(idxCmd, me.rpm * mec.dir > 3 ? idxCmd : 0);
     mec.state = idxCmd > 0 && rpmAbs > 8 ? 'run' : 'stop';
     mec.sp = rpmAbs; mec.gi = me.idx;
-    mec.limScav = mec.limTq = 0;
+    mec.limScav = mec.limTq = mec.limHyd = 0;
   } else {
     const rd = me.rpm * mec.dir;          // speed in the commanded direction
     switch (mec.state) {
@@ -177,7 +180,8 @@ export function stepMEC(s, dt) {
         let lim = 100;
         const limS = mec.cancelLim ? 100 : 38 + 62 * clamp((me.pScav - 1.0) / 2.0, 0, 1);
         const limT = mec.cancelLim ? 100 : 42 + 58 * clamp(rd / 112, 0, 1);
-        lim = Math.min(limS, limT);
+        const limH = s.hps.lim;                                   // hydraulic power supply: cannot be cancelled
+        lim = Math.min(limS, limT, limH);
         mec.gi = clamp(mec.gi + C.ki * err * dt, 0, lim);
         const u = C.kp * err + mec.gi;
         // governor hunting: worn actuator linkage, the fuel rack swings around the position asked for
@@ -185,6 +189,7 @@ export function stepMEC(s, dt) {
         idxCmd = clamp(u + hunt, 0, lim);
         mec.limScav = u > limS && limS <= limT ? 1 : 0;
         mec.limTq = u > limT && limT < limS ? 1 : 0;
+        mec.limHyd = u > limH && limH < Math.min(limS, limT) ? 1 : 0;
         // stall detection
         if (rd < 9) { mec.stallT += dt; if (mec.stallT > 5) { mec.state = 'pause'; mec.attempts++; mec.t = 0; mec.stallT = 0; } }
         else mec.stallT = 0;
@@ -193,6 +198,6 @@ export function stepMEC(s, dt) {
     }
   }
   if (mec.sd) idxCmd = 0;
-  if (mec.state !== 'run') { mec.limScav = 0; mec.limTq = 0; mec.loadProg = 0; }
+  if (mec.state !== 'run') { mec.limScav = 0; mec.limTq = 0; mec.limHyd = 0; mec.loadProg = 0; }
   me.idxCmd = idxCmd;
 }

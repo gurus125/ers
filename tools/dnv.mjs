@@ -26,6 +26,8 @@ import { CMP, interstage, tComp, xSat, xAmb } from '../js/models/compressor.js';
 import { FWG, bpe } from '../js/models/fwg.js';
 import { BLR, o2Dry } from '../js/models/boiler.js';
 import { SG, waterTorque, gearK } from '../js/models/steering.js';
+import { HPS, hpsDemand, accOil } from '../js/models/hps.js';
+import { ME } from '../js/models/mainengine.js';
 import { hfg, CP_W } from '../js/core/props.js';
 import { pSat, CP_SW } from '../js/core/props.js';
 import { fuelSums, fuelOnBoard, ciiRating } from '../js/models/voyage.js';
@@ -498,6 +500,31 @@ test('B-17', 'Table 4-3 item 1.1.1 (steering gear; provided in addition: torque 
       && tAl > 0 && tIso > 0 && both && got >= 0 && regain < 45 && tDry >= 0 && D.t1 < SG.lvlDry + 0.01 && D.t2 === 0.8 && D.pairs === 1 && F.a < 31 && Math.abs(F.p - SG.pRelief) < 3 && F.al && slow >= 0 && S.a > 34.5
       && V.a < 30 && V.p < 0.6 * SG.pRelief && V.al;
     return { pass: !!pass, obs: `at ${f1(kn)} kn: ${P.map((x) => `${x.a}° ${x.p.toFixed(0)} bar (${x.tq.toFixed(0)} kNm, ratio ${f2(x.k)})`).join(', ')}; 35° to 30° in ${f1(one)} s with one pump (the page shows ${f1(shown)} s), ${f1(two)} s with two; leak: level alarm after ${(tAl / 60).toFixed(0)} min, gear divided ${(tIso / 60).toFixed(0)} min later, both pumps running ${both ? 'yes' : 'no'}, 15° reached ${regain.toFixed(0)} s after the isolation; leaking system stopped ${(tDry / 60).toFixed(0)} min later with tank 1 at ${(D.t1 * 100).toFixed(0)} % and tank 2 at ${(D.t2 * 100).toFixed(0)} %; two rams at ${f1(F.kn)} kn: ${f1(F.a)}° at ${F.p.toFixed(0)} bar, alarm ${F.al ? 'yes' : 'no'}; at ${f1(S.kn)} kn: ${f1(S.a)}° at ${S.p.toFixed(0)} bar; relief valves early: ${f1(V.a)}° at ${V.p.toFixed(0)} bar, alarm ${V.al ? 'yes' : 'no'}` };
+  });
+
+test('B-18', 'Table 4-3 item 1.1.1 (main engine; provided in addition: hydraulic power supply of an electronically controlled engine with engine-driven and start-up pumps, accumulators, and the load limit with a pump out)', 'Main engine hydraulic power supply: start interlock, oil balance, a pump out, a leaking cylinder unit',
+  'At stand-by put the start-up pumps to MANUAL and stop them: take the time the accumulators hold the pressure, read the control console, order dead slow ahead. Start a pump by hand; when the engine has started put the pumps back to AUTO. At sea read pressure, strokes, oil delivered and oil taken. Fail one engine-driven pump and wait a quarter of an hour. On a second ship let the high-pressure pipe of cylinder unit No.4 leak, go to half ahead, then shut the inlet valve of the unit.',
+  'Pressure held above the pre-charge of ' + HPS.accP0 + ' bar for 20 to 60 s, within 10 % of the oil stored in the accumulators divided by the leakage. Start interlock below ' + HPS.pReady + ' bar and no start on the order; with a pump running the engine starts, holds its set point at dead slow, and the start-up pump stops by itself. At sea: within 2 bar of 300 bar; oil delivered equal to oil taken, and both equal to cylinders x revolutions x (exhaust valve volume + booster volume x index share) plus leakage, within 2 %. One pump out: the two others on full stroke, the load limited to between 58 and 72 % (the engine maker publishes 66 %), pressure never below the alarm of ' + HPS.pLow + ' bar, no slow-down, no shut-down. Leak: alarm; pump delivery up by the leak; the leak not smaller at half ahead; with the unit shut no leak, the speed ordered held on five cylinders.',
+  'An electronically controlled engine depends on its hydraulic oil as a camshaft engine depends on its chain. The trainee must be able to read the supply - what the engine takes, what the pumps have in hand - and must understand why a failed pump means a load limit and a leaking unit means a cylinder out of service.',
+  () => {
+    const a = ic('standby'), A = a.s; a.run(20); const pSt = A.hps.p;
+    a.set('hps.auto', 0, 'Hydraulic start-up pumps MANUAL'); a.motor('hsp1', 'stop'); const v0 = accOil(A.hps.p), pm = (A.hps.p + HPS.accP0) / 2;
+    const hold = until(a, (x) => x.hps.p < HPS.accP0 + 0.5, 300, 0.25), calc = v0 / (HPS.leak * pm / 300); until(a, (x) => x.hps.p < 20, 300, 0.5); a.run(5);
+    const blk = A.mec.blocked.join('; '); a.bridge(5); a.telegraph(5); a.run(30); const noStart = A.mec.state === 'stop' && Math.abs(A.me.rpm) < 1;
+    a.motor('hsp2', 'start'); const tGo = until(a, (x) => x.mec.state === 'run', 120, 0.5); a.set('hps.auto', 1, 'Hydraulic start-up pumps AUTO'); a.run(90); const D = { p: A.hps.p, set: A.hps.set, rpm: A.me.rpm, on: A.m.hsp1.on || A.m.hsp2.on };
+    const b = ic('sea'), B = b.s, h = B.hps; b.run(120);
+    const N = { p: h.p, q: h.q, qd: h.qd, u: h.u[0], calc: hpsDemand(B.me.rpm, B.me.idx / ME.idxR, h.p), kW: h.kW, load: B.me.load };
+    b.fault('hps_pump', 1); let lo = 999; for (let i = 0; i < 20 * 900; i++) { b.step(); lo = Math.min(lo, h.p); }
+    const P = { u: h.u.map((x) => Math.round(x * 100)), load: B.me.load, rpm: B.me.rpm, lim: h.limOn, sld: B.mec.sld, sd: B.mec.sd, al: alarm(B, 'ME-HPS-PMP') && alarm(B, 'ME-HPS-LIM') };
+    const c = ic('sea'), C = c.s, g = C.hps; c.run(120); const q0 = g.q; c.fault('hps_leak', 0.3); c.run(60);
+    const L = { al: alarm(C, 'ME-HPS-LEAK'), lk: g.qLeak, dq: g.q - q0, p: g.p }; c.bridge(7); c.telegraph(7); until(c, (x) => x.me.rpm < 68, 900, 2); c.run(120); const lkHalf = g.qLeak;
+    c.set('hps.hcu.3', 0, 'HCU No.4 hydraulic oil inlet valve SHUT'); c.run(600);
+    const U = { lk: g.qLeak, al: alarm(C, 'ME-HPS-LEAK'), rpm: C.me.rpm, t4: C.me.cyl[3].texh, t1: C.me.cyl[0].texh, sld: C.mec.sld };
+    const pass = Math.abs(pSt - HPS.pStart) < 2 && hold > 20 && hold < 60 && Math.abs(hold / calc - 1) < 0.1 && /Hydraulic/.test(blk) && noStart && tGo >= 0 && tGo < 40 && Math.abs(D.p - D.set) < 4 && !D.on
+      && Math.abs(N.p - 300) < 2 && Math.abs(N.q / N.qd - 1) < 0.01 && Math.abs(N.qd / N.calc - 1) < 0.02
+      && P.u[0] >= 98 && P.u[1] <= 2 && P.u[2] >= 98 && P.load > 58 && P.load < 72 && P.lim && lo > HPS.pLow && !P.sld && !P.sd && P.al
+      && L.al && Math.abs(L.dq - L.lk) < 0.02 && Math.abs(L.p - 300) < 2 && lkHalf > 0.8 * L.lk && U.lk === 0 && !U.al && Math.abs(U.rpm - 65) < 2 && U.t4 < 150 && !U.sld;
+    return { pass: !!pass, obs: `stand-by ${pSt.toFixed(0)} bar; pump stopped: ${hold.toFixed(0)} s above ${HPS.accP0} bar (${f1(v0)} l stored / leakage = ${calc.toFixed(0)} s); console: "${blk}", engine ${noStart ? 'not started' : 'STARTED'}; with pump No.2: running after ${tGo.toFixed(0)} s, ${D.p.toFixed(0)} bar at ${D.rpm.toFixed(0)} r/min, start-up pump ${D.on ? 'still running' : 'stopped by itself'}; at sea ${f1(N.p)} bar, stroke ${(N.u * 100).toFixed(0)} %, delivered ${f2(N.q)} l/s, taken ${f2(N.qd)} l/s, from speed and index ${f2(N.calc)} l/s, pumps ${N.kW.toFixed(0)} kW; pump No.2 out: strokes ${P.u.join(' / ')} %, load ${N.load.toFixed(0)} → ${P.load.toFixed(0)} % at ${P.rpm.toFixed(0)} r/min, lowest pressure ${lo.toFixed(0)} bar; leak ${f2(L.lk)} l/s: delivery +${f2(L.dq)} l/s at ${L.p.toFixed(0)} bar, ${f2(lkHalf)} l/s at half ahead; unit shut: leak ${f2(U.lk)} l/s, ${U.rpm.toFixed(0)} r/min on five cylinders, exhaust No.4 ${U.t4.toFixed(0)} °C, No.1 ${U.t1.toFixed(0)} °C` };
   });
 
 // ------------------------------------------------------------------ Table 4-5 operating environment

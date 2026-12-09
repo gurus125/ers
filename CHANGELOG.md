@@ -7,6 +7,60 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.27.0 – 2026-12-09
+
+Hydraulic power supply of the main engine.
+
+The main engine is an electronically controlled one, but until now nothing stood behind its
+fuel injection and its exhaust valves. They are now worked by system oil at about 300 bar, and
+that oil has to be made, stored and kept.
+
+- **Arrangement** (`js/models/hps.js`), after the engine maker's project guide: oil from the main
+  lubricating oil system through an automatic filter with a redundant filter beside it; three
+  engine-driven main pumps on a step-up gear; two electric start-up pumps; a safety and
+  accumulator block; one hydraulic cylinder unit with its own inlet valve for every cylinder.
+- **Oil balance.** The exhaust valve actuators take the same oil every revolution, the fuel
+  boosters in proportion to the fuel: 171 l/min at MCR, 86 kW of hydraulic power. The pumps turn
+  with the engine and are controlled by their swash plates: about 70 % stroke at sea. The
+  pressure follows from what is delivered and what is taken on the compliance of nitrogen
+  accumulators and oil; the set point rises with the load from 225 to 300 bar.
+- **Starting.** At rest a start-up pump holds 175 bar; below 150 bar the engine does not start
+  and the control console says why. After the pump stops the accumulators hold the pressure for
+  half a minute. In AUTO the duty pump runs while the engine is prepared (lubricating oil
+  pressure on, turning gear out), stops by itself 20 seconds after the engine's own pumps have
+  taken over, and comes back when the engine stops. The other pump follows if the first trips or
+  does not make the pressure.
+- **A pump out.** With one main pump failed the two others go to full stroke and carry about two
+  thirds of the load (the project guide gives 66 %). Above that the pressure falls and the
+  control system limits the fuel index; the limit is given back when the pumps have stroke in
+  hand again.
+- **The engine feels it.** No injection below 120 bar, a reduced quantity up to 170 bar; a
+  pressure well below the set point gives later, poorer combustion; a pressure that swings with
+  every injection gives the cylinders unequal quantities; a cylinder unit with its inlet valve
+  shut is a cylinder out of action. Shut-down below 150 bar with the engine running.
+- The page *Hydraulic power supply* is new (50 pages): filters, pumps with their strokes,
+  start-up pumps, accumulator block, the six cylinder units with their valves, the pressure over
+  one revolution, and a chart of the oil the engine takes against what the pumps in service can
+  deliver, with the load that can be carried.
+- Twelve new alarms (ten of the supply, the trips of the two start-up pumps); five new malfunctions (main pump failed, high-pressure pipe of a cylinder
+  unit leaking into its outer pipe, accumulators without nitrogen, automatic filter no longer
+  back-flushing, safety valve lifting early) with their repair jobs; the two start-up pump
+  motors bring their own trip, earth fault and overhaul. Repairs need the engine secured and the
+  system without pressure – engaging the turning gear stops the start-up pumps.
+- Exercise 36 (a leaking high-pressure pipe at sea: report, load off, shut the unit, run on five
+  cylinders), guided procedure for the checks before starting (23 procedures), check-list 47,
+  two conditions for the exercise editor.
+- Functional test B-18 (41 tests). `tools/hps.mjs` in `npm test`; browser check of the page.
+- States saved by earlier releases are taken over with the supply on its set point.
+
+The arrangement, the pressure of about 300 bar, the start-up pumps that deliver the start-up
+pressure only and the 66 % load with one main pump out are taken from the engine maker's
+published project guide. Oil volumes, pump sizes, accumulator volume and pre-charge, the set
+point curve, the injection limits and all alarm limits are the simulator's own; they are not
+the data of a particular engine. The power taken by the pumps is shown but not added to the
+fuel consumption: it is part of the mechanical losses the engine model already has. The
+stand-by condition now carries the load of one start-up pump, about 11 kW.
+
 ## 1.26.0 – 2026-12-09
 
 Steering gear as a hydraulic machine: torque on the rudder, four rams, two systems.

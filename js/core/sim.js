@@ -15,6 +15,7 @@ import { upgradeCompressors } from '../models/compressor.js';
 import { upgradeFwg } from '../models/fwg.js';
 import { upgradeBoiler } from '../models/boiler.js';
 import { upgradeSteering } from '../models/steering.js';
+import { newHps, stepHps, upgradeHps } from '../models/hps.js';
 import { initSteam, stepSteam, burnerReset } from '../models/steam.js';
 import { initAux, initWaste, stepAux } from '../models/aux.js';
 import { initPTO, sgCmd, tgCmd } from '../models/pto.js';
@@ -50,6 +51,7 @@ export function coldState() {
   s.al = initAlarms(); initWatch(s);
   s.me = initME(); s.mec = initMEC(); s.ship = initShip(); s.el = initEL(); s.el.edg.auto = 0;
   initSteam(s); initAux(s); initWaste(s); initCooling(s); initLube(s); initFuel(s); initAir(s); initPTO(s); initHull(s); initEmission(s); initInertGas(s); initInsul(s); initHvac(s); initDomestic(s); initProvision(s); initVoyage(s); initMaint(s); initChem(s); initOrb(s);
+  s.hps = newHps();
   return s;
 }
 
@@ -77,6 +79,7 @@ export class Sim {
     stepAir(s, dt);
     stepCooling(s, dt);
     stepLube(s, dt);
+    stepHps(s, dt);
     stepFuel(s, dt);
     stepSteam(s, dt);
     stepAux(s, dt);
@@ -256,6 +259,7 @@ export class Sim {
     if (s.fwg.tB === undefined) upgradeFwg(s);                          // states saved before 1.24.0
     upgradeBoiler(s);                                                   // states saved before 1.25.0
     upgradeSteering(s);                                                 // states saved before 1.26.0
+    upgradeHps(s);                                                      // states saved before 1.27.0
     if (s.fo.sett.cat === undefined) upgradeFuel(s.fo);
     if (s.fo.pur[0].n === undefined || s.fo.sett.rho === undefined) upgradeSeparators(s);
     if (s.lo.frf === undefined) upgradeLube(s.lo, s.v);             // states saved before the cylinder oil feed rate control

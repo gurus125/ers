@@ -48,6 +48,13 @@ J('vit', 'Main engine', 'Fuel pump timing: check the lead and adjust', 3, [...ME
 J('cyllub', 'Main engine', 'Cylinder lubricator: overhaul', 1.5, [ME_STOP], ['cyl_lub_fail', 'cyl_lub_low'], { int: 8000, key: 'me' });
 J('rcs', 'Main engine', 'Remote control system: find and change the defective module', 1, [['Engine stopped, or controlled from the local stand', (s) => s.mec.loc === 'local' || meStopped(s)]], ['me_rc_fail']);
 J('gov', 'Main engine', 'Governor actuator and linkage: renew the worn joints, adjust', 2, [...ME_SAFE], ['me_gov_hunt']);
+// hydraulic power supply: nothing is opened under pressure
+const HPS_OFF = ['Hydraulic system without pressure (start-up pumps stopped, below 5 bar)', (s) => s.hps.p < 5 && !s.m.hsp1.on && !s.m.hsp2.on];
+J('hpspump', 'Main engine', 'Hydraulic power supply: renew engine-driven pump No.2 and its drive shaft', 6, [...ME_SAFE, HPS_OFF], ['hps_pump'], { int: 32000, key: 'me' });
+J('hpspipe', 'Main engine', 'Hydraulic cylinder unit No.4: renew the high-pressure pipe', 2, [...ME_SAFE, HPS_OFF], ['hps_leak'], { done: (s) => { s.hps.hcu[3] = 1; } });
+J('hpsaccu', 'Main engine', 'Hydraulic accumulators: check the nitrogen pressure, renew failed diaphragms, recharge', 3, [...ME_SAFE, HPS_OFF], ['hps_accu'], { int: 2000, key: 'me' });
+J('hpsfilter', 'Main engine', 'Hydraulic oil automatic filter: overhaul the back-flushing, clean the elements', 2, [['Redundant filter in service, or the hydraulic system without pressure', (s) => s.hps.fltSel === 1 || s.hps.p < 5]], ['hps_filter'], { done: (s) => { s.hps.flt = 0.05; } });
+J('hpssafety', 'Main engine', 'Hydraulic safety valve: overhaul and set on the test bench', 2, [...ME_SAFE, HPS_OFF], ['hps_safety']);
 
 J('tcfilter', 'Turbocharger', 'Air intake filter: change the filter mats', 0.4, [], ['tc_filter'], { int: 500, key: 'me' });
 J('tcwc', 'Turbocharger', 'Compressor: water washing in service', 0.15, [['Main engine load above 50 %', (s) => s.me.load > 50]], ['tc_comp_foul'], { eff: 0.6, int: 150, key: 'me' });

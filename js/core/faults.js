@@ -23,6 +23,12 @@ add('cyl_lub_fail', 'Main engine', 'Cylinder lubricator failure', false);
 add('cyl_lub_low', 'Main engine', 'Cylinder lubricators deliver less than ordered (worn plungers)', true, 'No alarm: the scavenge drain oil shows a low residual BN and high iron although the settings are right');
 add('me_rc_fail', 'Main engine', 'Remote control system failure (bridge and control room levers dead)', false, 'The engine keeps its last speed: take it over at the local control stand');
 add('me_gov_hunt', 'Main engine', 'Governor hunting (actuator linkage worn)', true, 'Fuel index and speed swing with a period of about 6 s; steady in local control');
+// hydraulic power supply
+add('hps_pump', 'Main engine', 'Hydraulic power supply: engine-driven pump No.2 failed (zero stroke)', false, 'The two other pumps go to full stroke; above about two thirds load the pressure cannot be held and the control system limits the load');
+add('hps_leak', 'Main engine', 'Hydraulic cylinder unit No.4: high-pressure pipe leaking into its outer pipe', true, 'Leakage alarm; the pumps make up for it with more stroke until they are on full stroke. Reduce the load, shut the inlet valve of the unit: the engine runs on five cylinders');
+add('hps_accu', 'Main engine', 'Hydraulic accumulators: diaphragms failed, nitrogen lost', true, 'The pressure swings with every injection, the cylinders get unequal quantities of fuel; start-up pressure comes and goes quickly');
+add('hps_filter', 'Main engine', 'Hydraulic oil automatic filter: back-flushing failed, filter clogging', true, 'Differential pressure rises with the minutes; change over to the redundant filter before the pumps lose their suction');
+add('hps_safety', 'Main engine', 'Hydraulic safety valve lifts early', true, 'Pressure stays below the set point at high load although the pumps are on full stroke; poorer combustion, higher exhaust temperatures');
 add('tc_filter', 'Turbocharger', 'Air intake filter dirty');
 add('tc_comp_foul', 'Turbocharger', 'Compressor fouled');
 add('tc_turb_foul', 'Turbocharger', 'Turbine blades fouled');

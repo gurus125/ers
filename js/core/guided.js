@@ -368,6 +368,23 @@ export const GUIDES = [
     ],
   },
   {
+    id: 'hpstest', ic: 'standby', title: 'Hydraulic power supply: checks before starting the engine',
+    situation: 'Stand-by for departure. The engine is prepared: lubricating oil pumps running, turning gear out. The start-up pumps of the hydraulic power supply are in AUTO; No.1 is the duty pump and holds the start-up pressure. The supply has not been checked since the engine was last stopped.',
+    prepare: (sim) => { const h = sim.s.hps; h.auto = 1; h.duty = 0; h.nAuto = 0; h.fltSel = 0; },
+    intro: 'The engine has no camshaft. Fuel is injected and the exhaust valves are opened by system oil at about 300 bar. Running, the engine makes this pressure itself with three pumps on its crankshaft; at rest two small electric start-up pumps give 175 bar, enough to start. Without that pressure the engine does not start; the accumulators hold it for half a minute and no longer. This procedure tries both start-up pumps and then watches the engine take over.',
+    steps: [
+      { text: 'Oil at the pumps: LO pressure above 1.5 bar, automatic filter in service, differential pressure below 0.5 bar', page: 'hps', done: (s) => s.lo.pIn > 1.5 && !s.hps.fltSel && s.hps.dpFlt < 0.5 },
+      { text: 'Start-up pumps to MANUAL, stop the running pump: the accumulators hold the pressure for half a minute. Wait until it is below their pre-charge of 150 bar', page: 'hps', once: true, done: (s) => !s.hps.auto && !s.m.hsp1.on && !s.m.hsp2.on && s.hps.p < 150 },
+      { text: 'Below 140 bar the start is blocked (lamp here, interlock "Hydraulic oil pressure low" on the control console); without the accumulators the rest of the pressure follows quickly: wait for less than 20 bar', page: 'hps', once: true, done: (s) => !s.hps.auto && !!s.mec.lowHyd && s.hps.p < 20 },
+      { text: 'Start pump No.2 by hand: 170 bar or more on No.2 alone', page: 'hps', once: true, done: (s) => !s.hps.auto && !!s.m.hsp2.on && !s.m.hsp1.on && s.hps.p >= 170 },
+      { text: 'No.2 selected as duty pump and the pumps back in AUTO: ready for start', page: 'hps', done: (s) => !!s.hps.auto && s.hps.duty === 1 && s.hps.p >= 150 },
+      { text: 'On the order of the bridge (free play: page Navigation bridge) the engine is started DEAD SLOW AHEAD: its own pumps take the pressure above 215 bar', page: 'ecr', once: true, done: (s) => !!s.hps.auto && s.hps.duty === 1 && s.mec.state === 'run' && s.me.rpm > 25 && s.hps.p > 215 },
+      { text: 'Twenty seconds later the start-up pump stops by itself: the engine supplies its own oil', page: 'hps', once: true, done: (s) => !!s.hps.auto && s.me.rpm > 30 && !s.m.hsp1.on && !s.m.hsp2.on && s.hps.p > 215 },
+      { text: 'Engine stopped again: the start-up pump comes back by itself and holds the start-up pressure', page: 'hps', done: (s) => !!s.hps.auto && s.hps.nAuto >= 2 && s.mec.state === 'stop' && Math.abs(s.me.rpm) < 2 && (!!s.m.hsp1.on || !!s.m.hsp2.on) && s.hps.p >= 150 },
+      { text: 'All six cylinder units in service (inlet valves open), no leakage alarm, pressure never above 315 bar', page: 'hps', keep: true, done: (s) => s.hps.hcu.every((x) => x) && s.hps.qLeak < 0.03 && s.hps.p < 315 },
+    ],
+  },
+  {
     id: 'airtest', ic: 'sea', title: 'Starting air compressors: test run of the stand-by machine, draining the receivers',
     situation: 'At sea. No.1 compressor is the lead and keeps the receivers between 25 and 30 bar; No.2 has not run for a week. The receivers have not been drained for some days.',
     prepare: (sim) => { const a = sim.s.air; a.lead = 1; a.auto1 = 1; a.auto2 = 1; a.m1 *= 27.5 / (a.p1 + 1.013); a.m2 *= 27.5 / (a.p2 + 1.013); a.w1 = 3; a.w2 = 2.5; },

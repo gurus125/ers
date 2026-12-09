@@ -16,6 +16,7 @@ import { CMP } from '../models/compressor.js';
 import { FWG } from '../models/fwg.js';
 import { BLR } from '../models/boiler.js';
 import { SG } from '../models/steering.js';
+import { HPS } from '../models/hps.js';
 const A = [];
 const def = (tag, text, grp, fn, type, lim, dly = 2, inh = null, act = '') => A.push({ tag, text, grp, fn, type, lim, dly, inh, act });
 
@@ -70,6 +71,17 @@ def('ME-SLD-REQ', 'ME slow down pre-warning', 'ME', (s) => (s.mec.sldT > 0 && !s
 def('ME-STARTFAIL', 'ME start failure', 'ME', (s) => s.mec.startFail, 'on', 1, 0);
 def('ME-RC-FAIL', 'ME remote control system failure - local control only', 'ME', (s) => s.mec.rcDead, 'on', 1, 2);
 def('ME-GOV-LIM', 'ME governor fuel limiter active', 'ME', (s) => s.mec.limScav || s.mec.limTq, 'on', 1, 30);
+// hydraulic power supply of the electronically controlled engine (hps.js)
+def('ME-HPS-PL', 'ME hydraulic oil pressure low', 'ME', (s) => s.hps.p, 'lo', HPS.pLow, 3, (s) => !run(s));
+def('ME-HPS-PLL', 'ME hydraulic oil pressure low-low - SHUT DOWN', 'ME', (s) => s.hps.p, 'lo', HPS.pLL, 3, (s) => !run(s), 'sd');
+def('ME-HPS-PH', 'ME hydraulic oil pressure high', 'ME', (s) => s.hps.p, 'hi', HPS.pHigh, 3);
+def('ME-HPS-DEV', 'ME hydraulic oil pressure below the set point', 'ME', (s) => s.hps.set - s.hps.p, 'hi', 25, 15, (s) => !run(s));
+def('ME-HPS-LIM', 'ME load limited by the hydraulic power supply', 'ME', (s) => s.hps.limOn, 'on', 1, 5, (s) => !run(s));
+def('ME-HPS-PMP', 'ME hydraulic main pump failure (swash plate does not follow)', 'ME', (s) => s.hps.dev, 'hi', 0.3, 5, (s) => !run(s));
+def('ME-HPS-FLUC', 'ME hydraulic oil pressure fluctuating (accumulators)', 'ME', (s) => s.hps.rip, 'hi', HPS.ripHigh, 20, (s) => !run(s));
+def('ME-HPS-LEAK', 'Leakage from hydraulic cylinder unit (high-pressure pipe)', 'ME', (s) => s.hps.qLeak, 'hi', HPS.leakAl, 5);
+def('ME-HPS-FLT', 'ME hydraulic oil filter differential pressure high', 'ME', (s) => s.hps.dpFlt, 'hi', HPS.fltHigh, 5);
+def('ME-HPS-NR', 'ME hydraulic power supply not ready: no start-up pressure', 'ME', (s) => (s.hps.p < HPS.pReady - 10 && !s.mec.tgEngaged && s.lo.pIn > 1.2 && s.mec.state === 'stop' ? 1 : 0), 'on', 1, 30, (s) => !s.el.wasLive);
 def('ME-TELEG', 'Engine telegraph - order not acknowledged', 'ME', (s) => s.mec.tgMismatch, 'on', 1, 15);
 def('ME-WRONGWAY', 'WRONG WAY - engine or levers opposite to the telegraph order', 'ME', (s) => s.mec.wrongWay, 'on', 1, 1);
 def('ME-BARRED', 'ME running in the barred speed range 52-60 rpm (torsional vibration)', 'ME', (s) => (Math.abs(s.me.rpm) > MEC.barLo + 0.5 && Math.abs(s.me.rpm) < MEC.barHi - 0.5 && s.me.idx > 3 ? 1 : 0), 'on', 1, 30);

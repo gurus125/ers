@@ -1,6 +1,6 @@
 # Compliance Matrix – DNV-ST-0033 (April 2025), Machinery Operation, Class C and Class D
 
-*Engine Room Simulator 1.26.0 · MT TRAINING STAR · low-speed two-stroke diesel plant*
+*Engine Room Simulator 1.27.0 · MT TRAINING STAR · low-speed two-stroke diesel plant*
 
 This matrix is the developer's **self-assessment** against the standard. It is not a certificate and
 not a statement by DNV. Only DNV can issue a statement of compliance (to a simulator maker) or a
@@ -55,13 +55,13 @@ No applicable requirement is open on the software side. The remarks (◐) and th
 | 2.2.1.2 d | Follow the conversations of the learners | ✔ | The instructor sees all text messages of all stations; trainees see only their own and broadcast messages | Classroom page |
 | 2.2.1.2 e | Visually follow the proceedings of an exercise | ✔ | Station table (exercise, score, alarms, engine, switchboard) refreshed continuously; VIEW opens a copy of a trainee's plant; LIVE joins the running plant of a station, which the instructor then follows five times a second on every page and can operate | Classroom page, `tools/link.mjs`, `tools/team.mjs` |
 | 2.2.1.2 f | Plot of conducted exercises | – | Bridge operation only | |
-| 2.2.1.2 g | Activate failures in all equipment used | ✔ | 310 malfunctions covering every system, with severity, immediate or timed, on one or several stations; removal at any time | B-03 |
+| 2.2.1.2 g | Activate failures in all equipment used | ✔ | 317 malfunctions covering every system, with severity, immediate or timed, on one or several stations; removal at any time | B-03 |
 | 2.2.1.3 | Operation manual for instructor and assessor | ✔ | `operation-manual.md`, `docs/instructor-guide.md` | Documents |
 | 2.2.1.4 | Replay of a full exercise with the learner's actions, slower and faster than real time | ✔ | Recorder: key frames every 10 s and a journal of all actions; replay at ¼× to 30×, jump to previous / next action, all pages show the replayed plant; recordings saved to file | I-02, `tools/replay.mjs` |
 | 2.2.1.5 | Scoring or grading method | ✔ | Objectives with points, time windows, "maintain" conditions, penalties, fault reports; pass mark; debriefing report. The instructor sets up further exercises and their scoring in the *Exercise editor* (events, objectives from a library of plant conditions, points, time windows) without programming | I-03 |
 | 2.2.1.6 | (should) Set the exercise to any replay position and let the learner start over | ✔ | RESUME FROM HERE in the replay bar | I-02 |
-| 2.2.1.7 (1) | Asynchronous: automated scoring | ✔ | All 35 exercises are scored without an instructor, with programmed events in place of instructor actions | I-03 |
-| – | *Not required by the standard, provided in addition:* guidance for a student who works alone – twenty-two guided procedures (routine sequences and operations, bunkering, the first start of a generator engine after work, the start of the air conditioning plant, the air cushion of the hydrophore, the pull-down of the provision rooms after stores, the start of the stand-by fuel purifier, the test run of the stand-by air compressor, the combustion check of the boiler, the tests of the steering gear before departure, black-out and scavenge fire, twelve of them with their situation set) whose steps are verified against the plant state; the next step and its page stay in view; nothing is operated for the student; use is recorded in the event log | ✔ | Page *Guided procedures*; `js/core/guided.js`; `tools/guided.mjs` | I-04 |
+| 2.2.1.7 (1) | Asynchronous: automated scoring | ✔ | All 36 exercises are scored without an instructor, with programmed events in place of instructor actions | I-03 |
+| – | *Not required by the standard, provided in addition:* guidance for a student who works alone – twenty-three guided procedures (routine sequences and operations, bunkering, the first start of a generator engine after work, the start of the air conditioning plant, the air cushion of the hydrophore, the pull-down of the provision rooms after stores, the start of the stand-by fuel purifier, the test run of the stand-by air compressor, the combustion check of the boiler, the tests of the steering gear before departure, the checks of the hydraulic power supply before starting, black-out and scavenge fire, thirteen of them with their situation set) whose steps are verified against the plant state; the next step and its page stay in view; nothing is operated for the student; use is recorded in the event log | ✔ | Page *Guided procedures*; `js/core/guided.js`; `tools/guided.mjs` | I-04 |
 | 2.2.1.7 (2) | Asynchronous: result available to instructor and assessor after completion | ○ | Results (station, name, exercise, score, pass, objectives, time) are stored on the station and sent to the server, listed on the Classroom page and downloadable as CSV. The centre must run the supplied server (`tools/serve.mjs`) or connect its learning-management system; a plain static host without it keeps results on the student's PC only | I-03, operation manual 5 |
 
 ## Table 4-2 – Competences addressed (class C and D)
@@ -96,7 +96,7 @@ Details in `performance-description.md`, section 4.
 
 | Component named in the standard | Simulated | Page |
 |---|---|---|
-| Main engine with turbocharger system | ✔ | ME control console, Cylinders & indicator, Turbocharger & air |
+| Main engine with turbocharger system | ✔; *provided in addition:* the hydraulic power supply of the electronically controlled engine (engine-driven and start-up pumps, accumulators, cylinder units, start interlock, load limit with a pump out), functional test B-18 | ME control console, Cylinders & indicator, Turbocharger & air, Hydraulic power supply |
 | Two auxiliary diesel generators | ✔ (three) | Main switchboard |
 | Lubricating oil separator | ✔ | Lubricating oil |
 | Steering gear | ✔; *provided in addition:* the gear in detail (torque of the water on the rudder stock, four rams, pressures, relief valves, two hydraulic systems with automatic isolation after a single failure, storage tank, test clock) – functional test B-17 | Steering gear |

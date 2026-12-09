@@ -1198,7 +1198,39 @@
 - The tank of the healthy system has lost oil too. Fill it from the storage tank with the hand pump.
 - When the bridge changes the telegraph, answer it and bring the engine to the speed ordered.
 
-## Guided procedures (22)
+### 36. Hydraulic power supply: leaking high-pressure pipe
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · operate main and auxiliary machinery and associated control systems · A-III/2 · detect and identify the cause of machinery malfunctions |
+| Initial condition | Full away at sea |
+| Time allowed | 50 min (simulated) |
+
+**Briefing.** Sea passage at full ahead. The main engine is electronically controlled: its fuel is injected and its exhaust valves are opened with system oil at 300 bar from the hydraulic power supply. A leakage alarm from a hydraulic cylinder unit comes up. Find the unit, report the defect, and take the unit out of service in the right order: load off first, then the inlet valve of the unit. The engine can go on running on five cylinders at reduced load. The leak grows as long as the pipe is under pressure.
+
+**Programmed events** at 0:20, 3:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Load taken off first: engine below 70 r/min when the inlet valve of unit No.4 was shut | 25 | action |
+| Only the leaking unit out of service: the five others open, leakage alarm gone | 20 | action |
+| Hydraulic pressure never below 195 bar with the engine running | 15 | maintain |
+| Engine kept running: never stopped, no shut-down | 15 | maintain |
+| Telegraph answered, engine on five cylinders at the speed ordered by the bridge | 25 | action |
+
+**Malfunctions to be diagnosed (5 points each):** Main engine – Hydraulic cylinder unit No.4: high-pressure pipe leaking into its outer pipe.
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Hydraulic power supply": the leakage lamp shows the unit. The high-pressure pipes are double-walled: the oil runs from the outer pipe to a leakage detector, not into the engine room.
+- The pumps make up for the leak with more stroke. Read the swash plates: when they reach 100 % there is nothing left, the pressure falls and the control system limits the fuel index.
+- A leak takes the same oil at any engine speed, but the pumps turn with the engine: slowing down does not help a large leak. Only shutting the unit stops it.
+- Report the defect. The bridge will reduce speed; answer the telegraph. A cylinder is not taken out at full load: wait until the engine is below 70 r/min.
+- Shut the inlet valve of the leaking unit only. That cylinder no longer injects fuel and its exhaust valve stays shut; the other five carry the load.
+- Below 25 % load the exhaust temperature deviation of the dead cylinder gives no slow-down. Do not ask more of five cylinders than the bridge has ordered.
+
+## Guided procedures (23)
 
 For the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. Procedures that begin from a situation (water in the bilges, a bunker barge alongside, a black-out, a scavenge fire) set it when the initial condition is loaded with the button on their page; the two emergencies can so be practised by a trainee alone, as often as needed, before they are met in a scored exercise. A procedure followed is noted in the event log (`GUIDE`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.
 
@@ -1506,6 +1538,20 @@ From the initial condition *Stand-by for departure*, with this situation set whe
 10. For leaving port: both pumps running, the gear on common pipes
 11. No oil over the relief valves, oil below 60 °C *(to hold throughout)*
 
+### Hydraulic power supply: checks before starting the engine
+
+From the initial condition *Stand-by for departure*, with this situation set when it is loaded from the page of the procedure: Stand-by for departure. The engine is prepared: lubricating oil pumps running, turning gear out. The start-up pumps of the hydraulic power supply are in AUTO; No.1 is the duty pump and holds the start-up pressure. The supply has not been checked since the engine was last stopped. The engine has no camshaft. Fuel is injected and the exhaust valves are opened by system oil at about 300 bar. Running, the engine makes this pressure itself with three pumps on its crankshaft; at rest two small electric start-up pumps give 175 bar, enough to start. Without that pressure the engine does not start; the accumulators hold it for half a minute and no longer. This procedure tries both start-up pumps and then watches the engine take over.
+
+1. Oil at the pumps: LO pressure above 1.5 bar, automatic filter in service, differential pressure below 0.5 bar
+2. Start-up pumps to MANUAL, stop the running pump: the accumulators hold the pressure for half a minute. Wait until it is below their pre-charge of 150 bar
+3. Below 140 bar the start is blocked (lamp here, interlock "Hydraulic oil pressure low" on the control console); without the accumulators the rest of the pressure follows quickly: wait for less than 20 bar
+4. Start pump No.2 by hand: 170 bar or more on No.2 alone
+5. No.2 selected as duty pump and the pumps back in AUTO: ready for start
+6. On the order of the bridge (free play: page Navigation bridge) the engine is started DEAD SLOW AHEAD: its own pumps take the pressure above 215 bar
+7. Twenty seconds later the start-up pump stops by itself: the engine supplies its own oil
+8. Engine stopped again: the start-up pump comes back by itself and holds the start-up pressure
+9. All six cylinder units in service (inlet valves open), no leakage alarm, pressure never above 315 bar *(to hold throughout)*
+
 ### Starting air compressors: test run of the stand-by machine, draining the receivers
 
 From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: At sea. No.1 compressor is the lead and keeps the receivers between 25 and 30 bar; No.2 has not run for a week. The receivers have not been drained for some days. A starting air compressor brings the air to 30 bar in two steps and cools it after each. The gauge between the stages is the one to read first: nothing sets that pressure but the two stages themselves, so it moves as soon as one of them, a cooler or a drain is not in order. The machine starts unloaded with its drains open and is loaded after a few seconds. Air that is compressed and cooled can hold only a fraction of its water: the rest is drained at the separators, and what condenses later in the receivers has to be let out by hand.
@@ -1523,7 +1569,7 @@ From the initial condition *Full away at sea*, with this situation set when it i
 11. Drain receiver 2 in the same way
 12. Starting air above 25 bar *(to hold throughout)*
 
-## Malfunction library (310)
+## Malfunction library (317)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -1588,6 +1634,11 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Cylinder lubricators deliver less than ordered (worn plungers) | variable | No alarm: the scavenge drain oil shows a low residual BN and high iron although the settings are right |
 | Remote control system failure (bridge and control room levers dead) | on/off | The engine keeps its last speed: take it over at the local control stand |
 | Governor hunting (actuator linkage worn) | variable | Fuel index and speed swing with a period of about 6 s; steady in local control |
+| Hydraulic power supply: engine-driven pump No.2 failed (zero stroke) | on/off | The two other pumps go to full stroke; above about two thirds load the pressure cannot be held and the control system limits the load |
+| Hydraulic cylinder unit No.4: high-pressure pipe leaking into its outer pipe | variable | Leakage alarm; the pumps make up for it with more stroke until they are on full stroke. Reduce the load, shut the inlet valve of the unit: the engine runs on five cylinders |
+| Hydraulic accumulators: diaphragms failed, nitrogen lost | variable | The pressure swings with every injection, the cylinders get unequal quantities of fuel; start-up pressure comes and goes quickly |
+| Hydraulic oil automatic filter: back-flushing failed, filter clogging | variable | Differential pressure rises with the minutes; change over to the redundant filter before the pumps lose their suction |
+| Hydraulic safety valve lifts early | variable | Pressure stays below the set point at high load although the pumps are on full stroke; poorer combustion, higher exhaust temperatures |
 
 ### Turbocharger
 
@@ -1880,6 +1931,8 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Incinerator Sludge Dosing Pump: overload trip | on/off |  |
 | Fire & GS Pump: overload trip | on/off |  |
 | Emergency Fire Pump: overload trip | on/off |  |
+| No.1 ME Hydraulic Start-up Pump: overload trip | on/off |  |
+| No.2 ME Hydraulic Start-up Pump: overload trip | on/off |  |
 | No.1 Steering Gear Pump: overload trip | on/off |  |
 | No.2 Steering Gear Pump: overload trip | on/off |  |
 | TG Condenser Vacuum / Condensate Pump: overload trip | on/off |  |
@@ -1907,7 +1960,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 | Provision Rooms Defrost Heaters: overload trip | on/off |  |
 
-## Alarm list (303)
+## Alarm list (315)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -1961,6 +2014,16 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | ME-STARTFAIL | ME start failure | status | 0 |
 | ME-RC-FAIL | ME remote control system failure - local control only | status | 2 |
 | ME-GOV-LIM | ME governor fuel limiter active | status | 30 |
+| ME-HPS-PL | ME hydraulic oil pressure low | < 195 | 3 |
+| ME-HPS-PLL | ME hydraulic oil pressure low-low - SHUT DOWN | < 150 | 3 |
+| ME-HPS-PH | ME hydraulic oil pressure high | > 315 | 3 |
+| ME-HPS-DEV | ME hydraulic oil pressure below the set point | > 25 | 15 |
+| ME-HPS-LIM | ME load limited by the hydraulic power supply | status | 5 |
+| ME-HPS-PMP | ME hydraulic main pump failure (swash plate does not follow) | > 0.3 | 5 |
+| ME-HPS-FLUC | ME hydraulic oil pressure fluctuating (accumulators) | > 20 | 20 |
+| ME-HPS-LEAK | Leakage from hydraulic cylinder unit (high-pressure pipe) | > 0.03 | 5 |
+| ME-HPS-FLT | ME hydraulic oil filter differential pressure high | > 0.8 | 5 |
+| ME-HPS-NR | ME hydraulic power supply not ready: no start-up pressure | status | 30 |
 | ME-TELEG | Engine telegraph - order not acknowledged | status | 15 |
 | ME-WRONGWAY | WRONG WAY - engine or levers opposite to the telegraph order | status | 1 |
 | ME-BARRED | ME running in the barred speed range 52-60 rpm (torsional vibration) | status | 30 |
@@ -2188,6 +2251,8 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | TRIP-INCP | Incinerator Sludge Dosing Pump tripped | status | 0 |
 | TRIP-FIREP | Fire & GS Pump tripped | status | 0 |
 | TRIP-EFP | Emergency Fire Pump tripped | status | 0 |
+| TRIP-HSP1 | No.1 ME Hydraulic Start-up Pump tripped | status | 0 |
+| TRIP-HSP2 | No.2 ME Hydraulic Start-up Pump tripped | status | 0 |
 | TRIP-SGP1 | No.1 Steering Gear Pump tripped | status | 0 |
 | TRIP-SGP2 | No.2 Steering Gear Pump tripped | status | 0 |
 | TRIP-TGVP | TG Condenser Vacuum / Condensate Pump tripped | status | 0 |

@@ -220,6 +220,19 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   T('each pump swings the rudder from 35° to 30° on the other side in not more than 28 s; gear left with both pumps on common pipes', sw.length === 2 && sw.every((v) => v > 15 && v <= 28) && !!s.m.sgp1.on && !!s.m.sgp2.on && !sg.iso && sg.t2 >= 0.6, sw.map((v) => v.toFixed(1) + ' s').join(', '));
 }
 {
+  const g = GUIDE_BY_ID.hpstest, sim = start(g), s = sim.s, h = s.hps;
+  T('hydraulic power supply checks: at stand-by start-up pump No.1 holds the start-up pressure in AUTO', !!h.auto && !h.duty && !!s.m.hsp1.on && !s.m.hsp2.on && h.p > 170, `${h.p.toFixed(0)} bar`);
+  const o = {};
+  const r = follow(sim, 'hpstest', (x) => {
+    x.set('hps.auto', 0, 'Hydraulic start-up pumps MANUAL'); x.motor('hsp1', 'stop'); const t0 = s.t; until(x, (q) => q.hps.p < 20, 300, 0.5); o.hold = s.t - t0; x.run(5); o.blk = s.mec.blocked.join('; ');
+    x.motor('hsp2', 'start'); until(x, (q) => q.hps.p >= 170, 60, 0.5); x.run(3);
+    x.set('hps.duty', 1, 'Hydraulic start-up pump No.2 selected as duty pump'); x.set('hps.auto', 1, 'Hydraulic start-up pumps AUTO'); x.run(10);
+    x.bridge(5); x.run(4); x.telegraph(5); until(x, (q) => q.mec.state === 'run' && q.me.rpm > 30, 120, 1); x.run(45); o.p = h.p; o.off = !s.m.hsp1.on && !s.m.hsp2.on;
+    x.bridge(4); x.run(4); x.telegraph(4); until(x, (q) => Math.abs(q.me.rpm) < 1 && q.mec.state === 'stop', 300, 1); x.run(20);
+  }); report(r);
+  T('the accumulators held the pressure for a while, the start was blocked without it; the engine took over and gave the supply back to the start-up pump', o.hold > 30 && o.hold < 120 && /Hydraulic/.test(o.blk) && Math.abs(o.p - 225) < 5 && o.off && !!s.m.hsp2.on && !s.m.hsp1.on && h.p > 170, `${o.hold.toFixed(0)} s to 20 bar; ${o.p.toFixed(0)} bar at dead slow; ${h.p.toFixed(0)} bar on pump No.2 after the stop`);
+}
+{
   const g = GUIDE_BY_ID.combustion, sim = start(g), s = sim.s, c = s.stm.cmb;
   T('combustion check: boiler on residual fuel in AUTO, the air left 12 % short', !!s.fo.blrSel && !!s.stm.brn.auto && c.trim === -0.12 && s.stm.brn.state === 'fire', `O2 ${c.o2.toFixed(1)} % at ${(s.stm.brn.load * 100).toFixed(0)} % firing rate`);
   let seen = null;
