@@ -43,16 +43,16 @@ screens is about 5 % higher).
 <!-- table:iso -->
 | Load | 25 % | 50 % | 75 % | 100 % | Tolerance stated by the maker |
 |---|---|---|---|---|---|
-| Fuel consumption g/kWh | 183.8 / 178.9 (+2.7 %) | 174.2 / 169.7 (+2.7 %) | 170.5 / 168.5 (+1.2 %) | 176.6 / 175.1 (+0.8 %) | 5 to 7 %; below 50 % load 8 %, for guidance |
-| Exhaust gas amount kg/s | 6.9 / 6.8 (+1 %) | 11.6 / 11.7 (−1 %) | 15.9 / 17.0 (−6 %) | 19.3 / 20.0 (−3 %) | ±5 % |
-| Exhaust temperature after turbocharger °C | 235 / 242 (−7) | 218 / 229 (−11) | 208 / 212 (−4) | 257 / 259 (−2) | ±15 °C |
-| Air consumption kg/s | 6.7 / 6.7 (+1 %) | 11.4 / 11.5 (−1 %) | 15.6 / 16.6 (−6 %) | 18.8 / 19.5 (−3 %) | ±5 % |
-| Scavenge air pressure bar abs | 1.43 / 1.47 (−3 %) | 2.28 / 2.25 (+1 %) | 3.19 / 3.26 (−2 %) | 3.84 / 3.91 (−2 %) | none stated |
+| Fuel consumption g/kWh | 183.8 / 178.9 (+2.8 %) | 174.3 / 169.7 (+2.7 %) | 170.6 / 168.5 (+1.2 %) | 176.6 / 175.1 (+0.8 %) | 5 to 7 %; below 50 % load 8 %, for guidance |
+| Exhaust gas amount kg/s | 6.9 / 6.8 (+1 %) | 11.6 / 11.7 (−1 %) | 15.9 / 17.0 (−6 %) | 19.3 / 20.0 (−4 %) | ±5 % |
+| Exhaust temperature after turbocharger °C | 236 / 242 (−6) | 220 / 229 (−9) | 208 / 212 (−4) | 258 / 259 (−1) | ±15 °C |
+| Air consumption kg/s | 6.7 / 6.7 (0 %) | 11.4 / 11.5 (−1 %) | 15.6 / 16.6 (−6 %) | 18.8 / 19.5 (−4 %) | ±5 % |
+| Scavenge air pressure bar abs | 1.43 / 1.47 (−3 %) | 2.27 / 2.25 (+1 %) | 3.19 / 3.26 (−2 %) | 3.83 / 3.91 (−2 %) | none stated |
 | Scavenge air temperature °C | 32 / 33 | 30 / 29 | 34 / 33 | 37 / 37 | none stated |
-| Scavenge air cooler heat, sensible kW | 207 / 270 (−23 %) | 995 / 1 060 (−6 %) | 1 999 / 2 280 (−12 %) | 2 852 / 3 190 (−11 %) | none stated |
-| Jacket water heat kW | 553 / 580 (−5 %) | 808 / 820 (−1 %) | 1 029 / 1 070 (−4 %) | 1 296 / 1 310 (−1 %) | +10 / −15 % |
+| Scavenge air cooler heat, sensible kW | 206 / 270 (−24 %) | 989 / 1 060 (−7 %) | 1 997 / 2 280 (−12 %) | 2 848 / 3 190 (−11 %) | none stated |
+| Jacket water heat kW | 553 / 580 (−5 %) | 809 / 820 (−1 %) | 1 029 / 1 070 (−4 %) | 1 297 / 1 310 (−1 %) | +10 / −15 % |
 | Lubricating oil heat kW | 288 / 310 (−7 %) | 434 / 440 (−1 %) | 571 / 560 (+2 %) | 661 / 690 (−4 %) | ±10 % |
-| Steam from the exhaust gas boiler kg/h | 529 / 710 (−25 %) | 625 / 930 (−33 %) | 691 / 900 (−23 %) | 1 903 / 2 100 (−9 %) | guidance figure |
+| Steam from the exhaust gas boiler kg/h | 520 / 710 (−27 %) | 596 / 930 (−36 %) | 685 / 900 (−24 %) | 1 916 / 2 100 (−9 %) | guidance figure |
 <!-- /table:iso -->
 
 **Tropical conditions** – air 45 °C, 60 % relative humidity, scavenge air coolant 36 °C
@@ -60,17 +60,17 @@ screens is about 5 % higher).
 <!-- table:trop -->
 | Load | 25 % | 50 % | 75 % | 100 % |
 |---|---|---|---|---|
-| Fuel consumption g/kWh | 185.7 / 180.8 (+2.7 %) | 177.2 / 171.5 (+3.3 %) | 173.4 / 170.3 (+1.8 %) | 177.7 / 176.9 (+0.4 %) |
-| Exhaust gas amount kg/s | 6.3 / 6.1 (+3 %) | 10.5 / 10.5 (0 %) | 14.4 / 15.2 (−5 %) | 17.4 / 18.0 (−4 %) |
-| Exhaust temperature after turbocharger °C | 275 / 280 (−5) | 273 / 277 (−4) | 258 / 260 (−2) | 308 / 311 (−3) |
-| Air consumption kg/s | 6.2 / 6.1 (+2 %) | 10.4 / 10.4 (0 %) | 14.3 / 15.2 (−6 %) | 17.2 / 17.9 (−4 %) |
-| Scavenge air pressure bar abs | 1.39 / 1.41 (−2 %) | 2.14 / 2.11 (+1 %) | 3.02 / 3.02 (0 %) | 3.59 / 3.65 (−2 %) |
+| Fuel consumption g/kWh | 185.6 / 180.8 (+2.6 %) | 177.2 / 171.5 (+3.3 %) | 173.3 / 170.3 (+1.8 %) | 177.7 / 176.9 (+0.4 %) |
+| Exhaust gas amount kg/s | 6.3 / 6.1 (+4 %) | 10.5 / 10.5 (0 %) | 14.5 / 15.2 (−5 %) | 17.4 / 18.0 (−4 %) |
+| Exhaust temperature after turbocharger °C | 272 / 280 (−8) | 272 / 277 (−5) | 257 / 260 (−3) | 308 / 311 (−3) |
+| Air consumption kg/s | 6.3 / 6.1 (+3 %) | 10.4 / 10.4 (0 %) | 14.4 / 15.2 (−6 %) | 17.2 / 17.9 (−4 %) |
+| Scavenge air pressure bar abs | 1.39 / 1.41 (−1 %) | 2.14 / 2.11 (+2 %) | 3.02 / 3.02 (0 %) | 3.59 / 3.65 (−2 %) |
 | Scavenge air temperature °C | 43 / 43 | 41 / 39 | 44 / 43 | 48 / 46 |
-| Scavenge air cooler heat, sensible kW | 240 / 280 (−14 %) | 999 / 1 030 (−3 %) | 2 034 / 2 190 (−7 %) | 2 845 / 3 080 (−8 %) |
+| Scavenge air cooler heat, sensible kW | 244 / 280 (−13 %) | 1 005 / 1 030 (−2 %) | 2 039 / 2 190 (−7 %) | 2 847 / 3 080 (−8 %) |
 | Jacket water heat kW | 572 / 590 (−3 %) | 831 / 830 (0 %) | 1 054 / 1 080 (−2 %) | 1 322 / 1 320 (0 %) |
 | Lubricating oil heat kW | 287 / 310 (−7 %) | 429 / 440 (−2 %) | 565 / 560 (+1 %) | 662 / 700 (−5 %) |
-| Condensate from the air cooler t/24 h | 2.9 / 5.2 | 12.5 / 15.4 | 21.0 / 26.7 | 25.4 / 32.6 |
-| Steam from the exhaust gas boiler kg/h | 762 / 980 (−22 %) | 1 246 / 1 510 (−17 %) | 1 431 / 1 720 (−17 %) | 2 870 / 2 940 (−2 %) |
+| Condensate from the air cooler t/24 h | 3.0 / 5.2 | 12.5 / 15.4 | 21.1 / 26.7 | 25.4 / 32.6 |
+| Steam from the exhaust gas boiler kg/h | 749 / 980 (−24 %) | 1 234 / 1 510 (−18 %) | 1 418 / 1 720 (−18 %) | 2 866 / 2 940 (−3 %) |
 <!-- /table:trop -->
 
 **Cold conditions** – air 10 °C, 60 % relative humidity, scavenge air coolant 10 °C. These figures
@@ -79,17 +79,17 @@ were not used to set the model: they are a check of it.
 <!-- table:cold -->
 | Load | 25 % | 50 % | 75 % | 100 % |
 |---|---|---|---|---|
-| Fuel consumption g/kWh | 182.6 / 176.8 (+3.3 %) | 172.9 / 167.7 (+3.1 %) | 169.2 / 166.5 (+1.6 %) | 175.4 / 173.0 (+1.4 %) |
-| Exhaust gas amount kg/s | 7.0 / 7.0 (+1 %) | 12.0 / 12.0 (0 %) | 16.4 / 17.5 (−7 %) | 19.9 / 20.6 (−3 %) |
-| Exhaust temperature after turbocharger °C | 211 / 214 (−3) | 194 / 204 (−10) | 185 / 188 (−3) | 232 / 233 (−1) |
-| Air consumption kg/s | 6.9 / 6.9 (0 %) | 11.7 / 11.8 (0 %) | 16.0 / 17.2 (−7 %) | 19.4 / 20.1 (−3 %) |
-| Scavenge air pressure bar abs | 1.43 / 1.48 (−3 %) | 2.29 / 2.25 (+2 %) | 3.20 / 3.27 (−2 %) | 3.86 / 3.94 (−2 %) |
+| Fuel consumption g/kWh | 182.8 / 176.8 (+3.4 %) | 173.2 / 167.7 (+3.3 %) | 169.3 / 166.5 (+1.7 %) | 175.4 / 173.0 (+1.4 %) |
+| Exhaust gas amount kg/s | 7.0 / 7.0 (0 %) | 11.9 / 12.0 (−1 %) | 16.3 / 17.5 (−7 %) | 19.9 / 20.6 (−4 %) |
+| Exhaust temperature after turbocharger °C | 215 / 214 (+1) | 198 / 204 (−6) | 186 / 188 (−2) | 233 / 233 (0) |
+| Air consumption kg/s | 6.9 / 6.9 (−1 %) | 11.6 / 11.8 (−1 %) | 16.0 / 17.2 (−7 %) | 19.4 / 20.1 (−3 %) |
+| Scavenge air pressure bar abs | 1.42 / 1.48 (−4 %) | 2.27 / 2.25 (+1 %) | 3.20 / 3.27 (−2 %) | 3.86 / 3.94 (−2 %) |
 | Scavenge air temperature °C | 17 / 18 | 14 / 14 | 18 / 19 | 22 / 23 |
-| Scavenge air cooler heat, sensible kW | 203 / 270 (−25 %) | 977 / 1 040 (−6 %) | 1 955 / 2 230 (−12 %) | 2 803 / 3 130 (−10 %) |
-| Jacket water heat kW | 538 / 570 (−6 %) | 793 / 810 (−2 %) | 1 013 / 1 050 (−4 %) | 1 274 / 1 290 (−1 %) |
-| Lubricating oil heat kW | 288 / 310 (−7 %) | 434 / 430 (+1 %) | 571 / 550 (+4 %) | 660 / 690 (−4 %) |
-| Condensate from the air cooler t/24 h | 0.0 / 0.0 | 0.1 / 0.5 | 0.6 / 1.3 | 0.0 / 1.7 |
-| Steam from the exhaust gas boiler kg/h | 306 / 440 (−30 %) | 242 / 560 (−57 %) | 132 / 400 (−67 %) | 1 313 / 1 540 (−15 %) |
+| Scavenge air cooler heat, sensible kW | 198 / 270 (−27 %) | 960 / 1 040 (−8 %) | 1 946 / 2 230 (−13 %) | 2 798 / 3 130 (−11 %) |
+| Jacket water heat kW | 539 / 570 (−6 %) | 793 / 810 (−2 %) | 1 013 / 1 050 (−4 %) | 1 274 / 1 290 (−1 %) |
+| Lubricating oil heat kW | 288 / 310 (−7 %) | 433 / 430 (+1 %) | 571 / 550 (+4 %) | 660 / 690 (−4 %) |
+| Condensate from the air cooler t/24 h | 0.0 / 0.0 | 0.0 / 0.5 | 0.6 / 1.3 | 0.0 / 1.7 |
+| Steam from the exhaust gas boiler kg/h | 363 / 440 (−18 %) | 303 / 560 (−46 %) | 154 / 400 (−62 %) | 1 330 / 1 540 (−14 %) |
 <!-- /table:cold -->
 
 First figure: simulator; second: maker. The present figures are printed by `node tools/reference.mjs`;

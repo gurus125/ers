@@ -1263,7 +1263,39 @@
 - Now a little sea water comes in instead and the level of the LOW tank rises slowly. Draw a sample, and drain the water at the lowest point of the stern tube; repeat it every watch.
 - Keep an eye on the bearing temperature: water in the oil weakens the film. Top up the tank you no longer use only after the repair.
 
-## Guided procedures (24)
+### 38. Turbocharger surging: compressor fouled by dust
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · operate main and auxiliary machinery and associated control systems · A-III/2 · detect and identify the cause of machinery malfunctions and correct faults |
+| Initial condition | Full away at sea |
+| Time allowed | 45 min (simulated) |
+
+**Briefing.** Sea passage at full ahead, close to a coast with dust in the air. The compressor of the turbocharger has not been washed for a long time. Watch the working point on the compressor map. If the turbocharger starts surging, the air pulsates with loud bangs and the exhaust temperatures rise: stop it by reducing the speed only as far as needed, find the cause, put it right and bring the ship back to full speed. The bridge wants the speed kept above 95 rev/min.
+
+**Programmed events** at 0:30, 3:00, 5:00, 7:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Surging stopped within three minutes of its start (or never started) | 25 | after 7:10 |
+| Less than five minutes of surging in the whole exercise | 10 | maintain |
+| Speed never below 95 rev/min, no automatic slow-down or shut-down | 15 | maintain |
+| Compressor washed in service: less than half of the deposits left | 30 | action |
+| Back at navigation full for five minutes without surging, compressor washed | 20 | action |
+
+**Malfunctions to be diagnosed (5 points each):** Turbocharger – Compressor fouled.
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Turbocharger compressor map": the working point should lie on the clean line of the measured speed. Below it: deposits on the compressor wheel and diffuser.
+- Surging does not stop by itself. Reduce the speed with the fine setting on the ME control console, a few rev/min at a time, until the SURGING lamp is out.
+- Do not use the telegraph: at full ahead (85 rev/min) the load is too low for the washing and the bridge loses more speed than needed.
+- Report the cause on the Assessment page.
+- The compressor is washed in service with water, at a load above 50 %: work order "Compressor: water washing in service" on the Maintenance page.
+- One washing takes off a good half of the deposits. Check the pressure rise against the map afterwards, then take the fine setting back to zero.
+
+## Guided procedures (25)
 
 For the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. Procedures that begin from a situation (water in the bilges, a bunker barge alongside, a black-out, a scavenge fire) set it when the initial condition is loaded with the button on their page; the two emergencies can so be practised by a trainee alone, as often as needed, before they are met in a scored exercise. A procedure followed is noted in the event log (`GUIDE`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.
 
@@ -1598,6 +1630,18 @@ From the initial condition *In port - plant warm*, with this situation set when 
 7. Intermediate shaft bearing: oil above 60 %, cooling water open
 8. Stern tube lubricating oil pump running
 9. The tank in use never empty: level above 30 % *(to hold throughout)*
+
+### Turbocharger: reading the compressor map, washing the compressor in service
+
+From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: At sea at full ahead. The compressor of the turbocharger has not been washed for some weeks; deposits of oil mist and dust have built up on the wheel and in the diffuser. A compressor map shows what the compressor of the turbocharger can do: for every speed one line of pressure ratio over air flow. The engine picks the point on that line at which the air it swallows matches. To the left the map ends at the surge line: there the flow breaks away from the blades, the air in the receiver pushes back through the compressor, and the cycle repeats with loud bangs about once every second and a half. A clean turbocharger on a sound engine runs 15 to 20 % of the flow away from that line. Deposits on the compressor take away pressure rise and efficiency and move the surge line towards the working point; so do deposits on the nozzle ring of the turbine, a cylinder out of action and a quick rise of the load. The remedy for the compressor is simple and cheap: a measured amount of water is blown into the inlet at high load, and the drops knock the deposits off. It only works at high load and only as long as the deposits are fresh, which is why it is done every few days.
+
+1. Read the map at full ahead: the working point lies below the clean line of its speed, the pressure rise is more than 5 % short
+2. Speed reduced by 8 to 12 rev/min with the fine setting: the working point moves down the speed lines and away from the surge line
+3. Main engine load steady and still above 50 %: the water must hit the deposits hard
+4. Compressor washed in service (work order "Compressor: water washing in service")
+5. Fine setting back to zero, engine at navigation full again
+6. Pressure rise within 3 % of the clean map, flow more than 12 % above the surge line
+7. No surging at any time *(to hold throughout)*
 
 ### Starting air compressors: test run of the stand-by machine, draining the receivers
 

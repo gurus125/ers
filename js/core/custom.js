@@ -73,6 +73,8 @@ export const CONDITIONS = [
   { id: 'hps_ready', grp: 'Main engine', text: 'Hydraulic power supply ready: 150 bar or more, start-up pumps in AUTO, all six cylinder units open', check: (s) => s.hps.p >= 150 && !!s.hps.auto && s.hps.hcu.every((x) => x) },
   { id: 'st_dp_ok', grp: 'Main engine', text: 'Stern tube oil between 0.1 and 0.6 bar above the sea at the aft seal, one gravity tank in use', check: (s) => s.sft.dp > 0.1 && s.sft.dp < 0.6 && !!s.v.stHigh !== !!s.v.stLow },
   { id: 'st_low_tank', grp: 'Main engine', text: 'Stern tube on the LOW gravity tank, valve of the HIGH tank shut', check: (s) => !!s.v.stLow && !s.v.stHigh },
+  { id: 'tc_no_surge', grp: 'Main engine', text: 'Turbocharger not surging', check: (s) => !s.me.surge },
+  { id: 'tc_clean', grp: 'Main engine', text: 'Compressor of the turbocharger washed: less than a third of the deposits left', check: (s) => (s.f.tc_comp_foul || 0) < 0.33 },
   { id: 'shaft_brg_ok', grp: 'Main engine', text: 'Shaft line bearings normal: stern tube and intermediate bearing below 60 °C, thrust pads below 75 °C', check: (s) => s.sft.tAft < 60 && s.sft.tFwd < 60 && s.sft.tIb < 60 && s.lo.tThrust < 75 },
   { id: 'hps_normal', grp: 'Main engine', text: 'Hydraulic pressure within 15 bar of its set point with the engine running, no load limit from the supply', check: (s) => Math.abs(s.me.rpm) > 20 && Math.abs(s.hps.set - s.hps.p) < 15 && !s.hps.limOn },
   { id: 'blr_comb', grp: 'Steam', text: 'Boiler firing with 2.5 to 6.5 % oxygen in the flue gas and a smoke number below 3', check: (s) => s.stm.brn.state === 'fire' && s.stm.cmb.o2 > 2.5 && s.stm.cmb.o2 < 6.5 && s.stm.cmb.smoke < 3 },

@@ -7,6 +7,50 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.29.0 – 2026-12-09
+
+Turbocharger with a compressor map.
+
+The compressor of the turbocharger was one formula: pressure ratio by the square of the speed,
+and a lamp that lit when the flow was small for the pressure. It now has a map, and the engine
+finds its working point on it.
+
+- **Compressor map** (`js/models/mainengine.js`). Speed and flow are referred to 30 °C and
+  1.013 bar at the inlet, so the same wheel turns faster on the map in cold air. Every line of
+  constant speed rises a little towards smaller flow, has its highest point on the surge line
+  and falls towards choke; the efficiency is best on the line through the design point. The
+  sound engine at sea speed lies on that line, 18 % of the flow above the surge line; scavenge
+  pressure, exhaust temperature and consumption are what they were.
+- **Surging.** Left of the surge line the flow breaks away: the pressure rise collapses for a
+  third of every 1.5 s cycle, the efficiency falls, the scavenge pressure pulsates by a few
+  tenths of a bar, the exhaust is some 100 K hotter. It does not stop by itself; a few rev/min
+  less end it.
+- **What brings it on.** Deposits on the compressor take away pressure rise and efficiency and
+  move the surge line; deposits on the nozzle ring raise speed and pressure with less air; a
+  cylinder out of action moves the surge line; a quick rise of the load and a racing propeller
+  bring the point close. A sound engine does not surge in any of the manoeuvres or in a head
+  sea; a compressor fouled a little more than half surges when the load is raised quickly, one
+  fouled by three quarters surges at sea speed.
+- The page *Turbocharger compressor map* is new (52 pages): speed lines marked in rev/min, surge
+  line, line of best efficiency, the clean line at the measured speed, the working point with
+  its track; the readings set against the clean map (pressure rise, efficiency from the
+  temperatures, flow above the surge line, surge cycles counted) and a strip chart of the
+  scavenge air pressure.
+- Exercise 38 (dust in the air, the compressor fouls until the turbocharger surges: stop it
+  with the fine setting, find the cause, wash the compressor at load, back to full speed),
+  guided procedure for reading the map and washing the compressor in service (25 procedures),
+  check-list 49, two conditions for the exercise editor.
+- Functional test B-20 (43 tests). `tools/turbo.mjs` in `npm test`; browser check of the page.
+- No new alarms, malfunctions or jobs: the existing ones (compressor, nozzle ring, turbine,
+  air filter, air cooler; washing in service and at reduced load) now act through the map.
+
+The shape of the map is the simulator's own: the slope of the speed lines, the position of the
+surge line (0.45 + 0.45 × corrected speed, at most 0.855 of the design flow), its shift by
+deposits and by cylinders out of action, the depth and period of the surge cycle. It is not
+the map of a particular turbocharger and no maker's data went into it. The exhaust temperature
+with a badly fouled compressor is now higher than before (about 460 °C instead of 420 °C at
+three quarters) because the efficiency falls away from the design line and while surging.
+
 ## 1.28.0 – 2026-12-09
 
 Shaft line and stern tube.

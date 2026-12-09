@@ -83,7 +83,7 @@ network or over the internet.
 
 | Area | Content |
 |---|---|
-| Main engine | 6-cylinder 500 × 2000 mm two-stroke, 9000 kW @ 120 rpm, turbocharger with exhaust gas bypass valve, scavenge air cooler with water mist catcher, auxiliary blowers, per-cylinder pressures and temperatures (each cylinder slightly different), indicator diagram, load diagram with live operating point, performance monitoring against shop-trial curves; hydraulic power supply of the electronically controlled engine (automatic and redundant filter, three engine-driven swash plate pumps, two electric start-up pumps, safety and accumulator block, six hydraulic cylinder units with inlet valves; start interlock, pressure set point following the load, load limit when the pumps are on full stroke); shaft line with thrust bearing, intermediate shaft bearing, oil-lubricated stern tube with gravity tanks for the loaded and the ballast draught, aft and forward seal, earthing device and torsion meter |
+| Main engine | 6-cylinder 500 × 2000 mm two-stroke, 9000 kW @ 120 rpm, turbocharger with a compressor map (lines of constant speed, surge line, surging) and an exhaust gas bypass valve, scavenge air cooler with water mist catcher, auxiliary blowers, per-cylinder pressures and temperatures (each cylinder slightly different), indicator diagram, load diagram with live operating point, performance monitoring against shop-trial curves; hydraulic power supply of the electronically controlled engine (automatic and redundant filter, three engine-driven swash plate pumps, two electric start-up pumps, safety and accumulator block, six hydraulic cylinder units with inlet valves; start interlock, pressure set point following the load, load limit when the pumps are on full stroke); shaft line with thrust bearing, intermediate shaft bearing, oil-lubricated stern tube with gravity tanks for the loaded and the ballast draught, aft and forward seal, earthing device and torsion meter |
 | Remote control | Bridge / ECR / local control, telegraph with reply and sub-telegraph, request for bridge control, wrong-way alarm, start sequence on air, governor, scavenge-air and torque limiters, load-up programme, barred speed range with alarm, slow-down and shut-down system; local (emergency) stand with reversing lever, start air, fuel lever and emergency telegraph |
 | Bridge | Navigation bridge page: telegraph handle, bridge panel of the remote control, shaft speed and speed log, steering stand with hand steering and autopilot, calls to the engine room, group alarm panel of the engine room |
 | Ship | Fixed-pitch propeller (four quadrants), hull resistance with weather, fouling, draught, trim and ice, sea state on the propeller (load swings, racing in heavy weather), steering and heading |
@@ -103,7 +103,7 @@ network or over the internet.
 | Inert gas and cargo | Oil-fired inert gas generator with scrubbing tower, oxygen control, automatic venting, deck water seal and pressure control; test switches for its alarms and shut-downs, oxygen analyser calibration; cargo tank pressure and oxygen; cargo discharge by hydraulic power packs and its load on the power plant |
 | Emissions | Continuous emission monitoring (CO₂, SO₂/CO₂ ratio, NOx), wet SOx scrubber in open or closed loop with wash water monitoring, SCR reactor with urea dosing, sea areas with sulphur and NOx limits |
 | Monitoring | 324 alarms (process limits and motor trips) with delays and inhibits, alarm channel test, dead-man alarm and unattended-machinery (UMS) mode, trend recorder, event log, engine log book and voyage reports with CSV export |
-| Training | 5 initial conditions, 24 guided procedures whose steps are verified against the live plant (the next step stays in view on every page) – eleven routine sequences and operations, bunkering, the first start of a generator engine after work, the start of the air conditioning plant, the air cushion of the hydrophore, the pull-down of the provision rooms after stores, the start of the stand-by fuel purifier, the test run of the stand-by air compressor, the combustion check of the boiler, the tests of the steering gear before departure, the checks of the hydraulic power supply before starting, the change of the stern tube gravity tank for the draught and two emergencies, fourteen of them with their situation set, 37 scored exercises plus an exercise editor for instructor-defined ones, 321 instructor malfunctions (immediate or armed for a later time), snapshots, exercise replay at ¼× to 30× with restart from any moment, printable debriefing report, classroom network with messages and collected results, several screens per station, watch teams on one plant with a bridge station, live instructor access, trainee kiosk mode, engine-room sound |
+| Training | 5 initial conditions, 25 guided procedures whose steps are verified against the live plant (the next step stays in view on every page) – eleven routine sequences and operations, bunkering, the first start of a generator engine after work, the start of the air conditioning plant, the air cushion of the hydrophore, the pull-down of the provision rooms after stores, the start of the stand-by fuel purifier, the test run of the stand-by air compressor, the combustion check of the boiler, the tests of the steering gear before departure, the checks of the hydraulic power supply before starting, the change of the stern tube gravity tank for the draught, the washing of the turbocharger compressor in service and two emergencies, fifteen of them with their situation set, 38 scored exercises plus an exercise editor for instructor-defined ones, 321 instructor malfunctions (immediate or armed for a later time), snapshots, exercise replay at ¼× to 30× with restart from any moment, printable debriefing report, classroom network with messages and collected results, several screens per station, watch teams on one plant with a bridge station, live instructor access, trainee kiosk mode, engine-room sound |
 
 ## Exercises
 
@@ -144,6 +144,7 @@ network or over the internet.
 35. Steering gear: losing oil at sea
 36. Hydraulic power supply: leaking high-pressure pipe
 37. Stern tube: aft seal damaged by a fishing line
+38. Turbocharger surging: compressor fouled by dust
 
 Objectives are checked automatically against the plant state; the Assessment page shows the score,
 penalties (black-outs, shut-downs, wrong fault reports) and the record of events.
@@ -210,6 +211,20 @@ All models are first-principles or standard engineering correlations, integrated
   O₂ = 21(λ − 1)/λ; tank pressure from the volume balance of delivered gas, cargo pumped out,
   leakage and pressure / vacuum valves; tank oxygen from the mixing balance.
 - **Auxiliaries** – ideal-gas air receivers, vacuum evaporator.
+- **Turbocharger compressor map** – in corrected quantities, referred to 30 °C and 1.013 bar at
+  the compressor inlet: speed n_c = n √(T_ref / T), flow φ = ṁ √(T / T_ref) / (p / p_ref). On the
+  line of best efficiency φ = φ_N n_c and π = 1 + (π_R − 1) n_c²; along a line of constant speed
+  the pressure rise climbs a little towards smaller flow, has its highest point on the surge
+  line and falls towards choke, and the efficiency falls with the square of the distance from
+  the line of best efficiency. The engine is an orifice between the receivers, so the working
+  point is where compressor and engine agree on the flow. Left of the surge line the pressure
+  rise collapses for a third of every 1.5 s cycle and the flow has to come back 2.5 % beyond
+  the line before it ends: surging does not stop by itself. Deposits on the compressor and
+  cylinders out of action move the surge line towards the working point; deposits on the nozzle
+  ring, a quick rise of the load and a heavy propeller move the point towards the line. The
+  shape of the map is the simulator's own, calibrated so that the sound engine keeps its
+  scavenge pressure, exhaust temperature and consumption; it is not the map of a particular
+  turbocharger.
 - **Shaft line and stern tube** – journal bearings with a full oil film after Petroff,
   μ = 2π² (η n / p)(r / c), with the viscosity η(t) = η40 · exp(−0.045 (t − 40)); below a bearing
   number η n / p of about 1e-8 boundary friction is added (Stribeck curve). The friction power
@@ -343,7 +358,7 @@ full sea speed using only normal operator commands, so they are always consisten
 - the malfunctions that only show in a particular plant state,
 - insulation monitoring and tester, protection relay settings and tests, 24 V DC supply, alarm
   channel test, inert gas alarm tests,
-- all 37 exercises twice: with an idle trainee (must fail) and with a scripted expert (must pass),
+- all 38 exercises twice: with an idle trainee (must fail) and with a scripted expert (must pass),
 - manual synchronising and local control of the main engine,
 - design requirements: steering gear 35°–30° in 28 s on one pump, emergency generator on load within
   45 s, twelve consecutive main engine starts from the receivers, receivers charged within one hour,
@@ -385,6 +400,13 @@ full sea speed using only normal operator commands, so they are always consisten
   tank counter; the flooded condenser, the vacuum breaker, jacket water before vacuum; six hours
   with and without dosing; every malfunction with its signature and its repair under a permit;
   states saved by earlier releases,
+- the turbocharger: the map as functions (design line, highest point of every speed line on the
+  surge line, efficiency); the sound engine at sea, down the propeller curve, accelerating from
+  stand-by (also in cold air), in a crash stop and in a head sea without surging; corrected
+  speed in cold and hot air; air filter, air cooler, bypass, turbine and compressor fouling on
+  the map; surging with a badly fouled compressor (pulsation, exhaust temperature, consumption),
+  stopped by 10 rev/min less, washing in service and its refusal at low load; nozzle ring and
+  turbine washing; a cylinder out of action; states saved by earlier releases,
 - the shaft line: pressures of sea and gravity tanks, friction coefficient, friction power and
   thrust bearing as functions; at sea the heat balance of the aft bearing, the consumption of a
   sound seal, the losses of the shaft line and the torsion meter; every telegraph step and
@@ -423,7 +445,7 @@ full sea speed using only normal operator commands, so they are always consisten
   control, the water balance in temperate and tropical air, receiver drains, the control air
   drier, every malfunction with its repair, loss of cooling water, shut filling valves, states
   saved by earlier releases, twelve hours without the trainee,
-- the 42 functional tests of the certification test programme.
+- the 43 functional tests of the certification test programme.
 
 ## Simulator standard (DNV-ST-0033)
 

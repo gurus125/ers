@@ -53,6 +53,38 @@ export const ME = {
   kAirFlow: 0.9,                    // starting air mass per revolution per bar [kg/(rev bar)]
 };
 
+/**
+ * Compressor map of the turbocharger in corrected quantities, referred to 30 °C and 1.013 bar at the
+ * compressor inlet:  corrected speed  nc = n sqrt(T_ref / T_in),  corrected flow  phi = m sqrt(T_in / T_ref) / (p_in / p_ref).
+ * On the design line the flow is phiN x nc and the pressure ratio 1 + (picR - 1) nc^2. Along a line of
+ * constant speed the pressure ratio rises a little towards smaller flow, has its highest point on the surge
+ * line and falls towards larger flow; the efficiency is best on the design line. Left of the surge line the
+ * flow breaks away from the blades. The shape of the map is the simulator's own; it is not that of a
+ * particular machine.
+ */
+export const TCM = {
+  tRef: 303.15, pRef: 1.013,
+  phiN: 0.9037,                     // corrected flow (share of the rated flow) per unit of corrected speed on the design line
+  sl: 0.2, cc: 0.25,                // speed line: slope at the design line, curvature towards choke (towards surge: highest point on the surge line)
+  xs0: 0.453, xsN: 0.45, xsMax: 0.855,   // surge line: flow / design flow at the same speed = xs0 + xsN nc, no more than xsMax (18 % margin at sea speed)
+  xsFoul: 0.10, xsCut: 0.02,        // ... moved towards the working point by deposits on the compressor, by every cylinder out of action
+  hyst: 0.025,                      // the flow must come back this far before the surging stops
+  period: 1.5, drop: 0.28,          // surge cycle [s]; share of the pressure rise lost while the flow has broken away
+  etaSurge: 0.9,
+};
+/** Surge limit of the clean compressor as flow / design flow at a corrected speed. */
+const xsClean = (nc) => Math.min(TCM.xs0 + TCM.xsN * nc, TCM.xsMax);
+/** Pressure rise along a speed line, relative to the design line; x = flow / design flow at this speed. */
+export const tcSpeedLine = (x, nc = 0.86) => (x < 1 ? Math.max(1 + TCM.sl * (1 - x) - (TCM.sl / (2 * (1 - xsClean(nc)))) * (1 - x) ** 2, 0.5) : Math.max(1 - TCM.sl * (x - 1) - TCM.cc * (x - 1) ** 2, 0.3));
+/** Compressor efficiency relative to the design line. */
+export const tcEtaMap = (x) => Math.max(0.75, 1 - 0.6 * (x - 1) ** 2);
+/** Design flow [share of the rated flow] at a corrected speed. */
+export const tcDesignFlow = (nc) => TCM.phiN * nc;
+/** Pressure ratio at a corrected speed and corrected flow; foul: deposits 0..1. */
+export const tcPic = (nc, phi, foul = 0) => 1 + (ME.picR - 1) * nc * nc * tcSpeedLine(nc > 0.02 ? phi / tcDesignFlow(nc) : 1, nc) * (1 - 0.12 * foul);
+/** Surge limit as flow / design flow at a corrected speed. */
+export const tcSurgeX = (nc, foul = 0, cut = 0) => xsClean(nc) + TCM.xsFoul * foul + TCM.xsCut * Math.min(cut, 3);
+
 /** Saturation pressure of water vapour [bar] at a temperature [°C] (Magnus formula). */
 export const pSatW = (t) => 0.006112 * Math.exp((17.62 * t) / (243.12 + t));
 /** Water content of air [kg per kg of dry air] at a temperature [°C], relative humidity [%] and pressure [bar]. */
@@ -69,6 +101,7 @@ export function initME() {
     mAir: 0, mGas: 0, mFuel: 0, idx: 0, idxCmd: 0, startAir: 0, airFlow: 0, egb: 0, egbCmd: 0,
     power: 0, torque: 0, imep: 0, bmep: 0, sfoc: 0, load: 0, smoke: 0, lam: 9,
     tMetal: 25, qJw: 0, qLo: 0, qSac: 0, pFric: 0, surge: 0, hours: 0, fuelTotal: 0,
+    tcX: 1, tcNc: 0, tcPhi: 0, tcXs: 0.5, pic: 1, etaC: 0, dpFilt: 0, tSurge: 0, nSurge: 0,
     xAir: 0, wCond: 0, wmc: 0, wCarry: 0, condTotal: 0,
     cyl,
   };
@@ -127,9 +160,21 @@ export function stepME(s, dt, log) {
   const misfire = water > 0.01 ? clamp(water * 6, 0, 0.6) * (0.5 + 0.5 * Math.sin(s.t * 7.3) * Math.sin(s.t * 2.1)) : 0;
 
   // ---------------- compressor & scavenge receiver ----------------
-  const pic = 1 + (P.picR - 1) * me.ntc * me.ntc * (1 - 0.12 * (f.tc_comp_foul || 0));
-  const etaC = P.etaC * (1 - 0.12 * (f.tc_comp_foul || 0));    // deposits on the wheel and diffuser cost pressure ratio and efficiency
   const dpFilt = 0.012 * (1 + 8 * (f.tc_filter || 0)) * (me.mAir / P.mAirR) ** 2;
+  // working point on the compressor map
+  const cFoul = f.tc_comp_foul || 0, nc = me.ntc * Math.sqrt(TCM.tRef / tAmbK);
+  const phi = (me.mAir / P.mAirR) * Math.sqrt(tAmbK / TCM.tRef) / ((pAmb - dpFilt) / TCM.pRef);
+  const xMap = nc > 0.05 && rps > 0.1 ? clamp(phi / tcDesignFlow(nc), 0.6, 2.5) : 1;
+  me.tcX = lag(me.tcX === undefined ? 1 : me.tcX, xMap, 2, dt);
+  let nOut = 0; for (let i = 0; i < P.z; i++) if (me.cyl[i].cut || !s.hps.hcu[i]) nOut++;
+  const xs = tcSurgeX(nc, cFoul, nOut);
+  if (!me.surge) { if (nc > 0.3 && rps > 0.1 && me.tcX < xs) me.surge = 1; } else if (me.tcX > xs + TCM.hyst || nc < 0.25 || rps <= 0.1) me.surge = 0;
+  me.tSurge = me.surge ? (me.tSurge || 0) + dt : 0; me.nSurge = (me.nSurge || 0) + (me.surge ? dt / TCM.period : 0);
+  // surging: the flow breaks away and comes back about once every second and a half; the wave has no mean value
+  const wave = me.surge ? ((me.tSurge % TCM.period) / TCM.period < 0.3 ? -1 : 3 / 7) : 0;
+  const pic = 1 + (P.picR - 1) * nc * nc * tcSpeedLine(xMap, nc) * (1 - 0.12 * cFoul) * (1 + TCM.drop * wave);
+  const etaC = P.etaC * (1 - 0.12 * cFoul) * tcEtaMap(xMap) * (me.surge ? TCM.etaSurge : 1);    // deposits on the wheel and diffuser cost pressure ratio and efficiency
+  me.tcNc = nc; me.tcPhi = phi; me.tcXs = xs; me.pic = pic; me.etaC = etaC; me.dpFilt = dpFilt;
   const dpCool = P.dpCool * (1 + 4 * (f.sac_air_foul || 0)) * (me.mAir / P.mAirR) ** 2;
   const nBl = s.m.blw1.on + s.m.blw2.on;
   const dpBl = nBl ? Math.max(0, 0.09 * (1 - (me.mAir / (nBl * 5.5)) ** 2)) : 0;
@@ -251,9 +296,6 @@ export function stepME(s, dt, log) {
   me.ntc = clamp(me.ntc + ((pTurb - pComp - brgDrag * me.ntc) / (P.Jtc * wR * wR * Math.max(me.ntc, 0.03))) * dt, 0, 1.25);
   me.tcRpm = me.ntc * P.ntcR;
   me.tTcOut = lag(me.tTcOut, rps > 0.1 ? tExhK * (1 - xT * etaT * expT) - 273.15 : Math.max(me.tExh * 0.8, env.tER), 8, dt);
-  // surge indicator: low flow at high pressure ratio
-  const flowExp = P.mAirR * Math.sqrt(Math.max(pic - 1, 0) / (P.picR - 1));
-  me.surge = pic > 1.5 && me.mAir < 0.72 * flowExp ? 1 : 0;
 
   // ---------------- torque and shaft dynamics ----------------
   const fmep = (rps > 0.02 ? P.fm0 + P.fmP * pmaxAvg + 0.3 * (rps * 60) / P.rpmR : 0.9) * (1 + 2.5 * (f.me_friction || 0));

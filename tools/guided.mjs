@@ -1,6 +1,7 @@
 // Guided procedures: every step can be evaluated on every initial condition, names an existing page,
 // is not met before the procedure starts where it should not be, and is met when the procedure has
 // been carried out by the scripted watch-keeper with the normal operator commands.
+import { tcPic } from '../js/models/mainengine.js';
 import { DW, levelAtCutOut } from '../js/models/domestic.js';
 import { readFileSync } from 'node:fs';
 import { Sim } from '../js/core/sim.js';
@@ -243,6 +244,17 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
     q.motor('stlo', 'start'); q.run(10);
   }); report(r);
   T('on the LOW tank the oil stands 0.2 to 0.6 bar above the sea; nothing was lost on the way', x.dp > 0.2 && x.dp < 0.6 && x.lost < 1 && x.tkH > 0.65 && s.al.n === 0, `+${x.dp.toFixed(2)} bar`);
+}
+{
+  const g = GUIDE_BY_ID.tcwash, sim = start(g), s = sim.s, me = s.me; sim.run(600);
+  const rise = () => (me.pic - 1) / (tcPic(me.tcNc, me.tcPhi) - 1), r0 = rise(), t0 = me.tExh;
+  T('compressor washing: the fouled compressor lies below its speed line, exhaust hotter, no surging yet', r0 < 0.95 && r0 > 0.9 && !me.surge && t0 > 375 && s.al.n === 0, `pressure rise ${(100 * (r0 - 1)).toFixed(1)} %, exhaust ${t0.toFixed(0)} °C`);
+  const r = follow(sim, 'tcwash', (q) => {
+    q.run(5); q.set('mec.fine', -10, 'Speed fine setting'); q.run(240);
+    q.set('mt.req', 'start:tcwc', 'Permit to work signed'); until(q, (z) => z.f.tc_comp_foul < 0.3, 3600, 5); q.run(30);
+    q.set('mec.fine', 0, 'Speed fine setting'); q.run(600);
+  }); report(r);
+  T('after the washing: pressure rise back within 3 % of the map, exhaust cooler, never any surging', rise() > 0.97 && me.tExh < t0 - 15 && me.nSurge === 0 && me.rpm > 113 && s.al.n === 0, `pressure rise ${(100 * (rise() - 1)).toFixed(1)} %, exhaust ${me.tExh.toFixed(0)} °C`);
 }
 {
   const g = GUIDE_BY_ID.combustion, sim = start(g), s = sim.s, c = s.stm.cmb;

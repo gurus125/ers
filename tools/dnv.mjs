@@ -27,7 +27,7 @@ import { FWG, bpe } from '../js/models/fwg.js';
 import { BLR, o2Dry } from '../js/models/boiler.js';
 import { SG, waterTorque, gearK } from '../js/models/steering.js';
 import { HPS, hpsDemand, accOil } from '../js/models/hps.js';
-import { ME } from '../js/models/mainengine.js';
+import { ME, TCM, tcPic, tcDesignFlow, tcSurgeX, tcEtaMap } from '../js/models/mainengine.js';
 import { SFT, seaPressure, oilPressure, tankInUse } from '../js/models/shaft.js';
 import { hfg, CP_W } from '../js/core/props.js';
 import { pSat, CP_SW } from '../js/core/props.js';
@@ -37,7 +37,7 @@ import { hullFactors, trimOpt } from '../js/models/ship.js';
 const ic = (name) => { const sim = new Sim(); sim.restore(readFileSync(new URL(`../ics/${name}.json`, import.meta.url), 'utf8')); sim.s.log = []; return sim; };
 const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
 const alarm = (s, tag) => !!(s.al.st[tag] && s.al.st[tag].a);
-const f1 = (x) => x.toFixed(1), f2 = (x) => x.toFixed(2);
+const f0 = (x) => x.toFixed(0), f1 = (x) => x.toFixed(1), f2 = (x) => x.toFixed(2);
 const T = [];
 const test = (id, ref, title, procedure, criterion, why, run) => T.push({ id, ref, title, procedure, criterion, why, run });
 
@@ -553,6 +553,35 @@ test('B-19', 'Table 4-3 item 1.1.1 (stern tube system; provided in addition: thr
       && I.t > 1200 && I.t < 3600 && I.T < 75 && !I.hh && !I.sld
       && O.t > 300 && Math.abs(O.tAt - N.tI) < 2 && O.lvl > 0.5 && !O.al && O.T < 55;
     return { pass: !!pass, obs: `after an hour: aft ${f1(N.tA)} °C, forward ${f1(N.tF)} °C, intermediate ${f1(N.tI)} °C, thrust pads ${f1(N.tT)} °C; friction / heat given off ${N.bal.toFixed(3)}; oil +${N.dp.toFixed(2)} bar above the sea (from tank height and draught: +${N.calc.toFixed(2)} bar), ${N.loss.toFixed(2)} l lost, friction of the shaft line ${f1(N.kW)} kW; seal failed: ${H.rate.toFixed(0)} l/h to the sea, balance of the tank ${H.bal.toFixed(2)} l; LOW tank: ${L.dp.toFixed(2)} bar, ${L.al ? 'alarm' : 'NO alarm'}, oil out ${f1(L.out)} l/h, water in ${f1(L.wat)} l/h, tank +${(L.up * 100).toFixed(0)} %; ballast, draught aft ${f1(P.dA)} m: HIGH tank +${P.dp.toFixed(2)} bar${P.al ? ' with alarm' : ''}, LOW tank +${Q.dp.toFixed(2)} bar${Q.al ? ' WITH alarm' : ''}; intermediate bearing without cooling: alarm after ${(I.t / 60).toFixed(0)} min, ${f1(I.T)} °C after two hours${I.sld ? ', SLOW-DOWN' : ''}; losing oil: level alarm after ${(O.t / 60).toFixed(0)} min at ${f1(O.tAt)} °C, topped up to ${(O.lvl * 100).toFixed(0)} %, ${f1(O.T)} °C ten minutes later` };
+  });
+test('B-20', 'Table 4-3 item 1.1.1 (main engine; provided in addition: compressor map of the turbocharger in corrected speed and flow, surge line, surging and its causes, washing in service)', 'Turbocharger: working point on the compressor map, surging with a fouled compressor, reduced speed, washing, acceleration',
+  'At sea read the working point on the compressor map after ten minutes, then at full ahead (85 rev/min). On a second ship put deposits on the compressor: half way, read after 20 minutes; then three quarters, and read the scavenge air pressure for a minute once the surging has started, and the exhaust temperature after five minutes. Reduce the speed by 10 rev/min with the fine setting, wash the compressor in service, take the fine setting back and read for 15 minutes. On a third ship go from stand-by to navigation full and watch the distance to the surge line; repeat it with the compressor 60 % fouled. On a fourth ship put deposits on the nozzle ring of the turbine.',
+  'Sound engine at sea: working point within 3 % of the line of best efficiency, 15 to 20 % of the flow above the surge line, pressure ratio as the clean map gives it, efficiency from the temperatures within half a point of the map; at full ahead further from the surge line. Compressor half fouled: pressure rise 5 to 7 % below the map, no surging. Three quarters: surging within two minutes with its alarm, scavenge pressure pulsating by 0.2 to 0.8 bar ' + (60 / TCM.period).toFixed(0) + ' times a minute, exhaust more than 60 K hotter. 10 rev/min less: surging gone within two minutes at more than 50 % load. After the washing less than a third of the deposits, no surging at sea speed, pressure rise within 4 % of the map. Acceleration: no surging with the clean compressor although the distance to the surge line falls below 12 % of the design flow; surging on the way up with the fouled one. Nozzle ring: turbocharger faster than before, surging.',
+  'Surging is heard before it is understood. The trainee must be able to stop it at once, to tell from the readings which side of the turbocharger is fouled, and to know that the remedy for the compressor needs load.',
+  () => {
+    const xOf = (s) => s.me.tcPhi / tcDesignFlow(s.me.tcNc), marg = (s) => xOf(s) / tcSurgeX(s.me.tcNc) - 1, rise = (s) => (s.me.pic - 1) / (tcPic(s.me.tcNc, s.me.tcPhi) - 1);
+    const watch = (sim, sec) => { const me = sim.s.me; let sg = 0, mn = 9, lo = 99, hi = 0; for (let k = 0; k < sec * 20; k++) { sim.step(); sg += me.surge ? 0.05 : 0; if (me.tcNc > 0.3) mn = Math.min(mn, me.tcX - tcSurgeX(me.tcNc)); lo = Math.min(lo, me.pScav); hi = Math.max(hi, me.pScav); } return { sg, mn, lo, hi }; };
+    const a = ic('sea'), A = a.s; a.run(600);
+    const N = { x: xOf(A), m: marg(A), r: rise(A), eta: ((A.env.tER + 273.15) * (Math.pow(A.me.pic, 0.2857) - 1)) / (A.me.tComp - A.env.tER), map: ME.etaC * tcEtaMap(xOf(A)), n: A.me.ntc * ME.ntcR, pic: A.me.pic, q: A.me.mAir, tx: A.me.tExh, sg: A.me.surge };
+    a.bridge(8); a.telegraph(8); a.run(1500); const F = { m: marg(A), n: A.me.ntc * ME.ntcR };
+    const b = ic('sea'), B = b.s; b.run(300); const t0 = B.me.tExh; b.fault('tc_comp_foul', 0.5); b.run(1200);
+    const H = { r: rise(B), sg: B.me.surge, m: marg(B), tx: B.me.tExh };
+    b.fault('tc_comp_foul', 0.75); const tS = until(b, (z) => !!z.me.surge, 300, 0.5), tA = until(b, (z) => alarm(z, 'ME-TC-SURGE'), 30, 0.5); b.run(60); const n0 = B.me.nSurge, w = watch(b, 60), cyc = B.me.nSurge - n0; b.run(240);
+    const S = { t: tS, al: tA >= 0, lo: w.lo, hi: w.hi, cyc, tx: B.me.tExh, rpm: B.me.rpm };
+    b.set('mec.fine', -10, 'Speed fine setting'); const tE = until(b, (z) => !z.me.surge, 300, 0.5); b.run(120); const R = { t: tE, rpm: B.me.rpm, load: B.me.load, sg: B.me.surge };
+    b.set('mt.req', 'start:tcwc', 'Permit to work signed'); const tW = until(b, (z) => z.f.tc_comp_foul < 0.5, 3600, 5); b.run(30); b.set('mec.fine', 0, 'Speed fine setting'); const w2 = watch(b, 900);
+    const W = { t: tW, f: B.f.tc_comp_foul, sg: w2.sg, r: rise(B), rpm: B.me.rpm, m: marg(B) };
+    const c = ic('standby'); c.bridge(9); c.telegraph(9); const wc = watch(c, 1500);
+    const d = ic('standby'); d.fault('tc_comp_foul', 0.6); d.run(30); d.bridge(9); d.telegraph(9); const wd = watch(d, 900);
+    const e = ic('sea'), E = e.s; e.run(300); const nE = E.me.ntc; e.fault('tc_nozzle', 0.6); const tN = until(e, (z) => !!z.me.surge, 600, 0.5);
+    const pass = Math.abs(N.x - 1) < 0.03 && N.m > 0.15 && N.m < 0.2 && Math.abs(N.r - 1) < 0.003 && Math.abs(N.eta - N.map) < 0.005 && !N.sg && F.m > N.m
+      && H.r > 0.93 && H.r < 0.95 && !H.sg
+      && S.t >= 0 && S.t < 120 && S.al && S.hi - S.lo > 0.2 && S.hi - S.lo < 0.8 && Math.abs(S.cyc - 60 / TCM.period) < 1 && S.tx > t0 + 60
+      && R.t >= 0 && R.t < 120 && !R.sg && R.load > 50
+      && W.t >= 0 && W.f < 0.33 && W.sg === 0 && W.r > 0.96 && W.rpm > 113
+      && wc.sg === 0 && wc.mn > 0 && wc.mn < 0.12 && c.s.me.rpm > 110 && wd.sg > 3 && !d.s.me.surge
+      && tN >= 0 && E.me.ntc > nE;
+    return { pass: !!pass, obs: `sound engine at sea: ${f0(N.n)} rev/min, ${N.q.toFixed(2)} kg/s, pressure ratio ${N.pic.toFixed(2)}, flow ${(100 * N.x).toFixed(1)} % of the line of best efficiency and ${(100 * N.m).toFixed(1)} % above the surge line, pressure rise ${(100 * (N.r - 1)).toFixed(1)} % against the map, efficiency ${(100 * N.eta).toFixed(1)} % (map ${(100 * N.map).toFixed(1)} %); at full ahead ${f0(F.n)} rev/min, ${(100 * F.m).toFixed(0)} % above the surge line. Compressor half fouled: pressure rise ${(100 * (H.r - 1)).toFixed(1)} %, exhaust ${f0(H.tx)} °C (${f0(t0)} °C clean), ${(100 * H.m).toFixed(1)} % above the surge line of the clean map, ${H.sg ? 'SURGING' : 'no surging'}. Three quarters: surging after ${f0(S.t)} s, alarm ${S.al ? 'given' : 'MISSING'}, scavenge air ${S.lo.toFixed(2)} to ${S.hi.toFixed(2)} bar, ${f0(S.cyc)} cycles in a minute, exhaust ${f0(S.tx)} °C at ${f0(S.rpm)} rev/min. Fine setting −10: surging gone after ${f0(R.t)} s at ${f0(R.rpm)} rev/min and ${f0(R.load)} % load. Washing finished after ${f0(W.t / 60)} min: deposits ${(100 * W.f).toFixed(0)} %; back at ${f0(W.rpm)} rev/min ${W.sg.toFixed(1)} s of surging in 15 minutes, pressure rise ${(100 * (W.r - 1)).toFixed(1)} %, ${(100 * W.m).toFixed(1)} % above the surge line. Acceleration, clean: ${wc.sg.toFixed(1)} s of surging, smallest distance ${(100 * wc.mn).toFixed(1)} % of the design flow; 60 % fouled: ${wd.sg.toFixed(1)} s of surging on the way up. Nozzle ring 60 % fouled: turbocharger from ${f0(nE * ME.ntcR)} to ${f0(E.me.ntc * ME.ntcR)} rev/min, surging after ${f0(tN)} s.` };
   });
 
 // ------------------------------------------------------------------ Table 4-5 operating environment

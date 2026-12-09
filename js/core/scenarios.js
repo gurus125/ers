@@ -13,6 +13,7 @@ import { FO } from '../models/fuel.js';
 import { FWG, bpe } from '../models/fwg.js';
 import { pSat } from './props.js';
 import { tankInUse } from '../models/shaft.js';
+import { TCM } from '../models/mainengine.js';
 
 const run = (s) => s.mec.state === 'run';
 const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
@@ -899,6 +900,37 @@ export const SCENARIOS = [
       { text: 'Water drained at the stern tube after the change-over', pts: 15, check: (s) => s.scn.x > 0 && s.sft.tDrain > s.scn.x + 300 },
       { text: 'The tank in use never below 30 % nor above 90 %, never both valves open or both shut for more than two minutes', pts: 10, maintain: true, check: (s) => !s.scn.y || s.t - s.scn.y < 120 },
       { text: 'Engine kept at full ahead: no slow-down, stern tube bearings below 60 °C', pts: 15, maintain: true, check: (s) => !s.mec.sld && s.sft.tAft < 60 && s.sft.tFwd < 60 && Math.abs(s.me.rpm) > 100 },
+    ],
+  },
+  {
+    id: 'tcsurge', title: '38. Turbocharger surging: compressor fouled by dust', level: 'Operational', ic: 'sea', minutes: 45,
+    stcw: 'A-III/1 · operate main and auxiliary machinery and associated control systems · A-III/2 · detect and identify the cause of machinery malfunctions and correct faults',
+    brief: 'Sea passage at full ahead, close to a coast with dust in the air. The compressor of the turbocharger has not been washed for a long time. Watch the working point on the compressor map. If the turbocharger starts surging, the air pulsates with loud bangs and the exhaust temperatures rise: stop it by reducing the speed only as far as needed, find the cause, put it right and bring the ship back to full speed. The bridge wants the speed kept above 95 rev/min.',
+    hints: [
+      'Page "Turbocharger compressor map": the working point should lie on the clean line of the measured speed. Below it: deposits on the compressor wheel and diffuser.',
+      'Surging does not stop by itself. Reduce the speed with the fine setting on the ME control console, a few rev/min at a time, until the SURGING lamp is out.',
+      'Do not use the telegraph: at full ahead (85 rev/min) the load is too low for the washing and the bridge loses more speed than needed.',
+      'Report the cause on the Assessment page.',
+      'The compressor is washed in service with water, at a load above 50 %: work order "Compressor: water washing in service" on the Maintenance page.',
+      'One washing takes off a good half of the deposits. Check the pressure rise against the map afterwards, then take the fine setting back to zero.',
+    ],
+    setup: (sim) => { sim.s.f.tc_comp_foul = 0.5; sim.s.me.nSurge = 0; },
+    events: [{ at: 30, run: msg('Bridge: dust haze from the land, visibility is down. We keep full ahead. Do not go below 95 rev/min without calling us.') },
+      { at: 180, run: (sim) => { if (sim.s.f.tc_comp_foul >= 0.5) sim.s.f.tc_comp_foul = 0.6; } }, { at: 300, run: (sim) => { if (sim.s.f.tc_comp_foul >= 0.5) sim.s.f.tc_comp_foul = 0.68; } },
+      { at: 420, run: (sim) => { if (sim.s.f.tc_comp_foul >= 0.5) sim.s.f.tc_comp_foul = 0.75; } }],
+    tick: (sim, st) => {
+      const s = sim.s, me = s.me;
+      if (me.surge) { if (!st.x) st.x = s.t; st.y = s.t; }                                               // first and last moment of surging
+      if (!st.ph && st.reports.some((r) => r.id === 'tc_comp_foul' && r.ok)) { st.ph = 1; sim.log('BRIDGE Fouled compressor understood. Wash it and tell us when we are back at full speed.', 'msg'); }
+      const good = me.rpm > 112 && !me.surge && s.f.tc_comp_foul < 0.35; st.z = good ? st.z || s.t : 0;   // since when back at full speed with a clean compressor
+    },
+    diag: ['tc_comp_foul'],
+    tasks: [
+      { text: 'Surging stopped within three minutes of its start (or never started)', pts: 25, from: 430, check: (s) => !s.me.surge && s.t - (s.scn.y || 0) > 60 && (!s.scn.x || s.scn.y - s.scn.x < 180) },
+      { text: 'Less than five minutes of surging in the whole exercise', pts: 10, maintain: true, check: (s) => (s.me.nSurge || 0) * TCM.period < 300 },
+      { text: 'Speed never below 95 rev/min, no automatic slow-down or shut-down', pts: 15, maintain: true, check: (s) => s.me.rpm > 95 && !s.mec.sld && !s.mec.sd },
+      { text: 'Compressor washed in service: less than half of the deposits left', pts: 30, check: (s) => s.f.tc_comp_foul < 0.35 },
+      { text: 'Back at navigation full for five minutes without surging, compressor washed', pts: 20, check: (s) => s.scn.z > 0 && s.t - s.scn.z > 300 },
     ],
   },
 ];

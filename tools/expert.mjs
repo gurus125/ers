@@ -388,6 +388,14 @@ const PLAYS = {
     at(1800); sim.set('sft.req', 'drain', 'Stern tube: water drained'); sim.run(5);
     at(3000); sim.set('sft.req', 'drain', 'Stern tube: water drained'); sim.run(5); sim.set('sft.req', 'sample', 'Stern tube: oil sample drawn');
   },
+  tcsurge({ sim, at, wait, report }) {
+    // the working point lies below its speed line: deposits. When the surging starts: 10 rev/min off with the fine setting, wash at 58 % load, back to full.
+    at(440); wait((s) => !!s.me.surge, 120);
+    for (let k = 0; k < 10 && sim.s.me.surge; k += 2) { sim.set('mec.fine', -(k + 2) - 4, 'Speed fine setting'); sim.run(25); }
+    report('tc_comp_foul'); sim.run(60);
+    sim.set('mt.req', 'start:tcwc', 'Permit to work signed'); wait((s) => s.f.tc_comp_foul < 0.35 || !s.f.tc_comp_foul, 1200);
+    sim.run(30); sim.set('mec.fine', 0, 'Speed fine setting');
+  },
   combustion({ sim, at, wait, report }) {
     const done = (id) => (s) => s.mt.hist.some((r) => r.id === id && r.res === 'done'), permit = (id) => { sim.set('mt.req', 'start:' + id, 'Permit to work signed'); sim.run(2); };
     // smoke with normal oxygen and a fuel temperature alarm: the heater. Diesel oil needs none.

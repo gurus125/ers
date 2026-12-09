@@ -10,6 +10,7 @@
 // condition is no longer met is shown as `lost` (for example a stand-by selection that was taken
 // off again). A step marked `once` is an action that a later step rightly undoes (a pump started and
 // stopped again): it stays ticked. Steps marked `keep` are conditions to hold through the whole procedure.
+import { tcPic, tcDesignFlow, tcSurgeX } from '../models/mainengine.js';
 import { levelAtCutOut } from '../models/domestic.js';
 import { SEP, discFor, discOf } from '../models/separator.js';
 import { bpe } from '../models/fwg.js';
@@ -399,6 +400,21 @@ export const GUIDES = [
       { text: 'Intermediate shaft bearing: oil above 60 %, cooling water open', page: 'shaft', done: (s) => s.sft.ibLvl > 0.6 && !!s.v.ibCw && !!s.v.ltAux },
       { text: 'Stern tube lubricating oil pump running', page: 'shaft', done: (s) => !!s.m.stlo.on },
       { text: 'The tank in use never empty: level above 30 %', page: 'shaft', keep: true, done: (s) => s.lo.stTank > 0.3 },
+    ],
+  },
+  {
+    id: 'tcwash', ic: 'sea', title: 'Turbocharger: reading the compressor map, washing the compressor in service',
+    situation: 'At sea at full ahead. The compressor of the turbocharger has not been washed for some weeks; deposits of oil mist and dust have built up on the wheel and in the diffuser.',
+    prepare: (sim) => { sim.s.f.tc_comp_foul = 0.55; sim.s.me.nSurge = 0; },
+    intro: 'A compressor map shows what the compressor of the turbocharger can do: for every speed one line of pressure ratio over air flow. The engine picks the point on that line at which the air it swallows matches. To the left the map ends at the surge line: there the flow breaks away from the blades, the air in the receiver pushes back through the compressor, and the cycle repeats with loud bangs about once every second and a half. A clean turbocharger on a sound engine runs 15 to 20 % of the flow away from that line. Deposits on the compressor take away pressure rise and efficiency and move the surge line towards the working point; so do deposits on the nozzle ring of the turbine, a cylinder out of action and a quick rise of the load. The remedy for the compressor is simple and cheap: a measured amount of water is blown into the inlet at high load, and the drops knock the deposits off. It only works at high load and only as long as the deposits are fresh, which is why it is done every few days.',
+    steps: [
+      { text: 'Read the map at full ahead: the working point lies below the clean line of its speed, the pressure rise is more than 5 % short', page: 'tcmap', once: true, done: (s) => s.me.rpm > 110 && s.me.tcNc > 0.5 && (s.me.pic - 1) / (tcPic(s.me.tcNc, s.me.tcPhi) - 1) < 0.95 },
+      { text: 'Speed reduced by 8 to 12 rev/min with the fine setting: the working point moves down the speed lines and away from the surge line', page: 'ecr', once: true, done: (s) => s.mec.fine <= -8 && s.mec.fine >= -12 && s.me.rpm < 108 },
+      { text: 'Main engine load steady and still above 50 %: the water must hit the deposits hard', page: 'tcmap', once: true, done: (s) => s.mec.fine <= -8 && s.me.load > 50 && s.me.rpm < 108 && s.me.rpm > 100 },
+      { text: 'Compressor washed in service (work order "Compressor: water washing in service")', page: 'maint', done: (s) => (s.f.tc_comp_foul || 0) < 0.3 },
+      { text: 'Fine setting back to zero, engine at navigation full again', page: 'ecr', done: (s) => (s.f.tc_comp_foul || 0) < 0.3 && s.mec.fine === 0 && s.me.rpm > 112 },
+      { text: 'Pressure rise within 3 % of the clean map, flow more than 12 % above the surge line', page: 'tcmap', done: (s) => (s.f.tc_comp_foul || 0) < 0.3 && s.me.rpm > 112 && (s.me.pic - 1) / (tcPic(s.me.tcNc, s.me.tcPhi) - 1) > 0.97 && s.me.tcPhi / tcDesignFlow(s.me.tcNc) > 1.12 * tcSurgeX(s.me.tcNc) },
+      { text: 'No surging at any time', page: 'tcmap', keep: true, done: (s) => !s.me.surge },
     ],
   },
   {
