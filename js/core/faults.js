@@ -130,8 +130,11 @@ add('rp_fail2', 'Electrical', 'DG2 reverse power relay inoperative', false, 'Fou
 add('ocr_slow3', 'Electrical', 'DG3 overcurrent relay time delay drifted (trips late)', true, 'Relay test: measured time longer than the setting');
 // steam
 add('blr_flame', 'Steam', 'Boiler flame failure (photocell / fuel)', false);
-add('blr_burner_foul', 'Steam', 'Boiler burner nozzle fouled');
-add('blr_tube_foul', 'Steam', 'Boiler heating surfaces fouled');
+add('blr_burner_foul', 'Steam', 'Boiler burner nozzle fouled', true, 'Less fuel than the valve position asks for while the air follows the valve: oxygen in the flue gas high, steam pressure not held at full demand; clean the nozzle');
+add('blr_damper', 'Steam', 'Boiler air damper linkage slipped', true, 'Less air than the fuel needs: oxygen low, CO and smoke high, worst at high firing rates; more air with the trim helps for the moment, then reset the linkage');
+add('blr_atom', 'Steam', 'Boiler burner atomiser worn', true, 'Smoke and CO although oxygen and fuel temperature are normal; soot builds up quickly; renew the atomiser');
+add('blr_fo_htr', 'Steam', 'Boiler fuel heater failed', false, 'Residual fuel reaches the burner at tank temperature: too viscous to atomise, smoke, at worst no flame; change to diesel oil, renew the heater element');
+add('blr_tube_foul', 'Steam', 'Boiler heating surfaces fouled', true, 'Uptake temperature well above the clean value at the same firing rate, oxygen normal, more fuel for the same steam; water washing');
 add('blr_feed_valve', 'Steam', 'Boiler feed control valve sticking');
 add('blr_tube_leak', 'Steam', 'Boiler tube leakage');
 add('cond_leak', 'Steam', 'Dump condenser tube leaking: sea water in the condensate', true, 'Chlorides in the hotwell and in the boiler water rise');

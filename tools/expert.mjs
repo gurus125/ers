@@ -362,6 +362,21 @@ const PLAYS = {
     for (const x of [0.5, 0.75, 1]) { sim.run(120); sim.valve('fwgJw', x, 'FWG jacket water inlet'); }
     wait((s) => s.fwg.prod > 20 && s.fwg.sal < 5 && !s.fwg.dumping, 1200, 5); sim.valve('fwgToTank', 1, 'Distillate to the fresh water tank'); sim.run(700);
   },
+  combustion({ sim, at, wait, report }) {
+    const done = (id) => (s) => s.mt.hist.some((r) => r.id === id && r.res === 'done'), permit = (id) => { sim.set('mt.req', 'start:' + id, 'Permit to work signed'); sim.run(2); };
+    // smoke with normal oxygen and a fuel temperature alarm: the heater. Diesel oil needs none.
+    at(180); report('blr_fo_htr'); sim.set('fo.blrSel', 0, 'Boiler fuel selector MDO');
+    // at full fire the oxygen is gone: the air. More of it with the trim for the moment.
+    at(300); sim.set('stm.brn.auto', 0, 'Boiler burner automatic mode'); sim.set('stm.brn.manLoad', 1, 'Boiler manual firing rate'); sim.run(60);
+    report('blr_damper'); sim.set('stm.cmb.trim', 0.22, 'Boiler air trim'); sim.run(60); sim.set('stm.brn.auto', 1, 'Boiler burner automatic mode');
+    // the work: less steam consumption first, pressure up, then the burner off
+    at(600); sim.valve('stmBunk', 0, 'Steam to the bunker tanks'); sim.valve('stmSett', 0, 'Steam to the settling tank'); wait((s) => s.stm.p > 7.2, 600, 5);
+    sim.set('stm.brn.sw', 0, 'Boiler burner switch'); wait((s) => s.stm.brn.state === 'off', 120, 2);
+    permit('blrhtr'); permit('blrdamp'); wait(done('blrdamp'), 3000, 5); wait(done('blrhtr'), 3000, 5);
+    sim.set('stm.cmb.trim', 0, 'Boiler air trim'); sim.set('fo.blrSel', 1, 'Boiler fuel selector HFO'); sim.set('stm.brn.auto', 0, 'Boiler burner automatic mode'); sim.set('stm.brn.manLoad', 1, 'Boiler manual firing rate');
+    sim.set('stm.brn.sw', 1, 'Boiler burner switch'); wait((s) => s.stm.brn.state === 'fire' && s.stm.cmb.tFuel > 118 && s.stm.cmb.o2 < 5 && s.stm.brn.t > 90, 400, 2); sim.run(30);
+    sim.set('stm.brn.auto', 1, 'Boiler burner automatic mode'); sim.valve('stmBunk', 1, 'Steam to the bunker tanks'); sim.valve('stmSett', 1, 'Steam to the settling tank'); sim.run(900);
+  },
   provision({ sim, at, wait, report }) {
     at(500); sim.set('ref.n', 2, 'Provision plant: both compressors (pull-down)');
     at(900); report('ref_sol'); sim.set('mt.req', 'start:refsol', 'Permit to work signed');

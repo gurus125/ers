@@ -24,6 +24,8 @@ import { PRV } from '../js/models/provision.js';
 import { SEP, interfaceR, discFor, discOf } from '../js/models/separator.js';
 import { CMP, interstage, tComp, xSat, xAmb } from '../js/models/compressor.js';
 import { FWG, bpe } from '../js/models/fwg.js';
+import { BLR, o2Dry } from '../js/models/boiler.js';
+import { hfg, CP_W } from '../js/core/props.js';
 import { pSat, CP_SW } from '../js/core/props.js';
 import { fuelSums, fuelOnBoard, ciiRating } from '../js/models/voyage.js';
 import { hullFactors, trimOpt } from '../js/models/ship.js';
@@ -447,6 +449,32 @@ test('B-15', 'Table 4-4 item 2.1.1 (fresh water generator; provided in addition:
       && C.tB < R.tB - 5 && C.prod > R.prod && C.sal > 2 * R.sal && H.tB > 39 && H.tB < 46 && H.sal < 0.5 * C.sal
       && F.lvl > 0.95 && F.prod < p0 / 3 && F.tB > t0 + 8 && W.prod < 0.5 && W.tB > 60 && W.al && A.air > 0.1 && A.tB > R.tB + 10 && A.prod < 0.5 * R.prod;
     return { pass: !!pass, obs: `90 % vacuum after ${tv.toFixed(0)} s; full output: ${f1(R.prod)} t/day, shell ${f1(R.tB)} °C at ${R.p.toFixed(3)} bar (${R.air.toFixed(3)} bar above the vapour pressure), ${(R.q / 1000).toFixed(0)} kW from the jacket water (${f1(R.tJ)} → ${f1(R.tJo)} °C), ${(R.qC / 1000).toFixed(0)} kW to the sea (out at ${f1(R.tSo)} °C), feed ${f2(R.feed * 3.6)} t/h, brine ${f2(R.brine * 3.6)} t/h at ${f2(R.conc)} × sea, ${f1(R.sal)} ppm; balances closed within ${f1(R.eH * 100)} % (heat), ${f1(R.eW * 100)} % (water), ${f1(R.eS * 100)} % (salt); sea 5 °C: shell ${f1(C.tB)} °C at ${C.p.toFixed(3)} bar, ${f1(C.prod)} t/day, ${f1(C.sal)} ppm; cooling water throttled: ${f1(H.tB)} °C, ${f1(H.prod)} t/day, ${f1(H.sal)} ppm; distillate pump stopped: level ${(F.lvl * 100).toFixed(0)} %, ${f1(F.prod)} t/day, shell ${f1(F.tB)} °C; jacket water without vacuum: ${f1(W.prod)} t/day, shell ${f1(W.tB)} °C, alarm ${W.al ? 'given' : 'missing'}; air leak: ${A.air.toFixed(3)} bar of air, shell ${f1(A.tB)} °C, ${f1(A.prod)} t/day` };
+  });
+
+test('B-16', 'Table 4-4 item 2.1.1 (auxiliary boiler; provided in addition: air ratio and flue gas analysis, heat balance of the furnace, fuel temperature at the burner, soot)', 'Boiler combustion: air ratio, flue gas, heat balance, wrong air and cold fuel',
+  'In port change the boiler to residual fuel. With the burner in AUTO and the pressure steady compare the heat given to the water with the steam made. Then fire by hand at 30, 50, 75 and 100 % and read oxygen, carbon dioxide, CO, smoke, uptake temperature and efficiency. Take 15 % of the air away with the trim, then give 30 % too much. On a second boiler switch the fuel heater off at full fire. On a third let the air damper linkage slip, read at low and at full fire and repair it under a permit. On a fourth foul the heating surfaces.',
+  'Oxygen follows from the air ratio (21 (λ − 1) / (λ − 0.06)) within 0.1 %; from low to full fire oxygen falls from 5 to 6.5 % to 3 to 4.5 %, the uptake temperature rises from below 230 °C to 300 to 350 °C and the efficiency falls from 89 to 93 % to 84 to 88 %, without smoke. At steady pressure fuel heat times efficiency is the heat of the steam, the feed water and the shell within 5 %. Too little air: oxygen below 1.5 %, CO above 500 ppm, smoke above number 5, both alarms. Too much air: no alarm, no smoke, more than two per cent of the fuel lost. Fuel heater off: fuel at tank temperature and above 35 cSt, smoke with normal oxygen, fuel temperature and smoke alarms. Slipped linkage: black smoke at full fire, clean at low fire; as before after the repair. Fouled surfaces: uptake more than 80 K hotter with alarm, oxygen unchanged.',
+  'The flue gas tells what the flame is doing: oxygen shows the air, smoke with normal oxygen shows the fuel, a hot uptake shows the heating surfaces. The readings must therefore follow from one balance of air, fuel and heat, so that each cause has its own picture.',
+  () => {
+    const port = () => { const b = ic('inport'); b.set('fo.blrSel', 1, 'Boiler fuel selector HFO'); b.run(240); return b; };
+    const hand = (b, rate, sec = 180) => { b.set('stm.brn.auto', 0, 'AUTO'); b.set('stm.brn.manLoad', rate, 'Firing rate'); b.run(sec); return { ...b.s.stm.cmb }; };
+    const sim = port(), s = sim.s, st = s.stm, c = st.cmb; sim.run(600);
+    const qW = c.q, out = st.evap * hfg(st.t) + (st.feed / 3600) * CP_W * (st.t - st.hw.t) + 900 * (st.t - s.env.tER), eQ = Math.abs(qW - out) / qW, eF = Math.abs(qW - st.mFuel * BLR.hfo.lhv * c.eff) / qW, ld = st.brn.load;
+    const R = [0.3, 0.5, 0.75, 1].map((x) => hand(sim, x)), lo = R[0], hi = R[3];
+    const eO2 = Math.max(...R.map((r) => Math.abs(r.o2 - o2Dry(r.lam))));
+    sim.set('stm.cmb.trim', -0.15, 'Trim'); sim.run(120); const A = { o2: c.o2, co: c.co, sm: c.smoke, al: alarm(s, 'BLR-O2-L') && alarm(s, 'BLR-SMOKE') };
+    sim.set('stm.cmb.trim', 0.3, 'Trim'); sim.run(120); const X = { o2: c.o2, sm: c.smoke, e: c.eff, al: alarm(s, 'BLR-O2-L') || alarm(s, 'BLR-SMOKE') };
+    const h = port(); hand(h, 1); h.set('stm.cmb.htr', 0, 'Heater'); h.run(300); const k = h.s.stm.cmb, H = { t: k.tFuel, tk: h.s.fo.serv.t, v: k.visc, sm: k.smoke, o2: k.o2, al: alarm(h.s, 'BLR-FO-TL') && alarm(h.s, 'BLR-SMOKE') && !alarm(h.s, 'BLR-O2-L') };
+    const d = port(); d.fault('blr_damper', 0.5); const dl = hand(d, 0.3), dh = hand(d, 1), da = alarm(d.s, 'BLR-SMOKE');
+    d.set('stm.brn.sw', 0, 'Burner'); until(d, (x) => x.stm.brn.state === 'off', 120, 1); d.set('mt.req', 'start:blrdamp', 'Permit to work signed');
+    const done = until(d, (x) => x.mt.hist.some((r) => r.id === 'blrdamp' && r.res === 'done'), 6 * 3600, 5) >= 0; d.set('stm.brn.sw', 1, 'Burner'); until(d, (x) => x.stm.brn.state === 'fire', 120, 1); const dr = hand(d, 1);
+    const t = port(); t.fault('blr_tube_foul', 1); const tf = hand(t, 1, 300), ta = alarm(t.s, 'BLR-UPT-TH');
+    const pass = eO2 < 0.1 && R.every((r, i) => i === 0 || (r.o2 < R[i - 1].o2 && r.tStack > R[i - 1].tStack && r.eff < R[i - 1].eff)) && R.every((r) => r.smoke < 2.5 && r.co < 100)
+      && lo.o2 > 5 && lo.o2 < 6.5 && hi.o2 > 3 && hi.o2 < 4.5 && lo.tStack < 230 && hi.tStack > 300 && hi.tStack < 350 && lo.eff > 0.89 && lo.eff < 0.93 && hi.eff > 0.84 && hi.eff < 0.88 && eQ < 0.05 && eF < 0.01
+      && A.o2 < 1.5 && A.co > 500 && A.sm > 5 && A.al && X.o2 > 7.5 && X.sm < 2.5 && !X.al && hi.eff - X.e > 0.02
+      && Math.abs(H.t - H.tk) < 3 && H.v > 35 && H.sm > 5 && H.o2 > 3 && H.al && dh.o2 < 1 && dh.smoke > 5 && da && dl.smoke < 4 && done && dr.o2 > 3 && dr.smoke < 2.5
+      && tf.tStack - hi.tStack > 80 && ta && Math.abs(tf.o2 - hi.o2) < 0.3 && hi.eff - tf.eff > 0.04;
+    return { pass: !!pass, obs: `30 / 50 / 75 / 100 %: ${R.map((r) => `λ ${f2(r.lam)}, O2 ${f1(r.o2)} %, CO2 ${f1(r.co2)} %, ${r.tStack.toFixed(0)} °C, ${f1(r.eff * 100)} %`).join(' · ')}; smoke at most ${f1(Math.max(...R.map((r) => r.smoke)))}; oxygen within ${f2(eO2)} % of the relation; in AUTO at ${(ld * 100).toFixed(0)} % firing rate ${(qW / 1000).toFixed(0)} kW to the water, ${(out / 1000).toFixed(0)} kW in steam, feed water and shell (${f1(eQ * 100)} % apart); 15 % less air: O2 ${f1(A.o2)} %, CO ${A.co.toFixed(0)} ppm, smoke ${f1(A.sm)}, alarms ${A.al ? 'yes' : 'no'}; 30 % more air: O2 ${f1(X.o2)} %, ${f1(X.e * 100)} %, alarm ${X.al ? 'yes' : 'no'}; heater off: fuel ${f1(H.t)} °C (tank ${f1(H.tk)} °C), ${H.v.toFixed(0)} cSt, smoke ${f1(H.sm)} with O2 ${f1(H.o2)} %, alarms ${H.al ? 'yes' : 'no'}; slipped linkage: full fire O2 ${f1(dh.o2)} %, smoke ${f1(dh.smoke)}, low fire O2 ${f1(dl.o2)} %, smoke ${f1(dl.smoke)}; repaired: O2 ${f1(dr.o2)} %, smoke ${f1(dr.smoke)}; fouled surfaces: ${tf.tStack.toFixed(0)} °C against ${hi.tStack.toFixed(0)} °C, ${f1(tf.eff * 100)} % against ${f1(hi.eff * 100)} %, O2 ${f1(tf.o2)} %` };
   });
 
 // ------------------------------------------------------------------ Table 4-5 operating environment

@@ -7,6 +7,54 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.25.0 – 2026-12-09
+
+Boiler combustion: air ratio, flue gas, smoke, heat balance of the furnace.
+
+The oil-fired boiler gave a fixed 85 % of the fuel heat to the water, whatever the burner did.
+It now has a flame with an air ratio, and the heat to the water follows from it.
+
+- **Air and fuel** (`js/models/boiler.js`). The fuel flow follows the fuel valve, the air
+  follows it through the linkage, which gives more excess air at low fire (λ 1.35) than at full
+  fire (λ 1.18), and through a trim of −20 to +30 % that the operator sets. The valve is moved
+  by a servomotor that takes about twenty seconds from low to full fire, so that the air keeps
+  up with the fuel.
+- **Flue gas.** Oxygen and carbon dioxide in the dry gas follow from the air ratio. CO, the
+  smoke number and the unburnt part of the fuel stay low with enough air and rise steeply when
+  it is short – and also, at normal oxygen, when the oil is not atomised.
+- **Furnace.** Flame, furnace and tubes are one heat exchanger. The same surfaces cool a small
+  gas flow further than a large one: uptake at about 200 °C and 90 % efficiency at low fire,
+  330 °C and 85 % at full fire. Too much air costs fuel without a sign at the funnel (four per
+  cent at 30 % too much); too little costs more and shows as smoke. Soot grows on the tubes
+  with every tonne burnt, several times faster from a smoking flame; the uptake temperature
+  rises with it and water washing takes it away.
+- **Fuel at the burner.** Residual fuel passes a heater with a set point (125 °C) on its way to
+  the burner; diesel oil is burnt as it comes. On a change-over the new fuel arrives over half
+  a minute. Without the heater residual fuel at tank temperature is too viscous for a fine
+  spray: smoke, CO, soot. Nearly cold, it does not light at all and the burner locks out with
+  the reason.
+- New page *Boiler combustion*: burner, fuel line with heater, air with fan and damper, the
+  flame coloured by its air ratio, the flue gas readings, a combustion diagram (oxygen, carbon
+  dioxide, CO, smoke and efficiency over the air ratio with the point of the flame), and the
+  account of the fuel heat (to the water, up the funnel, unburnt). Button on the steam page.
+- Four new alarms (flue gas oxygen low, smoke density high, uptake temperature high, fuel
+  temperature at the burner low), three new malfunctions (air damper linkage slipped, atomiser
+  worn, fuel heater failed) with three maintenance jobs; the existing malfunctions of the burner
+  nozzle and of the heating surfaces now show in the flue gas as well.
+- Exercise 34 (black smoke in port from two causes), guided procedure for the combustion check
+  after work on the burner (21 procedures), check-list 45, two conditions for the exercise
+  editor.
+- Functional test B-16 (39 tests). `tools/boiler.mjs` in `npm test`; browser check of the page.
+- States saved by earlier releases are taken over; the boiler goes on firing.
+
+The characteristic of the linkage, the relations for CO, smoke and unburnt fuel, the heat
+transfer coefficient of the furnace, the soot rate and all settings and alarm limits are the
+simulator's own, chosen for a boiler of 2.2 MW; they are not the data of a particular make. The
+oxygen and carbon dioxide relations and the air a kilogram of fuel needs are typical values for
+marine fuels. Against the earlier model the boiler gives the same heat at full fire and about
+five per cent more at low fire; fouled heating surfaces and scale now act through the furnace
+heat balance (the uptake becomes hotter) and no longer through a factor on the heat.
+
 ## 1.24.0 – 2026-12-09
 
 Fresh water generator as an evaporator: heat, water and salt, air, carry-over, scale.

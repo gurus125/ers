@@ -1130,7 +1130,41 @@
 - The crew can work on two jobs at a time.
 - Starting again: ejector pump, vacuum breaker shut, wait for 90 % vacuum, feed, then the jacket water in steps, and the distillate pump as soon as the water boils: distillate left standing in the condenser covers its tubes. Heat without vacuum only makes the shell hot: above 60 °C the scale is of the hard kind. Refill the dosing tank and start the dosing with the feed.
 
-## Guided procedures (20)
+### 34. Boiler: black smoke in port
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · operate main and auxiliary machinery and associated control systems · maintenance and repair of shipboard machinery · A-III/2 |
+| Initial condition | In port - plant warm |
+| Time allowed | 120 min (simulated) |
+
+**Briefing.** Alongside, discharging. The auxiliary boiler carries the cargo and tank heating on residual fuel. The duty officer calls: the funnel has been smoking since the morning, at times black, and the terminal has complained. Find out from the readings on the page Boiler combustion what is wrong - the smoke has more than one cause - stop the smoke at once with what can be done from the control room, then have the causes put right under permits to work and prove the combustion at full fire. The cargo needs its heating: do not let the steam pressure fall below 3 bar.
+
+**Programmed events** at 0:45 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| From the fifteenth minute no smoke above number 4 at the funnel | 20 | maintain |
+| Fuel heater of the burner repaired under a permit | 15 | action |
+| Air damper linkage reset under a permit | 15 | action |
+| Combustion proven after the work: at full fire on residual fuel 2.5 to 5 % oxygen, smoke below 3, fuel at the burner above 115 °C | 20 | action |
+| Left in service: burner in AUTO on residual fuel, heater on, air trim back to zero | 10 | after 10:00 |
+| Steam pressure never below 3 bar | 20 | maintain |
+
+**Malfunctions to be diagnosed (5 points each):** Steam – Boiler fuel heater failed; Steam – Boiler air damper linkage slipped.
+
+**Guidance for the trainee (shown on request):**
+
+- Smoke means fuel that is not burnt. There are two reasons for that: too little air, or oil that does not come out of the burner as a fine spray. The oxygen in the flue gas tells them apart.
+- Low oxygen (below 2 %) with CO and smoke: the air is short. It shows first at high firing rates. More air with the trim stops the smoke for the moment; the cause is in the damper and its linkage.
+- Smoke with normal oxygen: look at the fuel. Residual fuel must reach the burner at about 20 cSt or less, which needs some 120 °C. Diesel oil needs no heating: the boiler can be changed over to it on the page Fuel oil service.
+- Take the burner to hand control and try 30 % and 100 %: a fault of the air shows at one end, a fault of the fuel at both.
+- The permits ask for the burner switched off. Before that, reduce the steam consumption (the heating of the bunker tanks takes most of it) so that the pressure lasts through the work. The crew can work on two jobs at a time.
+- After the work: air trim back to zero, back to residual fuel with the heater on, and a test at full fire by hand: 3 to 5 % oxygen, no smoke. Then AUTO.
+- A boiler that has smoked for hours has soot on its tubes: compare the uptake temperature with the value for a clean boiler and plan the water washing.
+
+## Guided procedures (21)
 
 For the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. Procedures that begin from a situation (water in the bilges, a bunker barge alongside, a black-out, a scavenge fire) set it when the initial condition is loaded with the button on their page; the two emergencies can so be practised by a trainee alone, as often as needed, before they are met in a scored exercise. A procedure followed is noted in the event log (`GUIDE`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.
 
@@ -1410,6 +1444,18 @@ From the initial condition *Full away at sea*, with this situation set when it i
 10. No.2 holds the service alone: separating without an alarm
 11. No water seal lost *(to hold throughout)*
 
+### Boiler: checking the combustion and setting the air
+
+From the initial condition *In port - plant warm*, with this situation set when it is loaded from the page of the procedure: The burner has been serviced and the air setting was left wrong. After work on a burner its combustion is checked at low and at full fire. The air is set by the oxygen in the flue gas: 3 to 5 % at full fire, more at low fire. Too little air shows as CO and smoke before anything else, too much only as fuel. Everything is on the page Boiler combustion.
+
+1. Take the burner to hand control: AUTO off, burner firing
+2. Firing rate 100 %
+3. Read the flue gas at full fire: oxygen below 2.5 %, CO in the hundreds, smoke - the air is short
+4. More air with the trim until the oxygen is between 3 and 5 % at full fire, CO below 100 ppm, smoke below 3
+5. Firing rate 30 %: oxygen between 4.5 and 7.5 % (more excess air at low fire is intended), no smoke
+6. Burner back to AUTO with the new air setting
+7. No lock-out of the burner, steam pressure below 8.2 bar *(to hold throughout)*
+
 ### Starting air compressors: test run of the stand-by machine, draining the receivers
 
 From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: At sea. No.1 compressor is the lead and keeps the receivers between 25 and 30 bar; No.2 has not run for a week. The receivers have not been drained for some days. A starting air compressor brings the air to 30 bar in two steps and cools it after each. The gauge between the stages is the one to read first: nothing sets that pressure but the two stages themselves, so it moves as soon as one of them, a cooler or a drain is not in order. The machine starts unloaded with its drains open and is loaded after a few seconds. Air that is compressed and cooled can hold only a fraction of its water: the rest is drained at the separators, and what condenses later in the receivers has to be let out by hand.
@@ -1427,7 +1473,7 @@ From the initial condition *Full away at sea*, with this situation set when it i
 11. Drain receiver 2 in the same way
 12. Starting air above 25 bar *(to hold throughout)*
 
-## Malfunction library (302)
+## Malfunction library (305)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -1644,8 +1690,11 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Malfunction | Severity | Typical symptoms |
 |---|---|---|
 | Boiler flame failure (photocell / fuel) | on/off |  |
-| Boiler burner nozzle fouled | variable |  |
-| Boiler heating surfaces fouled | variable |  |
+| Boiler burner nozzle fouled | variable | Less fuel than the valve position asks for while the air follows the valve: oxygen in the flue gas high, steam pressure not held at full demand; clean the nozzle |
+| Boiler air damper linkage slipped | variable | Less air than the fuel needs: oxygen low, CO and smoke high, worst at high firing rates; more air with the trim helps for the moment, then reset the linkage |
+| Boiler burner atomiser worn | variable | Smoke and CO although oxygen and fuel temperature are normal; soot builds up quickly; renew the atomiser |
+| Boiler fuel heater failed | on/off | Residual fuel reaches the burner at tank temperature: too viscous to atomise, smoke, at worst no flame; change to diesel oil, renew the heater element |
+| Boiler heating surfaces fouled | variable | Uptake temperature well above the clean value at the same firing rate, oxygen normal, more fuel for the same steam; water washing |
 | Boiler feed control valve sticking | variable |  |
 | Boiler tube leakage | variable |  |
 | Dump condenser tube leaking: sea water in the condensate | variable | Chlorides in the hotwell and in the boiler water rise |
@@ -1803,7 +1852,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 | Provision Rooms Defrost Heaters: overload trip | on/off |  |
 
-## Alarm list (295)
+## Alarm list (299)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -1944,6 +1993,10 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | BLR-LH | Boiler water level high | > 82 | 5 |
 | BLR-PL | Steam pressure low | < 4.5 | 20 |
 | BLR-PH | Steam pressure high | > 8.2 | 3 |
+| BLR-O2-L | Boiler flue gas oxygen low | < 1.5 | 20 |
+| BLR-SMOKE | Boiler smoke density high | > 5 | 15 |
+| BLR-UPT-TH | Boiler uptake temperature high | > 420 | 30 |
+| BLR-FO-TL | Boiler fuel temperature at the burner low (residual fuel) | < 105 | 30 |
 | BLR-TRIP | Boiler burner lock-out | status | 0 |
 | BLR-HW-L | Hotwell level low | < 0.2 | 5 |
 | BLR-SAL | Condensate salinity high (salinometer of the hotwell) | > 15 | 30 |

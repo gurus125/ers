@@ -334,6 +334,21 @@ export const GUIDES = [
     ],
   },
   {
+    id: 'combustion', ic: 'inport', title: 'Boiler: checking the combustion and setting the air',
+    situation: 'The burner has been serviced and the air setting was left wrong.',
+    prepare: (sim) => { const s = sim.s; s.fo.blrSel = 1; s.stm.cmb.x = 0; s.stm.cmb.tFuel = 125; s.stm.cmb.trim = -0.12; },
+    intro: 'After work on a burner its combustion is checked at low and at full fire. The air is set by the oxygen in the flue gas: 3 to 5 % at full fire, more at low fire. Too little air shows as CO and smoke before anything else, too much only as fuel. Everything is on the page Boiler combustion.',
+    steps: [
+      { text: 'Take the burner to hand control: AUTO off, burner firing', page: 'boiler', once: true, done: (s) => !s.stm.brn.auto && s.stm.brn.state === 'fire' },
+      { text: 'Firing rate 100 %', page: 'boiler', once: true, done: (s) => !s.stm.brn.auto && s.stm.brn.state === 'fire' && s.stm.brn.load > 0.95 },
+      { text: 'Read the flue gas at full fire: oxygen below 2.5 %, CO in the hundreds, smoke - the air is short', page: 'boiler', once: true, done: (s) => s.stm.brn.load > 0.95 && s.stm.cmb.o2 < 2.5 && s.stm.cmb.co > 150 },
+      { text: 'More air with the trim until the oxygen is between 3 and 5 % at full fire, CO below 100 ppm, smoke below 3', page: 'boiler', once: true, done: (s) => s.stm.brn.state === 'fire' && s.stm.brn.load > 0.95 && s.stm.cmb.o2 > 3 && s.stm.cmb.o2 < 5 && s.stm.cmb.co < 100 && s.stm.cmb.smoke < 3 },
+      { text: 'Firing rate 30 %: oxygen between 4.5 and 7.5 % (more excess air at low fire is intended), no smoke', page: 'boiler', once: true, done: (s) => !s.stm.brn.auto && s.stm.brn.state === 'fire' && s.stm.brn.load < 0.35 && s.stm.cmb.trim > -0.04 && s.stm.cmb.o2 > 4.5 && s.stm.cmb.o2 < 7.5 && s.stm.cmb.smoke < 3 },
+      { text: 'Burner back to AUTO with the new air setting', page: 'boiler', done: (s) => !!s.stm.brn.auto && !!s.stm.brn.sw && s.stm.cmb.trim > -0.04 && s.stm.cmb.trim < 0.1 },
+      { text: 'No lock-out of the burner, steam pressure below 8.2 bar', page: 'steam', keep: true, done: (s) => s.stm.brn.state !== 'lockout' && s.stm.p < 8.2 },
+    ],
+  },
+  {
     id: 'airtest', ic: 'sea', title: 'Starting air compressors: test run of the stand-by machine, draining the receivers',
     situation: 'At sea. No.1 compressor is the lead and keeps the receivers between 25 and 30 bar; No.2 has not run for a week. The receivers have not been drained for some days.',
     prepare: (sim) => { const a = sim.s.air; a.lead = 1; a.auto1 = 1; a.auto2 = 1; a.m1 *= 27.5 / (a.p1 + 1.013); a.m2 *= 27.5 / (a.p2 + 1.013); a.w1 = 3; a.w2 = 2.5; },

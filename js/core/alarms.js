@@ -14,6 +14,7 @@ import { PRV } from '../models/provision.js';
 import { SEP } from '../models/separator.js';
 import { CMP } from '../models/compressor.js';
 import { FWG } from '../models/fwg.js';
+import { BLR } from '../models/boiler.js';
 const A = [];
 const def = (tag, text, grp, fn, type, lim, dly = 2, inh = null, act = '') => A.push({ tag, text, grp, fn, type, lim, dly, inh, act });
 
@@ -149,6 +150,10 @@ def('BLR-LLL', 'Boiler water level low-low - burner trip', 'STEAM', (s) => s.stm
 def('BLR-LH', 'Boiler water level high', 'STEAM', (s) => s.stm.level, 'hi', 82, 5);
 def('BLR-PL', 'Steam pressure low', 'STEAM', (s) => s.stm.p, 'lo', 4.5, 20, (s) => !s.v.stmMain);
 def('BLR-PH', 'Steam pressure high', 'STEAM', (s) => s.stm.p, 'hi', 8.2, 3);
+def('BLR-O2-L', 'Boiler flue gas oxygen low', 'STEAM', (s) => (s.stm.brn.state === 'fire' && s.stm.brn.t > 30 ? s.stm.cmb.o2 : 21), 'lo', BLR.o2Lo, 20);
+def('BLR-SMOKE', 'Boiler smoke density high', 'STEAM', (s) => s.stm.cmb.smoke, 'hi', BLR.smokeHi, 15);
+def('BLR-UPT-TH', 'Boiler uptake temperature high', 'STEAM', (s) => s.stm.cmb.tStack, 'hi', BLR.stackHi, 30);
+def('BLR-FO-TL', 'Boiler fuel temperature at the burner low (residual fuel)', 'STEAM', (s) => (s.fo.blrSel && s.stm.cmb.x < 0.3 && s.stm.brn.state === 'fire' ? s.stm.cmb.tFuel : 999), 'lo', BLR.tFoLo, 30);
 def('BLR-TRIP', 'Boiler burner lock-out', 'STEAM', (s) => (s.stm.brn.state === 'lockout' ? 1 : 0), 'on', 1, 0);
 def('BLR-HW-L', 'Hotwell level low', 'STEAM', (s) => s.stm.hw.level, 'lo', 0.2, 5);
 def('BLR-SAL', 'Condensate salinity high (salinometer of the hotwell)', 'STEAM', (s) => (s.chem ? s.chem.hw.cl : 0), 'hi', 15, 30);

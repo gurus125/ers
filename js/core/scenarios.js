@@ -784,6 +784,31 @@ export const SCENARIOS = [
       { text: 'Shell never above 60 °C with jacket water through the heater', pts: 10, maintain: true, check: (s) => !(s.v.fwgJw > 0.02 && s.fwg.tB > FWG.tHigh) },
     ],
   },
+  {
+    id: 'combustion', title: '34. Boiler: black smoke in port', level: 'Operational', ic: 'inport', minutes: 120,
+    stcw: 'A-III/1 · operate main and auxiliary machinery and associated control systems · maintenance and repair of shipboard machinery · A-III/2',
+    brief: 'Alongside, discharging. The auxiliary boiler carries the cargo and tank heating on residual fuel. The duty officer calls: the funnel has been smoking since the morning, at times black, and the terminal has complained. Find out from the readings on the page Boiler combustion what is wrong - the smoke has more than one cause - stop the smoke at once with what can be done from the control room, then have the causes put right under permits to work and prove the combustion at full fire. The cargo needs its heating: do not let the steam pressure fall below 3 bar.',
+    hints: [
+      'Smoke means fuel that is not burnt. There are two reasons for that: too little air, or oil that does not come out of the burner as a fine spray. The oxygen in the flue gas tells them apart.',
+      'Low oxygen (below 2 %) with CO and smoke: the air is short. It shows first at high firing rates. More air with the trim stops the smoke for the moment; the cause is in the damper and its linkage.',
+      'Smoke with normal oxygen: look at the fuel. Residual fuel must reach the burner at about 20 cSt or less, which needs some 120 °C. Diesel oil needs no heating: the boiler can be changed over to it on the page Fuel oil service.',
+      'Take the burner to hand control and try 30 % and 100 %: a fault of the air shows at one end, a fault of the fuel at both.',
+      'The permits ask for the burner switched off. Before that, reduce the steam consumption (the heating of the bunker tanks takes most of it) so that the pressure lasts through the work. The crew can work on two jobs at a time.',
+      'After the work: air trim back to zero, back to residual fuel with the heater on, and a test at full fire by hand: 3 to 5 % oxygen, no smoke. Then AUTO.',
+      'A boiler that has smoked for hours has soot on its tubes: compare the uptake temperature with the value for a clean boiler and plan the water washing.',
+    ],
+    setup: (sim) => { const s = sim.s, c = s.stm.cmb; s.fo.blrSel = 1; c.x = 0; c.htr = 1; c.tFuel = s.fo.serv.t; c.soot = 0.3; s.f.blr_fo_htr = 1; s.f.blr_damper = 0.5; },
+    events: [{ at: 45, run: msg('From the duty officer: the terminal complains about black smoke from our funnel. They will call the port authority if it does not stop within a quarter of an hour.') }],
+    diag: ['blr_fo_htr', 'blr_damper'],
+    tasks: [
+      { text: 'From the fifteenth minute no smoke above number 4 at the funnel', pts: 20, maintain: true, check: (s) => s.t - s.scn.t0 < 900 || s.stm.cmb.smoke <= 4 },
+      { text: 'Fuel heater of the burner repaired under a permit', pts: 15, check: jobDone('blrhtr') },
+      { text: 'Air damper linkage reset under a permit', pts: 15, check: jobDone('blrdamp') },
+      { text: 'Combustion proven after the work: at full fire on residual fuel 2.5 to 5 % oxygen, smoke below 3, fuel at the burner above 115 °C', pts: 20, check: (s) => jobDone('blrhtr')(s) && jobDone('blrdamp')(s) && !!s.fo.blrSel && s.stm.brn.state === 'fire' && s.stm.brn.load > 0.95 && s.stm.cmb.o2 > 2.5 && s.stm.cmb.o2 < 5 && s.stm.cmb.smoke < 3 && s.stm.cmb.tFuel > 115 },
+      { text: 'Left in service: burner in AUTO on residual fuel, heater on, air trim back to zero', pts: 10, from: 600, check: (s) => jobDone('blrhtr')(s) && jobDone('blrdamp')(s) && !!s.fo.blrSel && !!s.stm.brn.auto && !!s.stm.brn.sw && s.stm.brn.state !== 'lockout' && !!s.stm.cmb.htr && Math.abs(s.stm.cmb.trim) < 0.025 },
+      { text: 'Steam pressure never below 3 bar', pts: 20, maintain: true, check: (s) => s.stm.p > 3 },
+    ],
+  },
 ];
 
 const cmpGood = (s, i) => { const c = s.air.c[i]; return !!c.ld && c.tOn > 120 && c.pI > 4 && c.pI < 6 && c.tHp < 185 && c.tHp > 120; };

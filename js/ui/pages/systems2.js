@@ -91,6 +91,7 @@ export function steam(host, ui) {
   m.text(540, 815, 'Manual firing rate:', { cls: 'note' });
   [0.3, 0.5, 0.75, 1].forEach((v, i) => m.button(650 + i * 60, 798, 54, 28, v * 100 + '%', () => sim.set('stm.brn.manLoad', v, 'Boiler manual firing rate'), { active: (s) => !s.stm.brn.auto && Math.abs(s.stm.brn.manLoad - v) < 0.01 }));
   m.dyn(540, 852, (s) => `Fuel: ${s.fo.blrSel ? 'HFO' : 'MDO'} (select on the Fuel service page) · cut-in 6.0 bar / cut-out 7.5 bar`, { cls: 'note' });
+  m.button(838, 762, 96, 28, 'COMBUSTION', () => ui.go('boiler'));
   // steam out
   const st = (s) => s.stm.pHdr > 0.5;
   m.pipe([[650, 150], [650, 100], [1000, 100]], 'stm', (s) => s.stm.steam > 20);

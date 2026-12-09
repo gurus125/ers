@@ -5,13 +5,14 @@
 //  with drum pressure p = p_sat(T) (Antoine equation) and latent heat from the Watson relation.
 import { clamp, lag, pid, newCtl, sat01 } from '../core/util.js';
 import { pSat, tSat, hfg, CP_W, CP_GAS } from '../core/props.js';
+import { newCmb, stepCombustion } from './boiler.js';
 
-export const STM = { qBurner: 2.2e6, eff: 0.85, mwNom: 4000, cMetal: 2.5e6, pSet: 7.0, pCutIn: 6.0, pCutOut: 7.5, pDump: 7.7, pSv: 8.6 };
+export const STM = { qBurner: 2.2e6, eff: 0.85, mwNom: 4000, cMetal: 2.5e6, pSet: 7.0, pCutIn: 6.0, pCutOut: 7.5, pDump: 7.7, pSv: 8.6, tServo: 30 };
 
 export function initSteam(s) {
   s.stm = {
     t: 30, p: 0, pHdr: 0, mw: 3900, level: 45, steam: 0, demand: 0, feed: 0, dem: {},
-    brn: { state: 'off', t: 0, load: 0, auto: 0, sw: 0, trip: '', manLoad: 0.3 },
+    brn: { state: 'off', t: 0, load: 0, auto: 0, sw: 0, trip: '', manLoad: 0.3 }, cmb: newCmb(),
     hw: { level: 0.6, t: 40 }, egeQ: 0, egeSoot: 0.05, tEgeOut: 30, dump: 0, sv: 0, mFuel: 0, qDump: 0, sootBlow: 0, oilCont: 0,
   };
   s.ctl.blrLvl = newCtl(50, 0);
@@ -60,7 +61,8 @@ export function stepSteam(s, dt) {
       if (!fuelOk || f.blr_flame) { lock('Flame failure'); break; }
       if (!want) { b.state = 'post'; b.t = 0; b.load = 0; break; }
       const u = b.auto ? pid(s.ctl.blrP, st.p, dt, { kp: 0.8, ti: 40, rev: false }) : b.manLoad;
-      b.load = clamp(u, 0.25, 1) * (1 - 0.4 * (f.blr_burner_foul || 0));
+      // the servomotor moves the fuel valve, and with it the air damper, from low to high fire in half a minute
+      b.load += clamp(clamp(u, 0.25, 1) - b.load, -dt / STM.tServo, dt / STM.tServo);
       break;
     }
     case 'post':
@@ -69,10 +71,12 @@ export function stepSteam(s, dt) {
       break;
     default: b.load = 0;
   }
-  const qFuel = b.state === 'fire' || b.state === 'ign' ? b.load * STM.qBurner : 0;
-  st.mFuel = qFuel / (s.fo.blrSel ? 40.4e6 : 42.7e6);
+  // combustion: fuel and air, flue gas, heat to the water (boiler.js)
+  const firing = b.state === 'fire' || b.state === 'ign';
+  const cb = stepCombustion(s, dt, firing, b.load);
+  if (firing && cb.out) lock(cb.out);
   const cw = s.chem ? s.chem.blr : { scale: 0, carry: 0 };           // water side: scale on the heating surfaces, foaming
-  const qB = qFuel * STM.eff * (1 - 0.25 * (f.blr_tube_foul || 0)) * (1 - 0.2 * cw.scale);
+  const qB = cb.q;
 
   // ---------------- exhaust gas economiser ----------------
   const me = s.me, circ = m.egc1.on + m.egc2.on > 0;

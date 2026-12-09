@@ -202,6 +202,18 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   }); report(r);
   T('No.2 proven and the lead, receivers free of water, no alarm of the air plant', s.air.lead === 2 && s.air.w1 === 0 && s.air.w2 === 0 && !Object.keys(s.al.st).some((k) => k.startsWith('AIR-') && s.al.st[k].a), `${s.air.p1.toFixed(1)} bar`);
 }
+{
+  const g = GUIDE_BY_ID.combustion, sim = start(g), s = sim.s, c = s.stm.cmb;
+  T('combustion check: boiler on residual fuel in AUTO, the air left 12 % short', !!s.fo.blrSel && !!s.stm.brn.auto && c.trim === -0.12 && s.stm.brn.state === 'fire', `O2 ${c.o2.toFixed(1)} % at ${(s.stm.brn.load * 100).toFixed(0)} % firing rate`);
+  let seen = null;
+  const r = follow(sim, 'combustion', (x) => {
+    x.set('stm.brn.auto', 0, 'Burner AUTO'); x.set('stm.brn.manLoad', 1, 'Firing rate'); x.run(90); seen = { o2: c.o2, co: c.co, sm: c.smoke };
+    x.set('stm.cmb.trim', 0, 'Air trim'); x.run(60);
+    x.set('stm.brn.manLoad', 0.3, 'Firing rate'); x.run(90);
+    x.set('stm.brn.auto', 1, 'Burner AUTO'); x.run(120);
+  }); report(r);
+  T('the short air was seen at full fire; set right: clean flame in AUTO, no alarm of the combustion', seen.o2 < 2.5 && seen.co > 150 && seen.sm > 3 && c.o2 > 3 && c.smoke < 3 && !['BLR-O2-L', 'BLR-SMOKE', 'BLR-UPT-TH', 'BLR-FO-TL'].some((k) => s.al.st[k] && s.al.st[k].a), `full fire as found: O2 ${seen.o2.toFixed(1)} %, CO ${seen.co.toFixed(0)} ppm, smoke ${seen.sm.toFixed(1)}; now O2 ${c.o2.toFixed(1)} %, smoke ${c.smoke.toFixed(1)}`);
+}
 
 // ---------------- emergencies ----------------
 {

@@ -13,6 +13,7 @@ import { upgradeSeparators } from '../models/separator.js';
 import { initAir, stepAir } from '../models/air.js';
 import { upgradeCompressors } from '../models/compressor.js';
 import { upgradeFwg } from '../models/fwg.js';
+import { upgradeBoiler } from '../models/boiler.js';
 import { initSteam, stepSteam, burnerReset } from '../models/steam.js';
 import { initAux, initWaste, stepAux } from '../models/aux.js';
 import { initPTO, sgCmd, tgCmd } from '../models/pto.js';
@@ -252,6 +253,7 @@ export class Sim {
     if (!s.orb) initOrb(s);
     if (!s.air.c || s.air.w1 === undefined) upgradeCompressors(s);   // states saved before 1.23.0
     if (s.fwg.tB === undefined) upgradeFwg(s);                          // states saved before 1.24.0
+    upgradeBoiler(s);                                                   // states saved before 1.25.0
     if (s.fo.sett.cat === undefined) upgradeFuel(s.fo);
     if (s.fo.pur[0].n === undefined || s.fo.sett.rho === undefined) upgradeSeparators(s);
     if (s.lo.frf === undefined) upgradeLube(s.lo, s.v);             // states saved before the cylinder oil feed rate control

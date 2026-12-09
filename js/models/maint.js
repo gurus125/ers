@@ -126,7 +126,10 @@ J('efdeck', 'Electrical', 'Deck machinery: find and repair the earth fault', 1.5
 J('ef24', 'Electrical', '24 V DC system: trace and clear the earth fault', 1, [], ['ef_24v']);
 
 J('burner', 'Steam', 'Boiler burner: clean the nozzle, check the flame eye and the igniter', 0.7, [BLR_OFF], ['blr_burner_foul', 'blr_flame'], { int: 600, key: 'blr' });
-J('blrwash', 'Steam', 'Boiler: water washing of the heating surfaces', 6, [BLR_OFF, BLR_COLD], ['blr_tube_foul'], { int: 4000, key: 'blr' });
+J('blrwash', 'Steam', 'Boiler: water washing of the heating surfaces', 6, [BLR_OFF, BLR_COLD], ['blr_tube_foul'], { int: 4000, key: 'blr', done: (s) => { s.stm.cmb.soot = 0.02; } });
+J('blrdamp', 'Steam', 'Boiler burner: reset the air damper linkage, combustion test', 1, [BLR_OFF], ['blr_damper'], { done: (s) => { s.stm.cmb.trim = 0; } });
+J('blratom', 'Steam', 'Boiler burner: renew the atomiser', 1, [BLR_OFF], ['blr_atom']);
+J('blrhtr', 'Steam', 'Boiler fuel heater: renew the element', 1.5, [BLR_OFF], ['blr_fo_htr']);
 J('blrfeed', 'Steam', 'Boiler feed control valve: overhaul', 1.5, [['Boiler level controller in MANUAL', (s) => !s.ctl.blrLvl.auto]], ['blr_feed_valve']);
 J('blrtube', 'Steam', 'Boiler: plug the leaking tube', 10, [BLR_OFF, BLR_COLD, shut('stmMain', 'Boiler main steam stop valve'), shut('blrFeedV', 'Boiler feed valve')], ['blr_tube_leak']);
 J('condleak', 'Steam', 'Dump condenser: find and plug the leaking tube', 3, [['No steam dumped to the condenser', (s) => !(s.stm.dump > 0)]], ['cond_leak']);

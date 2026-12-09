@@ -1,6 +1,6 @@
 # Description of the User Interface
 
-*Engine Room Simulator 1.24.0 (2026-12-09) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.25.0 (2026-12-09) · MT TRAINING STAR · two-stroke diesel product tanker*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.2.3].
@@ -15,7 +15,7 @@ together. All operation is by mouse or touch.
 | Area of the screen | Function |
 |---|---|
 | Top bar | Ship time and exercise time, plant state (RUN / FREEZE, time factor), alarm counter with acknowledge and horn silence, replay button, button for a further window, panel dimmer, zoom, sound on/off and volume; a tag next to the title names the plant shown when the window is a further screen or a station of a watch team |
-| Navigation column | The 48 pages in 5 groups; a badge on a page shows alarms standing in that system |
+| Navigation column | The 49 pages in 5 groups; a badge on a page shows alarms standing in that system |
 | Page | Mimic diagram or panel. Pumps, fans, valves, breakers and controllers are operated by clicking the symbol; values are shown next to the measuring point; colours follow the state (running green, tripped red flashing, stand-by amber) |
 | Alarm line | Latest alarm with tag and time, always visible |
 | Replay bar | Shown in replay mode: start, previous / next action, play / pause, time slider, speed ¼× … 30×, resume from here, save and open recording, exit |
@@ -101,6 +101,7 @@ names the role behind every action taken on another station.
 | Compressed air | Two starting air compressors, emergency compressor, receivers with their drain valves, control air with reducing station and drier (dew point). |
 | Starting air compressors | Starting air compressors: for each of the two machines the way of the air through suction filter, first stage, intercooler, second stage, aftercooler, the two separators with their drains and the non-return valve; AUTO and LEAD, lamps for loaded, drains open and the relief valves, the cause of a trip and its reset; pressures and temperatures after each stage and each cooler, free air delivered, volumetric efficiency, shaft power, motor load, lubricating oil pressure, cooling water outlet and condensate drained; the indicator diagrams of both cylinders of the machine selected, with the compression in one stage for comparison; receiver pressures and drain valves, water in the intake air and the dew point of the control air. |
 | Steam plant | Oil-fired auxiliary boiler with burner management (purge, ignition, flame, trips), exhaust gas economiser with circulating pumps, feed pumps, hot well, level and pressure control, steam consumers, dump condenser. |
+| Boiler combustion | Boiler combustion: burner switch, AUTO and reset, firing rate by hand; the boiler with furnace, flame (its colour follows the air), smoke tubes and uptake with smoke at the funnel; fuel line with pump, heater (switch, set point, temperature and viscosity at the burner) and fuel valve; air with fan, damper, air flow, air setting (trim) and air ratio; flue gas readings (oxygen, carbon dioxide, carbon monoxide, smoke number, uptake temperature, soot, excess air); combustion diagram over the air ratio with the curves of oxygen, carbon dioxide, CO, smoke and efficiency for the present firing rate and the line of the flame now; bar and figures of where the fuel heat goes. |
 | Water treatment & laboratory | Sampling and testing of boiler water, condensate, jacket and LT cooling water, system oil and fuel with the results against the recommended limits; boiler water dosing (alkalinity, phosphate, oxygen scavenger pump), blow-down valve; inhibitor dosing of the cooling circuits; test log with export. |
 | Bilge & OWS | Bilge wells, bilge holding tank, 15 ppm oily water separator with oil content monitor and three-way valve, bilge and sludge pumps, emergency bilge suction. |
 | Oil Record Book | Oil Record Book, Part I: soundings and counters of sludge tank, bilge holding tank, separator, incinerator and bunkers with the ship's time and position; entry form by code letter and item number; the book with struck-through entries and export; for the instructor the comparison of the entries with the operations found by the plant. |

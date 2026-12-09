@@ -89,7 +89,8 @@ for (const ic of ['cold', 'power', 'inport', 'standby', 'sea']) {
     st.gen(1, 'start'); st.set('el.gen.1.mode', 'man', 'DG2 PMS mode MANUAL'); until(st, (x) => x.el.gen[1].phase === 'run' && x.el.gen[1].v > 0.95, 60, 1); st.run(90);
     const idle = dgExhDev(d2);
     T('set running without load: average below 200 °C, the wider limit applies', idle.mean < DGE.exhDevAvg && idle.lim === DGE.exhDevLow && idle.dev < idle.lim, `mean ${f0(idle.mean)} °C, difference ${f0(idle.dev)} °C, limit ±${idle.lim} °C`);
-    st.gen(1, 'close'); let n = 0; while (!d2.cb && n++ < 600) { st.set('el.gen.1.ref', d2.ref + (q.el.bus.n > d2.n ? 0.0005 : -0.0002), null); st.run(0.2); st.gen(1, 'close'); }
+    // synchronise by hand: a little faster than the bus, breaker closed as the pointer comes up to twelve o'clock
+    st.set('el.gen.1.ref', q.el.bus.n + 0.004, null); st.run(10); { let n = 0; while (n++ < 4000) { st.step(); const d = Math.atan2(Math.sin(d2.th), Math.cos(d2.th)); if (d > -0.1 && d < 0) break; } } st.gen(1, 'close');
     st.set('el.gen.1.mode', 'auto', 'DG2 PMS mode AUTO'); st.set('el.gen.0.mode', 'man', 'DG1 PMS mode MANUAL'); st.gen(0, 'open'); st.run(60);
     const on = dgExhDev(d2), early = al(q, 'DG2-EXH-DEV'), tEarly = d2.runT; let t2 = 0; while (!al(q, 'DG2-EXH-DEV') && t2 < 400) { st.run(1); t2++; }
     T('faulty set started and loaded: the alarm is held back for the first five minutes after the start', !!d2.cb && on.dev > on.lim && !early && tEarly < DGE.exhDevStart && al(q, 'DG2-EXH-DEV') && d2.runT >= DGE.exhDevStart - 2 && d2.runT < DGE.exhDevStart + 20, `difference ${f0(on.dev)} °C at ${f0(tEarly)} s without alarm; alarm ${f0(d2.runT)} s after the start`);
