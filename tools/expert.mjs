@@ -380,6 +380,14 @@ const PLAYS = {
     sim.set('hps.hcu.3', 0, 'HCU No.4 hydraulic oil inlet valve SHUT');
     wait((s) => Math.abs(s.me.rpm - 65) < 3, 600, 2);
   },
+  sternseal({ sim, at, wait, report }) {
+    // the level of the HIGH tank falls: oil to the sea. Report, shut HIGH, open LOW, sample, drain after a while
+    at(480); report('st_seal');
+    sim.valve('stHigh', 0, 'Stern tube: valve of the HIGH gravity tank'); sim.run(5); sim.valve('stLow', 1, 'Stern tube: valve of the LOW gravity tank'); sim.run(120);
+    sim.set('sft.req', 'sample', 'Stern tube: oil sample drawn'); sim.run(5);
+    at(1800); sim.set('sft.req', 'drain', 'Stern tube: water drained'); sim.run(5);
+    at(3000); sim.set('sft.req', 'drain', 'Stern tube: water drained'); sim.run(5); sim.set('sft.req', 'sample', 'Stern tube: oil sample drawn');
+  },
   combustion({ sim, at, wait, report }) {
     const done = (id) => (s) => s.mt.hist.some((r) => r.id === id && r.res === 'done'), permit = (id) => { sim.set('mt.req', 'start:' + id, 'Permit to work signed'); sim.run(2); };
     // smoke with normal oxygen and a fuel temperature alarm: the heater. Diesel oil needs none.

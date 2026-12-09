@@ -1,6 +1,6 @@
 # Description of Functions Covered by Software
 
-*Engine Room Simulator 1.27.0. Document required by DNV-ST-0033 [1.8.2.5].*
+*Engine Room Simulator 1.28.0. Document required by DNV-ST-0033 [1.8.2.5].*
 
 ## 1. Software modules and versions
 
@@ -11,9 +11,9 @@ separately versioned modules: every station loads the same files from the server
 | Hardware unit | Software | Version |
 |---|---|---|
 | Trainee and instructor station | Web browser (Chrome, Edge or Firefox, current release) | as installed – record in the equipment list |
-| | Engine Room Simulator application (`index.html`, `css/`, `js/`, `ics/`) | 1.27.0 |
+| | Engine Room Simulator application (`index.html`, `css/`, `js/`, `ics/`) | 1.28.0 |
 | Server | Node.js runtime | 18 or later |
-| | `tools/serve.mjs` – file server, classroom relay, results store | 1.27.0 |
+| | `tools/serve.mjs` – file server, classroom relay, results store | 1.28.0 |
 
 The application uses no third-party libraries. Its parts:
 
@@ -21,13 +21,13 @@ The application uses no third-party libraries. Its parts:
 |---|---|---|
 | Simulation kernel | `js/core/sim.js` | Plant state, fixed-step integration, operator command interface, freeze and time factor, snapshot and restore |
 | Plant definition | `js/core/plant.js` | Vessel particulars, motors, feeders, telegraph |
-| Physical models | `js/models/*.js` | Twenty-nine model files, see section 3 |
-| Alarm system | `js/core/alarms.js` | 315 alarm points with limits, delays, inhibits and safety actions; channel test; dead-man alarm and unattended-machinery functions |
-| Malfunctions | `js/core/faults.js` | Library of 317 malfunctions and their scheduling |
+| Physical models | `js/models/*.js` | Thirty model files, see section 3 |
+| Alarm system | `js/core/alarms.js` | 324 alarm points with limits, delays, inhibits and safety actions; channel test; dead-man alarm and unattended-machinery functions |
+| Malfunctions | `js/core/faults.js` | Library of 321 malfunctions and their scheduling |
 | Exercises | `js/core/scenarios.js` | Exercise definitions, programmed events, scoring |
 | Instructor exercises | `js/core/custom.js` | Library of plant conditions, validation and compilation of instructor-defined exercises |
 | Recorder | `js/core/recorder.js` | Key frames, action journal, replay, recording files |
-| User interface | `js/ui/*.js`, `js/ui/pages/*.js` | Mimic toolkit, 50 pages, pop-up panels, trends, sound |
+| User interface | `js/ui/*.js`, `js/ui/pages/*.js` | Mimic toolkit, 51 pages, pop-up panels, trends, sound |
 | Classroom client | `js/ui/net.js` | Station status, instructor commands, messages, results |
 | Plant link | `js/ui/link.js` | One plant on several windows and stations: publication of the plant, panels that show and operate it, rights of the roles |
 | Initial conditions | `ics/*.json` | Five complete plant states |
@@ -109,6 +109,7 @@ J moment of inertia, V volume, c specific heat. Units are SI with bar, °C, kW, 
 | Model | Method |
 |---|---|
 | Main engine (`mainengine.js`) | Mean-value two-stroke model. Compressor pressure ratio from turbocharger speed; rotor J·dω/dt = (P_turbine − P_compressor)/ω; scavenge and exhaust receiver pressures from engine through-flow (orifice equation) against choked turbine flow; scavenging purity 1 − e^(−kΛ); combustion efficiency from air excess; dual-cycle indicated efficiency; friction mean pressure; cylinder energy balance giving exhaust temperature and the heat flows to liner, piston cooling oil and jacket water; per-cylinder deviations from injector, exhaust valve, liner and ring condition. Exhaust gas bypass valve round the turbine, open above 78 % load (turbine and bypass as parallel nozzles; the mixed temperature after the turbocharger follows from the share that expands). Humid air: water content from outside temperature and relative humidity, vapour compressed with the air, condensation in the scavenge air cooler down to saturation at scavenge pressure and temperature with the heat of condensation to the cooling water, water mist catcher with drain; carry-over into the cylinders when the catcher is full. Indicated efficiency falls with the air excess and with the relative wall heat loss at low load |
+| Shaft line (`shaft.js`) | Journal bearings of stern tube and intermediate shaft by Petroff's relation with boundary friction below a limit of the bearing number, viscosity by temperature, friction power and heat balance to sea, circulating oil, cooling water and air; thrust bearing with tilting pads loaded by the propeller thrust; stern tube oil pressure from the head of the gravity tank in use against the sea pressure from the draught aft; flow through aft and forward seal, water in the oil (emulsified and settled), sample and drain; wear of the seal by excess pressure; earthing device; torsion meter. Dimensions and limits the simulator's own |
 | Hydraulic power supply (`hps.js`) | Oil taken by exhaust valve actuators (per revolution) and fuel boosters (per revolution and fuel index) plus leakage; three engine-driven swash plate pumps turning with the engine, two electric start-up pumps with relief valve; pressure from the balance of oil on the compliance of nitrogen accumulators (p·V^1.4) and oil; set point following the load, feed-forward and PI control of the swash plates; load limiter; start interlock; filter with differential pressure and pump suction pressure; effect of the pressure on injection quantity, combustion and cylinder balance. Arrangement and load with one pump out after the engine maker's project guide, dimensions and settings the simulator's own |
 | Indicator diagram (`ui/indicator.js`) | Crank-angle-resolved single-zone cylinder: polytropic compression, Wiebe heat release, expansion; scaled to the maximum pressure and indicated mean pressure of the mean-value model |
 | Remote control (`mecontrol.js`) | Start sequence on air with fuel-on speed, starting air consumption, PI speed governor, scavenge-air and torque limiters, load-up programme, barred speed range, control position transfer, slow-down and shut-down logic, start interlocks; telegraph with reply, wrong-way detection (lever, reversing lever or firing direction against the order, at once after an action of the engineers, after 10 s otherwise); remote control failure holds the last speed setting; governor hunting as a sinusoidal disturbance of the fuel rack; at the local stand the fuel lever sets the rack directly, without governor and limiters |

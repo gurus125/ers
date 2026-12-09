@@ -17,6 +17,7 @@ import { FWG } from '../models/fwg.js';
 import { BLR } from '../models/boiler.js';
 import { SG } from '../models/steering.js';
 import { HPS } from '../models/hps.js';
+import { SFT } from '../models/shaft.js';
 const A = [];
 const def = (tag, text, grp, fn, type, lim, dly = 2, inh = null, act = '') => A.push({ tag, text, grp, fn, type, lim, dly, inh, act });
 
@@ -86,8 +87,17 @@ def('ME-TELEG', 'Engine telegraph - order not acknowledged', 'ME', (s) => s.mec.
 def('ME-WRONGWAY', 'WRONG WAY - engine or levers opposite to the telegraph order', 'ME', (s) => s.mec.wrongWay, 'on', 1, 1);
 def('ME-BARRED', 'ME running in the barred speed range 52-60 rpm (torsional vibration)', 'ME', (s) => (Math.abs(s.me.rpm) > MEC.barLo + 0.5 && Math.abs(s.me.rpm) < MEC.barHi - 0.5 && s.me.idx > 3 ? 1 : 0), 'on', 1, 30);
 def('ME-BLW', 'Auxiliary blower failure', 'ME', (s) => (s.m.blw1.trip || s.m.blw2.trip ? 1 : 0), 'on', 1, 1);
-def('ME-STERN-TH', 'Stern tube bearing temperature high', 'ME', (s) => s.lo.tStern, 'hi', 65, 10, null, 'sldc');
+def('ME-STERN-TH', 'Stern tube aft bearing temperature high', 'ME', (s) => s.lo.tStern, 'hi', 65, 10, null, 'sldc');
 def('ME-STERN-TK', 'Stern tube LO gravity tank level low', 'ME', (s) => s.lo.stTank, 'lo', 0.3, 5);
+def('ST-TK-H', 'Stern tube LO gravity tank level high (water entering at the aft seal?)', 'ME', (s) => s.lo.stTank, 'hi', 0.9, 30);
+def('ST-DP-L', 'Stern tube oil pressure not above the sea pressure at the aft seal', 'ME', (s) => s.sft.dp, 'lo', SFT.dpLow, 60);
+def('ST-DP-H', 'Stern tube oil pressure far above the sea pressure (gravity tank for this draught?)', 'ME', (s) => s.sft.dp, 'hi', SFT.dpHigh, 60, (s) => !run(s));
+def('ST-FWD-TH', 'Stern tube forward bearing temperature high', 'ME', (s) => s.sft.tFwd, 'hi', 65, 10);
+def('ST-FWD-TK', 'Stern tube forward seal tank level low', 'ME', (s) => s.sft.fwdTk, 'lo', 0.3, 10);
+def('IB-TH', 'Intermediate shaft bearing temperature high', 'ME', (s) => s.sft.tIb, 'hi', 60, 10);
+def('IB-THH', 'Intermediate shaft bearing temperature high-high - SLOW DOWN', 'ME', (s) => s.sft.tIb, 'hi', 75, 5, null, 'sldc');
+def('IB-LVL', 'Intermediate shaft bearing oil level low', 'ME', (s) => s.sft.ibLvl, 'lo', 0.4, 10);
+def('SH-EARTH', 'Shaft earthing device: potential between shaft and hull high', 'ME', (s) => s.sft.mV, 'hi', SFT.mvAlarm, 60);
 // ---- cooling ----
 def('SW-PL', 'Sea water cooling pressure low', 'COOL', (s) => s.sw.p, 'lo', 1.0, 4, (s) => !bus(s));
 def('SW-STR', 'Sea chest strainer differential pressure high', 'COOL', (s) => s.sw.dpStr, 'hi', 0.5, 5);

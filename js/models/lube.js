@@ -99,7 +99,7 @@ export function stepLube(s, dt) {
   }
   for (let k = 1; k <= 6; k++) mist += 1.2 * (f['liner' + k] || 0) * rpmF;
   lo.mist = lag(lo.mist, mist, 20, dt);
-  lo.tThrust = lag(lo.tThrust, lo.tIn + (rpmF > 0.02 ? 5 + 16 * Math.abs(s.ship.thrust) / 9.3e5 : 0) + 45 * (f.thrust_brg || 0) * (0.3 + rpmF) + noOil * 60, 60, dt);
+  lo.tThrust = lag(lo.tThrust, lo.tIn + (s.sft ? s.sft.dtThr : 0) + 45 * (f.thrust_brg || 0) * (0.3 + rpmF) + noOil * 60, 60, dt);
   lo.pTc = lo.pIn * 0.72;
   lo.tTc = lag(lo.tTc, lo.tIn + 22 * me.ntc * me.ntc + 45 * (f.tc_bearing || 0) * me.ntc, 30, dt);
 
@@ -135,9 +135,7 @@ export function stepLube(s, dt) {
     if (corr + dry > 2) { const d = 2e-6 * (corr + dry - 2) * dt; for (let k = 1; k <= 6; k++) f['liner' + k] = Math.min(0.9, (f['liner' + k] || 0) + d * (0.9 + 0.04 * k)); }   // training time scale: hours, not weeks
   }
 
-  // ---- stern tube ----
-  lo.stTank = clamp(lo.stTank - (f.st_seal || 0) * 0.00012 * dt, 0, 1);
-  lo.tStern = lag(lo.tStern, env.tSea + (rpmF > 0.02 ? 10 + 20 * rpmF : 0) + (m.stlo.on ? 0 : 8 * rpmF) + (lo.stTank < 0.05 ? 35 * rpmF : 0) + 30 * (f.st_brg || 0) * rpmF, 300, dt);
+  // the stern tube (gravity tank level lo.stTank, bearing temperature lo.tStern) is part of the shaft line model
 
   m.lop1.lf = m.lop2.lf = clamp(lo.pDis / 4.2, 0.3, 1.2);
 }

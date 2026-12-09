@@ -28,6 +28,7 @@ import { BLR, o2Dry } from '../js/models/boiler.js';
 import { SG, waterTorque, gearK } from '../js/models/steering.js';
 import { HPS, hpsDemand, accOil } from '../js/models/hps.js';
 import { ME } from '../js/models/mainengine.js';
+import { SFT, seaPressure, oilPressure, tankInUse } from '../js/models/shaft.js';
 import { hfg, CP_W } from '../js/core/props.js';
 import { pSat, CP_SW } from '../js/core/props.js';
 import { fuelSums, fuelOnBoard, ciiRating } from '../js/models/voyage.js';
@@ -525,6 +526,33 @@ test('B-18', 'Table 4-3 item 1.1.1 (main engine; provided in addition: hydraulic
       && P.u[0] >= 98 && P.u[1] <= 2 && P.u[2] >= 98 && P.load > 58 && P.load < 72 && P.lim && lo > HPS.pLow && !P.sld && !P.sd && P.al
       && L.al && Math.abs(L.dq - L.lk) < 0.02 && Math.abs(L.p - 300) < 2 && lkHalf > 0.8 * L.lk && U.lk === 0 && !U.al && Math.abs(U.rpm - 65) < 2 && U.t4 < 150 && !U.sld;
     return { pass: !!pass, obs: `stand-by ${pSt.toFixed(0)} bar; pump stopped: ${hold.toFixed(0)} s above ${HPS.accP0} bar (${f1(v0)} l stored / leakage = ${calc.toFixed(0)} s); console: "${blk}", engine ${noStart ? 'not started' : 'STARTED'}; with pump No.2: running after ${tGo.toFixed(0)} s, ${D.p.toFixed(0)} bar at ${D.rpm.toFixed(0)} r/min, start-up pump ${D.on ? 'still running' : 'stopped by itself'}; at sea ${f1(N.p)} bar, stroke ${(N.u * 100).toFixed(0)} %, delivered ${f2(N.q)} l/s, taken ${f2(N.qd)} l/s, from speed and index ${f2(N.calc)} l/s, pumps ${N.kW.toFixed(0)} kW; pump No.2 out: strokes ${P.u.join(' / ')} %, load ${N.load.toFixed(0)} → ${P.load.toFixed(0)} % at ${P.rpm.toFixed(0)} r/min, lowest pressure ${lo.toFixed(0)} bar; leak ${f2(L.lk)} l/s: delivery +${f2(L.dq)} l/s at ${L.p.toFixed(0)} bar, ${f2(lkHalf)} l/s at half ahead; unit shut: leak ${f2(U.lk)} l/s, ${U.rpm.toFixed(0)} r/min on five cylinders, exhaust No.4 ${U.t4.toFixed(0)} °C, No.1 ${U.t1.toFixed(0)} °C` };
+  });
+
+test('B-19', 'Table 4-3 item 1.1.1 (stern tube system; provided in addition: thrust, intermediate and stern tube bearings by their oil film, two gravity tanks for two draughts, seals, earthing device)', 'Shaft line: bearings in balance, stern tube oil against the sea, a leaking aft seal, the wrong gravity tank, the intermediate bearing',
+  'At sea, loaded, read the shaft line after an hour. Let the aft seal fail and read the loss for 20 minutes; change over to the LOW gravity tank and read again for 20 minutes. On a second ship in ballast read the pressure at the seal on the HIGH tank, wait a quarter of an hour, change to the LOW tank. On a third ship block the cooling of the intermediate bearing and wait two hours. On a fourth let its oil leak, top up when the level alarm comes and wait ten minutes.',
+  'Stern tube and intermediate bearings between 40 and 55 °C; the friction of the aft bearing equal to the heat it gives off within 3 %; oil ' + SFT.dpRef + ' bar above the sea within 0.1 bar; loss below 0.2 l in the hour. Seal failed: 35 to 55 l/h to the sea and the tank falling by that amount. On the LOW tank: oil below the sea, alarm, loss below 12 % of before, water coming in and the tank rising. In ballast: more than ' + SFT.dpHigh + ' bar on the HIGH tank with an alarm, 0.2 to ' + SFT.dpHigh + ' bar on the LOW tank without one. Intermediate bearing without cooling: temperature alarm after 20 to 60 minutes, settling below the slow-down limit. Losing oil: level alarm while the temperature is still normal; topped up, no temperature alarm.',
+  'The shaft line is watched by a handful of readings that hardly ever move, so the trainee must know what each of them means when it does: which way the oil goes at the aft seal, why a ship has two gravity tanks, and how much time an oil level alarm leaves.',
+  () => {
+    const a = ic('sea'), A = a.s, x = A.sft, l0 = x.lost; a.run(3600);
+    const N = { tA: x.tAft, tF: x.tFwd, tI: x.tIb, tT: A.lo.tThrust, bal: x.pAft / (SFT.uaSea * (x.tAft - A.env.tSea) + SFT.uaCirc * (x.tAft - A.env.tER)), dp: x.dp, loss: x.lost - l0, kW: x.pLoss, calc: oilPressure('high', x.tkH) - seaPressure(A.bal.dA) };
+    a.fault('st_seal', 1); a.run(60); const k1 = x.tkH, l1 = x.lost, w1 = x.water; a.run(1200);
+    const H = { rate: (x.lost - l1) * 3, bal: (k1 - x.tkH) * SFT.vTank - (x.lost - l1) + (x.water - w1) };
+    a.valve('stHigh', 0, 'Stern tube: valve of the HIGH gravity tank'); a.run(3); a.valve('stLow', 1, 'Stern tube: valve of the LOW gravity tank'); a.run(180); const k2 = x.tkL, l2 = x.lost, w2 = x.water; a.run(1200);
+    const L = { dp: x.dp, out: (x.lost - l2) * 3, wat: (x.water - w2) * 3, up: x.tkL - k2, al: alarm(A, 'ST-DP-L'), use: tankInUse(A), tA: x.tAft };
+    const b = ic('sea'), B = b.s; B.bal.cargo = 0; Object.assign(B.bal.t, { fpt: 300, w1p: 2400, w1s: 2400, w2p: 2900, w2s: 2900, apt: 780 }); b.run(900);
+    const P = { dA: B.bal.dA, dp: B.sft.dp, al: alarm(B, 'ST-DP-H') }; b.valve('stHigh', 0, 'Stern tube: valve of the HIGH gravity tank'); b.run(3); b.valve('stLow', 1, 'Stern tube: valve of the LOW gravity tank'); b.run(600);
+    const Q = { dp: B.sft.dp, al: alarm(B, 'ST-DP-H') || alarm(B, 'ST-DP-L') };
+    const c = ic('sea'), C = c.s; c.fault('ib_cool', 1); const tC = until(c, (z) => alarm(z, 'IB-TH'), 7200, 5); c.run(7200 - Math.max(tC, 0));
+    const I = { t: tC, T: C.sft.tIb, hh: alarm(C, 'IB-THH'), sld: C.mec.sld };
+    const d = ic('sea'), D = d.s; d.fault('ib_oil', 1); const tL = until(d, (z) => alarm(z, 'IB-LVL'), 3600, 5), tAt = D.sft.tIb; d.set('sft.req', 'ib', 'Intermediate shaft bearing: oil topped up'); d.run(600);
+    const O = { t: tL, tAt, T: D.sft.tIb, lvl: D.sft.ibLvl, al: alarm(D, 'IB-TH') };
+    const pass = [N.tA, N.tF, N.tI].every((t) => t > 40 && t < 55) && Math.abs(N.bal - 1) < 0.03 && Math.abs(N.dp - SFT.dpRef) < 0.1 && Math.abs(N.dp - N.calc) < 0.01 && N.loss < 0.2
+      && H.rate > 35 && H.rate < 55 && Math.abs(H.bal) < 0.2
+      && L.use === 'low' && L.dp < 0 && L.al && L.out < 0.12 * H.rate && L.wat > 5 && L.up > 0.02
+      && P.dp > SFT.dpHigh && P.al && Q.dp > 0.2 && Q.dp < SFT.dpHigh && !Q.al
+      && I.t > 1200 && I.t < 3600 && I.T < 75 && !I.hh && !I.sld
+      && O.t > 300 && Math.abs(O.tAt - N.tI) < 2 && O.lvl > 0.5 && !O.al && O.T < 55;
+    return { pass: !!pass, obs: `after an hour: aft ${f1(N.tA)} °C, forward ${f1(N.tF)} °C, intermediate ${f1(N.tI)} °C, thrust pads ${f1(N.tT)} °C; friction / heat given off ${N.bal.toFixed(3)}; oil +${N.dp.toFixed(2)} bar above the sea (from tank height and draught: +${N.calc.toFixed(2)} bar), ${N.loss.toFixed(2)} l lost, friction of the shaft line ${f1(N.kW)} kW; seal failed: ${H.rate.toFixed(0)} l/h to the sea, balance of the tank ${H.bal.toFixed(2)} l; LOW tank: ${L.dp.toFixed(2)} bar, ${L.al ? 'alarm' : 'NO alarm'}, oil out ${f1(L.out)} l/h, water in ${f1(L.wat)} l/h, tank +${(L.up * 100).toFixed(0)} %; ballast, draught aft ${f1(P.dA)} m: HIGH tank +${P.dp.toFixed(2)} bar${P.al ? ' with alarm' : ''}, LOW tank +${Q.dp.toFixed(2)} bar${Q.al ? ' WITH alarm' : ''}; intermediate bearing without cooling: alarm after ${(I.t / 60).toFixed(0)} min, ${f1(I.T)} °C after two hours${I.sld ? ', SLOW-DOWN' : ''}; losing oil: level alarm after ${(O.t / 60).toFixed(0)} min at ${f1(O.tAt)} °C, topped up to ${(O.lvl * 100).toFixed(0)} %, ${f1(O.T)} °C ten minutes later` };
   });
 
 // ------------------------------------------------------------------ Table 4-5 operating environment

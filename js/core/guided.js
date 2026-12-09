@@ -385,6 +385,23 @@ export const GUIDES = [
     ],
   },
   {
+    id: 'sttank', ic: 'inport', title: 'Stern tube: gravity tank for the ballast draught, checks of the shaft line',
+    situation: 'In port. The cargo has been discharged and ballast taken; the draught aft is less than half of the loaded draught. The stern tube is still on the HIGH gravity tank. The LOW tank is half empty, the forward seal tank and the oil of the intermediate shaft bearing are low, the stern tube oil pump is stopped.',
+    prepare: (sim) => { const s = sim.s, x = s.sft; s.bal.cargo = 0; Object.assign(s.bal.t, { fpt: 300, w1p: 2400, w1s: 2400, w2p: 2900, w2s: 2900, apt: 780 }); s.v.stHigh = 1; s.v.stLow = 0; x.tkH = 0.7; x.tkL = 0.45; x.fwdTk = 0.42; x.ibLvl = 0.45; x.sT = -1; x.water = 0; x.wFree = 0; s.m.stlo.cmd = 0; s.m.stlo.on = 0; },
+    intro: 'The stern tube is filled with oil; lip seals at both ends keep it in and the sea out. The oil must stand a little above the sea at the aft seal, 0.3 to 0.5 bar: less and sea water finds its way in, much more and the lips are pressed hard on the shaft, wear, and oil goes to the sea. The pressure comes from the height of a gravity tank, the sea pressure from the draught. So a ship with two very different draughts has two tanks: HIGH for the loaded, LOW for the ballast draught. This procedure changes the tank after discharging and goes round the shaft line before departure.',
+    steps: [
+      { text: 'Read the draught aft and the pressures at the aft seal: on the HIGH tank the oil is now far more than 0.6 bar above the sea', page: 'shaft', once: true, done: (s) => s.bal.dA < 8 && s.sft.dp > 0.6 },
+      { text: 'LOW gravity tank topped up to between 60 and 90 %', page: 'shaft', done: (s) => s.sft.tkL >= 0.6 && s.sft.tkL <= 0.9 },
+      { text: 'Valve of the HIGH tank shut first, then the valve of the LOW tank open (both open: the HIGH tank runs over through the LOW tank)', page: 'shaft', done: (s) => !s.v.stHigh && !!s.v.stLow && s.sft.tkL >= 0.6 },
+      { text: 'Oil between 0.2 and 0.6 bar above the sea at the aft seal', page: 'shaft', done: (s) => !s.v.stHigh && !!s.v.stLow && s.sft.dp > 0.2 && s.sft.dp < 0.6 },
+      { text: 'Oil sample drawn from the stern tube: clear, no water', page: 'shaft', once: true, done: (s) => !s.v.stHigh && s.sft.sT >= 0 && s.sft.sW < 0.2 },
+      { text: 'Forward seal tank topped up above 60 %', page: 'shaft', done: (s) => s.sft.fwdTk > 0.6 },
+      { text: 'Intermediate shaft bearing: oil above 60 %, cooling water open', page: 'shaft', done: (s) => s.sft.ibLvl > 0.6 && !!s.v.ibCw && !!s.v.ltAux },
+      { text: 'Stern tube lubricating oil pump running', page: 'shaft', done: (s) => !!s.m.stlo.on },
+      { text: 'The tank in use never empty: level above 30 %', page: 'shaft', keep: true, done: (s) => s.lo.stTank > 0.3 },
+    ],
+  },
+  {
     id: 'airtest', ic: 'sea', title: 'Starting air compressors: test run of the stand-by machine, draining the receivers',
     situation: 'At sea. No.1 compressor is the lead and keeps the receivers between 25 and 30 bar; No.2 has not run for a week. The receivers have not been drained for some days.',
     prepare: (sim) => { const a = sim.s.air; a.lead = 1; a.auto1 = 1; a.auto2 = 1; a.m1 *= 27.5 / (a.p1 + 1.013); a.m2 *= 27.5 / (a.p2 + 1.013); a.w1 = 3; a.w2 = 2.5; },

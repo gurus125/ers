@@ -58,8 +58,12 @@ add('lo_filter', 'Lubrication', 'LO automatic filter clogging');
 add('lo_leak', 'Lubrication', 'LO sump leakage (level falling)');
 add('lo_water', 'Lubrication', 'Water ingress into LO sump');
 add('loc_foul', 'Lubrication', 'LO cooler fouled');
-add('st_seal', 'Lubrication', 'Stern tube aft seal leaking');
-add('st_brg', 'Lubrication', 'Stern tube bearing overheating');
+add('st_seal', 'Lubrication', 'Stern tube aft seal leaking', true, 'Oil goes to the sea while its pressure is above the sea pressure, sea water comes in while it is below; the level of the gravity tank tells which. Use the tank that gives the smallest difference, drain the water at the stern tube, top up, report the loss');
+add('st_brg', 'Lubrication', 'Stern tube bearing overheating', true, 'A damaged bearing surface: the temperature follows the shaft speed. Reduce the speed until it settles below the alarm');
+add('st_fwdseal', 'Lubrication', 'Stern tube forward seal leaking into the engine room', true, 'The small tank of the forward seal empties into the bilge; once it is empty the lips run dry and stern tube oil follows');
+add('ib_cool', 'Lubrication', 'Intermediate shaft bearing: cooling coil blocked', true, 'Without cooling water the bearing settles at a higher temperature, set by the shaft speed');
+add('ib_oil', 'Lubrication', 'Intermediate shaft bearing: oil leaking from the housing', true, 'The oil ring no longer dips into the sump below about one third level: top up in time, or the bearing is lost');
+add('sh_earth', 'Main engine', 'Shaft earthing device: brushes worn, slip ring dirty', true, 'The potential between shaft and hull rises; the current then passes through the oil film of the bearings (spark erosion)');
 // fuel
 add('fo_filter', 'Fuel', 'FO automatic filter clogging');
 add('fo_water', 'Fuel', 'Water contamination of HFO service tank');

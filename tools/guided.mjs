@@ -233,6 +233,18 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   T('the accumulators held the pressure for a while, the start was blocked without it; the engine took over and gave the supply back to the start-up pump', o.hold > 30 && o.hold < 120 && /Hydraulic/.test(o.blk) && Math.abs(o.p - 225) < 5 && o.off && !!s.m.hsp2.on && !s.m.hsp1.on && h.p > 170, `${o.hold.toFixed(0)} s to 20 bar; ${o.p.toFixed(0)} bar at dead slow; ${h.p.toFixed(0)} bar on pump No.2 after the stop`);
 }
 {
+  const g = GUIDE_BY_ID.sttank, sim = start(g), s = sim.s, x = s.sft; sim.run(5);
+  T('stern tube tank for the draught: in ballast the HIGH tank holds the oil far too high above the sea', s.bal.dA < 6 && x.dp > 0.7 && !!s.v.stHigh && x.tkL < 0.5, `draught aft ${s.bal.dA.toFixed(1)} m, +${x.dp.toFixed(2)} bar`);
+  const r = follow(sim, 'sttank', (q) => {
+    q.run(5); q.set('sft.req', 'tkL', 'Stern tube LOW gravity tank topped up'); q.run(3);
+    q.valve('stHigh', 0, 'Stern tube: valve of the HIGH gravity tank'); q.run(3); q.valve('stLow', 1, 'Stern tube: valve of the LOW gravity tank'); q.run(30);
+    q.set('sft.req', 'sample', 'Stern tube: oil sample drawn'); q.run(3);
+    q.set('sft.req', 'fwd', 'Forward seal tank topped up'); q.run(3); q.set('sft.req', 'ib', 'Intermediate shaft bearing: oil topped up'); q.run(3);
+    q.motor('stlo', 'start'); q.run(10);
+  }); report(r);
+  T('on the LOW tank the oil stands 0.2 to 0.6 bar above the sea; nothing was lost on the way', x.dp > 0.2 && x.dp < 0.6 && x.lost < 1 && x.tkH > 0.65 && s.al.n === 0, `+${x.dp.toFixed(2)} bar`);
+}
+{
   const g = GUIDE_BY_ID.combustion, sim = start(g), s = sim.s, c = s.stm.cmb;
   T('combustion check: boiler on residual fuel in AUTO, the air left 12 % short', !!s.fo.blrSel && !!s.stm.brn.auto && c.trim === -0.12 && s.stm.brn.state === 'fire', `O2 ${c.o2.toFixed(1)} % at ${(s.stm.brn.load * 100).toFixed(0)} % firing rate`);
   let seen = null;

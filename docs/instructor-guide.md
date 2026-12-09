@@ -1230,7 +1230,40 @@
 - Shut the inlet valve of the leaking unit only. That cylinder no longer injects fuel and its exhaust valve stays shut; the other five carry the load.
 - Below 25 % load the exhaust temperature deviation of the dead cylinder gives no slow-down. Do not ask more of five cylinders than the bridge has ordered.
 
-## Guided procedures (23)
+### 37. Stern tube: aft seal damaged by a fishing line
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · operate main and auxiliary machinery and associated control systems · ensure compliance with pollution-prevention requirements · A-III/2 · detect and identify the cause of machinery malfunctions |
+| Initial condition | Full away at sea |
+| Time allowed | 60 min (simulated) |
+
+**Briefing.** Sea passage, loaded, full ahead. The ship has passed through fishing gear. The stern tube is filled with oil from the HIGH gravity tank, which holds the oil about 0.3 bar above the sea at the aft seal. Watch the shaft line. If the aft seal is damaged, oil goes to the sea for as long as its pressure is above the sea: find out, report, and bring the loss down without losing the stern tube bearing. The engine stays at full ahead.
+
+**Programmed events** at 0:20, 2:00, 12:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| LOW gravity tank in use, valve of the HIGH tank shut: oil pressure at the aft seal no longer above the sea | 25 | action |
+| Change-over made before 25 litres of oil were lost to the sea | 20 | action |
+| Oil sample drawn after the change-over | 15 | action |
+| Water drained at the stern tube after the change-over | 15 | action |
+| The tank in use never below 30 % nor above 90 %, never both valves open or both shut for more than two minutes | 10 | maintain |
+| Engine kept at full ahead: no slow-down, stern tube bearings below 60 °C | 15 | maintain |
+
+**Malfunctions to be diagnosed (5 points each):** Lubrication – Stern tube aft seal leaking.
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Shaft line & stern tube": the level of the gravity tank in use should not move in an hour. A sound seal takes about two litres a day.
+- A falling level with the oil pressure above the sea means oil to the sea. Report the defect: it is a discharge of oil.
+- The loss follows the pressure difference. The LOW tank stands lower: with it the oil is slightly below the sea at this draught and the loss all but stops.
+- Change over without both valves open at the same time: the HIGH tank would run over through the LOW tank. Shut HIGH, open LOW.
+- Now a little sea water comes in instead and the level of the LOW tank rises slowly. Draw a sample, and drain the water at the lowest point of the stern tube; repeat it every watch.
+- Keep an eye on the bearing temperature: water in the oil weakens the film. Top up the tank you no longer use only after the repair.
+
+## Guided procedures (24)
 
 For the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. Procedures that begin from a situation (water in the bilges, a bunker barge alongside, a black-out, a scavenge fire) set it when the initial condition is loaded with the button on their page; the two emergencies can so be practised by a trainee alone, as often as needed, before they are met in a scored exercise. A procedure followed is noted in the event log (`GUIDE`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.
 
@@ -1552,6 +1585,20 @@ From the initial condition *Stand-by for departure*, with this situation set whe
 8. Engine stopped again: the start-up pump comes back by itself and holds the start-up pressure
 9. All six cylinder units in service (inlet valves open), no leakage alarm, pressure never above 315 bar *(to hold throughout)*
 
+### Stern tube: gravity tank for the ballast draught, checks of the shaft line
+
+From the initial condition *In port - plant warm*, with this situation set when it is loaded from the page of the procedure: In port. The cargo has been discharged and ballast taken; the draught aft is less than half of the loaded draught. The stern tube is still on the HIGH gravity tank. The LOW tank is half empty, the forward seal tank and the oil of the intermediate shaft bearing are low, the stern tube oil pump is stopped. The stern tube is filled with oil; lip seals at both ends keep it in and the sea out. The oil must stand a little above the sea at the aft seal, 0.3 to 0.5 bar: less and sea water finds its way in, much more and the lips are pressed hard on the shaft, wear, and oil goes to the sea. The pressure comes from the height of a gravity tank, the sea pressure from the draught. So a ship with two very different draughts has two tanks: HIGH for the loaded, LOW for the ballast draught. This procedure changes the tank after discharging and goes round the shaft line before departure.
+
+1. Read the draught aft and the pressures at the aft seal: on the HIGH tank the oil is now far more than 0.6 bar above the sea
+2. LOW gravity tank topped up to between 60 and 90 %
+3. Valve of the HIGH tank shut first, then the valve of the LOW tank open (both open: the HIGH tank runs over through the LOW tank)
+4. Oil between 0.2 and 0.6 bar above the sea at the aft seal
+5. Oil sample drawn from the stern tube: clear, no water
+6. Forward seal tank topped up above 60 %
+7. Intermediate shaft bearing: oil above 60 %, cooling water open
+8. Stern tube lubricating oil pump running
+9. The tank in use never empty: level above 30 % *(to hold throughout)*
+
 ### Starting air compressors: test run of the stand-by machine, draining the receivers
 
 From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: At sea. No.1 compressor is the lead and keeps the receivers between 25 and 30 bar; No.2 has not run for a week. The receivers have not been drained for some days. A starting air compressor brings the air to 30 bar in two steps and cools it after each. The gauge between the stages is the one to read first: nothing sets that pressure but the two stages themselves, so it moves as soon as one of them, a cooler or a drain is not in order. The machine starts unloaded with its drains open and is loaded after a few seconds. Air that is compressed and cooled can hold only a fraction of its water: the rest is drained at the separators, and what condenses later in the receivers has to be let out by hand.
@@ -1569,7 +1616,7 @@ From the initial condition *Full away at sea*, with this situation set when it i
 11. Drain receiver 2 in the same way
 12. Starting air above 25 bar *(to hold throughout)*
 
-## Malfunction library (317)
+## Malfunction library (321)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -1639,6 +1686,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Hydraulic accumulators: diaphragms failed, nitrogen lost | variable | The pressure swings with every injection, the cylinders get unequal quantities of fuel; start-up pressure comes and goes quickly |
 | Hydraulic oil automatic filter: back-flushing failed, filter clogging | variable | Differential pressure rises with the minutes; change over to the redundant filter before the pumps lose their suction |
 | Hydraulic safety valve lifts early | variable | Pressure stays below the set point at high load although the pumps are on full stroke; poorer combustion, higher exhaust temperatures |
+| Shaft earthing device: brushes worn, slip ring dirty | variable | The potential between shaft and hull rises; the current then passes through the oil film of the bearings (spark erosion) |
 
 ### Turbocharger
 
@@ -1686,8 +1734,11 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | LO sump leakage (level falling) | variable |  |
 | Water ingress into LO sump | variable |  |
 | LO cooler fouled | variable |  |
-| Stern tube aft seal leaking | variable |  |
-| Stern tube bearing overheating | variable |  |
+| Stern tube aft seal leaking | variable | Oil goes to the sea while its pressure is above the sea pressure, sea water comes in while it is below; the level of the gravity tank tells which. Use the tank that gives the smallest difference, drain the water at the stern tube, top up, report the loss |
+| Stern tube bearing overheating | variable | A damaged bearing surface: the temperature follows the shaft speed. Reduce the speed until it settles below the alarm |
+| Stern tube forward seal leaking into the engine room | variable | The small tank of the forward seal empties into the bilge; once it is empty the lips run dry and stern tube oil follows |
+| Intermediate shaft bearing: cooling coil blocked | variable | Without cooling water the bearing settles at a higher temperature, set by the shaft speed |
+| Intermediate shaft bearing: oil leaking from the housing | variable | The oil ring no longer dips into the sump below about one third level: top up in time, or the bearing is lost |
 
 ### Fuel
 
@@ -1960,7 +2011,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 | Provision Rooms Defrost Heaters: overload trip | on/off |  |
 
-## Alarm list (315)
+## Alarm list (324)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -2028,8 +2079,17 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | ME-WRONGWAY | WRONG WAY - engine or levers opposite to the telegraph order | status | 1 |
 | ME-BARRED | ME running in the barred speed range 52-60 rpm (torsional vibration) | status | 30 |
 | ME-BLW | Auxiliary blower failure | status | 1 |
-| ME-STERN-TH | Stern tube bearing temperature high | > 65 | 10 |
+| ME-STERN-TH | Stern tube aft bearing temperature high | > 65 | 10 |
 | ME-STERN-TK | Stern tube LO gravity tank level low | < 0.3 | 5 |
+| ST-TK-H | Stern tube LO gravity tank level high (water entering at the aft seal?) | > 0.9 | 30 |
+| ST-DP-L | Stern tube oil pressure not above the sea pressure at the aft seal | < 0.08 | 60 |
+| ST-DP-H | Stern tube oil pressure far above the sea pressure (gravity tank for this draught?) | > 0.6 | 60 |
+| ST-FWD-TH | Stern tube forward bearing temperature high | > 65 | 10 |
+| ST-FWD-TK | Stern tube forward seal tank level low | < 0.3 | 10 |
+| IB-TH | Intermediate shaft bearing temperature high | > 60 | 10 |
+| IB-THH | Intermediate shaft bearing temperature high-high - SLOW DOWN | > 75 | 5 |
+| IB-LVL | Intermediate shaft bearing oil level low | < 0.4 | 10 |
+| SH-EARTH | Shaft earthing device: potential between shaft and hull high | > 80 | 60 |
 | SW-PL | Sea water cooling pressure low | < 1 | 4 |
 | SW-STR | Sea chest strainer differential pressure high | > 0.5 | 5 |
 | LT-TH | LT cooling fresh water temperature high | > 42 | 10 |

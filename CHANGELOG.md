@@ -7,6 +7,60 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.28.0 – 2026-12-09
+
+Shaft line and stern tube.
+
+Between the engine and the propeller there was one line of code: a stern tube temperature that
+followed the shaft speed, and a gravity tank that emptied when the seal leaked. The shaft line
+is now a model of its own.
+
+- **Bearings by their oil film** (`js/models/shaft.js`). Stern tube bearings and the intermediate
+  shaft bearing are journal bearings after Petroff: the friction follows viscosity × speed /
+  pressure, and the viscosity falls as the oil warms, so a sound bearing finds its own
+  temperature (about 45 °C at sea). Below a limit of the bearing number the film breaks down and
+  boundary friction takes over: a bearing that has lost its oil is gone within minutes. The
+  thrust bearing has tilting pads loaded by the thrust of the propeller model. Each bearing has
+  a heat balance: to the sea, to the circulating oil, to its cooling water or to the air.
+- **Stern tube oil against the sea.** The oil stands under the head of a gravity tank, the sea
+  presses with the draught aft. Two tanks: HIGH for the loaded, LOW for the ballast draught.
+  On the HIGH tank in ballast the lips of the turning seal are overloaded, wear and begin to
+  leak; on the LOW tank when loaded the oil is below the sea.
+- **The aft seal** passes in proportion to its damage and to the pressure difference, in either
+  direction: oil to the sea (the tank falls) or sea water into the oil (the tank rises). Water
+  emulsifies while the shaft turns and settles at the drain when it stands; it shows in a
+  sample (clear, hazy, milky) and weakens the oil film of the aft bearing. The oil lost to the
+  sea is counted.
+- **Forward seal** with its own small tank: a leak empties it into the bilge, then the lips run
+  dry and stern tube oil follows.
+- **Intermediate shaft bearing** with an oil ring in its own sump and a cooling coil on the
+  central cooling water: without water it settles some 15 K higher; below one third of its oil
+  the ring no longer dips.
+- **Earthing device** with the potential between shaft and hull, **torsion meter** with torque,
+  power and thrust, and the friction of the whole shaft line (about 20 kW at sea).
+- The page *Shaft line & stern tube* is new (51 pages): the shaft line from propeller to engine
+  with the sea drawn at the draught aft, the pressures of sea and tanks over the draught, and
+  the friction coefficient over the bearing number with the working points of the bearings.
+- Nine new alarms, four new malfunctions (forward seal, cooling coil and oil leak of the
+  intermediate bearing, earthing device); the two old ones (aft seal, stern tube bearing) act
+  through the new model. Seven new jobs, among them the renewal of the aft seal and the bearing
+  in port, the oil charge, and the earthing device, which can be done under way.
+- Exercise 37 (aft seal damaged by a fishing line: find it, report it, bring the loss down with
+  the LOW tank, sample and drain), guided procedure for the change of the gravity tank in
+  ballast and the checks of the shaft line (24 procedures), check-list 48, three conditions for
+  the exercise editor.
+- Functional test B-19 (42 tests). `tools/shaft.mjs` in `npm test`; browser check of the page.
+- States saved by earlier releases: the single gravity tank becomes the HIGH tank.
+
+Everything in this model is the simulator's own design with typical values: shaft and bearing
+dimensions, clearances, oil grades, tank heights, seal flows, heat transfer and all limits.
+The relations (Petroff, tilting pad friction, hydrostatic pressures) are textbook ones. The
+ballast draught of the hull model is small, so the LOW tank holds the oil about 0.5 bar above
+the sea there and 0.1 bar below it at the loaded draught. The friction of the shaft line is
+shown but not taken from the propeller: the ship model keeps its own shaft efficiency. The
+thrust pad temperature now follows the friction of the pads (the same 63 °C at sea, a little
+cooler than before at low speed); the stern tube runs about 6 K cooler than the old formula.
+
 ## 1.27.0 – 2026-12-09
 
 Hydraulic power supply of the main engine.

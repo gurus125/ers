@@ -83,12 +83,12 @@ network or over the internet.
 
 | Area | Content |
 |---|---|
-| Main engine | 6-cylinder 500 × 2000 mm two-stroke, 9000 kW @ 120 rpm, turbocharger with exhaust gas bypass valve, scavenge air cooler with water mist catcher, auxiliary blowers, per-cylinder pressures and temperatures (each cylinder slightly different), indicator diagram, load diagram with live operating point, performance monitoring against shop-trial curves; hydraulic power supply of the electronically controlled engine (automatic and redundant filter, three engine-driven swash plate pumps, two electric start-up pumps, safety and accumulator block, six hydraulic cylinder units with inlet valves; start interlock, pressure set point following the load, load limit when the pumps are on full stroke) |
+| Main engine | 6-cylinder 500 × 2000 mm two-stroke, 9000 kW @ 120 rpm, turbocharger with exhaust gas bypass valve, scavenge air cooler with water mist catcher, auxiliary blowers, per-cylinder pressures and temperatures (each cylinder slightly different), indicator diagram, load diagram with live operating point, performance monitoring against shop-trial curves; hydraulic power supply of the electronically controlled engine (automatic and redundant filter, three engine-driven swash plate pumps, two electric start-up pumps, safety and accumulator block, six hydraulic cylinder units with inlet valves; start interlock, pressure set point following the load, load limit when the pumps are on full stroke); shaft line with thrust bearing, intermediate shaft bearing, oil-lubricated stern tube with gravity tanks for the loaded and the ballast draught, aft and forward seal, earthing device and torsion meter |
 | Remote control | Bridge / ECR / local control, telegraph with reply and sub-telegraph, request for bridge control, wrong-way alarm, start sequence on air, governor, scavenge-air and torque limiters, load-up programme, barred speed range with alarm, slow-down and shut-down system; local (emergency) stand with reversing lever, start air, fuel lever and emergency telegraph |
 | Bridge | Navigation bridge page: telegraph handle, bridge panel of the remote control, shaft speed and speed log, steering stand with hand steering and autopilot, calls to the engine room, group alarm panel of the engine room |
 | Ship | Fixed-pitch propeller (four quadrants), hull resistance with weather, fouling, draught, trim and ice, sea state on the propeller (load swings, racing in heavy weather), steering and heading |
 | Voyage and energy | Fuel and CO₂ account by consumer and grade reconciled with the tanks, fuel per mile and fuel cost, heat balance of the main engine, carbon intensity (EEOI, AER against the required CII with rating A–E), clean-ship speed and power curve with power excess and speed loss, best trim and its cost, just-in-time arrival, departure / noon / arrival reports with CSV export |
-| Maintenance | Running hours of every machine, planned maintenance list with work due and overdue, 245 jobs under a permit to work with conditions tested against the plant (lock-off, valves, engine secured), two working parties, repairs that remove the defect found – 291 of the 317 malfunctions – with cleaning in service and overhaul, work record |
+| Maintenance | Running hours of every machine, planned maintenance list with work due and overdue, 252 jobs under a permit to work with conditions tested against the plant (lock-off, valves, engine secured), two working parties, repairs that remove the defect found – 297 of the 321 malfunctions – with cleaning in service and overhaul, work record |
 | Electrical | 3 diesel generators with local panels at the engines (control position, start interlocks, emergency stop, exhaust temperature of every cylinder), shaft generator with converter, steam turbo generator, emergency generator, shore connection, synchroscope, synchronising lamps and manual synchronising, load-sharing modes, protection relays with adjustable settings and secondary injection test, preferential trips, power management, sequential restart |
 | Insulation and control supply | Unearthed 450 V and 220 V systems with insulation monitors and earth lamps, earth fault tracing by feeder and motor, 500 V insulation tester with isolation and lock-off rules, 24 V DC battery supply with charger and supply test |
 | Cooling | Sea water, central LT fresh water and jacket (HT) circuits with three-way temperature control, preheating |
@@ -102,8 +102,8 @@ network or over the internet.
 | Hull and deck | Ballast system with six tanks and UV treatment plant, draught / trim / heel, deck hydraulic power pack for mooring and anchoring |
 | Inert gas and cargo | Oil-fired inert gas generator with scrubbing tower, oxygen control, automatic venting, deck water seal and pressure control; test switches for its alarms and shut-downs, oxygen analyser calibration; cargo tank pressure and oxygen; cargo discharge by hydraulic power packs and its load on the power plant |
 | Emissions | Continuous emission monitoring (CO₂, SO₂/CO₂ ratio, NOx), wet SOx scrubber in open or closed loop with wash water monitoring, SCR reactor with urea dosing, sea areas with sulphur and NOx limits |
-| Monitoring | 315 alarms (process limits and motor trips) with delays and inhibits, alarm channel test, dead-man alarm and unattended-machinery (UMS) mode, trend recorder, event log, engine log book and voyage reports with CSV export |
-| Training | 5 initial conditions, 23 guided procedures whose steps are verified against the live plant (the next step stays in view on every page) – eleven routine sequences and operations, bunkering, the first start of a generator engine after work, the start of the air conditioning plant, the air cushion of the hydrophore, the pull-down of the provision rooms after stores, the start of the stand-by fuel purifier, the test run of the stand-by air compressor, the combustion check of the boiler, the tests of the steering gear before departure, the checks of the hydraulic power supply before starting and two emergencies, thirteen of them with their situation set, 36 scored exercises plus an exercise editor for instructor-defined ones, 317 instructor malfunctions (immediate or armed for a later time), snapshots, exercise replay at ¼× to 30× with restart from any moment, printable debriefing report, classroom network with messages and collected results, several screens per station, watch teams on one plant with a bridge station, live instructor access, trainee kiosk mode, engine-room sound |
+| Monitoring | 324 alarms (process limits and motor trips) with delays and inhibits, alarm channel test, dead-man alarm and unattended-machinery (UMS) mode, trend recorder, event log, engine log book and voyage reports with CSV export |
+| Training | 5 initial conditions, 24 guided procedures whose steps are verified against the live plant (the next step stays in view on every page) – eleven routine sequences and operations, bunkering, the first start of a generator engine after work, the start of the air conditioning plant, the air cushion of the hydrophore, the pull-down of the provision rooms after stores, the start of the stand-by fuel purifier, the test run of the stand-by air compressor, the combustion check of the boiler, the tests of the steering gear before departure, the checks of the hydraulic power supply before starting, the change of the stern tube gravity tank for the draught and two emergencies, fourteen of them with their situation set, 37 scored exercises plus an exercise editor for instructor-defined ones, 321 instructor malfunctions (immediate or armed for a later time), snapshots, exercise replay at ¼× to 30× with restart from any moment, printable debriefing report, classroom network with messages and collected results, several screens per station, watch teams on one plant with a bridge station, live instructor access, trainee kiosk mode, engine-room sound |
 
 ## Exercises
 
@@ -143,6 +143,7 @@ network or over the internet.
 34. Boiler: black smoke in port
 35. Steering gear: losing oil at sea
 36. Hydraulic power supply: leaking high-pressure pipe
+37. Stern tube: aft seal damaged by a fishing line
 
 Objectives are checked automatically against the plant state; the Assessment page shows the score,
 penalties (black-outs, shut-downs, wrong fault reports) and the record of events.
@@ -209,6 +210,20 @@ All models are first-principles or standard engineering correlations, integrated
   O₂ = 21(λ − 1)/λ; tank pressure from the volume balance of delivered gas, cargo pumped out,
   leakage and pressure / vacuum valves; tank oxygen from the mixing balance.
 - **Auxiliaries** – ideal-gas air receivers, vacuum evaporator.
+- **Shaft line and stern tube** – journal bearings with a full oil film after Petroff,
+  μ = 2π² (η n / p)(r / c), with the viscosity η(t) = η40 · exp(−0.045 (t − 40)); below a bearing
+  number η n / p of about 1e-8 boundary friction is added (Stribeck curve). The friction power
+  μ W π D n heats the bearing, C dT/dt = P − Σ UA (T − T_sink): to the sea, to the circulating
+  oil, to a cooling water coil or to the engine room air, so a sound bearing settles by itself
+  and a damaged one follows the shaft speed. Thrust bearing with tilting pads,
+  μ = 3 √(η U / (p B)), the thrust from the propeller model. The oil in the stern tube stands
+  under the head of a gravity tank, ρ_oil g (h_tank − h_shaft), against the sea,
+  ρ_sea g (draught aft − h_shaft); two tanks for two draughts. The flow through the aft seal
+  follows the difference in either direction, in proportion to the damage: oil to the sea or
+  sea water into the oil, which emulsifies while the shaft turns, settles at rest and weakens
+  the film. All dimensions, clearances, tank heights and limits are the simulator's own, typical
+  for a shaft of this size; the friction of the shaft line (about 0.3 % of the power) is shown
+  but not taken from the propeller.
 - **Hydraulic power supply of the main engine** – the engine has no camshaft: system oil at about
   300 bar injects the fuel and opens the exhaust valves. Oil taken:
   q = z n (V_exh + V_fuel · index/index_MCR) + leakage, the exhaust valve actuators taking the
@@ -328,7 +343,7 @@ full sea speed using only normal operator commands, so they are always consisten
 - the malfunctions that only show in a particular plant state,
 - insulation monitoring and tester, protection relay settings and tests, 24 V DC supply, alarm
   channel test, inert gas alarm tests,
-- all 36 exercises twice: with an idle trainee (must fail) and with a scripted expert (must pass),
+- all 37 exercises twice: with an idle trainee (must fail) and with a scripted expert (must pass),
 - manual synchronising and local control of the main engine,
 - design requirements: steering gear 35°–30° in 28 s on one pump, emergency generator on load within
   45 s, twelve consecutive main engine starts from the receivers, receivers charged within one hour,
@@ -370,6 +385,15 @@ full sea speed using only normal operator commands, so they are always consisten
   tank counter; the flooded condenser, the vacuum breaker, jacket water before vacuum; six hours
   with and without dosing; every malfunction with its signature and its repair under a permit;
   states saved by earlier releases,
+- the shaft line: pressures of sea and gravity tanks, friction coefficient, friction power and
+  thrust bearing as functions; at sea the heat balance of the aft bearing, the consumption of a
+  sound seal, the losses of the shaft line and the torsion meter; every telegraph step and
+  astern; a destroyed aft seal on the HIGH tank (loss, level alarm), on the LOW tank (water
+  coming in, sample, milky oil, warmer bearing), draining running and at rest, no tank open,
+  both valves open; the ballast draught on either tank with the wear of the seal; a damaged
+  stern tube bearing with slow-down; the intermediate bearing without cooling water and losing
+  its oil; the forward seal; the earthing device and its repair under way; every job; states
+  saved by earlier releases,
 - the hydraulic power supply of the main engine: demand, pump capacity, accumulators and
   pressure fluctuation as functions; at rest the time the accumulators hold the pressure against
   the oil stored and the leakage, the start interlock, start-up pumps by hand and in AUTO with
@@ -399,7 +423,7 @@ full sea speed using only normal operator commands, so they are always consisten
   control, the water balance in temperate and tropical air, receiver drains, the control air
   drier, every malfunction with its repair, loss of cooling water, shut filling valves, states
   saved by earlier releases, twelve hours without the trainee,
-- the 41 functional tests of the certification test programme.
+- the 42 functional tests of the certification test programme.
 
 ## Simulator standard (DNV-ST-0033)
 

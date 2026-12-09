@@ -81,6 +81,13 @@ J('jwgas', 'Cooling', 'Cylinder covers and liners: pressure test, change the cra
 
 J('lofilt', 'Lubrication', 'LO automatic filter: clean the filter candles', 1, [], ['lo_filter'], { int: 2000, key: 'me', done: (s) => { s.lo.filt = 0.03; } });
 J('loleak', 'Lubrication', 'LO system: find and repair the leak', 2, [ME_STOP], ['lo_leak']);
+J('staftseal', 'Lubrication', 'Stern tube aft seal: renew the lip rings (ship trimmed by the head or in dock)', 12, [...ME_SAFE, PORT], ['st_seal']);
+J('stbrg', 'Lubrication', 'Stern tube aft bearing: measure the wear-down, dress the bearing surface (in dock)', 16, [...ME_SAFE, PORT], ['st_brg']);
+J('stfwdseal', 'Lubrication', 'Stern tube forward seal: renew the lip rings, fill the seal tank', 5, ME_SAFE, ['st_fwdseal'], { done: (s) => { s.sft.fwdTk = 0.8; } });
+J('stoil', 'Lubrication', 'Stern tube: drain the oil charge, flush, fill with new oil', 4, ME_SAFE, [], { int: 16000, key: 'me', done: (s) => { s.sft.water = 0; s.sft.wFree = 0; s.sft.short = 0; s.sft.tkH = Math.max(s.sft.tkH, 0.7); s.sft.tkL = Math.max(s.sft.tkL, 0.7); } });
+J('ibcoil', 'Lubrication', 'Intermediate shaft bearing: clean the cooling coil', 2, [ME_STOP, shut('ibCw', 'Cooling water to the intermediate shaft bearing')], ['ib_cool']);
+J('ibseal', 'Lubrication', 'Intermediate shaft bearing: renew the seals of the housing, fill with oil', 3, ME_SAFE, ['ib_oil'], { done: (s) => { s.sft.ibLvl = 0.8; } });
+J('earthing', 'Electrical', 'Shaft earthing device: clean the slip ring, renew the brushes', 1, [], ['sh_earth'], { int: 2000, key: 'me' });
 J('lowater', 'Lubrication', 'Find and stop the water ingress into the LO sump', 3, [ME_STOP], ['lo_water']);
 J('loc', 'Lubrication', 'Main LO cooler: clean', 5, [ME_STOP, LO_OFF, shut('ltLoc', 'LT water to the LO cooler')], ['loc_foul'], { int: 8000, key: 'me' });
 J('bowl_lopur', 'Lubrication', 'LO purifier: clean the bowl, renew the seal rings', 2, [locked('lopur'), shut('loPurFeed', 'Feed valve of the LO purifier')], [], { int: 1500, key: 'lopur' });

@@ -12,6 +12,7 @@ import { SEP, discFor, discOf } from '../models/separator.js';
 import { FO } from '../models/fuel.js';
 import { FWG, bpe } from '../models/fwg.js';
 import { pSat } from './props.js';
+import { tankInUse } from '../models/shaft.js';
 
 const run = (s) => s.mec.state === 'run';
 const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
@@ -867,6 +868,37 @@ export const SCENARIOS = [
       { text: 'Hydraulic pressure never below 195 bar with the engine running', pts: 15, maintain: true, check: (s) => s.hps.p >= 195 || Math.abs(s.me.rpm) <= 20 },
       { text: 'Engine kept running: never stopped, no shut-down', pts: 15, maintain: true, check: (s) => !s.mec.sd && Math.abs(s.me.rpm) > 20 },
       { text: 'Telegraph answered, engine on five cylinders at the speed ordered by the bridge', pts: 25, check: (s) => !s.hps.hcu[3] && s.mec.bridgeOrder === 7 && answered(7)(s) && atRpm(7)(s) && !s.hps.limOn },
+    ],
+  },
+  {
+    id: 'sternseal', title: '37. Stern tube: aft seal damaged by a fishing line', level: 'Operational', ic: 'sea', minutes: 60,
+    stcw: 'A-III/1 · operate main and auxiliary machinery and associated control systems · ensure compliance with pollution-prevention requirements · A-III/2 · detect and identify the cause of machinery malfunctions',
+    brief: 'Sea passage, loaded, full ahead. The ship has passed through fishing gear. The stern tube is filled with oil from the HIGH gravity tank, which holds the oil about 0.3 bar above the sea at the aft seal. Watch the shaft line. If the aft seal is damaged, oil goes to the sea for as long as its pressure is above the sea: find out, report, and bring the loss down without losing the stern tube bearing. The engine stays at full ahead.',
+    hints: [
+      'Page "Shaft line & stern tube": the level of the gravity tank in use should not move in an hour. A sound seal takes about two litres a day.',
+      'A falling level with the oil pressure above the sea means oil to the sea. Report the defect: it is a discharge of oil.',
+      'The loss follows the pressure difference. The LOW tank stands lower: with it the oil is slightly below the sea at this draught and the loss all but stops.',
+      'Change over without both valves open at the same time: the HIGH tank would run over through the LOW tank. Shut HIGH, open LOW.',
+      'Now a little sea water comes in instead and the level of the LOW tank rises slowly. Draw a sample, and drain the water at the lowest point of the stern tube; repeat it every watch.',
+      'Keep an eye on the bearing temperature: water in the oil weakens the film. Top up the tank you no longer use only after the repair.',
+    ],
+    setup: (sim) => { sim.s.sft.tkH = 0.6; },
+    events: [{ at: 20, run: msg('Bridge: we have just passed through fishing gear, a line may have been round the propeller. Keep an eye on the shaft line.') }, { at: 120, run: fault('st_seal', 0.9) },
+      { at: 720, run: (sim) => { if (!sim.s.scn.ph) sim.log('BRIDGE The lookout reports a sheen on the water astern. Is it coming from us?', 'msg'); } }],
+    tick: (sim, st) => {
+      const s = sim.s;
+      if (!st.ph && st.reports.some((r) => r.id === 'st_seal' && r.ok)) { st.ph = 1; sim.log('BRIDGE Aft seal understood, entered in the log and reported to the company. We stay at full ahead; keep the loss as small as you can.', 'msg'); }
+      if (!st.x && tankInUse(s) === 'low' && !s.v.stHigh) st.x = s.t;                                    // time of the change-over
+      const ok = s.lo.stTank >= 0.3 && s.lo.stTank <= 0.9 && !!s.v.stHigh !== !!s.v.stLow; st.y = ok ? 0 : st.y || s.t;   // since when the tanks are not in order
+    },
+    diag: ['st_seal'],
+    tasks: [
+      { text: 'LOW gravity tank in use, valve of the HIGH tank shut: oil pressure at the aft seal no longer above the sea', pts: 25, check: (s) => tankInUse(s) === 'low' && !s.v.stHigh && s.sft.dp < 0.05 },
+      { text: 'Change-over made before 25 litres of oil were lost to the sea', pts: 20, check: (s) => s.scn.x > 0 && s.sft.lost < 25 },
+      { text: 'Oil sample drawn after the change-over', pts: 15, check: (s) => s.scn.x > 0 && s.sft.sT > s.scn.x },
+      { text: 'Water drained at the stern tube after the change-over', pts: 15, check: (s) => s.scn.x > 0 && s.sft.tDrain > s.scn.x + 300 },
+      { text: 'The tank in use never below 30 % nor above 90 %, never both valves open or both shut for more than two minutes', pts: 10, maintain: true, check: (s) => !s.scn.y || s.t - s.scn.y < 120 },
+      { text: 'Engine kept at full ahead: no slow-down, stern tube bearings below 60 °C', pts: 15, maintain: true, check: (s) => !s.mec.sld && s.sft.tAft < 60 && s.sft.tFwd < 60 && Math.abs(s.me.rpm) > 100 },
     ],
   },
 ];
