@@ -406,6 +406,18 @@ const PLAYS = {
     wait((s) => s.blg.flood < 0.01 && s.blg.wAftS < 0.4, 1200, 5); sim.valve('blgEmerg', 0);
     wait((s) => s.blg.wAftS < 0.25, 1800, 5); sim.motor('blgp', 'stop'); sim.valve('blgAftS', 0);
   },
+  seachest({ sim, at, wait, report }) {
+    const done = (id) => (s) => s.mt.hist.some((r) => r.id === id && r.res === 'done');
+    // muddy water: over to the high chest, high suction first. The low strainer is cleaned while it is out of use.
+    at(110); sim.valve('swHigh', 1, 'High sea suction'); sim.run(5); sim.valve('swLow', 0, 'Low sea suction');
+    sim.run(20); sim.set('mt.req', 'start:strlow', 'Permit to work signed');
+    // No.1 cooler: little sea water at the common pressure drop, warm outlet. Shells in the inlet: back-flush.
+    at(300); wait((s) => s.sw.c[0].q < 0.6 * s.sw.c[1].q, 120); report('cc1_plug');
+    sim.set('sw.bf.0', 1, 'No.1 central cooler: back-flushing'); wait((s) => !s.f.cc1_plug, 300); sim.run(20); sim.set('sw.bf.0', 0, 'No.1 central cooler: back-flushing');
+    wait(done('strlow'), 3600, 5);
+    // deep water and a rising sea: the high chest has less than a metre of water above it. Back to the low one.
+    at(1000); sim.valve('swLow', 1, 'Low sea suction'); sim.run(5); sim.valve('swHigh', 0, 'High sea suction');
+  },
   combustion({ sim, at, wait, report }) {
     const done = (id) => (s) => s.mt.hist.some((r) => r.id === id && r.res === 'done'), permit = (id) => { sim.set('mt.req', 'start:' + id, 'Permit to work signed'); sim.run(2); };
     // smoke with normal oxygen and a fuel temperature alarm: the heater. Diesel oil needs none.

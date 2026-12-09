@@ -1328,7 +1328,39 @@
 - Report the cause on the Assessment page.
 - Pump the engine room out: bilge well aft starboard, with the bilge pump or, for clean sea water in an emergency, through the emergency bilge suction of a sea water pump.
 
-## Guided procedures (26)
+### 40. River passage in ballast: muddy water, a blocked cooler and the sea chests
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · operate main and auxiliary machinery and associated control systems · operate pumping systems · A-III/2 · detect and identify the cause of machinery malfunctions |
+| Initial condition | Full away at sea |
+| Time allowed | 45 min (simulated) |
+
+**Briefing.** The ship has discharged and runs down a river in ballast, water 28 °C. The sea water system is still lined up as at sea, on the low sea chest. The pilot will take the ship over a shallow bar with muddy water, and after the pilot station the open sea is waiting with a rising wind. Keep sea water on the central coolers the whole time: choose the sea chest for where the ship is, watch the strainers and both coolers on their page, and put right what you find. The low sea chest draws from the bottom, the high one from the side and close to the water line at this draught.
+
+**Programmed events** at 0:30, 1:30, 3:20, 4:50, 16:30, 18:00, 21:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| On the high sea chest within three minutes of the muddy water: high suction open, low suction shut | 15 | within 3:00 of 1:30 |
+| Sea water pressure never lost (no pressure alarm) | 15 | maintain |
+| No.1 central cooler back-flushed: inlet clear, back-flushing ended | 25 | after 4:50 |
+| Strainer of the low sea chest clean | 10 | after 16:30 |
+| Back on the low sea chest in deep water: low suction open, high suction shut, no air drawn | 20 | after 16:30 |
+| LT cooling water never above 40 °C | 15 | maintain |
+
+**Malfunctions to be diagnosed (5 points each):** Cooling – No.1 central cooler: sea water inlet blocked by shells and debris.
+
+**Guidance for the trainee (shown on request):**
+
+- Shallow or muddy water: high sea chest. Open the high suction first, then shut the low one; never both shut.
+- Page "Central coolers & sea water": the two coolers are in parallel, so their sea water pressure drop is the same. Compare their sea water flows and outlet temperatures.
+- A cooler with little sea water flow at the common pressure drop and a warm sea water outlet is blocked at its inlet. Back-flushing reverses the sea water through it and carries the shells out; two minutes are enough. Report the cause on the Assessment page.
+- A strainer that has taken mud is cleaned with its suction valve shut (maintenance job) before that chest is needed again.
+- At sea in ballast the high chest lies under less than a metre of water: in a seaway the pumps draw air. The page shows the water above the chest and what the weather needs. Back to the low suction once the water is deep.
+
+## Guided procedures (27)
 
 For the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. Procedures that begin from a situation (water in the bilges, a bunker barge alongside, a black-out, a scavenge fire) set it when the initial condition is loaded with the button on their page; the two emergencies can so be practised by a trainee alone, as often as needed, before they are met in a scored exercise. A procedure followed is noted in the event log (`GUIDE`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.
 
@@ -1676,6 +1708,19 @@ From the initial condition *Full away at sea*, with this situation set when it i
 6. Pressure rise within 3 % of the clean map, flow more than 12 % above the surge line
 7. No surging at any time *(to hold throughout)*
 
+### Central coolers: reading their performance, back-flushing a blocked cooler
+
+From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: At sea in warm water (28 °C). The sea water flow has fallen a little and the LT temperature control valve is further open than it used to be at this load. Nothing is in alarm. The central coolers give all the heat of the plant to the sea. Each is judged by four temperatures, two flows and two pressure drops. Heat = flow × temperature rise on either side; heat = k·A × mean temperature difference across the plates. A cooler whose k·A is below the clean value at the same flows is fouled on the plates; a cooler which gets little sea water at the pressure drop it shares with its neighbour is blocked at the inlet. The temperature control valve hides both, by sending more water through the coolers, until it is fully open: so the readings are taken before there is an alarm.
+
+1. Read both coolers: the same sea water pressure drop, but No.1 gets much less sea water than No.2
+2. Its sea water leaves warmer than that of No.2, and its k·A is still the clean value: blocked at the inlet, not fouled on the plates
+3. Back-flush No.1: the sea water is reversed through it
+4. Watch its sea water flow rise until it is the same as that of No.2
+5. While it is back-flushed its two waters run side by side: the temperatures along the plates meet, the cooler takes less heat
+6. End the back-flushing: sea water in its normal direction, both coolers the same again
+7. Temperature control valve back where it belongs at this load and sea temperature, LT supply at its set point
+8. LT supply temperature never above 40 °C *(to hold throughout)*
+
 ### Emergency fire pump: weekly test at a light draught
 
 From the initial condition *In port - plant warm*, with this situation set when it is loaded from the page of the procedure: In port. The cargo has been discharged and ballast taken; the draught aft is less than half of the loaded draught, and the emergency fire pump in the steering gear room now stands above the water line. The fire main is not in use. The emergency fire pump is the pump that is left when the engine room is lost: it stands outside it, has its own sea suction and is fed from the emergency switchboard. It must be able to give two jets at the required pressure at any hydrant with the engine room section shut off, at any draught the ship can have. At a light draught it stands above the water line: the suction pipe has to be primed before it delivers, and the pressure at its suction is below the atmosphere. What is left of the atmosphere there, less the vapour pressure, is the NPSH available; it falls with the lift and with the flow. Where it meets the NPSH the pump requires, the flow ends, however many hoses are opened: the pump cavitates. The test is done on the deck main alone, with the isolating valve shut, because that is how the pump will have to work. A fire pump must not run long against a closed main: its power turns into heat in the casing.
@@ -1708,7 +1753,7 @@ From the initial condition *Full away at sea*, with this situation set when it i
 11. Drain receiver 2 in the same way
 12. Starting air above 25 bar *(to hold throughout)*
 
-## Malfunction library (326)
+## Malfunction library (329)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -1809,7 +1854,10 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Low sea chest strainer blocked | variable |  |
 | High sea chest strainer blocked | variable |  |
 | No.1 SW pump impeller worn | variable |  |
-| Central coolers fouled | variable |  |
+| Central coolers fouled | variable | Both coolers: heat transfer below the clean value at the same flows, larger temperature difference between the two sides, sea water pressure drop a little higher |
+| No.1 central cooler: sea water inlet blocked by shells and debris | variable | Sea water pressure drop of No.1 high with little flow, its sea water outlet much warmer than that of No.2; back-flushing clears it |
+| Shallow, muddy water: the low sea chest draws in mud and sand | variable | Strainer of the low sea chest blocks within minutes and again after cleaning, as long as the low suction is in use |
+| LT temperature control valve: actuator failed, valve stays where it is | on/off | LT temperature follows load and sea temperature, controller output moves without effect; the valve has a handwheel |
 | LT fresh water system leakage | variable |  |
 | Jacket water cooler fouled | variable |  |
 | JCW temperature control valve stuck in bypass | on/off |  |
@@ -2108,7 +2156,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 | Provision Rooms Defrost Heaters: overload trip | on/off |  |
 
-## Alarm list (327)
+## Alarm list (329)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -2191,6 +2239,8 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | SW-STR | Sea chest strainer differential pressure high | > 0.5 | 5 |
 | LT-TH | LT cooling fresh water temperature high | > 42 | 10 |
 | LT-PL | LT cooling fresh water pressure low | < 1.4 | 4 |
+| CC-SW-TH | Central cooler sea water outlet temperature high | > 42 | 30 |
+| LT-TCV | LT temperature control valve: position differs from the controller output | > 0.15 | 60 |
 | LT-EXP | LT expansion tank level low | < 0.3 | 5 |
 | FO-SERV-L | HFO service tank level low | < 10 | 5 |
 | FO-SERV-TL | HFO service tank temperature low | < 75 | 30 |

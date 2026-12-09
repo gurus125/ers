@@ -3,6 +3,7 @@
 const run = (s) => Math.abs(s.me.rpm) > 20;
 const bus = (s) => s.el.bus.live;
 import { FM } from '../models/firemain.js';
+import { CC } from '../models/cooling.js';
 import { DGE, dgExhDev } from '../models/electrical.js';
 import { BAL } from '../models/hull.js';
 import { FO } from '../models/fuel.js';
@@ -104,6 +105,8 @@ def('SW-PL', 'Sea water cooling pressure low', 'COOL', (s) => s.sw.p, 'lo', 1.0,
 def('SW-STR', 'Sea chest strainer differential pressure high', 'COOL', (s) => s.sw.dpStr, 'hi', 0.5, 5);
 def('LT-TH', 'LT cooling fresh water temperature high', 'COOL', (s) => s.lt.tSup, 'hi', 42, 10);
 def('LT-PL', 'LT cooling fresh water pressure low', 'COOL', (s) => s.lt.p, 'lo', 1.4, 4, (s) => !bus(s));
+def('CC-SW-TH', 'Central cooler sea water outlet temperature high', 'COOL', (s) => Math.max(s.sw.c[0].q > 5 ? s.sw.c[0].tSw : 0, s.sw.c[1].q > 5 ? s.sw.c[1].tSw : 0), 'hi', CC.tOutHigh, 30);
+def('LT-TCV', 'LT temperature control valve: position differs from the controller output', 'COOL', (s) => (s.lt.hand || s.lt.flow < 20 || !s.ctl.ltT.auto ? 0 : Math.abs(s.lt.x - s.ctl.ltT.out)), 'hi', 0.15, 60);
 def('LT-EXP', 'LT expansion tank level low', 'COOL', (s) => s.lt.exp, 'lo', 0.3, 5);
 // ---- fuel ----
 def('FO-SERV-L', 'HFO service tank level low', 'FUEL', (s) => s.fo.serv.vol, 'lo', 10, 5);

@@ -6,7 +6,7 @@ import { initME, stepME } from '../models/mainengine.js';
 import { initMEC, stepMEC, upgradeMEC } from '../models/mecontrol.js';
 import { initShip, stepShip } from '../models/ship.js';
 import { initEL, stepEL, genStart, genStop, genEstop, genClose, genOpen, genReset, upgradeEL } from '../models/electrical.js';
-import { initCooling, stepCooling } from '../models/cooling.js';
+import { initCooling, stepCooling, upgradeCooling } from '../models/cooling.js';
 import { initLube, stepLube, upgradeLube } from '../models/lube.js';
 import { initFuel, stepFuel, upgradeFuel } from '../models/fuel.js';
 import { upgradeSeparators } from '../models/separator.js';
@@ -268,6 +268,7 @@ export class Sim {
     upgradeHps(s);                                                      // states saved before 1.27.0
     upgradeShaft(s);                                                    // states saved before 1.28.0
     upgradeFiremain(s);                                                 // states saved before 1.30.0
+    upgradeCooling(s);
     if (s.fo.sett.cat === undefined) upgradeFuel(s.fo);
     if (s.fo.pur[0].n === undefined || s.fo.sett.rho === undefined) upgradeSeparators(s);
     if (s.lo.frf === undefined) upgradeLube(s.lo, s.v);             // states saved before the cylinder oil feed rate control

@@ -7,6 +7,47 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.31.0 – 2026-12-09
+
+Sea water system and central coolers.
+
+The central coolers were one heat exchanger with one number for its fouling, and the sea chests
+were two valves. Each cooler can now be read and judged by itself, and the choice of the sea
+chest has consequences.
+
+- **Two plate coolers** (`js/models/cooling.js`), in parallel on the sea water and on the LT
+  side, each with its own valves on both sides. For each one the page shows LT water in and
+  out, sea water in and out, both flows, both pressure drops, the heat, the logarithmic mean
+  temperature difference, and k·A as measured against the clean value at the same flows. The
+  heat of a cooler can be worked out three ways from the readings and the three agree.
+- **Fouled plates and a blocked inlet are different things.** Deposits on the plates lower k·A
+  and raise the pressure drop of both coolers; shells and debris at the inlet of one cooler
+  leave its k·A alone but take its sea water away, at the pressure drop it shares with its
+  neighbour, and its sea water leaves warm. The first needs the cooler opened (now with both
+  sides shut: a cooler shut on the sea water side only passes LT water uncooled), the second
+  is cleared in about a minute by **back-flushing**, during which the cooler works in parallel
+  flow and takes less heat.
+- **The temperature control valve hides it all** until it is fully open, by sending more water
+  through the coolers. Its position is shown beside the controller output. With a failed
+  actuator the valve stays where it is; it has a handwheel.
+- **Sea chests.** The low chest draws from the bottom: in muddy water its strainer blocks within
+  minutes, and again after cleaning for as long as it is used there. The high chest lies 3.4 m
+  above the keel: loaded it is seven metres under water, in ballast less than one, and in a
+  seaway the pumps then draw air – pressure and flow swing with the roll of the ship, and in a
+  heavy sea the suction is lost.
+- 2 alarms (329: sea water outlet temperature of a cooler, position of the control valve),
+  3 malfunctions (329, 304 with a repair), 1 job (258), page *Central coolers & sea water*
+  (54 pages), exercise 40 (river passage in ballast: change to the high chest over a muddy
+  bar, find and back-flush the blocked cooler, clean the low strainer, return to the low chest
+  when the sea gets up), guided procedure for reading the coolers and back-flushing
+  (27 procedures), check-list 51, five conditions for the exercise editor.
+- Functional test B-22 (45 tests). `tools/cooling.mjs` in `npm test`; browser check of the page.
+
+The steady state of the sound plant is unchanged (the same heat to the sea, the same valve
+position at sea). Sizes, coefficients, the heights of the sea chests, the water they need
+above them and the limit of 42 °C for the sea water outlet are the simulator's own, typical
+for a plant of this power, and not those of a particular ship or cooler.
+
 ## 1.30.0 – 2026-12-09
 
 Fire main and emergency fire pump.

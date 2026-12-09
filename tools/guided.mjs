@@ -258,6 +258,15 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   T('after the washing: pressure rise back within 3 % of the map, exhaust cooler, never any surging', rise() > 0.97 && me.tExh < t0 - 15 && me.nSurge === 0 && me.rpm > 113 && s.al.n === 0, `pressure rise ${(100 * (rise() - 1)).toFixed(1)} %, exhaust ${me.tExh.toFixed(0)} °C`);
 }
 {
+  const g = GUIDE_BY_ID.ccperf, sim = start(g), s = sim.s, c = s.sw.c; sim.run(600); const x0 = s.lt.x;
+  T('central coolers: No.1 blocked at the inlet, the valve further open than it should be, nothing in alarm', c[0].q < 0.6 * c[1].q && c[0].tSw > c[1].tSw + 2 && c[0].k > 0.99 && s.lt.x > 0.45 && s.al.n === 0, `${c[0].q.toFixed(0)} and ${c[1].q.toFixed(0)} m3/h, sea water out ${c[0].tSw.toFixed(1)} and ${c[1].tSw.toFixed(1)} °C, valve ${(100 * s.lt.x).toFixed(0)} %`);
+  const r = follow(sim, 'ccperf', (q) => {
+    q.run(10); q.set('sw.bf.0', 1, 'No.1 central cooler: back-flushing'); until(q, (z) => !z.f.cc1_plug, 300, 1); q.run(60);
+    q.set('sw.bf.0', 0, 'No.1 central cooler: back-flushing'); q.run(900);
+  }); report(r);
+  T('back-flushed: both coolers the same again, the valve has closed again, never an alarm', Math.abs(c[0].q - c[1].q) < 1 && s.lt.x < x0 - 0.05 && Math.abs(s.lt.tSup - 36) < 0.3 && s.al.n === 0, `valve ${(100 * x0).toFixed(0)} -> ${(100 * s.lt.x).toFixed(0)} %`);
+}
+{
   const g = GUIDE_BY_ID.efptest, sim = start(g), s = sim.s, x = s.fm; sim.run(600);
   T('emergency fire pump test: ballast draught, the pump stands above the water line and is not primed', suctionLift(s.bal.dA) > 2.5 && x.prime < 0.05 && !s.m.efp.on && x.pDeck < 0.05 && s.al.n === 0, `draught aft ${s.bal.dA.toFixed(1)} m, lift ${suctionLift(s.bal.dA).toFixed(1)} m`);
   let top = 0, lim = null;

@@ -91,11 +91,12 @@ const logged = (sim, re) => sim.s.log.some((l) => re.test(l.x));
   T('planned job starts a new interval when it is done', Math.abs(hoursLeft(s, JOB_BY_ID.tcwc) - 150) < 1);
   T('turbine washing is refused at full load (thermal shock)', !job(sim, 'tcwt') && logged(sim, /Exhaust gas temperature before the turbine below 300/), `${s.me.tExh.toFixed(0)} °C before the turbine`);
   sim.fault('cc_foul', 0.8); sim.set('mt.rate', 30, null);
-  sim.valve('swCc1', 0); sim.run(2); job(sim, 'cc1'); sim.run(620); sim.valve('swCc1', 1);
+  const cc = (n, pos) => { sim.valve('swCc' + n, pos); sim.valve('ltCc' + n, pos); };          // a cooler is opened with both of its sides shut
+  cc(1, 0); sim.run(2); job(sim, 'cc1'); sim.run(620); cc(1, 1);
   const half = s.f.cc_foul;
-  sim.valve('swCc1', 0); sim.run(2); job(sim, 'cc1'); sim.run(620); sim.valve('swCc1', 1);
+  cc(1, 0); sim.run(2); job(sim, 'cc1'); sim.run(620); cc(1, 1);
   const again = s.f.cc_foul;
-  sim.valve('swCc2', 0); sim.run(2); job(sim, 'cc2'); sim.run(620); sim.valve('swCc2', 1);
+  cc(2, 0); sim.run(2); job(sim, 'cc2'); sim.run(620); cc(2, 1);
   T('one cooler cleaned takes half of the fouling, the same cooler again nothing, the second the rest', half === 0.4 && again === 0.4 && !s.f.cc_foul, `0.8 -> ${half} -> ${again} -> ${s.f.cc_foul || 0}`);
 }
 

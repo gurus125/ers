@@ -971,6 +971,41 @@ export const SCENARIOS = [
       { text: 'Engine room pumped out: nothing above the tank top, bilge well aft below its alarm level', pts: 10, from: 300, check: (s) => !s.m.firep.on && s.fm.qLeak < 0.5 && s.blg.flood < 0.01 && s.blg.wAftS < 1.2 },
     ],
   },
+  {
+    id: 'seachest', title: '40. River passage in ballast: muddy water, a blocked cooler and the sea chests', level: 'Operational', ic: 'sea', minutes: 45,
+    stcw: 'A-III/1 · operate main and auxiliary machinery and associated control systems · operate pumping systems · A-III/2 · detect and identify the cause of machinery malfunctions',
+    brief: 'The ship has discharged and runs down a river in ballast, water 28 °C. The sea water system is still lined up as at sea, on the low sea chest. The pilot will take the ship over a shallow bar with muddy water, and after the pilot station the open sea is waiting with a rising wind. Keep sea water on the central coolers the whole time: choose the sea chest for where the ship is, watch the strainers and both coolers on their page, and put right what you find. The low sea chest draws from the bottom, the high one from the side and close to the water line at this draught.',
+    hints: [
+      'Shallow or muddy water: high sea chest. Open the high suction first, then shut the low one; never both shut.',
+      'Page "Central coolers & sea water": the two coolers are in parallel, so their sea water pressure drop is the same. Compare their sea water flows and outlet temperatures.',
+      'A cooler with little sea water flow at the common pressure drop and a warm sea water outlet is blocked at its inlet. Back-flushing reverses the sea water through it and carries the shells out; two minutes are enough. Report the cause on the Assessment page.',
+      'A strainer that has taken mud is cleaned with its suction valve shut (maintenance job) before that chest is needed again.',
+      'At sea in ballast the high chest lies under less than a metre of water: in a seaway the pumps draw air. The page shows the water above the chest and what the weather needs. Back to the low suction once the water is deep.',
+    ],
+    setup: (sim) => {
+      const s = sim.s; s.bal.cargo = 0; Object.assign(s.bal.t, { fpt: 300, w1p: 2400, w1s: 2400, w2p: 2900, w2s: 2900, apt: 780 });
+      s.v.stHigh = 0; s.v.stLow = 1; s.env.tSea = 28; s.env.weather = 0; s.sw.bf = [0, 0];
+    },
+    events: [{ at: 30, run: msg('Pilot: shallow bar ahead, the water is brown with mud for the next fifteen minutes. Mind your sea suctions.') },
+      { at: 90, run: fault('sw_mud', 1) },
+      { at: 200, run: fault('cc1_plug', 0.5) }, { at: 290, run: fault('cc1_plug', 0.9) },
+      { at: 990, run: (sim) => { sim.fault('sw_mud', 0); sim.log('BRIDGE Pilot away, deep water. Wind is freshening from ahead, sea is getting up.', 'msg'); } },
+      { at: 1080, run: (sim) => { sim.s.env.weather = 0.3; } }, { at: 1260, run: (sim) => { sim.s.env.weather = 0.55; } }],
+    tick: (sim, st) => {
+      const s = sim.s, hi = s.v.swHigh > 0 && !(s.v.swLow > 0);
+      if (hi && s.f.sw_mud) st.x = 1;                                                 // was on the high chest over the bar
+      if (!st.ph && st.reports.some((r) => r.id === 'cc1_plug' && r.ok)) { st.ph = 1; sim.log('CHIEF ENGINEER Shells in No.1 cooler understood. Back-flush it, and keep an eye on the other one.', 'msg'); }
+    },
+    diag: ['cc1_plug'],
+    tasks: [
+      { text: 'On the high sea chest within three minutes of the muddy water: high suction open, low suction shut', pts: 15, from: 90, within: 180, check: (s) => s.v.swHigh > 0 && !(s.v.swLow > 0) },
+      { text: 'Sea water pressure never lost (no pressure alarm)', pts: 15, maintain: true, check: (s) => !(s.al.st['SW-PL'] && s.al.st['SW-PL'].a) },
+      { text: 'No.1 central cooler back-flushed: inlet clear, back-flushing ended', pts: 25, from: 290, check: (s) => !s.f.cc1_plug && !s.sw.bf[0] && !s.sw.bf[1] && Math.abs(s.sw.c[0].q - s.sw.c[1].q) < 25 },
+      { text: 'Strainer of the low sea chest clean', pts: 10, from: 990, check: (s) => !s.f.sw_str_low && !!s.scn.x },
+      { text: 'Back on the low sea chest in deep water: low suction open, high suction shut, no air drawn', pts: 20, from: 990, check: (s) => !!s.scn.x && s.v.swLow > 0 && !(s.v.swHigh > 0) && s.sw.air < 0.05 && s.sw.flow > 400 },
+      { text: 'LT cooling water never above 40 °C', pts: 15, maintain: true, check: (s) => s.lt.tSup < 40 },
+    ],
+  },
 ];
 
 const cmpGood = (s, i) => { const c = s.air.c[i]; return !!c.ld && c.tOn > 120 && c.pI > 4 && c.pI < 6 && c.tHp < 185 && c.tHp > 120; };

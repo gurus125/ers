@@ -24,6 +24,7 @@ import { hps } from './pages/hps.js';
 import { shaft } from './pages/shaft.js';
 import { tcmap } from './pages/tcmap.js';
 import { firemain } from './pages/firemain.js';
+import { coolers } from './pages/coolers.js';
 import { bridge } from './pages/bridge.js';
 import { voyage, reports } from './pages/voyage.js';
 import { maintenance } from './pages/maint.js';
@@ -56,6 +57,7 @@ export const PAGES = [
   P('dglocal', 'Electrical', 'Generator engines (local)', dglocal),
   P('eltest', 'Electrical', 'Insulation & protection', eltest),
   P('cooling', 'Systems', 'SW & LT cooling', cooling, ['COOL']),
+  P('coolers', 'Systems', 'Central coolers & sea water', coolers, ['COOL']),
   P('jacket', 'Systems', 'Jacket water & FWG', jacket),
   P('lube', 'Systems', 'Lubricating oil', lube),
   P('fuel', 'Systems', 'Fuel oil service', fuel, ['FUEL']),

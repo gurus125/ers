@@ -419,6 +419,22 @@ export const GUIDES = [
     ],
   },
   {
+    id: 'ccperf', ic: 'sea', title: 'Central coolers: reading their performance, back-flushing a blocked cooler',
+    situation: 'At sea in warm water (28 °C). The sea water flow has fallen a little and the LT temperature control valve is further open than it used to be at this load. Nothing is in alarm.',
+    prepare: (sim) => { const s = sim.s; s.env.tSea = 28; s.sw.bf = [0, 0]; sim.fault('cc1_plug', 0.5); },
+    intro: 'The central coolers give all the heat of the plant to the sea. Each is judged by four temperatures, two flows and two pressure drops. Heat = flow × temperature rise on either side; heat = k·A × mean temperature difference across the plates. A cooler whose k·A is below the clean value at the same flows is fouled on the plates; a cooler which gets little sea water at the pressure drop it shares with its neighbour is blocked at the inlet. The temperature control valve hides both, by sending more water through the coolers, until it is fully open: so the readings are taken before there is an alarm.',
+    steps: [
+      { text: 'Read both coolers: the same sea water pressure drop, but No.1 gets much less sea water than No.2', page: 'coolers', once: true, done: (s) => s.sw.c[0].q > 5 && s.sw.c[0].q < 0.75 * s.sw.c[1].q && Math.abs(s.sw.c[0].dpS - s.sw.c[1].dpS) < 0.05 },
+      { text: 'Its sea water leaves warmer than that of No.2, and its k·A is still the clean value: blocked at the inlet, not fouled on the plates', page: 'coolers', once: true, done: (s) => s.sw.c[0].tSw > s.sw.c[1].tSw + 1.5 && s.sw.c[0].k > 0.95 },
+      { text: 'Back-flush No.1: the sea water is reversed through it', page: 'coolers', once: true, done: (s) => !!s.sw.bf[0] && s.sw.c[0].q > 20 },
+      { text: 'Watch its sea water flow rise until it is the same as that of No.2', page: 'coolers', once: true, done: (s) => !!s.sw.bf[0] && !s.f.cc1_plug },
+      { text: 'While it is back-flushed its two waters run side by side: the temperatures along the plates meet, the cooler takes less heat', page: 'coolers', once: true, done: (s) => !!s.sw.bf[0] && s.sw.tBf > 60 },
+      { text: 'End the back-flushing: sea water in its normal direction, both coolers the same again', page: 'coolers', done: (s) => !s.sw.bf[0] && !s.sw.bf[1] && !s.f.cc1_plug && Math.abs(s.sw.c[0].q - s.sw.c[1].q) < 15 && Math.abs(s.sw.c[0].tSw - s.sw.c[1].tSw) < 1 },
+      { text: 'Temperature control valve back where it belongs at this load and sea temperature, LT supply at its set point', page: 'coolers', done: (s) => !s.f.cc1_plug && !s.sw.bf[0] && Math.abs(s.lt.tSup - s.ctl.ltT.sp) < 0.5 && s.lt.x < 0.75 },
+      { text: 'LT supply temperature never above 40 °C', page: 'coolers', keep: true, done: (s) => s.lt.tSup < 40 },
+    ],
+  },
+  {
     id: 'efptest', ic: 'inport', title: 'Emergency fire pump: weekly test at a light draught',
     situation: 'In port. The cargo has been discharged and ballast taken; the draught aft is less than half of the loaded draught, and the emergency fire pump in the steering gear room now stands above the water line. The fire main is not in use.',
     prepare: (sim) => { const s = sim.s; s.bal.cargo = 0; Object.assign(s.bal.t, { fpt: 300, w1p: 2400, w1s: 2400, w2p: 2900, w2s: 2900, apt: 780 }); Object.assign(s.fm, { h: [0, 0, 0, 0, 0, 0], noz: 16, anchor: 0, shore: 0, prime: 0, vol: 0 }); Object.assign(s.v, { fmIsoEr: 1, fmIsoMid: 1, efpSuc: 1, efpDis: 1 }); },

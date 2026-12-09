@@ -1,6 +1,6 @@
 # Description of the User Interface
 
-*Engine Room Simulator 1.30.0 (2026-12-09) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.31.0 (2026-12-09) · MT TRAINING STAR · two-stroke diesel product tanker*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.2.3].
@@ -15,7 +15,7 @@ together. All operation is by mouse or touch.
 | Area of the screen | Function |
 |---|---|
 | Top bar | Ship time and exercise time, plant state (RUN / FREEZE, time factor), alarm counter with acknowledge and horn silence, replay button, button for a further window, panel dimmer, zoom, sound on/off and volume; a tag next to the title names the plant shown when the window is a further screen or a station of a watch team |
-| Navigation column | The 53 pages in 5 groups; a badge on a page shows alarms standing in that system |
+| Navigation column | The 54 pages in 5 groups; a badge on a page shows alarms standing in that system |
 | Page | Mimic diagram or panel. Pumps, fans, valves, breakers and controllers are operated by clicking the symbol; values are shown next to the measuring point; colours follow the state (running green, tripped red flashing, stand-by amber) |
 | Alarm line | Latest alarm with tag and time, always visible |
 | Replay bar | Shown in replay mode: start, previous / next action, play / pause, time slider, speed ¼× … 30×, resume from here, save and open recording, exit |
@@ -96,6 +96,7 @@ names the role behind every action taken on another station.
 | Page | Content and controls |
 |---|---|
 | SW & LT cooling | Sea water pumps, sea chests, central coolers, LT fresh water circuit with three-way valve controller, consumers. |
+| Central coolers & sea water | Sea chests drawn at their heights against the present draught with the water above the high chest and what the weather needs, suction valves, strainer differential pressure, the two sea water pumps and a lamp for air being drawn; chart of the pump curve for one and two pumps with the present resistance of the system and the working point. Each central cooler with its valves on both sides, LT water in and out, sea water in and out, both flows and pressure drops, heat, logarithmic mean temperature difference, k·A measured and clean at the same flows with the share of the clean value as a bar, and a button for back-flushing. Chart of the temperatures of both waters along the plates of both coolers. Temperature control valve: LT supply temperature and set point, controller output and valve position, temperature after the coolers, heat to the sea, handwheel with buttons for more and less. |
 | Jacket water & FWG | Jacket (HT) cooling water circuit with preheater and controller; the main controls and readings of the fresh water generator, with a button to its own page. |
 | Lubricating oil | Main LO pumps, cooler and filter with controller, bearing and piston cooling temperatures, cylinder lubrication, stern tube system, LO purifier. |
 | Fuel oil service | Supply and circulating pumps, mixing tank, heaters with viscosity controller, HFO / MDO change-over, fuel to main engine and generators. |

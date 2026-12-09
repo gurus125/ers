@@ -71,8 +71,9 @@ J('hull', 'Hull & propeller', 'Underwater hull cleaning by divers', 10, [PORT, .
 J('strlow', 'Cooling', 'Low sea chest strainer: open and clean', 0.7, [shut('swLow', 'Low sea chest suction valve')], ['sw_str_low']);
 J('strhigh', 'Cooling', 'High sea chest strainer: open and clean', 0.7, [shut('swHigh', 'High sea chest suction valve')], ['sw_str_high']);
 J('ccflush', 'Cooling', 'Central coolers: back-flush the sea water side', 0.3, [], ['cc_foul'], { eff: 0.3, int: 700 });
-J('cc1', 'Cooling', 'No.1 central cooler: open and clean the plates', 5, [shut('swCc1', 'Sea water to No.1 central cooler')], [], { half: 'cc_foul', int: 8000 });
-J('cc2', 'Cooling', 'No.2 central cooler: open and clean the plates', 5, [shut('swCc2', 'Sea water to No.2 central cooler')], [], { half: 'cc_foul', int: 8000 });
+J('cc1', 'Cooling', 'No.1 central cooler: open and clean the plates', 5, [shut('swCc1', 'Sea water to No.1 central cooler'), shut('ltCc1', 'LT water to No.1 central cooler')], ['cc1_plug'], { half: 'cc_foul', int: 8000 });
+J('cc2', 'Cooling', 'No.2 central cooler: open and clean the plates', 5, [shut('swCc2', 'Sea water to No.2 central cooler'), shut('ltCc2', 'LT water to No.2 central cooler')], [], { half: 'cc_foul', int: 8000 });
+J('lttcv', 'Cooling', 'LT temperature control valve: overhaul the actuator and the positioner', 1.5, [['LT temperature control valve on its handwheel', (s) => !!s.lt.hand]], ['lt_valve_stuck']);
 J('jwc', 'Cooling', 'Jacket water cooler: clean', 4, [ME_STOP, shut('ltJwc', 'LT water to the jacket water cooler')], ['jwc_foul'], { int: 8000, key: 'me' });
 J('ltleak', 'Cooling', 'LT fresh water system: find and repair the leak', 1.5, [], ['lt_leak']);
 J('jwleak', 'Cooling', 'Jacket cooling water system: repair the leak', 2, [ME_STOP], ['jw_leak']);
