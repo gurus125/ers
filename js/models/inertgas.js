@@ -152,7 +152,7 @@ export function stepInertGas(s, dt) {
   g.qVent = Math.max(0, g.q - g.qDeck);
 
   // ======================= deck water seal =======================
-  const supply = (m.dsp.on ? 1 - (f.igg_seal || 0) : 0) + (v.sealFm && m.firep.on ? 1 : 0);
+  const supply = (m.dsp.on ? 1 - (f.igg_seal || 0) : 0) + (v.sealFm && s.fire.fmP > 3 ? 1 : 0);
   const carry = 0.00002 + 0.004 * (g.qDeck / G.cap);                           // evaporation and carry-over with the dry gas
   g.seal = clamp(g.seal + (0.01 * Math.min(supply, 1.2) - carry) * dt, 0, 0.75);   // overflow at 75 %
 

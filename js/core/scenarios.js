@@ -14,6 +14,7 @@ import { FWG, bpe } from '../models/fwg.js';
 import { pSat } from './props.js';
 import { tankInUse } from '../models/shaft.js';
 import { TCM } from '../models/mainengine.js';
+import { FM } from '../models/firemain.js';
 
 const run = (s) => s.mec.state === 'run';
 const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
@@ -931,6 +932,43 @@ export const SCENARIOS = [
       { text: 'Speed never below 95 rev/min, no automatic slow-down or shut-down', pts: 15, maintain: true, check: (s) => s.me.rpm > 95 && !s.mec.sld && !s.mec.sd },
       { text: 'Compressor washed in service: less than half of the deposits left', pts: 30, check: (s) => s.f.tc_comp_foul < 0.35 },
       { text: 'Back at navigation full for five minutes without surging, compressor washed', pts: 20, check: (s) => s.scn.z > 0 && s.t - s.scn.z > 300 },
+    ],
+  },
+  {
+    id: 'firemain', title: '39. Fire on deck: fire main burst in the engine room, emergency fire pump', level: 'Operational', ic: 'sea', minutes: 40,
+    stcw: 'A-III/1 · operate main and auxiliary machinery and associated control systems · prevent, control and fight fires on board · A-III/2 · detect and identify the cause of machinery malfunctions',
+    brief: 'Sea passage, loaded. A fire is reported in the forecastle store. The fire party rigs two hoses at the forecastle and one at the midships station, all with 19 mm nozzles, and needs water for as long as it takes. Start the fire pump and watch the fire main: the pressures at the hydrants, what the pump delivers against what the hoses take, and the engine room bilges. If the engine room section of the main fails, the deck must still have water: there is a second pump outside the engine room and a valve to separate the two.',
+    hints: [
+      'Page "Fire main & emergency fire pump": start the Fire & GS pump. With the hoses in use the forecastle hydrant should show about 7 bar.',
+      'Compare the flow of the pump with the flow of the hoses. A pump that delivers far more than the hoses take is feeding a leak; the bilge well aft tells where the water goes.',
+      'A burst in the engine room section cannot be isolated from the main fire pump: stop that pump. Shut the isolating valve between engine room and deck first or at once, otherwise the emergency fire pump feeds the leak backwards.',
+      'Emergency fire pump: sea suction and discharge open, start it (emergency switchboard). At this draught it is flooded and needs no priming.',
+      'Report the cause on the Assessment page.',
+      'Pump the engine room out: bilge well aft starboard, with the bilge pump or, for clean sea water in an emergency, through the emergency bilge suction of a sea water pump.',
+    ],
+    setup: (sim) => { const x = sim.s.fm; x.noz = 19; x.vol = 0; },
+    events: [{ at: 30, run: msg('Bridge: FIRE in the forecastle store! Fire party is on its way forward. Give us water on deck and keep it there.') },
+      { at: 100, run: (sim) => { sim.s.fm.h[5] = 2; sim.log('FIRE PARTY Two hoses rigged at the forecastle.', 'msg'); } },
+      { at: 160, run: (sim) => { sim.s.fm.h[4] = 1; sim.log('FIRE PARTY One hose at the midships station for boundary cooling.', 'msg'); } },
+      { at: 240, run: fault('fm_leak', 0.8) },
+      { at: 420, run: (sim) => { if (sim.s.fm.st[5].p < 4) sim.log('FIRE PARTY The jets are getting weak forward. What is the matter with the pressure?', 'msg'); else if (sim.s.fm.qLeak > 5) sim.log('ENGINE ROOM Water is running down from the upper platform, port side aft!', 'msg'); } }],
+    tick: (sim, st) => {
+      const s = sim.s, x = s.fm;
+      const good = x.h[5] > 0 && x.st[5].p >= FM.pMin;
+      if (s.t - st.t0 > 100 && x.h[5] > 0 && !good) st.y = (st.y || 0) + (s.t - (st.tl || s.t));        // seconds without enough water on deck
+      if (good && s.m.efp.on && !(s.v.fmIsoEr > 0)) st.x = (st.x || 0) + (s.t - (st.tl || s.t));          // seconds of water from the emergency pump with the engine room isolated
+      st.tl = s.t;
+      if (!st.ph && st.reports.some((r) => r.id === 'fm_leak' && r.ok)) { st.ph = 1; sim.log('BRIDGE Burst fire main in the engine room understood. Keep the deck supplied from the emergency fire pump.', 'msg'); }
+      if ((st.ph || 0) < 2 && st.x > 600) { st.ph = 2; x.h[5] = 0; x.h[4] = 0; sim.log('BRIDGE The fire is out. Hoses are shut, the fire party stays forward as fire watch. Well done.', 'msg'); }
+    },
+    diag: ['fm_leak'],
+    tasks: [
+      { text: 'Fire pump running: 6 bar or more at the forecastle hydrant within three minutes of the alarm', pts: 15, from: 30, within: 180, check: (s) => s.fm.st[5].p >= 6 },
+      { text: 'Main fire pump stopped within five minutes of the burst', pts: 20, from: 240, within: 300, check: (s) => !s.m.firep.on },
+      { text: 'Emergency fire pump on the deck main, isolating valve to the engine room shut, 4.5 bar or more at the forecastle hydrant with the hoses in use', pts: 25, from: 240, check: (s) => s.m.efp.on && !(s.v.fmIsoEr > 0) && s.fm.h[5] > 0 && s.fm.st[5].p >= 4.5 },
+      { text: 'Water on deck never missing for more than three minutes in all (2.7 bar at the forecastle hydrant)', pts: 15, maintain: true, check: (s) => !(s.scn.y > 180) },
+      { text: 'Never more than 3 m³ of water above the tank top in the engine room', pts: 15, maintain: true, check: (s) => s.blg.flood < 3 },
+      { text: 'Engine room pumped out: nothing above the tank top, bilge well aft below its alarm level', pts: 10, from: 300, check: (s) => !s.m.firep.on && s.fm.qLeak < 0.5 && s.blg.flood < 0.01 && s.blg.wAftS < 1.2 },
     ],
   },
 ];

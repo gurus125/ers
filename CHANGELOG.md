@@ -7,6 +7,47 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.30.0 – 2026-12-09
+
+Fire main and emergency fire pump.
+
+The fire main was one number: a pressure that was there when a fire pump ran. It is now a pipe
+system with pumps, valves, hydrants and hoses, and the emergency fire pump has a suction side.
+
+- **Network** (`js/models/firemain.js`, new). Fire and general service pump in the engine room
+  with relief valve, riser and isolating valve; deck main with a section valve; six hydrant
+  stations from the engine room floor to the bridge deck and the forecastle, each with none,
+  one or two hoses; nozzles of 12, 16 or 19 mm; anchor wash, emergency supply of the deck water
+  seal, international shore connection in port. Pressures follow from the pump curve, the
+  height of the hydrant and the losses of pipe and hose; the flow of a jet from the pressure at
+  its nozzle. The network is solved exactly in every step, section by section.
+- **Emergency fire pump** in the steering gear room, fed from the emergency switchboard. Loaded,
+  its suction is flooded. At ballast draught it stands 2.8 m above the water line and has to be
+  primed, which takes half a minute. It gives two jets at the highest hydrant at any draught,
+  but it can be asked for more than its suction gives: with too many hoses the NPSH available
+  falls to the NPSH required, the flow stops rising and the head collapses. A blocked suction
+  strainer brings that limit down.
+- **A pump against a closed main** turns its power into heat. The relief valve keeps a flow
+  through the main pump; the emergency pump, with the engine room section shut off, has none
+  and reaches 60 °C in about eleven minutes.
+- **Burst pipe in the engine room**: some 50 m3/h into the bilge and less pressure on deck, from
+  whichever pump runs, until the isolating valve is shut.
+- Water from hoses in the engine room goes to the bilge; jets there slow the growth of a small
+  fire. The emergency supply of the deck water seal needs 3 bar on the main.
+- 3 alarms (327), 5 malfunctions (326, 302 with a repair), 5 jobs (257), page *Fire main &
+  emergency fire pump* (53 pages), exercise 39 (fire on deck, the main bursts in the engine
+  room: stop the pump, shut the isolating valve, supply the deck with the emergency fire pump,
+  pump out the bilge), guided procedure for the weekly test of the emergency fire pump at a
+  light draught (26 procedures), check-list 50, three conditions for the exercise editor.
+- Functional test B-21 (44 tests). `tools/firemain.mjs` in `npm test`; browser check of the page.
+
+Pump curves, pipe and hose coefficients, heights of the hydrants, the priming time and the NPSH
+figures are the simulator's own, typical for a ship of this size; they are not taken from a
+particular ship, pump or fire control plan. The 2.7 bar at the hydrant with two jets, used as
+the limit in the exercise and the procedure, is the usual requirement for a cargo ship of this
+size quoted from memory; check it against the text of the regulation before it is taught as a
+figure.
+
 ## 1.29.0 – 2026-12-09
 
 Turbocharger with a compressor map.

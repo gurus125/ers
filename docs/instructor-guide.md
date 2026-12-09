@@ -1295,7 +1295,40 @@
 - The compressor is washed in service with water, at a load above 50 %: work order "Compressor: water washing in service" on the Maintenance page.
 - One washing takes off a good half of the deposits. Check the pressure rise against the map afterwards, then take the fine setting back to zero.
 
-## Guided procedures (25)
+### 39. Fire on deck: fire main burst in the engine room, emergency fire pump
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · operate main and auxiliary machinery and associated control systems · prevent, control and fight fires on board · A-III/2 · detect and identify the cause of machinery malfunctions |
+| Initial condition | Full away at sea |
+| Time allowed | 40 min (simulated) |
+
+**Briefing.** Sea passage, loaded. A fire is reported in the forecastle store. The fire party rigs two hoses at the forecastle and one at the midships station, all with 19 mm nozzles, and needs water for as long as it takes. Start the fire pump and watch the fire main: the pressures at the hydrants, what the pump delivers against what the hoses take, and the engine room bilges. If the engine room section of the main fails, the deck must still have water: there is a second pump outside the engine room and a valve to separate the two.
+
+**Programmed events** at 0:30, 1:40, 2:40, 4:00, 7:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Fire pump running: 6 bar or more at the forecastle hydrant within three minutes of the alarm | 15 | within 3:00 of 0:30 |
+| Main fire pump stopped within five minutes of the burst | 20 | within 5:00 of 4:00 |
+| Emergency fire pump on the deck main, isolating valve to the engine room shut, 4.5 bar or more at the forecastle hydrant with the hoses in use | 25 | after 4:00 |
+| Water on deck never missing for more than three minutes in all (2.7 bar at the forecastle hydrant) | 15 | maintain |
+| Never more than 3 m³ of water above the tank top in the engine room | 15 | maintain |
+| Engine room pumped out: nothing above the tank top, bilge well aft below its alarm level | 10 | after 5:00 |
+
+**Malfunctions to be diagnosed (5 points each):** Fire – Fire main burst in the engine room.
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Fire main & emergency fire pump": start the Fire & GS pump. With the hoses in use the forecastle hydrant should show about 7 bar.
+- Compare the flow of the pump with the flow of the hoses. A pump that delivers far more than the hoses take is feeding a leak; the bilge well aft tells where the water goes.
+- A burst in the engine room section cannot be isolated from the main fire pump: stop that pump. Shut the isolating valve between engine room and deck first or at once, otherwise the emergency fire pump feeds the leak backwards.
+- Emergency fire pump: sea suction and discharge open, start it (emergency switchboard). At this draught it is flooded and needs no priming.
+- Report the cause on the Assessment page.
+- Pump the engine room out: bilge well aft starboard, with the bilge pump or, for clean sea water in an emergency, through the emergency bilge suction of a sea water pump.
+
+## Guided procedures (26)
 
 For the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. Procedures that begin from a situation (water in the bilges, a bunker barge alongside, a black-out, a scavenge fire) set it when the initial condition is loaded with the button on their page; the two emergencies can so be practised by a trainee alone, as often as needed, before they are met in a scored exercise. A procedure followed is noted in the event log (`GUIDE`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.
 
@@ -1643,6 +1676,21 @@ From the initial condition *Full away at sea*, with this situation set when it i
 6. Pressure rise within 3 % of the clean map, flow more than 12 % above the surge line
 7. No surging at any time *(to hold throughout)*
 
+### Emergency fire pump: weekly test at a light draught
+
+From the initial condition *In port - plant warm*, with this situation set when it is loaded from the page of the procedure: In port. The cargo has been discharged and ballast taken; the draught aft is less than half of the loaded draught, and the emergency fire pump in the steering gear room now stands above the water line. The fire main is not in use. The emergency fire pump is the pump that is left when the engine room is lost: it stands outside it, has its own sea suction and is fed from the emergency switchboard. It must be able to give two jets at the required pressure at any hydrant with the engine room section shut off, at any draught the ship can have. At a light draught it stands above the water line: the suction pipe has to be primed before it delivers, and the pressure at its suction is below the atmosphere. What is left of the atmosphere there, less the vapour pressure, is the NPSH available; it falls with the lift and with the flow. Where it meets the NPSH the pump requires, the flow ends, however many hoses are opened: the pump cavitates. The test is done on the deck main alone, with the isolating valve shut, because that is how the pump will have to work. A fire pump must not run long against a closed main: its power turns into heat in the casing.
+
+1. Read the suction side: the pump stands more than a metre above the water line and will need priming
+2. Isolating valve between engine room and deck shut: the pump is tested on the deck main alone
+3. Sea suction and discharge valve open, emergency fire pump started
+4. Pump primed: suction gauge below zero, deck main above 6 bar
+5. Two hoses with 16 mm nozzles at the bridge deck, the highest hydrant: 2.7 bar or more at the hydrant, no cavitation
+6. Two more at the forecastle: the pump reaches its limit, NPSH available equals NPSH required
+7. Forecastle hoses shut again: the pump is back on its curve
+8. All hoses shut and the pump stopped
+9. Isolating valve open again, suction and discharge valve left open: the line-up as found
+10. Pump casing never above 50 °C: no long run against a closed main *(to hold throughout)*
+
 ### Starting air compressors: test run of the stand-by machine, draining the receivers
 
 From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: At sea. No.1 compressor is the lead and keeps the receivers between 25 and 30 bar; No.2 has not run for a week. The receivers have not been drained for some days. A starting air compressor brings the air to 30 bar in two steps and cools it after each. The gauge between the stages is the one to read first: nothing sets that pressure but the two stages themselves, so it moves as soon as one of them, a cooler or a drain is not in order. The machine starts unloaded with its drains open and is loaded after a few seconds. Air that is compressed and cooled can hold only a fraction of its water: the rest is drained at the separators, and what condenses later in the receivers has to be let out by hand.
@@ -1660,7 +1708,7 @@ From the initial condition *Full away at sea*, with this situation set when it i
 11. Drain receiver 2 in the same way
 12. Starting air above 25 bar *(to hold throughout)*
 
-## Malfunction library (321)
+## Malfunction library (326)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -1961,6 +2009,11 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Malfunction | Severity | Typical symptoms |
 |---|---|---|
 | Fire in engine room (purifier room) | on/off |  |
+| Fire main burst in the engine room | variable | Pump delivers far more than the hoses take, bilge well aft fills. Stop the main fire pump, shut the isolating valve, emergency fire pump on the deck main |
+| Fire main relief valve stuck open | variable | Pump flow with every hydrant shut, less pressure with hoses in use |
+| Fire & GS pump: impeller and wear rings worn | variable | Pressure against the closed main below the pump curve; too little at the highest hydrant |
+| Emergency fire pump: sea suction strainer blocked | variable | Suction pressure falls with the flow, pump cavitates at a fraction of its capacity |
+| Emergency fire pump: priming unit failed | on/off | No suction when the pump stands above the water line (light draught) |
 
 ### Cargo
 
@@ -2055,7 +2108,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 | Provision Rooms Defrost Heaters: overload trip | on/off |  |
 
-## Alarm list (324)
+## Alarm list (327)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -2263,6 +2316,9 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | HW-TH | Hot water calorifier temperature high | > 80 | 30 |
 | HW-RET-TL | Hot water return temperature low | < 45 | 600 |
 | FIRE-ER | FIRE ALARM - ENGINE ROOM | status | 0 |
+| FM-P-L | Fire main pressure low with a fire pump running | < 4 | 45 |
+| EFP-SUC | Emergency fire pump: no suction or cavitating | status | 45 |
+| FP-TH | Fire pump casing temperature high (running without flow) | > 60 | 10 |
 | ER-TH | Engine room temperature high | > 50 | 30 |
 | SG-TRIP | Shaft generator tripped | status | 0 |
 | SG-RPM | Shaft generator: shaft speed low - prepare diesel generator | status | 2 |

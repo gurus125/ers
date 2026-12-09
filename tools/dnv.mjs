@@ -28,6 +28,7 @@ import { BLR, o2Dry } from '../js/models/boiler.js';
 import { SG, waterTorque, gearK } from '../js/models/steering.js';
 import { HPS, hpsDemand, accOil } from '../js/models/hps.js';
 import { ME, TCM, tcPic, tcDesignFlow, tcSurgeX, tcEtaMap } from '../js/models/mainengine.js';
+import { FM, jetFlow, pumpHead, qCavitation, suctionLift, primeTime, barOf } from '../js/models/firemain.js';
 import { SFT, seaPressure, oilPressure, tankInUse } from '../js/models/shaft.js';
 import { hfg, CP_W } from '../js/core/props.js';
 import { pSat, CP_SW } from '../js/core/props.js';
@@ -582,6 +583,38 @@ test('B-20', 'Table 4-3 item 1.1.1 (main engine; provided in addition: compresso
       && wc.sg === 0 && wc.mn > 0 && wc.mn < 0.12 && c.s.me.rpm > 110 && wd.sg > 3 && !d.s.me.surge
       && tN >= 0 && E.me.ntc > nE;
     return { pass: !!pass, obs: `sound engine at sea: ${f0(N.n)} rev/min, ${N.q.toFixed(2)} kg/s, pressure ratio ${N.pic.toFixed(2)}, flow ${(100 * N.x).toFixed(1)} % of the line of best efficiency and ${(100 * N.m).toFixed(1)} % above the surge line, pressure rise ${(100 * (N.r - 1)).toFixed(1)} % against the map, efficiency ${(100 * N.eta).toFixed(1)} % (map ${(100 * N.map).toFixed(1)} %); at full ahead ${f0(F.n)} rev/min, ${(100 * F.m).toFixed(0)} % above the surge line. Compressor half fouled: pressure rise ${(100 * (H.r - 1)).toFixed(1)} %, exhaust ${f0(H.tx)} °C (${f0(t0)} °C clean), ${(100 * H.m).toFixed(1)} % above the surge line of the clean map, ${H.sg ? 'SURGING' : 'no surging'}. Three quarters: surging after ${f0(S.t)} s, alarm ${S.al ? 'given' : 'MISSING'}, scavenge air ${S.lo.toFixed(2)} to ${S.hi.toFixed(2)} bar, ${f0(S.cyc)} cycles in a minute, exhaust ${f0(S.tx)} °C at ${f0(S.rpm)} rev/min. Fine setting −10: surging gone after ${f0(R.t)} s at ${f0(R.rpm)} rev/min and ${f0(R.load)} % load. Washing finished after ${f0(W.t / 60)} min: deposits ${(100 * W.f).toFixed(0)} %; back at ${f0(W.rpm)} rev/min ${W.sg.toFixed(1)} s of surging in 15 minutes, pressure rise ${(100 * (W.r - 1)).toFixed(1)} %, ${(100 * W.m).toFixed(1)} % above the surge line. Acceleration, clean: ${wc.sg.toFixed(1)} s of surging, smallest distance ${(100 * wc.mn).toFixed(1)} % of the design flow; 60 % fouled: ${wd.sg.toFixed(1)} s of surging on the way up. Nozzle ring 60 % fouled: turbocharger from ${f0(nE * ME.ntcR)} to ${f0(E.me.ntc * ME.ntcR)} rev/min, surging after ${f0(tN)} s.` };
+  });
+test('B-21', 'Table 4-3 item 1.1.1 (fire pump; provided in addition: fire main as a pipe network with hydrants, hoses and nozzles, relief valve, emergency fire pump with suction lift, priming and NPSH)', 'Fire main: pump curve and hydrant pressures, burst pipe in the engine room, emergency fire pump loaded and at a light draught',
+  'At sea, loaded, start the main fire pump against the closed main and read the pressures; open two hoses with 16 mm nozzles at the bridge deck and two at the forecastle. Let the fire main burst in the engine room and read after two minutes. Stop the pump, shut the isolating valve between engine room and deck, start the emergency fire pump, read after a minute. On a second ship at ballast draught shut the isolating valve and start the emergency fire pump, time the pressure, open two hoses at the bridge deck, then change to 19 mm nozzles and open two hoses each at the forecastle and midships. On a third ship let the emergency fire pump run against the closed deck main until its alarm, then open one hose.',
+  'Closed main: the relief valve (10 bar) opens and keeps 20 to 45 m3/h through the pump; the hydrant pressures differ by their height alone. Four hoses: working point on the pump curve within 0.5 m, each jet as its nozzle pressure gives it, what the pump delivers is what leaves; bridge deck above 5 bar. Burst pipe: 40 to 60 m3/h into the engine room, every pressure lower, water in the bilge. Emergency pump with the engine room shut off: nothing to the leak, all four hoses above 2.7 bar, no cavitation. Ballast draught: pump more than 2.5 m above the water line, pressure only after the priming time (10 s + 8 s per metre of lift, within 6 s), suction gauge at minus the lift; two hoses at the bridge deck above 2.7 bar; six hoses with 19 mm nozzles: flow limited where the NPSH available equals the NPSH required, head below the curve, alarm for the suction. Against the closed main: casing above 60 °C with its alarm after 5 to 30 minutes, cool again two minutes after a hose is opened.',
+  'The emergency fire pump is the one that is left when the engine room is lost. The trainee has to know that it must be primed at a light draught, that it can be asked for more than its suction gives, and that the burst section has to be shut off before it can hold the deck main.',
+  () => {
+    const hose = (sim, i, n) => sim.set(`fm.h.${i}`, n, 'Fire hoses'), TOP = 3, FWD = 5, MID = 4, inUse = (x) => Math.min(...x.st.filter((r, i) => x.h[i]).map((r) => r.p));
+    const a = ic('sea'), A = a.s, x = A.fm; a.motor('firep', 'start'); a.run(60);
+    const C = { p: x.pFp, rel: x.qRel, top: x.st[TOP].p, er: x.st[0].p, dz: Math.abs(x.st[0].p - x.st[TOP].p - barOf(FM.stn[TOP].z - FM.stn[0].z)), bal: Math.abs(x.qFp - x.qRel) };
+    hose(a, TOP, 2); hose(a, FWD, 2); a.run(60);
+    const J = { top: x.st[TOP].p, fwd: x.st[FWD].p, q: x.qHose, qp: x.qFp, jet: Math.abs(x.st[FWD].q / 2 - jetFlow(16, x.st[FWD].pn)), curve: Math.abs(x.hpFp - pumpHead(FM.fp, x.qFp)), bal: Math.abs(x.qFp - x.qRel - x.qHose), hp: x.hpFp };
+    const w0 = A.blg.wAftS; a.fault('fm_leak', 0.8); a.run(120);
+    const L = { q: x.qLeak, top: x.st[TOP].p, w: A.blg.wAftS - w0, al: alarm(A, 'FM-P-L') };
+    a.motor('firep', 'stop'); a.valve('fmIsoEr', 0, 'Isolating valve of the fire main'); a.motor('efp', 'start'); a.run(60);
+    const E = { q: x.qEfp, leak: x.qLeak, lo: inUse(x), top: x.st[TOP].p, cav: x.cav, curve: Math.abs(x.hpEfp - pumpHead(FM.efp, x.qEfp)), er: x.pFp };
+    const b = ic('sea'), B = b.s, y = B.fm; B.bal.cargo = 0; Object.assign(B.bal.t, { fpt: 300, w1p: 2400, w1s: 2400, w2p: 2900, w2s: 2900, apt: 780 }); b.run(900);
+    const lift = suctionLift(B.bal.dA), pr0 = y.prime; b.valve('fmIsoEr', 0, 'Isolating valve of the fire main'); b.motor('efp', 'start'); const tP = until(b, (z) => z.fm.pDeck > 6, 120, 0.5); b.run(10);
+    const P = { d: B.bal.dA, lift, pr0, t: tP, calc: primeTime(B.bal.dA), suc: y.pSuc };
+    hose(b, TOP, 2); b.run(60); const T2 = { top: y.st[TOP].p, q: y.qEfp, cav: y.cav };
+    b.set('fm.noz', 19, 'Nozzle size'); hose(b, FWD, 2); hose(b, MID, 2); b.run(60);
+    const K = { q: y.qEfp, lim: qCavitation(B.bal.dA), a: y.npsha, r: y.npshr, cav: y.cav, hp: y.hpEfp, curve: pumpHead(FM.efp, y.qEfp), top: y.st[TOP].p, suc: y.pSuc }; const tK = until(b, (z) => alarm(z, 'EFP-SUC'), 120, 1);
+    const c = ic('sea'), Cc = c.s; c.valve('fmIsoEr', 0, 'Isolating valve of the fire main'); c.motor('efp', 'start'); const tH = until(c, (z) => alarm(z, 'FP-TH'), 3600, 5), tMax = Cc.fm.tEfp; hose(c, TOP, 1); c.run(120);
+    const H = { t: tH, tMax, tEnd: Cc.fm.tEfp };
+    const pass = C.p > FM.relSet && C.p < FM.relSet + 1.2 && C.rel > 20 && C.rel < 45 && C.dz < 0.02 && C.bal < 0.5
+      && J.curve < 0.5 && J.jet < 0.05 && J.bal < 0.5 && J.top > 5 && J.q > 80
+      && L.q > 40 && L.q < 60 && L.top < J.top - 0.3 && L.w > 1
+      && E.leak === 0 && E.lo > FM.pMin && !E.cav && E.curve < 0.5 && E.er < 0.5 && E.q > 60
+      && P.lift > 2.5 && P.pr0 < 0.05 && P.t >= 0 && Math.abs(P.t - P.calc) < 6 && Math.abs(P.suc - barOf(-P.lift)) < 0.03
+      && T2.top > FM.pMin && !T2.cav
+      && K.cav === 1 && Math.abs(K.q - K.lim) < 0.5 && Math.abs(K.a - K.r) < 0.05 && K.hp < K.curve - 5 && tK >= 0
+      && H.t > 300 && H.t < 1800 && H.tMax > FM.tHigh && H.tEnd < 32;
+    return { pass: !!pass, obs: `closed main: ${f2(C.p)} bar at the pump, ${f0(C.rel)} m3/h through the relief valve, engine room ${f1(C.er)} bar, bridge deck ${f1(C.top)} bar; four hoses: ${f0(J.qp)} m3/h at ${f0(J.hp)} m (curve within ${J.curve.toFixed(2)} m), bridge deck ${f1(J.top)} bar, forecastle ${f1(J.fwd)} bar; burst pipe: ${f0(L.q)} m3/h into the engine room, bridge deck ${f1(L.top)} bar, ${f1(L.w)} m3 in the bilge after two minutes; emergency pump with the engine room shut off: ${f0(E.q)} m3/h, lowest hydrant in use ${f1(E.lo)} bar, nothing to the leak; ballast (${f1(P.d)} m aft): lift ${f1(P.lift)} m, pressure after ${f0(P.t)} s (priming time ${f0(P.calc)} s), suction gauge ${f2(P.suc)} bar; two hoses at the bridge deck ${f1(T2.top)} bar; six hoses with 19 mm nozzles: ${f0(K.q)} m3/h (limit ${f0(K.lim)} m3/h), NPSH ${f1(K.a)} / ${f1(K.r)} m, head ${f0(K.hp)} m instead of ${f0(K.curve)} m, bridge deck ${f1(K.top)} bar, suction alarm ${tK >= 0 ? 'given' : 'missing'}; closed main: ${f1(H.tMax)} °C with its alarm after ${f0(H.t / 60)} min, ${f0(H.tEnd)} °C two minutes after a hose was opened` };
   });
 
 // ------------------------------------------------------------------ Table 4-5 operating environment

@@ -10,6 +10,7 @@
 // condition is no longer met is shown as `lost` (for example a stand-by selection that was taken
 // off again). A step marked `once` is an action that a later step rightly undoes (a pump started and
 // stopped again): it stays ticked. Steps marked `keep` are conditions to hold through the whole procedure.
+import { FM, suctionLift } from '../models/firemain.js';
 import { tcPic, tcDesignFlow, tcSurgeX } from '../models/mainengine.js';
 import { levelAtCutOut } from '../models/domestic.js';
 import { SEP, discFor, discOf } from '../models/separator.js';
@@ -415,6 +416,24 @@ export const GUIDES = [
       { text: 'Fine setting back to zero, engine at navigation full again', page: 'ecr', done: (s) => (s.f.tc_comp_foul || 0) < 0.3 && s.mec.fine === 0 && s.me.rpm > 112 },
       { text: 'Pressure rise within 3 % of the clean map, flow more than 12 % above the surge line', page: 'tcmap', done: (s) => (s.f.tc_comp_foul || 0) < 0.3 && s.me.rpm > 112 && (s.me.pic - 1) / (tcPic(s.me.tcNc, s.me.tcPhi) - 1) > 0.97 && s.me.tcPhi / tcDesignFlow(s.me.tcNc) > 1.12 * tcSurgeX(s.me.tcNc) },
       { text: 'No surging at any time', page: 'tcmap', keep: true, done: (s) => !s.me.surge },
+    ],
+  },
+  {
+    id: 'efptest', ic: 'inport', title: 'Emergency fire pump: weekly test at a light draught',
+    situation: 'In port. The cargo has been discharged and ballast taken; the draught aft is less than half of the loaded draught, and the emergency fire pump in the steering gear room now stands above the water line. The fire main is not in use.',
+    prepare: (sim) => { const s = sim.s; s.bal.cargo = 0; Object.assign(s.bal.t, { fpt: 300, w1p: 2400, w1s: 2400, w2p: 2900, w2s: 2900, apt: 780 }); Object.assign(s.fm, { h: [0, 0, 0, 0, 0, 0], noz: 16, anchor: 0, shore: 0, prime: 0, vol: 0 }); Object.assign(s.v, { fmIsoEr: 1, fmIsoMid: 1, efpSuc: 1, efpDis: 1 }); },
+    intro: 'The emergency fire pump is the pump that is left when the engine room is lost: it stands outside it, has its own sea suction and is fed from the emergency switchboard. It must be able to give two jets at the required pressure at any hydrant with the engine room section shut off, at any draught the ship can have. At a light draught it stands above the water line: the suction pipe has to be primed before it delivers, and the pressure at its suction is below the atmosphere. What is left of the atmosphere there, less the vapour pressure, is the NPSH available; it falls with the lift and with the flow. Where it meets the NPSH the pump requires, the flow ends, however many hoses are opened: the pump cavitates. The test is done on the deck main alone, with the isolating valve shut, because that is how the pump will have to work. A fire pump must not run long against a closed main: its power turns into heat in the casing.',
+    steps: [
+      { text: 'Read the suction side: the pump stands more than a metre above the water line and will need priming', page: 'firemain', once: true, done: (s) => suctionLift(s.bal.dA) > 1 && !s.m.efp.on },
+      { text: 'Isolating valve between engine room and deck shut: the pump is tested on the deck main alone', page: 'firemain', once: true, done: (s) => !(s.v.fmIsoEr > 0) },
+      { text: 'Sea suction and discharge valve open, emergency fire pump started', page: 'firemain', once: true, done: (s) => !!s.m.efp.on && s.v.efpSuc > 0 && s.v.efpDis > 0 },
+      { text: 'Pump primed: suction gauge below zero, deck main above 6 bar', page: 'firemain', once: true, done: (s) => s.m.efp.on && s.fm.prime >= 1 && s.fm.pSuc < -0.1 && s.fm.pDeck > 6 },
+      { text: 'Two hoses with 16 mm nozzles at the bridge deck, the highest hydrant: 2.7 bar or more at the hydrant, no cavitation', page: 'firemain', once: true, done: (s) => s.m.efp.on && s.fm.h[3] === 2 && s.fm.noz === 16 && s.fm.st[3].p >= FM.pMin && !s.fm.cav && s.fm.st[3].q > 20 },
+      { text: 'Two more at the forecastle: the pump reaches its limit, NPSH available equals NPSH required', page: 'firemain', once: true, done: (s) => s.m.efp.on && s.fm.h[3] === 2 && s.fm.h[5] === 2 && !!s.fm.cav },
+      { text: 'Forecastle hoses shut again: the pump is back on its curve', page: 'firemain', once: true, done: (s) => s.m.efp.on && s.fm.h[5] === 0 && s.fm.h[3] === 2 && !s.fm.cav && s.fm.vol > 1 },
+      { text: 'All hoses shut and the pump stopped', page: 'firemain', done: (s) => !s.m.efp.on && s.fm.h.every((n) => !n) && s.fm.vol > 1 },
+      { text: 'Isolating valve open again, suction and discharge valve left open: the line-up as found', page: 'firemain', done: (s) => !s.m.efp.on && s.fm.vol > 1 && s.v.fmIsoEr > 0 && s.v.efpSuc > 0 && s.v.efpDis > 0 },
+      { text: 'Pump casing never above 50 °C: no long run against a closed main', page: 'firemain', keep: true, done: (s) => s.fm.tEfp < 50 },
     ],
   },
   {

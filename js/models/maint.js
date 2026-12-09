@@ -204,6 +204,11 @@ J('iggr', 'Cargo', 'Inert gas generator: calibrate the air / fuel ratio controll
 J('iggsw', 'Cargo', 'Inert gas scrubber: clean the sea water strainer', 0.5, [locked('igsw')], ['igg_sw']);
 J('iggseal', 'Cargo', 'Deck water seal: clear the supply line', 0.7, [], ['igg_seal']);
 J('pv', 'Cargo', 'Cargo tank pressure / vacuum valve: overhaul', 1.5, [], ['igg_leak']);
+J('fmpipe', 'Fire', 'Fire main in the engine room: renew the burst pipe section', 4, [locked('firep'), shut('fmIsoEr', 'Isolating valve of the fire main between engine room and deck')], ['fm_leak']);
+J('fmrelief', 'Fire', 'Fire main: overhaul and set the relief valve', 2, [locked('firep'), shut('fmIsoEr', 'Isolating valve of the fire main between engine room and deck')], ['fm_relief']);
+J('firepoh', 'Fire', 'Fire & GS pump: overhaul, new impeller and wear rings', 8, [locked('firep')], ['firep_wear']);
+J('efpstr', 'Fire', 'Emergency fire pump: clean the sea suction strainer', 1, [locked('efp'), shut('efpSuc', 'Sea suction valve of the emergency fire pump')], ['efp_strainer']);
+J('efpprime', 'Fire', 'Emergency fire pump: overhaul the priming unit', 2, [locked('efp')], ['efp_prime']);
 
 // one overhaul job for every electric drive: covers its overload trip, earth fault and wear
 const WEAR = { swp1: ['swp1_wear'], lop1: ['lop1_wear'] }, HALF = { jwp1: 'jwp_wear', jwp2: 'jwp_wear', fcp1: 'fcp_wear', fcp2: 'fcp_wear' };

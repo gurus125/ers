@@ -396,6 +396,16 @@ const PLAYS = {
     sim.set('mt.req', 'start:tcwc', 'Permit to work signed'); wait((s) => s.f.tc_comp_foul < 0.35 || !s.f.tc_comp_foul, 1200);
     sim.run(30); sim.set('mec.fine', 0, 'Speed fine setting');
   },
+  firemain({ sim, at, wait, report }) {
+    // main fire pump at the alarm. After the burst it delivers far more than the hoses take and the bilge well fills:
+    // isolating valve shut, emergency fire pump on the deck main, main pump stopped, engine room pumped out.
+    at(45); sim.motor('firep', 'start');
+    at(250); wait((s) => s.fm.qFp > s.fm.qHose + s.fm.qRel + 20, 120);
+    sim.valve('fmIsoEr', 0, 'Fire main: isolating valve between engine room and deck'); sim.motor('efp', 'start'); sim.run(8); sim.motor('firep', 'stop'); report('fm_leak');
+    sim.valve('blgAftS', 1); sim.motor('blgp', 'start'); sim.valve('blgEmerg', 1);
+    wait((s) => s.blg.flood < 0.01 && s.blg.wAftS < 0.4, 1200, 5); sim.valve('blgEmerg', 0);
+    wait((s) => s.blg.wAftS < 0.25, 1800, 5); sim.motor('blgp', 'stop'); sim.valve('blgAftS', 0);
+  },
   combustion({ sim, at, wait, report }) {
     const done = (id) => (s) => s.mt.hist.some((r) => r.id === id && r.res === 'done'), permit = (id) => { sim.set('mt.req', 'start:' + id, 'Permit to work signed'); sim.run(2); };
     // smoke with normal oxygen and a fuel temperature alarm: the heater. Diesel oil needs none.

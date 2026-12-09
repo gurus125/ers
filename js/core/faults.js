@@ -201,6 +201,11 @@ add('scr_foul', 'Emissions', 'SCR catalyst fouling (ammonium bisulphate / soot)'
 add('scr_urea_nozzle', 'Emissions', 'SCR urea injection nozzle partly blocked', true, 'Dosing demand rises, NOx stays high');
 add('scr_nox_sensor', 'Emissions', 'NOx analyser reading high (drift)', true, 'Over-dosing: ammonia slip, urea consumption');
 add('fire_er', 'Fire', 'Fire in engine room (purifier room)', false);
+add('fm_leak', 'Fire', 'Fire main burst in the engine room', true, 'Pump delivers far more than the hoses take, bilge well aft fills. Stop the main fire pump, shut the isolating valve, emergency fire pump on the deck main');
+add('fm_relief', 'Fire', 'Fire main relief valve stuck open', true, 'Pump flow with every hydrant shut, less pressure with hoses in use');
+add('firep_wear', 'Fire', 'Fire & GS pump: impeller and wear rings worn', true, 'Pressure against the closed main below the pump curve; too little at the highest hydrant');
+add('efp_strainer', 'Fire', 'Emergency fire pump: sea suction strainer blocked', true, 'Suction pressure falls with the flow, pump cavitates at a fraction of its capacity');
+add('efp_prime', 'Fire', 'Emergency fire pump: priming unit failed', false, 'No suction when the pump stands above the water line (light draught)');
 // motor trips
 add('igg_flame', 'Cargo', 'Inert gas generator: flame failure', false, 'Generator shuts down; reset, find the cause, restart (purge takes 40 s)');
 add('igg_ratio', 'Cargo', 'Inert gas generator: air / fuel ratio controller drifting (air excess)', true, 'Oxygen content rises above 5 %: gas vented, tank pressure falls. Trim the ratio');

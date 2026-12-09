@@ -17,6 +17,7 @@ import { upgradeBoiler } from '../models/boiler.js';
 import { upgradeSteering } from '../models/steering.js';
 import { newHps, stepHps, upgradeHps } from '../models/hps.js';
 import { initShaft, stepShaft, upgradeShaft } from '../models/shaft.js';
+import { initFiremain, stepFiremain, upgradeFiremain } from '../models/firemain.js';
 import { initSteam, stepSteam, burnerReset } from '../models/steam.js';
 import { initAux, initWaste, stepAux } from '../models/aux.js';
 import { initPTO, sgCmd, tgCmd } from '../models/pto.js';
@@ -54,6 +55,7 @@ export function coldState() {
   initSteam(s); initAux(s); initWaste(s); initCooling(s); initLube(s); initFuel(s); initAir(s); initPTO(s); initHull(s); initEmission(s); initInertGas(s); initInsul(s); initHvac(s); initDomestic(s); initProvision(s); initVoyage(s); initMaint(s); initChem(s); initOrb(s);
   s.hps = newHps();
   initShaft(s);
+  initFiremain(s);
   return s;
 }
 
@@ -85,6 +87,7 @@ export class Sim {
     stepHps(s, dt);
     stepFuel(s, dt);
     stepSteam(s, dt);
+    stepFiremain(s, dt);
     stepAux(s, dt);
     stepHvac(s, dt);
     stepDomestic(s, dt);
@@ -264,6 +267,7 @@ export class Sim {
     upgradeSteering(s);                                                 // states saved before 1.26.0
     upgradeHps(s);                                                      // states saved before 1.27.0
     upgradeShaft(s);                                                    // states saved before 1.28.0
+    upgradeFiremain(s);                                                 // states saved before 1.30.0
     if (s.fo.sett.cat === undefined) upgradeFuel(s.fo);
     if (s.fo.pur[0].n === undefined || s.fo.sett.rho === undefined) upgradeSeparators(s);
     if (s.lo.frf === undefined) upgradeLube(s.lo, s.v);             // states saved before the cylinder oil feed rate control

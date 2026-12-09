@@ -53,7 +53,7 @@ export function inertgas(host, ui) {
   // seal water
   m.pipe([[850, 300], [850, 204]], 'sw', (s) => s.m.dsp.on);
   m.pump(850, 315, 'dsp', { r: 15, label: 'Seal water pump', ly: 34 });
-  m.pipe([[930, 400], [930, 250], [900, 250], [900, 204]], 'sw', (s) => s.v.sealFm && s.m.firep.on);
+  m.pipe([[930, 400], [930, 250], [900, 250], [900, 204]], 'sw', (s) => s.v.sealFm && s.fire.fmP > 3);
   m.valve(930, 320, 'sealFm', { rot: 90, label: 'Emergency supply', lx: 66, ly: 4, name: 'Deck seal emergency water supply from the fire main' });
   m.text(930, 418, 'FIRE MAIN', { cls: 'vlabel', anchor: 'middle' });
   m.val(700, 330, { label: 'Seal level', fn: (s) => (g(s).seal / 0.75) * 100, unit: '%', dec: 0, w: 100, alarm: 'IGG-SEAL' });

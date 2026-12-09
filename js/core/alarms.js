@@ -2,6 +2,7 @@
 // inhibit function and safety action ('sd' shut-down, 'sld' slow-down, 'sldc' cancellable slow-down).
 const run = (s) => Math.abs(s.me.rpm) > 20;
 const bus = (s) => s.el.bus.live;
+import { FM } from '../models/firemain.js';
 import { DGE, dgExhDev } from '../models/electrical.js';
 import { BAL } from '../models/hull.js';
 import { FO } from '../models/fuel.js';
@@ -222,6 +223,9 @@ def('HW-TL', 'Hot water calorifier temperature low', 'DW', (s) => s.dw.tCal, 'lo
 def('HW-TH', 'Hot water calorifier temperature high', 'DW', (s) => s.dw.tCal, 'hi', DW.hwHi, 30);
 def('HW-RET-TL', 'Hot water return temperature low', 'DW', (s) => s.dw.tLoop, 'lo', DW.retLo, 600, (s) => !s.el.bus.live);
 def('FIRE-ER', 'FIRE ALARM - ENGINE ROOM', 'FIRE', (s) => s.fire.detect, 'on', 1, 0);
+def('FM-P-L', 'Fire main pressure low with a fire pump running', 'FIRE', (s) => (s.m.firep.on || s.m.efp.on ? s.fm.pDeck : 99), 'lo', FM.pLow, 45);
+def('EFP-SUC', 'Emergency fire pump: no suction or cavitating', 'FIRE', (s) => (s.m.efp.on && (s.fm.prime < 1 || s.fm.cav) ? 1 : 0), 'on', 1, 45);
+def('FP-TH', 'Fire pump casing temperature high (running without flow)', 'FIRE', (s) => Math.max(s.fm.tFp, s.fm.tEfp), 'hi', FM.tHigh, 10);
 def('ER-TH', 'Engine room temperature high', 'AUX', (s) => s.env.tER, 'hi', 50, 30);
 // ---- shaft and turbo generator ----
 def('SG-TRIP', 'Shaft generator tripped', 'ELEC', (s) => (s.el.sg.trip ? 1 : 0), 'on', 1, 0);

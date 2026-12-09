@@ -23,6 +23,7 @@ import { steering } from './pages/steering.js';
 import { hps } from './pages/hps.js';
 import { shaft } from './pages/shaft.js';
 import { tcmap } from './pages/tcmap.js';
+import { firemain } from './pages/firemain.js';
 import { bridge } from './pages/bridge.js';
 import { voyage, reports } from './pages/voyage.js';
 import { maintenance } from './pages/maint.js';
@@ -74,6 +75,7 @@ export const PAGES = [
   P('igs', 'Systems', 'Inert gas & cargo discharge', inertgas),
   P('emis', 'Systems', 'Exhaust gas cleaning', emission),
   P('safety', 'Systems', 'Fire & refrigeration', safety, ['FIRE']),
+  P('firemain', 'Systems', 'Fire main & emergency fire pump', firemain, ['FIRE']),
   P('hvac', 'Systems', 'Air conditioning', hvac, ['AC']),
   P('fwg', 'Systems', 'Fresh water generator', fwg),
   P('domestic', 'Systems', 'Domestic fresh water', domestic, ['DW']),

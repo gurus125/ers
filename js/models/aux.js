@@ -128,13 +128,14 @@ export function stepAux(s, dt) {
 
   // ======================= fire =======================
   const fi = s.fire;
-  fi.fmP = lag(fi.fmP, (m.firep.on ? 8.5 : 0) + (m.efp.on ? 7.5 : 0) > 0 ? Math.max(m.firep.on ? 8.5 : 0, m.efp.on ? 7.5 : 0) : 0, 3, dt);
+  // pressure of the fire main: see firemain.js
   if (f.fire_er && !fi.er && !fi.out) { fi.er = 0.05; fi.zone = 'Purifier room'; }
   if (fi.er > 0) {
     fi.detect = 1;
     const vent = (m.erf1.on || m.erf2.on) ? 1 : 0, fuelFeed = fi.qcv ? 0 : 1;
     let grow = 0.0025 * (0.4 + 0.6 * vent) * (0.3 + 0.7 * fuelFeed);
     if (fi.mistOn && fi.er < 0.35) grow -= 0.012;                              // local water-mist effective on a small fire
+    if (s.fm.jetsEr && fi.er < 0.6) grow -= 0.004 * Math.min(s.fm.jetsEr, 2);   // hose jets in the engine room, as long as the space can be entered
     if (fi.co2) { fi.co2T += dt; grow -= vent ? 0.002 : 0.03; }
     fi.er = clamp(fi.er + grow * dt, 0, 1);
     if (fi.er <= 0) { fi.er = 0; fi.out = 1; delete f.fire_er; }

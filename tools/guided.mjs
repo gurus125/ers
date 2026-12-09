@@ -2,6 +2,7 @@
 // is not met before the procedure starts where it should not be, and is met when the procedure has
 // been carried out by the scripted watch-keeper with the normal operator commands.
 import { tcPic } from '../js/models/mainengine.js';
+import { FM, suctionLift } from '../js/models/firemain.js';
 import { DW, levelAtCutOut } from '../js/models/domestic.js';
 import { readFileSync } from 'node:fs';
 import { Sim } from '../js/core/sim.js';
@@ -255,6 +256,19 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
     q.set('mec.fine', 0, 'Speed fine setting'); q.run(600);
   }); report(r);
   T('after the washing: pressure rise back within 3 % of the map, exhaust cooler, never any surging', rise() > 0.97 && me.tExh < t0 - 15 && me.nSurge === 0 && me.rpm > 113 && s.al.n === 0, `pressure rise ${(100 * (rise() - 1)).toFixed(1)} %, exhaust ${me.tExh.toFixed(0)} °C`);
+}
+{
+  const g = GUIDE_BY_ID.efptest, sim = start(g), s = sim.s, x = s.fm; sim.run(600);
+  T('emergency fire pump test: ballast draught, the pump stands above the water line and is not primed', suctionLift(s.bal.dA) > 2.5 && x.prime < 0.05 && !s.m.efp.on && x.pDeck < 0.05 && s.al.n === 0, `draught aft ${s.bal.dA.toFixed(1)} m, lift ${suctionLift(s.bal.dA).toFixed(1)} m`);
+  let top = 0, lim = null;
+  const r = follow(sim, 'efptest', (q) => {
+    q.run(5); q.valve('fmIsoEr', 0, 'Isolating valve of the fire main'); q.run(3); q.motor('efp', 'start'); until(q, (z) => z.fm.pDeck > 6 && z.fm.pSuc < -0.1, 120, 1); q.run(5);
+    q.set('fm.h.3', 2, 'Fire hoses'); q.run(60); top = x.st[3].p;
+    q.set('fm.h.5', 2, 'Fire hoses'); q.run(60); lim = { q: x.qEfp, a: x.npsha, r: x.npshr, cav: x.cav };
+    q.set('fm.h.5', 0, 'Fire hoses'); q.run(30); q.set('fm.h.3', 0, 'Fire hoses'); q.run(5); q.motor('efp', 'stop'); q.run(10);
+    q.valve('fmIsoEr', 1, 'Isolating valve of the fire main'); q.run(10);
+  }); report(r);
+  T('two jets at the bridge deck above 2.7 bar; with four hoses the pump was at its suction limit; line-up as found', top > FM.pMin && lim.cav === 1 && Math.abs(lim.a - lim.r) < 0.05 && x.tEfp < 50 && !s.m.efp.on && s.v.fmIsoEr > 0 && x.vol > 1, `bridge deck ${top.toFixed(1)} bar; limit ${lim.q.toFixed(0)} m3/h with NPSH ${lim.a.toFixed(1)} m; ${x.vol.toFixed(1)} m3 used`);
 }
 {
   const g = GUIDE_BY_ID.combustion, sim = start(g), s = sim.s, c = s.stm.cmb;
