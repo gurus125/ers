@@ -277,8 +277,25 @@ Simulator at five loads (`node tools/reference.mjs`; the sets share the load equ
 - **Protection in the plant.** With the oil pressure of a set falling slowly the alarm comes at
   3.0 bar and the engine stops at 2.5 bar; with its cooling water temperature rising the alarm comes
   at 90 °C and the stop at 95 °C; the other set keeps the switchboard alive. Both are tested.
-- Not taken over: prelubrication, nozzle cooling, fuel pressure and turbocharger oil pressure
-  channels (not modelled); the second high-temperature alarm stage at 93 °C.
+- Not taken over: nozzle cooling, fuel pressure and turbocharger oil pressure channels (not
+  modelled); the second high-temperature alarm stage at 93 °C.
+
+### Exhaust temperature of the individual cylinders and pre-lubrication (1.18.0)
+
+The local panels of the generator engines show the exhaust temperature after each of the seven
+cylinders. From the same publication:
+
+| Item | Published | Simulator |
+|---|---|---|
+| Difference between a cylinder and the average, normal | within ±25 °C | spread of −12 to +9 °C at full load (the simulator's own values), smaller at part load |
+| Deviation alarm | ±50 °C from the average, delayed 1 minute; 5 minutes at start-up; ±100 °C while the average is below 200 °C | the same limits and delays |
+| Pre-lubrication | electric pump on the engine, in automatic operation while the engine is stopped; an engine without continuous or intermittent pre-lubrication is pre-lubricated 2 minutes before the start; low pre-lubrication is alarmed by a switch | pump in AUTO runs while the engine is stopped and the switchboard is live; the remote start is blocked below 0.3 bar. The pressure held (0.5 bar) and the 0.3 bar are *the simulator's own* values – the publication gives no figure |
+
+The rise of a cylinder with a dripping fuel valve (up to 120 °C above the others at full load and
+full severity) and the 3 % more fuel are *typical* values chosen so that a severe leak brings the
+alarm at any load of the set and a slight one stays inside the alarm limit but outside the normal
+band. The control position switch, the starting air stop valve and the emergency stop at the engine
+are arranged as is usual for auxiliary engines; the publication was not used for them.
 
 ## 7. Cylinder lubrication and cylinder condition (1.14.0)
 

@@ -5,7 +5,7 @@ import { initAlarms, stepAlarms, ackAlarms, initWatch, stepWatch } from './alarm
 import { initME, stepME } from '../models/mainengine.js';
 import { initMEC, stepMEC, upgradeMEC } from '../models/mecontrol.js';
 import { initShip, stepShip } from '../models/ship.js';
-import { initEL, stepEL, genStart, genStop, genClose, genOpen, genReset, upgradeEL } from '../models/electrical.js';
+import { initEL, stepEL, genStart, genStop, genEstop, genClose, genOpen, genReset, upgradeEL } from '../models/electrical.js';
 import { initCooling, stepCooling } from '../models/cooling.js';
 import { initLube, stepLube, upgradeLube } from '../models/lube.js';
 import { initFuel, stepFuel, upgradeFuel } from '../models/fuel.js';
@@ -160,12 +160,16 @@ export class Sim {
   gen(i, op) {
     const s = this.s; let r = '';
     if (op === 'start') r = genStart(s, i);
-    else if (op === 'stop') genStop(s, i);
+    else if (op === 'stop') r = genStop(s, i) || '';
+    else if (op === 'lstart') r = genStart(s, i, true);          // push buttons of the local panel at the engine
+    else if (op === 'lstop') r = genStop(s, i, true) || '';
+    else if (op === 'estop') genEstop(s, i);
     else if (op === 'close') r = genClose(s, i);
     else if (op === 'open') genOpen(s, i);
     else if (op === 'reset') genReset(s, i);
     else if (op === 'sync') s.el.gen[i].syncReq = 1;
-    this.log(`ACTION DG${i + 1}: ${op.toUpperCase()}${r ? ' -> ' + r : ''}`, 'action');
+    const name = { lstart: 'local START', lstop: 'local STOP', estop: 'EMERGENCY STOP at the engine' }[op] || op.toUpperCase();
+    this.log(`ACTION DG${i + 1}: ${name}${r ? ' -> ' + r : ''}`, 'action');
     return r;
   }
   edg(op) {

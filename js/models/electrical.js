@@ -35,6 +35,14 @@ export const DGE = {
   pCa: 2.4, tCaAl: 65,                     // charge air after the cooler: 2.2-2.7 bar, 35-55 C
   ovs: 825 / 720,                          // overspeed stop: 825 r/min
   startAir: 1.5,                           // starting air per start [Nm3]
+  plP: 0.5,                                // pressure held by the electric pre-lubricating pump with the engine stopped [bar]
+  // Exhaust gas after each cylinder: deviation from the mean at which the alarm is given (typical
+  // setting for engines of this size; the simulator's own value), share of each cylinder in normal
+  // condition [C at full load], rise of the cylinder with a dripping fuel valve [C at full load]
+  // exhaust after the individual cylinders: alarm on the difference from the average, wider below an average of
+  // 200 degC, delayed 1 min and 5 min after a start (published set points); spread between the seven cylinders and
+  // rise of a cylinder with a dripping fuel valve are the simulator's own values
+  exhDev: 50, exhDevLow: 100, exhDevAvg: 200, exhDevDly: 60, exhDevStart: 300, cyl: [-6, 4, 9, -3, 7, -12, 1], injRise: 130,
 };
 /** Fuel consumption [kg/s] of one generator engine at the electrical output pEl [kW] on fuel of the calorific value lhv. */
 export function dgFuelRate(pEl, lhv = DGE.lcv) {
@@ -67,6 +75,10 @@ function newGen(i) {
     phase: 'stop', n: 0, ref: 1.0, rack: 0, boost: 0, pm: 0, cb: 0, vref: 1.0, v: 0, p: 0, q: 0, i: 0, pf: 1,
     th: 0, mode: 'auto', prio: i + 1, t: 0, revT: 0, ocT: 0, uvT: 0, trip: '', tHt: 30, tLo: 30, pLo: 0, tExh: 30, tTc: 30, tCa: 30, pCa: 0,
     hours: 0, unload: 0, syncReq: 0, loT: 0, mf: 0,
+    // at the engine: control position (0 REMOTE: switchboard and power management, 1 LOCAL: panel at the engine),
+    // starting air stop valve, pre-lubricating pump in AUTO, last start (0 remote, 1 from the local panel, 2 from the
+    // local panel without pre-lubrication pressure), exhaust after each cylinder
+    loc: 0, airV: 1, pl: 1, lst: 0, runT: 0, cyl: [30, 30, 30, 30, 30, 30, 30],
     // test and maintenance: isolated and locked off, breaker in the TEST position, AVR disconnected and
     // rotating diodes short-circuited for insulation tests, AVR damaged / being replaced, winding temperature
     iso: 0, test: 0, avrOut: 0, avrDmg: 0, avrFix: 0, tW: 30, ufT: 0, set: { ...PROT_DEF },
@@ -96,29 +108,55 @@ export function upgradeEL(el) {
   for (const k of ['fb', 'pt', 'rt']) if (!el[k]) el[k] = d[k];
   for (const k of ['chg', 'v24', 'iChg', 'iBatt', 'dis', 'vMin', 'btest', 'note', 'scopeOk']) if (el[k] === undefined) el[k] = d[k];
   for (const g of el.gen) {
-    for (const k of ['iso', 'test', 'avrOut', 'avrDmg', 'avrFix', 'tW', 'ufT']) if (g[k] === undefined) g[k] = n[k];
+    for (const k of ['iso', 'test', 'avrOut', 'avrDmg', 'avrFix', 'tW', 'ufT', 'loc', 'airV', 'pl', 'lst']) if (g[k] === undefined) g[k] = n[k];
+    if (!Array.isArray(g.cyl) || g.cyl.length !== n.cyl.length) g.cyl = n.cyl.map(() => g.tExh);
+    if (g.runT === undefined) g.runT = g.phase === 'run' ? 3600 : 0;
     if (!g.set) g.set = { ...PROT_DEF };
   }
 }
 
 // ---------------- operator commands ----------------
-export function genStart(s, i) {
+/**
+ * What keeps generator engine i from being started, '' if nothing does. `local`: from the panel at the
+ * engine. The switchboard and the power management start a set only in REMOTE and with pre-lubrication
+ * pressure; on a dead switchboard the pump has no power and the interlock is overridden (black-out
+ * start). At the engine the engineer decides for himself.
+ */
+/** Exhaust temperatures of the cylinders of a generator engine: average, largest difference from it and the alarm limit that applies. */
+export function dgExhDev(g) {
+  const c = g.cyl || [], mean = c.length ? c.reduce((x, y) => x + y, 0) / c.length : 0;
+  return { mean, dev: c.length ? Math.max(...c.map((x) => Math.abs(x - mean))) : 0, lim: mean < DGE.exhDevAvg ? DGE.exhDevLow : DGE.exhDev };
+}
+export function dgStartBlock(s, i, local) {
   const g = s.el.gen[i];
-  if (g.phase !== 'stop') return 'already running';
   if (g.trip) return 'trip not reset';
   if (g.iso) return 'isolated and locked off';
   if (g.avrOut) return 'AVR disconnected for insulation test';
+  if (!!g.loc !== !!local) return local ? 'control position is REMOTE' : 'engine in LOCAL control';
+  if (!g.airV) return 'starting air valve at the engine shut';
   if (s.air.pDg < 9) return 'starting air pressure low';
-  g.phase = 'start'; g.t = 0; s.el.dgAir += DGE.startAir * 1.293;      // kg of air per start
+  if (!local && s.el.bus.live && g.pLo < 0.3) return 'pre-lubrication pressure low';
   return '';
 }
-export function genStop(s, i) {
+export function genStart(s, i, local) {
+  const g = s.el.gen[i];
+  if (g.phase !== 'stop' && g.phase !== 'trip') return 'already running';
+  const block = dgStartBlock(s, i, local);
+  if (block) return block;
+  g.phase = 'start'; g.t = 0; g.lst = local ? (g.pLo >= 0.3 ? 1 : 2) : 0; s.el.dgAir += DGE.startAir * 1.293;      // kg of air per start
+  return '';
+}
+export function genStop(s, i, local) {
   const g = s.el.gen[i], el = s.el;
-  if (g.phase === 'stop') return;
+  if (g.phase === 'stop') return '';
+  if (!!g.loc !== !!local) return local ? 'control position is REMOTE' : 'engine in LOCAL control';
   const others = el.gen.filter((x, k) => k !== i && x.cb).length + (el.sg && el.sg.cb ? 1 : 0);
   if (g.cb && g.mode === 'auto' && el.pms.auto && others > 0) g.unload = 1;   // PMS unloads, opens ACB, cools down
   else { g.phase = 'cool'; g.t = g.cb ? 60 : 30; }
+  return '';
 }
+/** Emergency stop push button at the engine: works in every control position. */
+export function genEstop(s, i) { const g = s.el.gen[i]; if (g.phase !== 'stop' && g.phase !== 'trip') g.trip = 'Emergency stop at the engine'; }
 export function genReset(s, i) { const g = s.el.gen[i]; g.trip = ''; if (g.phase === 'trip') g.phase = 'stop'; }
 
 /** Close generator breaker. Checks synchronism; a bad closure trips and may black out the plant. */
@@ -316,7 +354,7 @@ export function stepEL(s, dt) {
     if (g.cb) g.test = 0;                                     // the TEST position exists only with the breaker open
     if (g.avrFix > 0) { g.avrFix -= dt; if (g.avrFix <= 0) { g.avrFix = 0; g.avrDmg = 0; } }
     // auxiliaries: engine-driven LO pump, HT cooling against LT system, exhaust
-    const pl = (DGE.loP * Math.min(g.n, 1) ** 2 + (bus.live && g.phase === 'stop' ? 0.5 : 0)) * (1 - 0.8 * (f['dg_lo' + k] || 0));
+    const pl = (DGE.loP * Math.min(g.n, 1) ** 2 + (bus.live && g.pl && (g.phase === 'stop' || g.phase === 'trip') && g.n < 0.3 ? DGE.plP : 0)) * (1 - 0.8 * (f['dg_lo' + k] || 0));
     g.pLo = lag(g.pLo, pl, 1, dt);
     const cool = s.lt.flow > 20 ? 1 : 0;
     const eLoad = clamp(Math.max(g.p, 0) / DGE.etaGen / DGE.pR, 0, 1.25), dFuel = f['dg_fuel' + k] || 0;      // engine load
@@ -325,12 +363,17 @@ export function stepEL(s, dt) {
     g.tLo = lag(g.tLo, running ? DGE.loT - 6 + 8 * eLoad + (cool ? 0 : 30) : s.env.tER + 5, running ? 180 : 3000, dt);
     g.tExh = lag(g.tExh, running ? 180 + (DGE.exh - 180) * eLoad + 60 * dFuel : s.env.tER, running ? 15 : 900, dt);
     g.tTc = lag(g.tTc ?? s.env.tER, running ? 190 + (DGE.exhTc - 190) * eLoad + 40 * dFuel : s.env.tER, running ? 25 : 900, dt);
+    // exhaust after each cylinder: small differences between the units; a dripping fuel valve burns late in
+    // its own cylinder (number 3), which runs hot while the governor takes a little fuel off the others
+    const inj = f['dg_inj' + k] || 0, fire = running ? 0.35 + 0.65 * Math.min(eLoad, 1) : 0;
+    g.runT = g.phase === 'run' ? (g.runT || 0) + dt : 0;
+    for (let c = 0; c < DGE.cyl.length; c++) g.cyl[c] = lag(g.cyl[c], g.tExh + fire * (DGE.cyl[c] + (c === 2 ? DGE.injRise : -DGE.injRise / 12) * inj), running ? 12 : 60, dt);
     g.pCa = running ? DGE.pCa * Math.max(g.boost - E.fric, 0) ** 1.15 * Math.min(g.n, 1.1) ** 2 : 0;
     g.tCa = lag(g.tCa ?? s.env.tER, running ? (cool ? s.lt.tSup + 5 + 11 * eLoad : 60 + 50 * eLoad) : s.env.tER, running ? 60 : 1800, dt);
     if (running) {
       g.hours += dt / 3600;
       const lhv = s.fo.dgSel === 1 ? s.fo.eng.lhv : DGE.lcv;
-      g.mf = dgFuelRate(g.p, lhv) * Math.min(1, 0.3 + 0.8 * g.n);      // kg/s
+      g.mf = dgFuelRate(g.p, lhv) * Math.min(1, 0.3 + 0.8 * g.n) * (1 + 0.03 * inj);      // kg/s
       dgFuel += g.mf;
       // heat to the cooling water (jackets, charge air, lubricating oil): what the fuel heat leaves after shaft power,
       // exhaust gas and radiation
@@ -429,9 +472,9 @@ function stepRelayTest(s, dt) {
 function stepPMS(s, dt) {
   const el = s.el, pms = el.pms, E = EL, bus = el.bus;
   const gens = el.gen;
-  const auto = (g) => g.mode === 'auto' && !g.trip && !g.iso && !g.test;
+  const auto = (g) => g.mode === 'auto' && !g.trip && !g.iso && !g.test && !g.loc;   // a set in LOCAL belongs to the engineer at the engine
   const order = [0, 1, 2].sort((a, b) => gens[a].prio - gens[b].prio);
-  const nextStandby = () => order.find((i) => auto(gens[i]) && gens[i].phase === 'stop' && s.air.pDg >= 9);
+  const nextStandby = () => order.find((i) => auto(gens[i]) && gens[i].phase === 'stop' && !dgStartBlock(s, i, false));
   const online = gens.filter((g) => g.cb);
 
   // automatic synchronising of auto-mode sets that are running off the bus

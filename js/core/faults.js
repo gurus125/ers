@@ -78,6 +78,7 @@ for (let k = 1; k <= 3; k++) {
   add('dg_avr' + k, 'Electrical', `DG${k}: AVR fault (voltage low)`);
   add('dg_lo' + k, 'Electrical', `DG${k}: LO pressure falling`);
   add('dg_ht' + k, 'Electrical', `DG${k}: HT cooling water temperature rising`);
+  add('dg_inj' + k, 'Electrical', `DG${k}: fuel valve of cylinder 3 dripping (that cylinder runs hot)`, true, 'Local panel of the engine: exhaust temperature of one cylinder away from the mean. Change to another set, stop, change the fuel valve under a permit');
 }
 add('dg_fuel_block', 'Electrical', 'Fuel supply to generators interrupted (black-out)', false);
 add('edg_fail', 'Electrical', 'Emergency generator fails to start', false);

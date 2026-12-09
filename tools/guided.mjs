@@ -18,7 +18,7 @@ const pages = [...readFileSync(new URL('../js/ui/pages.js', import.meta.url), 'u
 // ---------------- definitions ----------------
 {
   const steps = GUIDES.flatMap((g) => g.steps.map((x) => [g, x]));
-  T(`${GUIDES.length} procedures with ${steps.length} steps; identifiers unique`, GUIDES.length >= 14 && new Set(GUIDES.map((g) => g.id)).size === GUIDES.length, GUIDES.map((g) => `${g.id} ${g.steps.length}`).join(', '));
+  T(`${GUIDES.length} procedures with ${steps.length} steps; identifiers unique`, GUIDES.length >= 15 && new Set(GUIDES.map((g) => g.id)).size === GUIDES.length, GUIDES.map((g) => `${g.id} ${g.steps.length}`).join(', '));
   T('every step names a page of the simulator', steps.every(([, x]) => pages.includes(x.page)), steps.filter(([, x]) => !pages.includes(x.page)).map(([g, x]) => g.id + ':' + x.page).join(' '));
   T('a procedure that sets a situation says which', GUIDES.every((g) => !g.prepare === !g.situation) && GUIDES.filter((g) => g.prepare).length >= 4, GUIDES.filter((g) => g.prepare).map((g) => g.id).join(' '));
   T('every procedure has an introduction and at least five steps to carry out', GUIDES.every((g) => g.intro.length > 80 && g.steps.filter((x) => !x.keep).length >= 5));
@@ -132,6 +132,22 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
     x.set('orb.req', { op: 'add', k: 'bunk', q: +op.q.toFixed(1), c0: min(op.c0), c1: min(op.c1), grade: op.grade, txt: 'HFO bunker tanks port and starboard' }, 'Oil Record Book: entry signed'); x.run(1);
   }); report(r);
   T('bunkers on board, tanks level, nothing spilled', s.bk.recv >= 290 && s.bk.spill <= 0 && Math.abs(s.fo.bunkP.vol - s.fo.bunkS.vol) < 15, `${s.bk.recv.toFixed(0)} m³ received, port ${s.fo.bunkP.vol.toFixed(0)} m³, starboard ${s.fo.bunkS.vol.toFixed(0)} m³`);
+}
+{
+  const g = GUIDE_BY_ID.dgstart, sim = start(g), s = sim.s; let share = '', ok = false;
+  T('generator engine as left after work: start refused from the switchboard and from the local panel', !!sim.gen(1, 'start') && !!sim.gen(1, 'lstart') && s.el.gen[1].phase === 'stop', `switchboard: ${sim.gen(1, 'start')}; local panel: ${sim.gen(1, 'lstart')}`);
+  const r = follow(sim, 'dgstart', (x) => {
+    x.set('el.gen.1.pl', 1, 'DG2 pre-lubricating pump AUTO'); until(x, (q) => q.el.gen[1].pLo > 0.35, 60, 1); x.set('el.gen.1.airV', 1, 'DG2 starting air valve at the engine open');
+    x.gen(1, 'lstart'); until(x, (q) => q.el.gen[1].phase === 'run' && q.el.gen[1].v > 0.95 && q.el.gen[1].pLo > 3, 60, 1); x.run(60);
+    x.set('el.gen.1.loc', 0, 'DG2 control position REMOTE'); x.set('el.gen.1.mode', 'auto', 'DG2 PMS mode'); x.gen(1, 'sync'); until(x, (q) => q.el.gen[1].cb, 120, 1); x.run(60);
+    share = `DG1 ${x.s.el.gen[0].p.toFixed(0)} kW, DG2 ${x.s.el.gen[1].p.toFixed(0)} kW`; ok = !!x.s.el.gen[1].cb && x.s.el.gen[1].p > 120; x.run(240);
+  }); report(r);
+  T('second set on the board and sharing the load', ok && s.el.bus.live, share);
+  T('with little load the power management stops the surplus set again; it stands by in REMOTE', !s.el.gen[1].cb && s.el.gen[1].phase !== 'run' && !s.el.gen[1].loc && !!s.el.gen[0].cb && s.el.bus.live, `DG2 ${s.el.gen[1].phase}, DG1 ${s.el.gen[0].p.toFixed(0)} kW`);
+  // done wrongly: started at the engine without waiting for the oil
+  const bad = start(g); bad.set('el.gen.1.airV', 1, 'DG2 starting air valve at the engine open'); bad.gen(1, 'lstart'); bad.run(30);
+  const pb = guideProgress(g, bad.s, []);
+  T('started dry at the engine: the engine runs, the procedure shows the condition as broken', bad.s.el.gen[1].phase === 'run' && pb.st.includes('viol'), `last start: ${bad.s.el.gen[1].lst === 2 ? 'without pre-lubrication' : 'pre-lubricated'}`);
 }
 
 // ---------------- emergencies ----------------

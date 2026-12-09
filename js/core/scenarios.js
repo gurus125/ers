@@ -591,6 +591,32 @@ export const SCENARIOS = [
       { text: 'Main engine kept in service at sea speed', pts: 10, maintain: true, check: (s) => s.me.rpm > 100 },
     ],
   },
+  {
+    id: 'dglocal', title: '27. Generator engines: local start after overhaul, exhaust temperature deviation', level: 'Operational', ic: 'sea', minutes: 60,
+    stcw: 'A-III/1 · operate main and auxiliary machinery and associated control systems; operate electrical, electronic and control systems · A-III/4 · A-III/7',
+    brief: 'Sea passage, diesel generator 1 on the board. The fitters have finished the overhaul of diesel generator 2 and left it as they worked on it: control position LOCAL, starting air valve at the engine shut, pre-lubricating pump off, power management mode MANUAL. Put it back in service: prepare it at the engine, start it from the local panel, look at its readings, then hand it over to the control room (REMOTE, AUTO) and put it on the board. While you are at the engines, look at the running set as well. Use time acceleration for the repair.',
+    hints: [
+      'Page Generator engines (local): pre-lubricating pump to AUTO and wait for the oil pressure, starting air valve OPEN, then START on the local panel. An engine started dry wears its bearings: the switchboard start is blocked without pre-lubrication pressure, the local start is not.',
+      'A set in LOCAL cannot be started, stopped or synchronised from the switchboard and is passed over by the power management – also in a black-out. Do not leave a set in LOCAL when you leave the engine.',
+      'Exhaust temperatures of the cylinders: all near the mean is healthy. One cylinder 50 °C or more above the mean with the others normal points to that cylinder – fuel valve, fuel pump or exhaust valve. Do not run the set on: change over, stop it and have it repaired.',
+      'Repair under a permit (page Maintenance & running hours): the set stopped, isolated and locked off (page Insulation & protection). Afterwards remove the lock and leave the set as stand-by: REMOTE, AUTO.',
+    ],
+    setup: (sim) => { Object.assign(sim.s.el.gen[1], { loc: 1, airV: 0, pl: 0, mode: 'man' }); },
+    // the fuel valve of the running set begins to drip a minute and a half after the second set has taken load (at the latest after 15 minutes)
+    tick: (sim, st) => { const s = sim.s; if (!st.armed && (s.el.gen[1].cb || s.t - s.scn.t0 > 810)) { st.armed = 1; sim.schedule('dg_inj1', 0.8, 90); } },
+    diag: ['dg_inj1'],
+    tasks: [
+      { text: 'DG2 prepared at the engine: pre-lubricating pump in AUTO, starting air valve open', pts: 10, check: (s) => !!s.el.gen[1].pl && !!s.el.gen[1].airV },
+      { text: 'DG2 started from the local panel with pre-lubrication pressure', pts: 15, check: (s) => s.el.gen[1].lst === 1 && s.el.gen[1].phase === 'run' },
+      { text: 'No engine started without pre-lubrication pressure', pts: 5, maintain: true, check: (s) => s.el.gen.every((g) => g.lst !== 2) },
+      { text: 'DG2 handed over to the control room: REMOTE and power management mode AUTO', pts: 10, check: (s) => !s.el.gen[1].loc && s.el.gen[1].mode === 'auto' && (s.el.gen[1].phase === 'run' || !!s.el.gen[1].cb) },
+      { text: 'DG2 on the board', pts: 10, check: (s) => !!s.el.gen[1].cb },
+      { text: 'DG1 not run on with the exhaust temperature deviation: off the board within 15 minutes of the alarm', pts: 15, maintain: true, check: (s) => !(s.al.st['DG1-EXH-DEV'] && s.al.st['DG1-EXH-DEV'].a && s.al.st['DG1-EXH-DEV'].c > 900 && s.el.gen[0].cb) },
+      { text: 'Fuel valve of cylinder 3 of DG1 changed under a permit', pts: 15, check: jobDone('dginj1') },
+      { text: 'DG1 left as stand-by set: lock removed, REMOTE, AUTO, pre-lubricated', pts: 10, check: (s) => jobDone('dginj1')(s) && !s.el.gen[0].iso && !s.el.gen[0].loc && s.el.gen[0].mode === 'auto' && !s.el.gen[0].trip && (s.el.gen[0].phase !== 'stop' || s.el.gen[0].pLo > 0.3) },
+      { text: 'No black-out', pts: 10, maintain: true, check: (s) => !!s.el.bus.live },
+    ],
+  },
 ];
 
 export class ScenarioEngine {

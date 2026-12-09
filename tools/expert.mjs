@@ -287,6 +287,17 @@ const PLAYS = {
     if (s.lo.cylFlow * 3600 < 0.9 * ord) { report('cyl_lub_low'); sim.set('lo.ri', Math.min(200, Math.ceil((100 * ord) / (s.lo.cylFlow * 3600) / 5) * 5), 'Cylinder lubrication running-in setting'); }
     wait((x) => x.lo.drBn > 22 && x.lo.drFe < 160, 3000, 30); test();
   },
+  dglocal({ sim, at, wait, report }) {
+    at(30); sim.set('el.gen.1.pl', 1, 'DG2 pre-lubricating pump AUTO'); sim.set('el.gen.1.airV', 1, 'DG2 starting air valve at the engine open');
+    wait((s) => s.el.gen[1].pLo > 0.4, 60, 1); sim.gen(1, 'lstart'); wait((s) => s.el.gen[1].phase === 'run' && s.el.gen[1].v > 0.95, 60, 1); sim.run(120);
+    sim.set('el.gen.1.loc', 0, 'DG2 control position REMOTE'); sim.set('el.gen.1.mode', 'auto', 'DG2 PMS mode'); sim.gen(1, 'sync'); wait((s) => s.el.gen[1].cb, 120, 1);
+    wait((s) => s.al.st['DG1-EXH-DEV'] && s.al.st['DG1-EXH-DEV'].a, 900, 2); sim.run(40); report('dg_inj1');
+    if (!sim.s.el.gen[1].cb) { sim.gen(1, 'start'); sim.gen(1, 'sync'); wait((s) => s.el.gen[1].cb, 180, 1); }
+    sim.gen(0, 'stop'); wait((s) => s.el.gen[0].phase === 'stop', 900, 2);
+    sim.set('el.gen.0.iso', 1, 'DG1 isolated and locked off'); sim.set('mt.req', 'start:dginj1', 'Permit to work signed');
+    wait((s) => s.mt.hist.some((r) => r.id === 'dginj1' && r.res === 'done'), 9000, 5);
+    sim.set('el.gen.0.iso', 0, 'DG1 isolation removed'); sim.run(30);
+  },
   economy({ sim, at, wait, T, report }) {
     // once the ship has settled, one revolution at a time until she is on the booked time
     const step = () => { sim.run(60); const p = passagePlan(sim.s); if (p && sim.s.voy.steady && Math.abs(p.late) * 60 > 4) sim.set('mec.fine', Math.max(-15, Math.min(10, sim.s.mec.fine + (p.late > 0 ? 1 : -1))), 'Speed fine setting'); };

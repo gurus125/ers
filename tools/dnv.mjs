@@ -248,6 +248,30 @@ test('P-16', 'Table 4-3 item 1.1.1 (operation from engine room, control room and
     return { pass, obs: `remote control failed at ${f1(a)} rpm: alarm, ${f1(b)} rpm one minute after the order to reduce; local stand ${f1(c)} rpm at the change-over, change back ${refused ? 'refused with the alarm standing' : 'NOT refused'}, ${f1(d)} rpm dead slow, ${f1(Math.abs(e))} rpm stopped; wrong-way start (${f1(wrpm)} rpm ahead against an astern order): alarm ${ww ? 'given' : 'missing'}; astern ${f1(f)} rpm, alarm ${ww2 ? 'standing' : 'cleared'}; ${f1(g)} rpm for 90 s: barred range alarm ${bar ? 'given' : 'missing'}` };
   });
 
+test('P-17', 'Table 4-3 item 1.1.1 (operation from engine room, control room and bridge), 1.1.11; Table 4-4 item 2.1.5', 'Generator engines: control at the engine, start interlocks, exhaust temperature of the cylinders',
+  'At sea with one set on the board: put the stand-by set DG2 in LOCAL and try to start it from the switchboard. Trip the running set. Start DG2 at the engine, try to stop it from the switchboard, hand it over to REMOTE and synchronise it. On another plant: shut the starting air valve at the engine and try a start; switch the pre-lubricating pump off and try a remote start; start at the engine and press the emergency stop. On a third plant: let the fuel valve of cylinder 3 of the running set drip.',
+  'A set in LOCAL refuses the switchboard commands and is passed over by the power management, which restores the supply with the next set. The local start brings the engine to speed with the breaker open; after the hand-over the set is synchronised and takes load. A shut starting air valve blocks every start, missing pre-lubrication blocks the remote start only. The emergency stop shuts the engine down with a trip that must be reset. The dripping fuel valve raises the exhaust temperature of its cylinder by more than 50 °C above the mean and brings the deviation alarm after its delay of one minute while the other cylinders stay within 15 °C.',
+  'Auxiliary engines are started at the engine after any work and handed over to the control room; the control position and the start interlocks must behave as on board, including the consequence that a set left in LOCAL is missing in a black-out. Exhaust temperatures of the individual cylinders are the first indication of the condition of an auxiliary engine.',
+  () => {
+    const a = ic('sea'), s = a.s; a.run(10);
+    a.set('el.gen.1.loc', 1, 'DG2 LOCAL'); a.run(1); const r1 = a.gen(1, 'start'); a.run(10); const refused = /LOCAL/.test(r1) && s.el.gen[1].phase === 'stop';
+    a.fault('dg_trip1', 1); a.run(40); const passed = s.el.gen[1].phase === 'stop' && s.el.gen[2].cb === 1 && s.el.bus.live === 1;
+    const r2 = a.gen(1, 'lstart'); until(a, (x) => x.el.gen[1].phase === 'run' && x.el.gen[1].v > 0.95, 40, 1); a.run(20);
+    const rpm = s.el.gen[1].n * 720, open = !s.el.gen[1].cb, r3 = a.gen(1, 'stop') || ''; a.run(3); const kept = /LOCAL/.test(r3) && s.el.gen[1].phase === 'run';
+    a.set('el.gen.1.loc', 0, 'DG2 REMOTE'); a.gen(1, 'sync'); until(a, (x) => x.el.gen[1].cb, 120, 1); a.run(60); const kw = s.el.gen[1].p;
+    const b = ic('sea'), q = b.s; b.run(10);
+    b.set('el.gen.1.airV', 0, 'DG2 starting air valve shut'); const r4 = b.gen(1, 'start'); b.set('el.gen.1.airV', 1, 'open');
+    b.set('el.gen.1.pl', 0, 'DG2 pre-lubricating pump OFF'); b.run(20); const p0 = q.el.gen[1].pLo, r5 = b.gen(1, 'start');
+    b.set('el.gen.1.loc', 1, 'DG2 LOCAL'); const r6 = b.gen(1, 'lstart'); until(b, (x) => x.el.gen[1].phase === 'run', 30, 1); const dry = !r6 && q.el.gen[1].phase === 'run' && q.el.gen[1].lst === 2;
+    b.gen(1, 'estop'); b.run(3); const es = /Emergency stop/.test(q.el.gen[1].trip) && q.el.gen[1].phase !== 'run' && alarm(q, 'DG2-TRIP') && /trip/.test(b.gen(1, 'lstart'));
+    const c = ic('sea'), g = c.s.el.gen[0]; c.run(60); const c0 = g.cyl.slice();
+    c.fault('dg_inj1', 0.8); let t = 0; while (!alarm(c.s, 'DG1-EXH-DEV') && t < 300) { c.run(1); t++; }
+    const m = g.cyl.reduce((x, y) => x + y, 0) / g.cyl.length, others = Math.max(...g.cyl.map((x, i) => (i === 2 ? 0 : Math.abs(x - c0[i]))));
+    const pass = refused && passed && !r2 && Math.abs(rpm - 720) < 15 && open && kept && kw > 50 && /starting air valve/.test(r4) && p0 < 0.1 && /pre-lubrication/.test(r5) && dry && es
+      && alarm(c.s, 'DG1-EXH-DEV') && g.cyl[2] - m > 50 && others < 15 && c.s.el.bus.live === 1;
+    return { pass: !!pass, obs: `LOCAL: switchboard start ${refused ? 'refused' : 'NOT refused'} ("${r1}"); running set tripped: ${passed ? 'supply restored by DG3, DG2 passed over' : 'NOT as expected'}; local start ${f1(rpm)} r/min, breaker open, switchboard stop ${kept ? 'refused' : 'NOT refused'}; after the hand-over ${f1(kw)} kW; air valve shut: "${r4}"; pump off ${f2(p0)} bar: "${r5}", local start ${dry ? 'possible and recorded as a start without pre-lubrication' : 'NOT as expected'}; emergency stop ${es ? 'trips, start refused before the reset' : 'NOT as expected'}; dripping fuel valve: cylinder 3 at ${f1(g.cyl[2])} °C, ${f1(g.cyl[2] - m)} °C above the mean, alarm after ${t} s, other cylinders changed by at most ${f1(others)} °C` };
+  });
+
 // ------------------------------------------------------------------ Table 4-4 behavioural realism
 test('B-01', 'Table 4-4 item 2.1.1', 'Dynamic behaviour and interaction between sub-systems',
   'At NAV. FULL stop both main sea water cooling pumps and observe the chain of consequences for 15 minutes; restart a pump.',

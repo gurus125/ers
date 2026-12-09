@@ -883,7 +883,39 @@
 - Change the oil in service by opening the outlet of the other tank before the first one is shut: with no tank open the lubricators run dry and the engine slows down. The oil already in the line is used up first, so the result comes after 20 to 30 minutes.
 - Compare the flow meter with what is ordered: ordered feed rate [g/kWh] × engine power [kW] / 1000 = kg/h. Lubricators that deliver less than ordered can be compensated with the running-in setting until they are overhauled at the next stop.
 
-## Guided procedures (14)
+### 27. Generator engines: local start after overhaul, exhaust temperature deviation
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · operate main and auxiliary machinery and associated control systems; operate electrical, electronic and control systems · A-III/4 · A-III/7 |
+| Initial condition | Full away at sea |
+| Time allowed | 60 min (simulated) |
+
+**Briefing.** Sea passage, diesel generator 1 on the board. The fitters have finished the overhaul of diesel generator 2 and left it as they worked on it: control position LOCAL, starting air valve at the engine shut, pre-lubricating pump off, power management mode MANUAL. Put it back in service: prepare it at the engine, start it from the local panel, look at its readings, then hand it over to the control room (REMOTE, AUTO) and put it on the board. While you are at the engines, look at the running set as well. Use time acceleration for the repair.
+
+| Objective | Points | Type |
+|---|---|---|
+| DG2 prepared at the engine: pre-lubricating pump in AUTO, starting air valve open | 10 | action |
+| DG2 started from the local panel with pre-lubrication pressure | 15 | action |
+| No engine started without pre-lubrication pressure | 5 | maintain |
+| DG2 handed over to the control room: REMOTE and power management mode AUTO | 10 | action |
+| DG2 on the board | 10 | action |
+| DG1 not run on with the exhaust temperature deviation: off the board within 15 minutes of the alarm | 15 | maintain |
+| Fuel valve of cylinder 3 of DG1 changed under a permit | 15 | action |
+| DG1 left as stand-by set: lock removed, REMOTE, AUTO, pre-lubricated | 10 | action |
+| No black-out | 10 | maintain |
+
+**Malfunctions to be diagnosed (5 points each):** Electrical – DG1: fuel valve of cylinder 3 dripping (that cylinder runs hot).
+
+**Guidance for the trainee (shown on request):**
+
+- Page Generator engines (local): pre-lubricating pump to AUTO and wait for the oil pressure, starting air valve OPEN, then START on the local panel. An engine started dry wears its bearings: the switchboard start is blocked without pre-lubrication pressure, the local start is not.
+- A set in LOCAL cannot be started, stopped or synchronised from the switchboard and is passed over by the power management – also in a black-out. Do not leave a set in LOCAL when you leave the engine.
+- Exhaust temperatures of the cylinders: all near the mean is healthy. One cylinder 50 °C or more above the mean with the others normal points to that cylinder – fuel valve, fuel pump or exhaust valve. Do not run the set on: change over, stop it and have it repaired.
+- Repair under a permit (page Maintenance & running hours): the set stopped, isolated and locked off (page Insulation & protection). Afterwards remove the lock and leave the set as stand-by: REMOTE, AUTO.
+
+## Guided procedures (15)
 
 For the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. Procedures that begin from a situation (water in the bilges, a bunker barge alongside, a black-out, a scavenge fire) set it when the initial condition is loaded with the button on their page; the two emergencies can so be practised by a trainee alone, as often as needed, before they are met in a scored exercise. A procedure followed is noted in the event log (`GUIDE`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.
 
@@ -1086,7 +1118,22 @@ From the initial condition *Full away at sea*, with this situation set when it i
 6. Speed increased again in agreement with the bridge: above 80 r/min
 7. Engine not shut down by the safety system *(to hold throughout)*
 
-## Malfunction library (250)
+### Generator engine: start at the engine after work and hand-over to the control room
+
+From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: Diesel generator 2 as the fitters left it after an overhaul: LOCAL control, starting air valve at the engine shut, pre-lubricating pump off, power management mode MANUAL. After work on a generator engine the first start is made at the engine, where the watch-keeper sees and hears it: pre-lubricate, open the starting air, start from the local panel, check the readings, and only then hand the set over to the control room. A set left in LOCAL is passed over by the power management, also in a black-out. Compare the exhaust temperatures of the cylinders once the set carries load: all near the mean is healthy.
+
+1. Pre-lubricating pump of DG2 to AUTO: oil pressure at the engine above 0.3 bar
+2. Starting air valve at the engine open
+3. Engine started from the local panel, with pre-lubrication pressure
+4. Readings at the engine: at speed, lubricating oil pressure above 3 bar, voltage up
+5. Control position REMOTE: the set is handed over to the control room
+6. Power management mode of DG2 to AUTO: the set can be synchronised by the power management and is a stand-by set again
+7. DG2 synchronised (SYNC on its switchboard panel) and its breaker closed
+8. On load: exhaust temperatures of all cylinders within 25 °C of their mean. Read them soon: with little load on the board the power management stops the surplus set after a minute and a half
+9. No engine started without pre-lubrication pressure *(to hold throughout)*
+10. No black-out *(to hold throughout)*
+
+## Malfunction library (253)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -1235,6 +1282,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | DG1: AVR fault (voltage low) | variable |  |
 | DG1: LO pressure falling | variable |  |
 | DG1: HT cooling water temperature rising | variable |  |
+| DG1: fuel valve of cylinder 3 dripping (that cylinder runs hot) | variable | Local panel of the engine: exhaust temperature of one cylinder away from the mean. Change to another set, stop, change the fuel valve under a permit |
 | DG2: engine shut-down | on/off |  |
 | DG2: start failure | on/off |  |
 | DG2: fuel rack sticking / power limited | variable |  |
@@ -1242,6 +1290,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | DG2: AVR fault (voltage low) | variable |  |
 | DG2: LO pressure falling | variable |  |
 | DG2: HT cooling water temperature rising | variable |  |
+| DG2: fuel valve of cylinder 3 dripping (that cylinder runs hot) | variable | Local panel of the engine: exhaust temperature of one cylinder away from the mean. Change to another set, stop, change the fuel valve under a permit |
 | DG3: engine shut-down | on/off |  |
 | DG3: start failure | on/off |  |
 | DG3: fuel rack sticking / power limited | variable |  |
@@ -1249,6 +1298,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | DG3: AVR fault (voltage low) | variable |  |
 | DG3: LO pressure falling | variable |  |
 | DG3: HT cooling water temperature rising | variable |  |
+| DG3: fuel valve of cylinder 3 dripping (that cylinder runs hot) | variable | Local panel of the engine: exhaust temperature of one cylinder away from the mean. Change to another set, stop, change the fuel valve under a permit |
 | Fuel supply to generators interrupted (black-out) | on/off |  |
 | Emergency generator fails to start | on/off |  |
 | Abnormal additional electrical load (0-600 kW) | variable |  |
@@ -1410,7 +1460,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.1 Provision Ref. Compressor: overload trip | on/off |  |
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 
-## Alarm list (250)
+## Alarm list (253)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -1512,6 +1562,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | DG1-LO-TH | DG1 LO temperature high | > 85 | 5 |
 | DG1-HT-TH | DG1 HT cooling water temperature high | > 90 | 3 |
 | DG1-EXH-TH | DG1 exhaust gas temperature after cylinders high | > 450 | 5 |
+| DG1-EXH-DEV | DG1 exhaust gas temperature deviation of a cylinder | > 50 | 60 |
 | DG1-CA-TH | DG1 charge air temperature high | > 65 | 10 |
 | DG1-OC | DG1 overcurrent | > 1443 | 3 |
 | DG2-TRIP | DG2 tripped | status | 0 |
@@ -1519,6 +1570,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | DG2-LO-TH | DG2 LO temperature high | > 85 | 5 |
 | DG2-HT-TH | DG2 HT cooling water temperature high | > 90 | 3 |
 | DG2-EXH-TH | DG2 exhaust gas temperature after cylinders high | > 450 | 5 |
+| DG2-EXH-DEV | DG2 exhaust gas temperature deviation of a cylinder | > 50 | 60 |
 | DG2-CA-TH | DG2 charge air temperature high | > 65 | 10 |
 | DG2-OC | DG2 overcurrent | > 1443 | 3 |
 | DG3-TRIP | DG3 tripped | status | 0 |
@@ -1526,6 +1578,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | DG3-LO-TH | DG3 LO temperature high | > 85 | 5 |
 | DG3-HT-TH | DG3 HT cooling water temperature high | > 90 | 3 |
 | DG3-EXH-TH | DG3 exhaust gas temperature after cylinders high | > 450 | 5 |
+| DG3-EXH-DEV | DG3 exhaust gas temperature deviation of a cylinder | > 50 | 60 |
 | DG3-CA-TH | DG3 charge air temperature high | > 65 | 10 |
 | DG3-OC | DG3 overcurrent | > 1443 | 3 |
 | BLR-LL | Boiler water level low | < 30 | 5 |

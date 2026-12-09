@@ -41,6 +41,7 @@ const ABOUT = {
   esb: 'Emergency switchboard, emergency generator (auto / manual / test), 220 V and 24 V DC distribution, battery charger, all motor starters with local start/stop and stand-by selection.',
   sgtg: 'Shaft generator section (converter, breaker, load mode and set-point, capacity against shaft speed) and turbo generator section (vacuum pump, LO pump, steam stop valve, drains, roll-up, breaker, pressure or load control).',
   eltest: 'Insulation monitors of the 450 V, 220 V and 24 V DC systems with earth lamps, feeder and lighting panel breakers for tracing an earth fault; portable insulation tester with isolation and lock-off of the circuit under test (motors, feeders, generator stator and rotor, AVR disconnection); generator protection relays with their settings (overcurrent, short-circuit, reverse power, under-voltage, under-frequency, preferential trip) and secondary injection test with the breaker in the TEST position; 24 V DC supply with charger and battery, supply test; four-quadrant power factor meter.',
+  dglocal: 'Local panels of the three generator engines: control position LOCAL / REMOTE, START, STOP, EMERGENCY STOP and RESET at the engine, starting air stop valve, pre-lubricating pump, status line that names what blocks a start, engine readings and the exhaust temperature of each cylinder against the mean with the deviation alarm limit.',
   cooling: 'Sea water pumps, sea chests, central coolers, LT fresh water circuit with three-way valve controller, consumers.',
   jacket: 'Jacket (HT) cooling water circuit with preheater and controller, fresh water generator with ejector, salinity and distillate pump.',
   lube: 'Main LO pumps, cooler and filter with controller, bearing and piston cooling temperatures, cylinder lubrication, stern tube system, LO purifier.',
@@ -228,7 +229,7 @@ const COMP = {
 const MAP = {
   deadship: ['1.6', '1.4'], steam: ['4.2', '1.5', '1.4'], prepare: ['1.4', '1.5'], manoeuvre: ['1.4'], seawatch: ['1.4', '1.5', '2.4'],
   anomalies: ['1.4', '1.5'], blackout: ['1.6', '1.4'], steering: ['1.4', '1.6'], scavfire: ['1.4'], flooding: ['1.5'], erfire: ['1.4', '1.6'],
-  arrival: ['1.4', '4.2'], marpol: ['1.5'], bunker: ['1.5', '2.4'], ballast: ['1.5', '2.4'], sgops: ['1.6', '1.4'], eca: ['1.4', '1.5'], cargo: ['1.5', '1.6', '1.4'], eltest: ['1.6'], localctl: ['1.4'], economy: ['2.4', '1.4', '1.5'], repair: ['1.4', '1.5'], boilerwater: ['4.2', '1.4'], catfines: ['1.5', '1.4'], tropics: ['1.4', '1.5'], cyloil: ['2.4', '1.4', '1.5'],
+  arrival: ['1.4', '4.2'], marpol: ['1.5'], bunker: ['1.5', '2.4'], ballast: ['1.5', '2.4'], sgops: ['1.6', '1.4'], eca: ['1.4', '1.5'], cargo: ['1.5', '1.6', '1.4'], eltest: ['1.6'], localctl: ['1.4'], economy: ['2.4', '1.4', '1.5'], repair: ['1.4', '1.5'], boilerwater: ['4.2', '1.4'], catfines: ['1.5', '1.4'], tropics: ['1.4', '1.5'], cyloil: ['2.4', '1.4', '1.5'], dglocal: ['1.4', '1.6'],
 };
 const missing = SCENARIOS.filter((s) => !MAP[s.id]).map((s) => s.id);
 if (missing.length) { console.error('docs.mjs: no competence mapping for exercise(s) ' + missing.join(', ')); process.exit(1); }

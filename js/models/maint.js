@@ -94,6 +94,7 @@ for (let i = 0; i < 3; i++) {
   J('dg' + k, 'Electrical', `DG${k}: overhaul fuel pumps, rack linkage, governor and starting system`, 4, [genOff(i)], ['dg_fuel' + k, 'dg_hunt' + k, 'dg_nostart' + k, 'dg_trip' + k], { int: 4000, key: 'dg' + k });
   J('dgc' + k, 'Electrical', `DG${k}: clean the coolers, change the LO filters, check the thermostats`, 3, [genOff(i)], ['dg_lo' + k, 'dg_ht' + k], { int: 2000, key: 'dg' + k });
   J('avr' + k, 'Electrical', `DG${k}: change the voltage regulator`, 1, [genOff(i)], ['dg_avr' + k]);
+  J('dginj' + k, 'Electrical', `DG${k}: change the fuel valve of cylinder 3`, 1.5, [genOff(i)], ['dg_inj' + k]);
 }
 J('dgfuel', 'Electrical', 'Generator fuel supply: clean the choked filter', 0.5, [], ['dg_fuel_block']);
 J('edg', 'Electrical', 'Emergency generator: starting system (battery, starter motor)', 1.5, [['Emergency generator stopped, automatic start off', (s) => s.el.edg.phase === 'stop' && !s.el.edg.auto]], ['edg_fail']);

@@ -2,7 +2,7 @@
 // inhibit function and safety action ('sd' shut-down, 'sld' slow-down, 'sldc' cancellable slow-down).
 const run = (s) => Math.abs(s.me.rpm) > 20;
 const bus = (s) => s.el.bus.live;
-import { DGE } from '../models/electrical.js';
+import { DGE, dgExhDev } from '../models/electrical.js';
 import { BAL } from '../models/hull.js';
 import { FO } from '../models/fuel.js';
 import { IGG } from '../models/inertgas.js';
@@ -117,6 +117,8 @@ for (let i = 0; i < 3; i++) {
   def(`DG${i + 1}-LO-TH`, `DG${i + 1} LO temperature high`, 'ELEC', (s) => g(s).tLo, 'hi', DGE.loTAl, 5);
   def(`DG${i + 1}-HT-TH`, `DG${i + 1} HT cooling water temperature high`, 'ELEC', (s) => g(s).tHt, 'hi', DGE.htAl, 3);
   def(`DG${i + 1}-EXH-TH`, `DG${i + 1} exhaust gas temperature after cylinders high`, 'ELEC', (s) => g(s).tExh, 'hi', DGE.exhAl, 5);
+  // difference from the average; the wider limit below an average of 200 degC is taken off the reading so that one limit serves
+  def(`DG${i + 1}-EXH-DEV`, `DG${i + 1} exhaust gas temperature deviation of a cylinder`, 'ELEC', (s) => { const d = dgExhDev(g(s)); return d.dev - (d.lim - DGE.exhDev); }, 'hi', DGE.exhDev, DGE.exhDevDly, (s) => g(s).n < 0.8 || (g(s).runT || 0) < DGE.exhDevStart - DGE.exhDevDly);
   def(`DG${i + 1}-CA-TH`, `DG${i + 1} charge air temperature high`, 'ELEC', (s) => g(s).tCa ?? 0, 'hi', DGE.tCaAl, 10);
   def(`DG${i + 1}-OC`, `DG${i + 1} overcurrent`, 'ELEC', (s) => g(s).i, 'hi', 1443, 3);
 }
@@ -223,6 +225,7 @@ export function umsReady(s) {
   if (!s.el.pms.auto) r.push('power management not in AUTO');
   if (!s.el.gen.some((g) => g.mode === 'auto' && g.phase === 'stop' && !g.trip && !g.iso && !g.test) && !(s.el.gen.filter((g) => g.cb).length > 1)) r.push('no stand-by generator in AUTO');
   if (!s.el.edg.auto) r.push('emergency generator not in AUTO');
+  if (s.el.gen.some((g) => g.loc)) r.push('a generator engine in LOCAL control');
   for (const [a, b, n] of [['swp1', 'swp2', 'sea water'], ['ltp1', 'ltp2', 'LT cooling'], ['jwp1', 'jwp2', 'jacket water'], ['lop1', 'lop2', 'main LO'], ['fsp1', 'fsp2', 'FO supply'], ['fcp1', 'fcp2', 'FO circulating'], ['sgp1', 'sgp2', 'steering gear']]) {
     if (!((m[a].on && (m[b].stby || m[b].on)) || (m[b].on && (m[a].stby || m[a].on)))) r.push(`no stand-by ${n} pump`);
   }

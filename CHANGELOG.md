@@ -7,6 +7,44 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.18.0 – 2026-12-09
+
+Generator engines operated at the engine: local panels, start interlocks, exhaust temperature of
+every cylinder.
+
+- **Page *Generator engines (local)*** (42 pages). One panel per set: control position LOCAL /
+  REMOTE, START, STOP, EMERGENCY STOP and RESET at the engine, starting air stop valve,
+  pre-lubricating pump AUTO / OFF, a status line that names what blocks a start, the engine readings
+  and a bar for the exhaust temperature after each of the seven cylinders with their mean.
+- **Control position.** A set in LOCAL refuses start, stop and synchronising from the switchboard
+  and is passed over by the power management – also in a black-out, when the next set is taken. In
+  REMOTE the buttons at the engine do nothing except the emergency stop, which trips the engine and
+  has to be reset. A set in LOCAL is listed among the items that prevent unattended operation.
+- **Start interlocks.** Starting air valve at the engine shut: no start. Pre-lubricating pump off
+  or no pressure: the start from the switchboard and by the power management is blocked (not on a
+  dead switchboard, where the pump has no supply); the start at the engine is possible and is
+  recorded as a start without pre-lubrication.
+- **Exhaust temperature of the cylinders.** Each set has seven cylinder temperatures a few degrees
+  apart. Alarm `DGn-EXH-DEV` with the maker's published set points: 50 °C from the average after
+  one minute, 100 °C while the average is below 200 °C, held back for five minutes after a start
+  (253 alarms).
+- **Malfunction** *fuel valve of cylinder 3 dripping* for each set (253 malfunctions): that cylinder
+  runs hot, the set burns up to 3 % more fuel. **Maintenance job** *change the fuel valve of
+  cylinder 3* (1.5 h, set stopped, isolated and locked off) clears it.
+- **Exercise 27** *Generator engines: local start after overhaul, exhaust temperature deviation*:
+  a set left by the fitters in LOCAL with the air valve shut and the pre-lubricating pump off is
+  prepared, started at the engine and handed over; the running set then develops the dripping fuel
+  valve and has to be taken off the board, repaired under a permit and left as stand-by.
+- **Guided procedure** *Generator engine: start at the engine after work and hand-over to the
+  control room* with its situation set (15 procedures, 139 steps). **Check-list 38.** Two new
+  conditions in the exercise editor; the condition "a stand-by generator available" no longer counts
+  a set in LOCAL.
+- Functional test **P-17** (32 tests); `tools/dglocal.mjs` in `npm test`; browser test of the page.
+  `docs/reference-data.md`: published and simulated values for the cylinder temperatures and the
+  pre-lubrication, with what is the simulator's own.
+- Snapshots and recordings of earlier releases load as before: the sets come up in REMOTE with the
+  air valves open and the pumps in AUTO. Initial conditions were made again.
+
 ## 1.17.0 – 2026-12-09
 
 Propeller with the light-running margin recommended by the engine maker; start-up from cold without

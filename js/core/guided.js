@@ -237,6 +237,24 @@ export const GUIDES = [
       { text: 'Engine not shut down by the safety system', page: 'alarms', keep: true, done: (s) => !s.mec.sd },
     ],
   },
+  {
+    id: 'dgstart', ic: 'sea', title: 'Generator engine: start at the engine after work and hand-over to the control room',
+    situation: 'Diesel generator 2 as the fitters left it after an overhaul: LOCAL control, starting air valve at the engine shut, pre-lubricating pump off, power management mode MANUAL.',
+    prepare: (sim) => { Object.assign(sim.s.el.gen[1], { loc: 1, airV: 0, pl: 0, mode: 'man' }); sim.run(20); },
+    intro: 'After work on a generator engine the first start is made at the engine, where the watch-keeper sees and hears it: pre-lubricate, open the starting air, start from the local panel, check the readings, and only then hand the set over to the control room. A set left in LOCAL is passed over by the power management, also in a black-out. Compare the exhaust temperatures of the cylinders once the set carries load: all near the mean is healthy.',
+    steps: [
+      { text: 'Pre-lubricating pump of DG2 to AUTO: oil pressure at the engine above 0.3 bar', page: 'dglocal', once: true, done: (s) => !!s.el.gen[1].pl && s.el.gen[1].pLo > 0.3 },
+      { text: 'Starting air valve at the engine open', page: 'dglocal', done: (s) => !!s.el.gen[1].airV },
+      { text: 'Engine started from the local panel, with pre-lubrication pressure', page: 'dglocal', once: true, done: (s) => s.el.gen[1].lst === 1 && s.el.gen[1].phase === 'run' },
+      { text: 'Readings at the engine: at speed, lubricating oil pressure above 3 bar, voltage up', page: 'dglocal', once: true, done: (s) => s.el.gen[1].phase === 'run' && s.el.gen[1].n > 0.97 && s.el.gen[1].pLo > 3 && s.el.gen[1].v > 0.95 },
+      { text: 'Control position REMOTE: the set is handed over to the control room', page: 'dglocal', once: true, done: (s) => !s.el.gen[1].loc && (s.el.gen[1].phase === 'run' || !!s.el.gen[1].cb) },
+      { text: 'Power management mode of DG2 to AUTO: the set can be synchronised by the power management and is a stand-by set again', page: 'msb', done: (s) => !s.el.gen[1].loc && s.el.gen[1].mode === 'auto' },
+      { text: 'DG2 synchronised (SYNC on its switchboard panel) and its breaker closed', page: 'msb', once: true, done: (s) => !!s.el.gen[1].cb },
+      { text: 'On load: exhaust temperatures of all cylinders within 25 °C of their mean. Read them soon: with little load on the board the power management stops the surplus set after a minute and a half', page: 'dglocal', once: true, done: (s) => { const g = s.el.gen[1], m = g.cyl.reduce((x, y) => x + y, 0) / g.cyl.length; return !!g.cb && g.p > 120 && m > 200 && g.cyl.every((x) => Math.abs(x - m) < 25); } },
+      { text: 'No engine started without pre-lubrication pressure', page: 'dglocal', keep: true, done: (s) => s.el.gen.every((g) => g.lst !== 2) },
+      { text: 'No black-out', page: 'msb', keep: true, done: (s) => !!s.el.bus.live },
+    ],
+  },
 ];
 export const GUIDE_BY_ID = Object.fromEntries(GUIDES.map((g) => [g.id, g]));
 
