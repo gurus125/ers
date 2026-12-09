@@ -10,6 +10,8 @@ import { stepHull } from '../models/hull.js';
 import { levelAtCutOut } from '../models/domestic.js';
 import { SEP, discFor, discOf } from '../models/separator.js';
 import { FO } from '../models/fuel.js';
+import { FWG, bpe } from '../models/fwg.js';
+import { pSat } from './props.js';
 
 const run = (s) => s.mec.state === 'run';
 const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
@@ -752,6 +754,34 @@ export const SCENARIOS = [
       { text: 'Plant left ready: both compressors in AUTO, unlocked, not tripped, receivers above 25 bar', pts: 15, from: 600, check: (s) => !!s.air.auto1 && !!s.air.auto2 && !s.m.mac1.iso && !s.m.mac2.iso && !s.m.mac1.trip && !s.m.mac2.trip && s.air.p1 > 25 && s.air.p2 > 25 && jobDone('drain_mac1')(s) && jobDone('cool_mac2')(s) },
       { text: 'Starting air never below 20 bar', pts: 15, maintain: true, check: (s) => s.air.pMain > 20 },
       { text: 'No compressor run into its air temperature trip', pts: 10, maintain: true, check: (s) => !s.air.c.some((c) => c.trip === 'air temperature high') },
+    ],
+  },
+  {
+    id: 'evaporator', title: '33. Fresh water generator: half the water', level: 'Operational', ic: 'sea', minutes: 150,
+    stcw: 'A-III/1 · operate main and auxiliary machinery and associated control systems · maintenance and repair of shipboard machinery · A-III/2',
+    brief: 'At sea at full speed, eleven days from the next port. The fresh water generator made 24 tonnes a day when it was last cleaned; now it makes 13 with the jacket water fully through it, and the fresh water tank goes down every day. The scale inhibitor ran out some weeks ago and nobody refilled the dosing tank. Find out from the readings of the generator why it makes so little - there is more than one reason - shut it down in the proper order, have it put right under permits to work, and bring it back to more than 20 tonnes a day of good water into the tank.',
+    hints: [
+      'Three things decide what an evaporator makes: the heat the heater can pass, the vacuum, and what the condenser can take. Read the page Fresh water generator before touching anything and write the readings down.',
+      'Air in the shell: compare the shell pressure with the vapour pressure for the shell temperature. They should differ by 0.01 to 0.02 bar. More means air, and air lies on the condenser tubes like a blanket: the shell becomes warm and little vapour condenses.',
+      'The feed should be three to four times the production. Compare the flow with its setting: a flow well below it is a choked strainer or orifice. With little feed the brine becomes concentrated, and concentrated, warm brine leaves scale.',
+      'Scale: the jacket water leaves the heater warmer than it used to (it gives off less heat) although the shell is not colder. On this page the state of the heater is also shown as a figure.',
+      'Stopping: jacket water shut first and the shell left to cool for a few minutes with feed and ejector running, then distillate pump, feed, ejector pump; vacuum breaker open. The permits ask for jacket water and feed shut and the ejector pump stopped.',
+      'The crew can work on two jobs at a time.',
+      'Starting again: ejector pump, vacuum breaker shut, wait for 90 % vacuum, feed, then the jacket water in steps, and the distillate pump as soon as the water boils: distillate left standing in the condenser covers its tubes. Heat without vacuum only makes the shell hot: above 60 °C the scale is of the hard kind. Refill the dosing tank and start the dosing with the feed.',
+    ],
+    setup: (sim) => { const s = sim.s; Object.assign(s.m.fwej, { cmd: 1, on: 1 }); Object.assign(s.m.fwdp, { cmd: 1, on: 1 }); s.v.fwgVac = 0; s.v.fwgFeed = 1; s.v.fwgJw = 1; s.v.fwgToTank = 1;
+      Object.assign(s.fwg, { tB: 53.3, pAir: 0.099, pShell: 0.238, mB: 156, sB: 53, conc: 1.51, foul: 0.25, chem: 0, dose: 0, level: 0.02, prod: 12.9, sal: 0.6 }); s.f.fwg_feed = 0.7; s.f.fwg_air_leak = 0.35; s.fw.tank = Math.min(s.fw.tank, 70); },
+    events: [{ at: 60, run: msg('From the chief engineer: the fresh water generator makes half of what it should and we have eleven days to go. Please find out why before you open anything, and tell me what you find.') }],
+    diag: ['fwg_feed', 'fwg_air_leak'],
+    tasks: [
+      { text: 'Feed strainer and orifice cleaned under a permit', pts: 12, check: jobDone('fwgfeed') },
+      { text: 'Leaking joints of the shell renewed under a permit', pts: 12, check: jobDone('fwgair') },
+      { text: 'Heater chemically cleaned under a permit', pts: 12, check: jobDone('fwgclean') },
+      { text: 'Dosing tank refilled and the scale inhibitor dosing running with the generator', pts: 10, check: (s) => !!s.fwg.dose && s.fwg.chem > 5 && s.fwg.prod > 5 },
+      { text: 'After the work no air in the shell: producing with the shell pressure within 0.02 bar of the vapour pressure', pts: 10, check: (s) => jobDone('fwgair')(s) && s.fwg.prod > 15 && s.fwg.pShell - pSat(s.fwg.tB - bpe(s.fwg.sB)) < 0.02 },
+      { text: 'Back in production: more than 20 t a day at less than 5 ppm, brine below 1.5 × sea, distillate to the tank', pts: 24, from: 600, check: (s) => ['fwgfeed', 'fwgair', 'fwgclean'].every((j) => jobDone(j)(s)) && s.fwg.prod > 20 && s.fwg.sal < 5 && s.fwg.conc < 1.5 && !!s.v.fwgToTank && !s.fwg.dumping && !!s.m.fwdp.on },
+      { text: 'Jacket water outlet of the engine never below 75 °C', pts: 10, maintain: true, check: (s) => s.ht.tOut > 75 },
+      { text: 'Shell never above 60 °C with jacket water through the heater', pts: 10, maintain: true, check: (s) => !(s.v.fwgJw > 0.02 && s.fwg.tB > FWG.tHigh) },
     ],
   },
 ];

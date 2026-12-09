@@ -1,10 +1,10 @@
-// Auxiliary systems: fresh water generator, fresh water service, bilge & oily water separator,
-// steering gear, provision refrigeration, fire fighting, engine room environment.
+// Auxiliary systems: bilge & oily water separator, steering gear, fire fighting, engine room
+// environment. The fresh water generator is in fwg.js.
 import { clamp, lag, sat01, rnd } from '../core/util.js';
-import { pSat, tSat, hfg, CP_W } from '../core/props.js';
+import { initFwg, stepFwg } from './fwg.js';
 
 export function initAux(s) {
-  s.fwg = { pShell: 1.013, tBoil: 100, prod: 0, sal: 2, q: 0, level: 0.3, total: 0, dumping: 0, tSwOut: 25 };
+  initFwg(s);
   s.fw = { tank: 140, distTank: 60, p: 0, use: 0 };
   s.blg = { wFwd: 0.25, wAftP: 0.3, wAftS: 0.3, hold: 6, ppm: 5, ovb: 0, owsFlow: 0, flood: 0, oilToSludge: 0, illegal: 0 };
   s.sg = { rudder: 0, cmd: 0, helm: 0, src: 'auto', course: 90, local: 0, localCmd: 0, pOil: 0, tank: 0.8, devT: 0, rate: 0 };
@@ -91,37 +91,8 @@ export function stepAux(s, dt) {
 
   // fresh water service (hydrophore, hot water): see domestic.js
 
-  // ======================= fresh water generator (single-stage vacuum evaporator) =======================
-  const g = s.fwg, ht = s.ht;
-  const ej = m.fwej.on;
-  const pTarget = ej && !v.fwgVac ? 0.075 + 0.25 * (f.fwg_air_leak || 0) + 0.03 * sat01((env.tSea - 25) / 10) : 1.013;
-  g.pShell = lag(g.pShell, pTarget, ej && !v.fwgVac ? 70 : 20, dt);
-  g.tBoil = tSat(g.pShell);
-  const mJ = ht.flow * v.fwgJw;                                         // jacket water through the evaporator [kg/s]
-  let q = 0;
-  if (mJ > 0.3 && v.fwgFeed && ej && ht.tOut > g.tBoil + 2) {
-    const ua = 24e3 * (1 - 0.6 * (f.fwg_scale || 0));
-    q = (1 - Math.exp(-ua / (mJ * CP_W))) * mJ * CP_W * (ht.tOut - g.tBoil);
-  }
-  g.q = lag(g.q, q, 30, dt);
-  ht.qFwg = g.q;
-  const md = (g.q / hfg(g.tBoil)) * 0.96;                               // distillate kg/s
-  g.prod = md * 86.4;                                                   // t/day
-  g.sal = lag(g.sal, md > 0.01 ? 1.5 + 30 * Math.max(0, g.prod / 28 - 0.85) + 60 * (f.fwg_cond_leak || 0) + (g.tBoil > 60 ? 8 : 0) : 2, 40, dt);
-  g.dumping = g.sal > 10 ? 1 : 0;
-  // distillate pump empties the condenser hotwell
-  const out = m.fwdp.on && g.level > 0.02 ? Math.max(md, 0.4) : 0;
-  g.level = clamp(g.level + ((md - out) / 60) * dt, 0, 1);
-  if (g.level >= 1) ht.qFwg = g.q = 0;                                   // flooded condenser: no production
-  if (out > 0 && !g.dumping && v.fwgToTank) {
-    // through the mineraliser (dolomite filter): the acid distillate is hardened as long as the filling lasts
-    const dm = (Math.min(out, md + 0.05) * dt) / 1000, d = s.dw;
-    const ph = 6.3 + 1.7 * sat01(d.min / 0.1);
-    s.fw.ph = (s.fw.ph * s.fw.tank + ph * dm) / (s.fw.tank + dm);
-    d.min = Math.max(0, d.min - dm / 4000);
-    s.fw.tank = Math.min(200, s.fw.tank + dm); g.total += (md * dt) / 1000;
-  }
-  g.tSwOut = lag(g.tSwOut, env.tSea + (ej ? g.q / (17 * 3990) : 0), 20, dt);
+  // fresh water generator: see fwg.js
+  stepFwg(s, dt);
 
   // ======================= bilge system and oily water separator =======================
   const b = s.blg;

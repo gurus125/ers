@@ -17,6 +17,7 @@ import { domestic } from './pages/domestic.js';
 import { provision } from './pages/provision.js';
 import { separator } from './pages/separator.js';
 import { compressor } from './pages/compressor.js';
+import { fwg } from './pages/fwg.js';
 import { bridge } from './pages/bridge.js';
 import { voyage, reports } from './pages/voyage.js';
 import { maintenance } from './pages/maint.js';
@@ -65,6 +66,7 @@ export const PAGES = [
   P('emis', 'Systems', 'Exhaust gas cleaning', emission),
   P('safety', 'Systems', 'Fire & refrigeration', safety, ['FIRE']),
   P('hvac', 'Systems', 'Air conditioning', hvac, ['AC']),
+  P('fwg', 'Systems', 'Fresh water generator', fwg),
   P('domestic', 'Systems', 'Domestic fresh water', domestic, ['DW']),
   P('provision', 'Systems', 'Provision refrigeration', provision, ['REF']),
   P('alarms', 'Monitoring', 'Alarm list', alarms),

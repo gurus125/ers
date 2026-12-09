@@ -347,6 +347,21 @@ const PLAYS = {
     for (const k of [1, 2]) { sim.valve(`airRec${k}Drn`, 1); wait((s) => s.air.drn[k - 1] === 2, 300, 1); sim.valve(`airRec${k}Drn`, 0); }
     wait((s) => s.air.p1 > 25.5 && s.air.p2 > 25.5, 3600, 5);
   },
+  evaporator({ sim, at, wait, report }) {
+    const done = (id) => (s) => s.mt.hist.some((r) => r.id === id && r.res === 'done'), permit = (id) => { sim.set('mt.req', 'start:' + id, 'Permit to work signed'); sim.run(2); };
+    // shell pressure well above the vapour pressure: air; feed far below its setting: strainer
+    at(240); report('fwg_air_leak'); report('fwg_feed');
+    // stop: heat first, the shell cooled by feed and ejector, then the rest
+    sim.valve('fwgJw', 0, 'FWG jacket water inlet'); sim.valve('fwgToTank', 0, 'Distillate to the fresh water tank'); sim.run(180);
+    sim.motor('fwdp', 'stop'); sim.valve('fwgFeed', 0, 'FWG feed water valve'); sim.motor('fwej', 'stop'); sim.valve('fwgVac', 1, 'FWG vacuum breaker');
+    permit('fwgfeed'); permit('fwgair'); wait(done('fwgfeed'), 3000, 5); permit('fwgclean'); wait(done('fwgair'), 3000, 5); wait(done('fwgclean'), 4000, 5);
+    // start again: vacuum before heat
+    sim.set('fwg.chem', 20, 'FWG dosing tank refilled'); sim.motor('fwej', 'start'); sim.valve('fwgVac', 0, 'FWG vacuum breaker'); wait((s) => s.fwg.pShell < 0.11, 900, 5);
+    sim.valve('fwgFeed', 1, 'FWG feed water valve'); sim.set('fwg.dose', 1, 'FWG scale inhibitor dosing');
+    sim.valve('fwgJw', 0.25, 'FWG jacket water inlet'); wait((s) => s.fwg.prod > 2, 300, 5); sim.motor('fwdp', 'start');   // the pump as soon as distillate shows: a flooded condenser condenses nothing
+    for (const x of [0.5, 0.75, 1]) { sim.run(120); sim.valve('fwgJw', x, 'FWG jacket water inlet'); }
+    wait((s) => s.fwg.prod > 20 && s.fwg.sal < 5 && !s.fwg.dumping, 1200, 5); sim.valve('fwgToTank', 1, 'Distillate to the fresh water tank'); sim.run(700);
+  },
   provision({ sim, at, wait, report }) {
     at(500); sim.set('ref.n', 2, 'Provision plant: both compressors (pull-down)');
     at(900); report('ref_sol'); sim.set('mt.req', 'start:refsol', 'Permit to work signed');

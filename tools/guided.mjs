@@ -85,8 +85,9 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   const g = GUIDE_BY_ID.fwg, sim = start(g);
   const r = follow(sim, 'fwg', (x) => {
     x.motor('fwej', 'start'); x.valve('fwgVac', 0); until(x, (s) => s.fwg.pShell < 0.11, 900, 5); x.valve('fwgFeed', 1);
-    for (const o of [0.25, 0.5, 0.75]) { x.valve('fwgJw', o, 'FWG jacket water'); x.run(120); }
-    x.motor('fwdp', 'start'); until(x, (s) => s.fwg.prod > 15 && s.fwg.sal < 10 && !s.fwg.dumping, 1200, 5); x.valve('fwgToTank', 1); x.run(120);
+    x.set('fwg.dose', 1, 'FWG scale inhibitor dosing'); x.valve('fwgJw', 0.25, 'FWG jacket water'); until(x, (s) => s.fwg.prod > 2, 300, 5); x.motor('fwdp', 'start');
+    for (const o of [0.5, 0.75, 1]) { x.run(120); x.valve('fwgJw', o, 'FWG jacket water'); }
+    until(x, (s) => s.fwg.prod > 15 && s.fwg.sal < 10 && !s.fwg.dumping, 1200, 5); x.valve('fwgToTank', 1); x.run(120);
   }); report(r);
   T('fresh water generator in production, jacket water outlet held', sim.s.fwg.prod > 15 && sim.s.ht.tOut > 75, `${sim.s.fwg.prod.toFixed(1)} t/day, ${sim.s.fwg.sal.toFixed(1)} ppm, jacket outlet ${sim.s.ht.tOut.toFixed(1)} °C`);
 }

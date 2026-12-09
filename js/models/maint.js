@@ -135,9 +135,13 @@ J('stmleak', 'Steam', 'Steam line: renew the leaking joint', 1.5, [], ['stm_leak
 J('coil', 'Steam', 'Heating coils: find the leaking coil and blank it', 2, [], ['stm_coil_leak']);
 J('egewash', 'Steam', 'Exhaust gas economiser: water washing', 4, [ME_STOP, COOL], ['ege_soot'], { int: 3000, key: 'me', done: (s) => { s.stm.egeSoot = 0.02; } });
 
-J('fwgclean', 'Auxiliaries', 'Fresh water generator: chemical cleaning of the evaporator', 3, [FWG_OFF], ['fwg_scale'], { int: 2000, key: 'fwej' });
+J('fwgclean', 'Auxiliaries', 'Fresh water generator: chemical cleaning of the evaporator', 3, [FWG_OFF], ['fwg_scale'], { int: 2000, key: 'fwej', done: (s) => { s.fwg.foul = 0.02; } });
 J('fwgair', 'Auxiliaries', 'Fresh water generator: renew the leaking joints, vacuum test', 1.5, [FWG_OFF], ['fwg_air_leak']);
 J('fwgcond', 'Auxiliaries', 'Fresh water generator: plug the leaking condenser tube', 3, [FWG_OFF], ['fwg_cond_leak']);
+J('fwgej', 'Auxiliaries', 'Fresh water generator: renew the nozzle of the ejector', 2, [FWG_OFF], ['fwg_ejector']);
+J('fwgfeed', 'Auxiliaries', 'Fresh water generator: clean the feed strainer and the orifice', 1, [FWG_OFF], ['fwg_feed']);
+J('fwgdem', 'Auxiliaries', 'Fresh water generator: renew the demister', 3, [FWG_OFF], ['fwg_demister']);
+J('fwgdp', 'Auxiliaries', 'Fresh water generator: overhaul the distillate pump', 2, [locked('fwdp')], ['fwg_dpump']);
 J('pipe', 'Auxiliaries', 'Damage control: clamp and blank the ruptured sea water pipe', 1, [], ['bilge_flood']);
 J('ows', 'Auxiliaries', 'Oily water separator: clean the coalescer, calibrate the 15 ppm monitor', 2, [locked('owsp')], ['ows_fail'], { int: 2000, key: 'owsp' });
 J('sgleak', 'Auxiliaries', 'Steering gear: repair the leaking pipe joint, adjust the pump', 1.5, [ME_STOP], ['sg_leak', 'sg_slow']);

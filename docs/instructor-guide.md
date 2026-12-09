@@ -1094,6 +1094,42 @@
 - Proving a machine: run it loaded for two minutes and compare its readings with the healthy values. Then back to AUTO.
 - Open the drain of each receiver until only air comes, then shut it. In this air every kilogram drawn in carries about 26 g of water: a compressor separates some nine litres for every hour it runs, and the air still gives off water when it cools down in the receivers.
 
+### 33. Fresh water generator: half the water
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · operate main and auxiliary machinery and associated control systems · maintenance and repair of shipboard machinery · A-III/2 |
+| Initial condition | Full away at sea |
+| Time allowed | 150 min (simulated) |
+
+**Briefing.** At sea at full speed, eleven days from the next port. The fresh water generator made 24 tonnes a day when it was last cleaned; now it makes 13 with the jacket water fully through it, and the fresh water tank goes down every day. The scale inhibitor ran out some weeks ago and nobody refilled the dosing tank. Find out from the readings of the generator why it makes so little - there is more than one reason - shut it down in the proper order, have it put right under permits to work, and bring it back to more than 20 tonnes a day of good water into the tank.
+
+**Programmed events** at 1:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Feed strainer and orifice cleaned under a permit | 12 | action |
+| Leaking joints of the shell renewed under a permit | 12 | action |
+| Heater chemically cleaned under a permit | 12 | action |
+| Dosing tank refilled and the scale inhibitor dosing running with the generator | 10 | action |
+| After the work no air in the shell: producing with the shell pressure within 0.02 bar of the vapour pressure | 10 | action |
+| Back in production: more than 20 t a day at less than 5 ppm, brine below 1.5 × sea, distillate to the tank | 24 | after 10:00 |
+| Jacket water outlet of the engine never below 75 °C | 10 | maintain |
+| Shell never above 60 °C with jacket water through the heater | 10 | maintain |
+
+**Malfunctions to be diagnosed (5 points each):** Auxiliaries – FWG feed strainer and orifice choked; Auxiliaries – FWG vacuum loss (air leak).
+
+**Guidance for the trainee (shown on request):**
+
+- Three things decide what an evaporator makes: the heat the heater can pass, the vacuum, and what the condenser can take. Read the page Fresh water generator before touching anything and write the readings down.
+- Air in the shell: compare the shell pressure with the vapour pressure for the shell temperature. They should differ by 0.01 to 0.02 bar. More means air, and air lies on the condenser tubes like a blanket: the shell becomes warm and little vapour condenses.
+- The feed should be three to four times the production. Compare the flow with its setting: a flow well below it is a choked strainer or orifice. With little feed the brine becomes concentrated, and concentrated, warm brine leaves scale.
+- Scale: the jacket water leaves the heater warmer than it used to (it gives off less heat) although the shell is not colder. On this page the state of the heater is also shown as a figure.
+- Stopping: jacket water shut first and the shell left to cool for a few minutes with feed and ejector running, then distillate pump, feed, ejector pump; vacuum breaker open. The permits ask for jacket water and feed shut and the ejector pump stopped.
+- The crew can work on two jobs at a time.
+- Starting again: ejector pump, vacuum breaker shut, wait for 90 % vacuum, feed, then the jacket water in steps, and the distillate pump as soon as the water boils: distillate left standing in the condenser covers its tubes. Heat without vacuum only makes the shell hot: above 60 °C the scale is of the hard kind. Refill the dosing tank and start the dosing with the feed.
+
 ## Guided procedures (20)
 
 For the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. Procedures that begin from a situation (water in the bilges, a bunker barge alongside, a black-out, a scavenge fire) set it when the initial condition is loaded with the button on their page; the two emergencies can so be practised by a trainee alone, as often as needed, before they are met in a scored exercise. A procedure followed is noted in the event log (`GUIDE`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.
@@ -1205,16 +1241,18 @@ From the initial condition *Full away at sea*. Heavy fuel oil is at 130 °C or m
 
 ### Starting the fresh water generator
 
-From the initial condition *Full away at sea*. The evaporator boils sea water under vacuum with the heat of the jacket water. It is started only in open sea, with the engine at steady load. The jacket water is admitted slowly: taking the heat too quickly cools the engine.
+From the initial condition *Full away at sea*. The evaporator boils sea water under vacuum with the heat of the jacket water. It is started only in open sea, with the engine at steady load. Vacuum comes before heat: without it the shell only becomes hot. The jacket water is admitted slowly: taking the heat too quickly cools the engine.
 
 1. Start the ejector pump
 2. Shut the vacuum breaker; wait for a vacuum of 90 % or more
-3. Open the feed water valve
-4. Admit jacket water to the evaporator in steps (25 %, 50 %, …) until the water boils
-5. Start the distillate pump
-6. Production above 15 t a day
-7. Salinity below 10 ppm and no dumping: open the valve to the fresh water tank
-8. Jacket water outlet of the engine stays above 75 °C *(to hold throughout)*
+3. Open the feed water valve; the flow indicator shows 3 to 4 t/h
+4. Start the scale inhibitor dosing (refill the dosing tank if it is empty)
+5. Admit jacket water to the heater in steps (25 %, 50 %, …) until the water boils
+6. Start the distillate pump as soon as the water boils (distillate standing in the condenser stops the condensation)
+7. Production above 15 t a day
+8. Shell between 38 and 50 °C, brine below 1.5 × sea, no air in the shell (pressure within 0.02 bar of the vapour pressure)
+9. Salinity below 10 ppm and no dumping: open the valve to the fresh water tank
+10. Jacket water outlet of the engine stays above 75 °C *(to hold throughout)*
 
 ### Before an emission control area: scrubber and SCR
 
@@ -1389,7 +1427,7 @@ From the initial condition *Full away at sea*, with this situation set when it i
 11. Drain receiver 2 in the same way
 12. Starting air above 25 bar *(to hold throughout)*
 
-## Malfunction library (298)
+## Malfunction library (302)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -1620,9 +1658,13 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 
 | Malfunction | Severity | Typical symptoms |
 |---|---|---|
-| FWG vacuum loss (air leak) | variable |  |
-| FWG evaporator scaled | variable |  |
-| FWG condenser tube leak (salinity) | variable |  |
+| FWG vacuum loss (air leak) | variable | Shell pressure well above the vapour pressure for the shell temperature, shell temperature high, little production; find the leak, renew the joints |
+| FWG evaporator scaled | variable | Less production at the same jacket water flow, jacket water leaves the heater warmer, shell colder; chemical cleaning |
+| FWG condenser tube leak (salinity) | variable | Salinity high whatever the load, distillate dumped; plug the tube |
+| FWG ejector nozzle worn | variable | Vacuum slow to come and poorer, brine not taken away: the shell floods, salt is carried over; renew the nozzle |
+| FWG feed strainer and orifice choked | variable | Feed flow low, brine concentration high, scale forming; clean the strainer and the orifice |
+| FWG demister damaged | variable | Salinity high at normal output with a normal shell temperature, lower with less vapour; renew the demister |
+| FWG distillate pump worn | variable | Distillate standing in the condenser, production falling, shell temperature rising; overhaul the pump |
 | Sea water pipe rupture - engine room flooding | variable |  |
 | Oily water separator malfunction (ppm high) | variable |  |
 | Steering gear hydraulic oil leak | variable |  |
@@ -1761,7 +1803,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 | Provision Rooms Defrost Heaters: overload trip | on/off |  |
 
-## Alarm list (294)
+## Alarm list (295)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -1909,6 +1951,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | EGE-TH | Exhaust gas economiser outlet temperature high (soot fire) | > 360 | 5 |
 | EGE-CIRC | EGE circulating pumps stopped with ME running | status | 30 |
 | FWG-SAL | Fresh water generator salinity high | > 10 | 5 |
+| FWG-TH | Fresh water generator shell temperature high | > 60 | 60 |
 | BLG-FWD | Bilge well forward level high | > 1.2 | 5 |
 | BLG-AFTP | Bilge well aft port level high | > 1.2 | 5 |
 | BLG-AFTS | Bilge well aft starboard level high | > 1.2 | 5 |

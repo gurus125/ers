@@ -13,6 +13,7 @@ import { DW } from '../models/domestic.js';
 import { PRV } from '../models/provision.js';
 import { SEP } from '../models/separator.js';
 import { CMP } from '../models/compressor.js';
+import { FWG } from '../models/fwg.js';
 const A = [];
 const def = (tag, text, grp, fn, type, lim, dly = 2, inh = null, act = '') => A.push({ tag, text, grp, fn, type, lim, dly, inh, act });
 
@@ -155,7 +156,8 @@ def('BLR-OIL', 'Oil content in condensate high', 'STEAM', (s) => s.stm.oilCont, 
 def('EGE-TH', 'Exhaust gas economiser outlet temperature high (soot fire)', 'STEAM', (s) => s.stm.tEgeOut, 'hi', 360, 5);
 def('EGE-CIRC', 'EGE circulating pumps stopped with ME running', 'STEAM', (s) => (s.m.egc1.on || s.m.egc2.on ? 0 : 1), 'on', 1, 30, (s) => s.me.load < 20);
 // ---- auxiliaries ----
-def('FWG-SAL', 'Fresh water generator salinity high', 'AUX', (s) => s.fwg.sal, 'hi', 10, 5);
+def('FWG-SAL', 'Fresh water generator salinity high', 'AUX', (s) => s.fwg.sal, 'hi', FWG.salSet, 5);
+def('FWG-TH', 'Fresh water generator shell temperature high', 'AUX', (s) => (s.v.fwgJw > 0.02 && s.ht.flow > 1 ? s.fwg.tB : 0), 'hi', FWG.tHigh, 60);
 def('BLG-FWD', 'Bilge well forward level high', 'AUX', (s) => s.blg.wFwd, 'hi', 1.2, 5);
 def('BLG-AFTP', 'Bilge well aft port level high', 'AUX', (s) => s.blg.wAftP, 'hi', 1.2, 5);
 def('BLG-AFTS', 'Bilge well aft starboard level high', 'AUX', (s) => s.blg.wAftS, 'hi', 1.2, 5);

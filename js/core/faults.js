@@ -140,9 +140,13 @@ add('stm_coil_leak', 'Steam', 'Heating coil leak - oil in condensate');
 add('ege_soot', 'Steam', 'Rapid soot build-up in exhaust gas economiser');
 add('ege_fire', 'Steam', 'Soot fire in exhaust gas economiser');
 // auxiliaries
-add('fwg_air_leak', 'Auxiliaries', 'FWG vacuum loss (air leak)');
-add('fwg_scale', 'Auxiliaries', 'FWG evaporator scaled');
-add('fwg_cond_leak', 'Auxiliaries', 'FWG condenser tube leak (salinity)');
+add('fwg_air_leak', 'Auxiliaries', 'FWG vacuum loss (air leak)', true, 'Shell pressure well above the vapour pressure for the shell temperature, shell temperature high, little production; find the leak, renew the joints');
+add('fwg_scale', 'Auxiliaries', 'FWG evaporator scaled', true, 'Less production at the same jacket water flow, jacket water leaves the heater warmer, shell colder; chemical cleaning');
+add('fwg_cond_leak', 'Auxiliaries', 'FWG condenser tube leak (salinity)', true, 'Salinity high whatever the load, distillate dumped; plug the tube');
+add('fwg_ejector', 'Auxiliaries', 'FWG ejector nozzle worn', true, 'Vacuum slow to come and poorer, brine not taken away: the shell floods, salt is carried over; renew the nozzle');
+add('fwg_feed', 'Auxiliaries', 'FWG feed strainer and orifice choked', true, 'Feed flow low, brine concentration high, scale forming; clean the strainer and the orifice');
+add('fwg_demister', 'Auxiliaries', 'FWG demister damaged', true, 'Salinity high at normal output with a normal shell temperature, lower with less vapour; renew the demister');
+add('fwg_dpump', 'Auxiliaries', 'FWG distillate pump worn', true, 'Distillate standing in the condenser, production falling, shell temperature rising; overhaul the pump');
 add('bilge_flood', 'Auxiliaries', 'Sea water pipe rupture - engine room flooding');
 add('ows_fail', 'Auxiliaries', 'Oily water separator malfunction (ppm high)');
 add('sg_leak', 'Auxiliaries', 'Steering gear hydraulic oil leak');

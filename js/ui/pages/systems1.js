@@ -118,7 +118,7 @@ export function jacket(host, ui) {
   [0, 0.25, 0.5, 0.75, 1].forEach((v, i) => m.button(1260 + i * 60, 140, 54, 28, v * 100 + '%', () => sim.valve('fwgJw', v, 'FWG jacket water inlet'), { active: (s) => Math.abs(s.v.fwgJw - v) < 0.01, color: 'green' }));
   m.val(1350, 290, { label: 'Shell pressure', fn: (s) => s.fwg.pShell, unit: 'bar a', dec: 3, w: 100 });
   m.val(1350, 345, { label: 'Vacuum', fn: (s) => (1 - s.fwg.pShell / 1.013) * 100, unit: '%', dec: 0, w: 80 });
-  m.val(1440, 345, { label: 'Boiling temp', fn: (s) => s.fwg.tBoil, unit: '°C', w: 80 });
+  m.val(1440, 345, { label: 'Shell temp', fn: (s) => s.fwg.tB, unit: '°C', w: 80 });
   m.val(1350, 430, { label: 'Production', fn: (s) => s.fwg.prod, unit: 't/day', w: 100 });
   m.val(1350, 485, { label: 'Heat input', fn: (s) => s.fwg.q / 1000, unit: 'kW', dec: 0, w: 80 });
   m.val(1440, 485, { label: 'Salinity', fn: (s) => s.fwg.sal, unit: 'ppm', w: 80, alarm: 'FWG-SAL' });
@@ -132,7 +132,7 @@ export function jacket(host, ui) {
   m.valve(1480, 770, 'fwgToTank', { rot: 90, label: 'To FW tank', lx: -52, ly: 4 });
   m.tank(1420, 800, 120, 70, { label: 'FW TANK', level: (s) => s.fw.tank / 200, text: (s) => fmt(s.fw.tank, 1) + ' m³', kind: 'fw' });
   m.lamp(1265, 800, { label: 'Salinity dump', fn: (s) => s.fwg.dumping, color: 'red' });
-  m.text(1260, 846, 'Hydrophore pumps: page', { cls: 'note' }); m.text(1260, 862, 'Domestic fresh water', { cls: 'note' });
+  m.button(1255, 836, 150, 30, 'FWG PAGE', () => ui.go('fwg'));
   m.val(1260, 745, { label: 'Hydrophore', fn: (s) => s.fw.p, unit: 'bar', w: 85 });
   m.text(40, 850, 'FWG start: ejector pump → close vacuum breaker → feed valve → wait for vacuum → admit jacket water gradually → distillate pump → to tank when salinity < 10 ppm.', { cls: 'note' });
   return m;

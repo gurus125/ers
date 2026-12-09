@@ -1,6 +1,6 @@
 # Description of the User Interface
 
-*Engine Room Simulator 1.23.0 (2026-12-09) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.24.0 (2026-12-09) · MT TRAINING STAR · two-stroke diesel product tanker*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.2.3].
@@ -15,7 +15,7 @@ together. All operation is by mouse or touch.
 | Area of the screen | Function |
 |---|---|
 | Top bar | Ship time and exercise time, plant state (RUN / FREEZE, time factor), alarm counter with acknowledge and horn silence, replay button, button for a further window, panel dimmer, zoom, sound on/off and volume; a tag next to the title names the plant shown when the window is a further screen or a station of a watch team |
-| Navigation column | The 47 pages in 5 groups; a badge on a page shows alarms standing in that system |
+| Navigation column | The 48 pages in 5 groups; a badge on a page shows alarms standing in that system |
 | Page | Mimic diagram or panel. Pumps, fans, valves, breakers and controllers are operated by clicking the symbol; values are shown next to the measuring point; colours follow the state (running green, tripped red flashing, stand-by amber) |
 | Alarm line | Latest alarm with tag and time, always visible |
 | Replay bar | Shown in replay mode: start, previous / next action, play / pause, time slider, speed ¼× … 30×, resume from here, save and open recording, exit |
@@ -93,7 +93,7 @@ names the role behind every action taken on another station.
 | Page | Content and controls |
 |---|---|
 | SW & LT cooling | Sea water pumps, sea chests, central coolers, LT fresh water circuit with three-way valve controller, consumers. |
-| Jacket water & FWG | Jacket (HT) cooling water circuit with preheater and controller, fresh water generator with ejector, salinity and distillate pump. |
+| Jacket water & FWG | Jacket (HT) cooling water circuit with preheater and controller; the main controls and readings of the fresh water generator, with a button to its own page. |
 | Lubricating oil | Main LO pumps, cooler and filter with controller, bearing and piston cooling temperatures, cylinder lubrication, stern tube system, LO purifier. |
 | Fuel oil service | Supply and circulating pumps, mixing tank, heaters with viscosity controller, HFO / MDO change-over, fuel to main engine and generators. |
 | Fuel transfer & purifiers | Bunker, settling and service tanks with heating, transfer pumps, two HFO purifiers and one MDO purifier, overflow and sludge tanks. |
@@ -112,6 +112,7 @@ names the role behind every action taken on another station.
 | Exhaust gas cleaning | Exhaust path with SCR reactor and scrubber; SCR engage / by-pass, urea dosing unit with NOx set-point, soot blowing; scrubber damper, open / closed loop, wash water pumps and valves, alkali dosing, process and holding tanks; discharge monitoring (pH, PAH, turbidity); continuous emission monitoring with the limits of the sea area. |
 | Fire & refrigeration | Fire detection zones, fire and emergency fire pumps, fire main, local water mist system, CO₂ release with pre-alarm, quick-closing valves, ventilation stops, provision refrigeration plant. |
 | Air conditioning | Air conditioning of the accommodation: air handling unit (fresh air damper, filter, cooling coil, steam heating coil, humidifier, supply fan), accommodation temperature and humidity with set point, R134a refrigerating plant (compressor with four capacity steps in AUTO or MANUAL, condenser on the LT cooling water, pressure switches, sight glass), cooling capacity, power and COP, and the states of the air on a psychrometric chart with a table of temperature, humidity, water content and enthalpy. |
+| Fresh water generator | Fresh water generator: the evaporator shell with heater, demister, condenser, brine level and distillate tray; jacket water through the heater in steps with its temperatures, flow and heat; ejector pump, cooling water through the condenser with its throttle setting, feed with flow indicator and setting, ejector with brine and air, vacuum breaker; distillate pump, salinometer with dump, valve to the fresh water tank; shell pressure, vacuum, shell temperature and the vapour pressure belonging to it, brine level, salinity and concentration, state of the heater, scale inhibitor dosing with its tank; chart of the boiling line of water with the point of the shell and the air in it; balance of heat, water and salt in figures. |
 | Domestic fresh water | Domestic fresh water: fresh water tank with the pH of its water, two hydrophore pumps with duty selection (MANUAL, No.1, No.2), hydrophore vessel with level and pressure gauge, air charging and vent valve, pressure switch lamps, pump starts in the last hour; ultraviolet steriliser with intensity and lamp hours; consumption now and since midnight; calorifier with thermostatic steam valve, steam shut-off valve, electric heater and circulating pump; chart of the air cushion (pressure against water content after Boyle, present and correct charge, switch points) with the water delivered per cycle and the time between two pump starts. |
 | Provision refrigeration | Provision refrigeration plant: meat room, fish room and vegetable room, each with temperature, set point, solenoid valve lamp, heat taken by the coil, goods still to cool down and evaporator fan; frost on the coil and DEFROST NOW for the two cold rooms, coil temperature behind the back pressure regulator for the vegetable room; two compressors with suction and discharge gauge, evaporating and condensing temperature, superheat, sight glass, capacity, power and heat to the LT water; control AUTO / MANUAL, lead compressor, one or both compressors, defrosting by the clock, low pressure switch and high pressure trip lamps with reset; chart of the three room temperatures over the last 24 hours with the alarm limits; DELIVERY OF STORES. |
 

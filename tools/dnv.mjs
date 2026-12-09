@@ -23,6 +23,8 @@ import { DW, levelAtCutOut } from '../js/models/domestic.js';
 import { PRV } from '../js/models/provision.js';
 import { SEP, interfaceR, discFor, discOf } from '../js/models/separator.js';
 import { CMP, interstage, tComp, xSat, xAmb } from '../js/models/compressor.js';
+import { FWG, bpe } from '../js/models/fwg.js';
+import { pSat, CP_SW } from '../js/core/props.js';
 import { fuelSums, fuelOnBoard, ciiRating } from '../js/models/voyage.js';
 import { hullFactors, trimOpt } from '../js/models/ship.js';
 
@@ -423,6 +425,28 @@ test('B-14', 'Table 4-4 item 2.1.1 (two starting air compressors; provided in ad
       && Math.abs(water - wExp) < 0.15 * wExp && water > 0.1 && dr.pI < 0.66 * R.pI && dr.tHp > R.tHp + 10 && dr.q < 0.66 * R.q && tTrip >= 0 && tTrip < 120 && why === 'air temperature high' && alarm(nw.s, 'AIR-C1-TRIP')
       && tIn >= 0 && tOut >= 0 && Math.abs(pIn - 25) < 0.3 && Math.abs(pOut - 30) < 0.3 && lagOff;
     return { pass: !!pass, obs: `loaded after ${f1(tLoad)} s, air through the non-return valve after ${f1(tDel)} s; 26 to 30 bar in ${f1(tCh / 60)} min; at 30 bar: ${f2(R.pI)} bar between the stages (balance of the stages ${f2(pIs - pA)} bar), ${R.tLp.toFixed(0)} / ${R.tIc.toFixed(0)} / ${R.tHp.toFixed(0)} / ${R.tAc.toFixed(0)} °C after first stage / intercooler / second stage / aftercooler (polytropic relation within ${f1(Math.max(dT1, dT2))} K), ${R.fad.toFixed(0)} m³/h free air, ${f1(R.kW)} kW, motor load ${(R.lf * 100).toFixed(0)} %; water drained ${f2(water)} l against ${f2(wExp)} l from the humidity balance; drain stuck open: ${f2(dr.pI)} bar between the stages, ${dr.tHp.toFixed(0)} °C after the second stage, ${((dr.q / R.q) * 100).toFixed(0)} % of the air; no cooling water: trip (${why}) after ${tTrip.toFixed(0)} s; AUTO against a leak: in at ${f1(pIn)} bar, out at ${f1(pOut)} bar, lag compressor at rest` };
+  });
+
+test('B-15', 'Table 4-4 item 2.1.1 (fresh water generator; provided in addition: the balances of heat, water and salt of the evaporator, air in the shell, carry-over and the flooded condenser)', 'Fresh water generator: vacuum, balances of heat, water and salt, sea temperature, wrong operation',
+  'At sea start the generator in the proper order (ejector pump, vacuum breaker shut, vacuum, feed, jacket water in steps, distillate pump when the water boils) and time the vacuum. Let it settle at full output and read shell pressure and temperature, the heat from the jacket water and to the sea, feed, brine, production and salinity. Set the sea temperature to 5 °C and read again; then throttle the cooling water of the condenser to 30 %. On a second generator in production stop the distillate pump for ten minutes. On a third admit the jacket water without vacuum. On a fourth start with an air leak in the shell.',
+  '90 % vacuum in two to four minutes. At full output 22 to 27 t a day with the shell at 40 to 47 °C; the shell pressure is the vapour pressure of the brine at that temperature plus less than 0.02 bar of air; heat, water and salt balance within 3 %; the brine stays below 1.5 times sea water; salinity below 4 ppm; the engine outlet stays above 75 °C. Cold sea: colder shell, more water and at least twice the salt; throttled, the shell is back at 39 to 46 °C and the salinity at less than half. Distillate pump stopped: the condenser fills, production falls below a third, the shell becomes more than 8 K warmer. Jacket water without vacuum: no production, shell above 60 °C, alarm. Air leak: more than 0.1 bar of air, shell more than 10 K warmer, less than half the water.',
+  'The evaporator is the plant on which a trainee learns that pressure sets the boiling point. Its readings must follow from the balances, so that sea temperature, air, scale and a wrong starting order each show their own picture and the page can be used to find a cause.',
+  () => {
+    const airP = (g) => g.pShell - pSat(g.tB - bpe(g.sB));
+    const startG = (b) => { b.motor('fwej', 'start'); b.valve('fwgVac', 0); const tv = until(b, (x) => x.fwg.pShell < 0.11, 900, 1); b.valve('fwgFeed', 1); b.set('fwg.dose', 1, 'FWG scale inhibitor dosing'); b.valve('fwgJw', 0.25, 'FWG jacket water inlet'); until(b, (x) => x.fwg.prod > 2, 300, 5); b.motor('fwdp', 'start'); for (const o of [0.5, 0.75, 1]) { b.run(90); b.valve('fwgJw', o, 'FWG jacket water inlet'); } return tv; };
+    const sim = ic('sea'), s = sim.s, g = s.fwg, tv = startG(sim); sim.run(2400);
+    const mEv = g.prod / 86.4, qOut = g.qC + g.mFeed * CP_SW * (g.tB - g.tSwOut) + 150 * (g.tB - s.env.tER);
+    const R = { prod: g.prod, tB: g.tB, p: g.pShell, air: airP(g), q: g.q, qC: g.qC, feed: g.mFeed, brine: g.mBrine, conc: g.conc, sal: g.sal, tJ: s.ht.tOut, tJo: g.tJwOut, tSo: g.tSwOut,
+      eH: Math.abs(g.q - qOut) / g.q, eW: Math.abs(g.mFeed - mEv - g.mBrine) / g.mFeed, eS: Math.abs(g.mFeed * FWG.sSea - g.mBrine * g.sB) / (g.mFeed * FWG.sSea) };
+    s.env.tSea = 5; sim.run(2400); const C = { tB: g.tB, prod: g.prod, sal: g.sal, p: g.pShell };
+    sim.set('fwg.swSet', 0.3, 'FWG cooling water'); sim.run(1800); const H = { tB: g.tB, prod: g.prod, sal: g.sal };
+    const d = ic('sea'); startG(d); d.run(1200); const p0 = d.s.fwg.prod, t0 = d.s.fwg.tB; d.motor('fwdp', 'stop'); d.run(600); const F = { lvl: d.s.fwg.level, prod: d.s.fwg.prod, tB: d.s.fwg.tB };
+    const w = ic('sea'); w.valve('fwgJw', 1, 'FWG jacket water inlet'); w.run(900); const W = { tB: w.s.fwg.tB, prod: w.s.fwg.prod, al: alarm(w.s, 'FWG-TH') };
+    const a = ic('sea'); a.fault('fwg_air_leak', 1); startG(a); a.run(2400); const A = { air: airP(a.s.fwg), tB: a.s.fwg.tB, prod: a.s.fwg.prod };
+    const pass = tv > 100 && tv < 260 && R.prod > 22 && R.prod < 27 && R.tB > 40 && R.tB < 47 && R.air > 0 && R.air < 0.02 && R.eH < 0.03 && R.eW < 0.03 && R.eS < 0.03 && R.conc < 1.5 && R.sal < 4 && R.tJ > 75
+      && C.tB < R.tB - 5 && C.prod > R.prod && C.sal > 2 * R.sal && H.tB > 39 && H.tB < 46 && H.sal < 0.5 * C.sal
+      && F.lvl > 0.95 && F.prod < p0 / 3 && F.tB > t0 + 8 && W.prod < 0.5 && W.tB > 60 && W.al && A.air > 0.1 && A.tB > R.tB + 10 && A.prod < 0.5 * R.prod;
+    return { pass: !!pass, obs: `90 % vacuum after ${tv.toFixed(0)} s; full output: ${f1(R.prod)} t/day, shell ${f1(R.tB)} °C at ${R.p.toFixed(3)} bar (${R.air.toFixed(3)} bar above the vapour pressure), ${(R.q / 1000).toFixed(0)} kW from the jacket water (${f1(R.tJ)} → ${f1(R.tJo)} °C), ${(R.qC / 1000).toFixed(0)} kW to the sea (out at ${f1(R.tSo)} °C), feed ${f2(R.feed * 3.6)} t/h, brine ${f2(R.brine * 3.6)} t/h at ${f2(R.conc)} × sea, ${f1(R.sal)} ppm; balances closed within ${f1(R.eH * 100)} % (heat), ${f1(R.eW * 100)} % (water), ${f1(R.eS * 100)} % (salt); sea 5 °C: shell ${f1(C.tB)} °C at ${C.p.toFixed(3)} bar, ${f1(C.prod)} t/day, ${f1(C.sal)} ppm; cooling water throttled: ${f1(H.tB)} °C, ${f1(H.prod)} t/day, ${f1(H.sal)} ppm; distillate pump stopped: level ${(F.lvl * 100).toFixed(0)} %, ${f1(F.prod)} t/day, shell ${f1(F.tB)} °C; jacket water without vacuum: ${f1(W.prod)} t/day, shell ${f1(W.tB)} °C, alarm ${W.al ? 'given' : 'missing'}; air leak: ${A.air.toFixed(3)} bar of air, shell ${f1(A.tB)} °C, ${f1(A.prod)} t/day` };
   });
 
 // ------------------------------------------------------------------ Table 4-5 operating environment

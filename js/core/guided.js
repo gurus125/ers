@@ -12,6 +12,8 @@
 // stopped again): it stays ticked. Steps marked `keep` are conditions to hold through the whole procedure.
 import { levelAtCutOut } from '../models/domestic.js';
 import { SEP, discFor, discOf } from '../models/separator.js';
+import { bpe } from '../models/fwg.js';
+import { pSat } from './props.js';
 const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
 const stby = (s, a, b) => (s.m[a].on && s.m[b].stby) || (s.m[b].on && s.m[a].stby);
 const al = (s, tag) => !!(s.al.st[tag] && s.al.st[tag].a);
@@ -132,15 +134,17 @@ export const GUIDES = [
   },
   {
     id: 'fwg', ic: 'sea', title: 'Starting the fresh water generator',
-    intro: 'The evaporator boils sea water under vacuum with the heat of the jacket water. It is started only in open sea, with the engine at steady load. The jacket water is admitted slowly: taking the heat too quickly cools the engine.',
+    intro: 'The evaporator boils sea water under vacuum with the heat of the jacket water. It is started only in open sea, with the engine at steady load. Vacuum comes before heat: without it the shell only becomes hot. The jacket water is admitted slowly: taking the heat too quickly cools the engine.',
     steps: [
-      { text: 'Start the ejector pump', page: 'jacket', done: (s) => s.m.fwej.on },
-      { text: 'Shut the vacuum breaker; wait for a vacuum of 90 % or more', page: 'jacket', done: (s) => !s.v.fwgVac && s.fwg.pShell < 0.11 },
-      { text: 'Open the feed water valve', page: 'jacket', done: (s) => !!s.v.fwgFeed },
-      { text: 'Admit jacket water to the evaporator in steps (25 %, 50 %, …) until the water boils', page: 'jacket', done: (s) => s.v.fwgJw > 0.2 && s.fwg.prod > 1 },
-      { text: 'Start the distillate pump', page: 'jacket', done: (s) => s.m.fwdp.on },
-      { text: 'Production above 15 t a day', page: 'jacket', done: (s) => s.fwg.prod > 15 },
-      { text: 'Salinity below 10 ppm and no dumping: open the valve to the fresh water tank', page: 'jacket', done: (s) => !!s.v.fwgToTank && s.fwg.sal < 10 && !s.fwg.dumping },
+      { text: 'Start the ejector pump', page: 'fwg', done: (s) => s.m.fwej.on },
+      { text: 'Shut the vacuum breaker; wait for a vacuum of 90 % or more', page: 'fwg', done: (s) => !s.v.fwgVac && s.fwg.pShell < 0.11 },
+      { text: 'Open the feed water valve; the flow indicator shows 3 to 4 t/h', page: 'fwg', done: (s) => !!s.v.fwgFeed && s.fwg.mFeed > 0.8 && s.fwg.mFeed < 1.15 },
+      { text: 'Start the scale inhibitor dosing (refill the dosing tank if it is empty)', page: 'fwg', done: (s) => !!s.fwg.dose && s.fwg.chem > 0 },
+      { text: 'Admit jacket water to the heater in steps (25 %, 50 %, …) until the water boils', page: 'fwg', done: (s) => s.v.fwgJw > 0.2 && s.fwg.prod > 1 },
+      { text: 'Start the distillate pump as soon as the water boils (distillate standing in the condenser stops the condensation)', page: 'fwg', done: (s) => s.m.fwdp.on },
+      { text: 'Production above 15 t a day', page: 'fwg', done: (s) => s.fwg.prod > 15 },
+      { text: 'Shell between 38 and 50 °C, brine below 1.5 × sea, no air in the shell (pressure within 0.02 bar of the vapour pressure)', page: 'fwg', done: (s) => s.fwg.prod > 15 && s.fwg.tB > 38 && s.fwg.tB < 50 && s.fwg.conc < 1.5 && s.fwg.pShell - pSat(s.fwg.tB - bpe(s.fwg.sB)) < 0.02 },
+      { text: 'Salinity below 10 ppm and no dumping: open the valve to the fresh water tank', page: 'fwg', done: (s) => !!s.v.fwgToTank && s.fwg.sal < 10 && !s.fwg.dumping },
       { text: 'Jacket water outlet of the engine stays above 75 °C', page: 'jacket', keep: true, done: (s) => s.ht.tOut > 75 },
     ],
   },

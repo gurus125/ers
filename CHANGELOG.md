@@ -7,6 +7,60 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.24.0 – 2026-12-09
+
+Fresh water generator as an evaporator: heat, water and salt, air, carry-over, scale.
+
+The fresh water generator was a production figure that followed the jacket water valve once the
+vacuum was there. It is now an evaporator whose readings follow from what is in its shell.
+
+- **The shell** (`js/models/fwg.js`). The brine is one mass with one temperature and one
+  salinity. Its energy balance (heater, evaporation, warming of the feed), its water balance
+  (feed, vapour, brine taken away by the ejector) and its salt balance are integrated. The shell
+  pressure is the vapour pressure of the brine at its temperature, less the boiling point
+  elevation, plus the partial pressure of the air that leaks in and that the ejector has not yet
+  taken away. What evaporates is what the condenser can condense. So the shell temperature is
+  not set by anything: it settles where the heater gives what the condenser takes, at about 43 °C
+  and 0.10 bar at full output with sea water of 22 °C.
+- **What moves it.** Warm sea: warmer shell, less water (21 t a day at 32 °C against 25).
+  Cold sea: a deep vacuum, more water, and thin, fast vapour that carries more salt through the
+  demister; the cooling water through the condenser can now be throttled to bring the shell back
+  to 40 to 45 °C. Air in the shell lies on the condenser tubes: the shell becomes warm and
+  little condenses. Scale on the heater: less heat, a colder shell, jacket water that leaves the
+  heater warmer. Distillate that is not pumped away fills the condenser and stops it within five
+  minutes: the distillate pump is started as soon as the water boils.
+- **Feed, brine and salt.** The feed is set at a flow indicator (three to four times the
+  production). With little feed the brine becomes concentrated; salt in the distillate rises
+  with the brine salinity, with the square of the vapour velocity and with a flooded shell.
+  Above 10 ppm the salinometer dumps the distillate, as before. The counter of water made now
+  counts what really reaches the tank.
+- **Scale and dosing.** Scale grows with the temperature and the concentration of the brine,
+  several times faster above 60 °C; the scale inhibitor holds it back to a tenth. The dosing
+  tank lasts about eleven days and has to be refilled. Jacket water admitted without vacuum
+  makes the shell hot and makes no water: new alarm at 60 °C.
+- New page *Fresh water generator*: the shell with heater, demister, condenser, brine and
+  distillate tray, the flows around it with their temperatures, feed and cooling water settings,
+  dosing, a chart of the boiling line of water with the point of the shell and the air in it, and
+  the balance of heat, water and salt in figures. The page *Jacket water & FWG* keeps the main
+  controls and has a button to the new page.
+- Four new malfunctions (ejector nozzle, feed strainer and orifice, demister, distillate pump)
+  beside the three existing ones (air leak, scale, condenser tube), each with its own picture on
+  the gauges; four new maintenance jobs. Chemical cleaning now removes the scale that has grown
+  in service as well.
+- Exercise 33 (a generator that makes half its water for three reasons at once), the guided
+  procedure for the start extended by feed, dosing and the check for air, check-list 44, two
+  conditions for the exercise editor.
+- Functional test B-15 (38 tests). `tools/fwg.mjs` in `npm test`; browser check of the page.
+- The README now lists all 33 exercises (the list had stopped at 22).
+- States saved by earlier releases are taken over; a generator in production keeps producing.
+
+Heat transfer areas, flows, the carry-over and scale coefficients and all settings are the
+simulator's own, chosen for a unit of 25 t a day; they are not the data of a particular make.
+Throttling the cooling water in cold sea and the distance from the coast are usual practice and
+are named as such. Against the earlier model the full output is the same; at reduced jacket
+water flow the generator now makes more than before (21 t a day at half flow), because a heater
+gives up most of its heat at half the flow too.
+
 ## 1.23.0 – 2026-12-09
 
 Starting air compressors in detail: two stages, coolers, drains, water, protection.

@@ -88,7 +88,7 @@ network or over the internet.
 | Bridge | Navigation bridge page: telegraph handle, bridge panel of the remote control, shaft speed and speed log, steering stand with hand steering and autopilot, calls to the engine room, group alarm panel of the engine room |
 | Ship | Fixed-pitch propeller (four quadrants), hull resistance with weather, fouling, draught, trim and ice, sea state on the propeller (load swings, racing in heavy weather), steering and heading |
 | Voyage and energy | Fuel and CO₂ account by consumer and grade reconciled with the tanks, fuel per mile and fuel cost, heat balance of the main engine, carbon intensity (EEOI, AER against the required CII with rating A–E), clean-ship speed and power curve with power excess and speed loss, best trim and its cost, just-in-time arrival, departure / noon / arrival reports with CSV export |
-| Maintenance | Running hours of every machine, planned maintenance list with work due and overdue, 226 jobs under a permit to work with conditions tested against the plant (lock-off, valves, engine secured), two working parties, repairs that remove the defect found – 272 of the 298 malfunctions – with cleaning in service and overhaul, work record |
+| Maintenance | Running hours of every machine, planned maintenance list with work due and overdue, 230 jobs under a permit to work with conditions tested against the plant (lock-off, valves, engine secured), two working parties, repairs that remove the defect found – 276 of the 302 malfunctions – with cleaning in service and overhaul, work record |
 | Electrical | 3 diesel generators with local panels at the engines (control position, start interlocks, emergency stop, exhaust temperature of every cylinder), shaft generator with converter, steam turbo generator, emergency generator, shore connection, synchroscope, synchronising lamps and manual synchronising, load-sharing modes, protection relays with adjustable settings and secondary injection test, preferential trips, power management, sequential restart |
 | Insulation and control supply | Unearthed 450 V and 220 V systems with insulation monitors and earth lamps, earth fault tracing by feeder and motor, 500 V insulation tester with isolation and lock-off rules, 24 V DC battery supply with charger and supply test |
 | Cooling | Sea water, central LT fresh water and jacket (HT) circuits with three-way temperature control, preheating |
@@ -97,13 +97,13 @@ network or over the internet.
 | Compressed air | Two two-stage starting air compressors in detail (pressure between the stages from the balance of the two cylinders, intercooler and aftercooler on the LT water, unloaded start, automatic drains, relief valves, non-return valve, lubricating oil and temperature protection, indicator diagrams of both cylinders), water separated from the air and condensing in the receivers, receiver drains, control air with reducing station and drier (dew point), emergency compressor |
 | Steam | Oil-fired boiler with burner management, exhaust gas economiser, feed water, steam consumers, blow-down, hotwell with salinometer, drain and make-up |
 | Water treatment and laboratory | Boiler water chemistry by mass balance (chlorides, P-alkalinity, phosphate, oxygen scavenger), sea water contamination from a leaking condenser tube, scale and carry-over; nitrite inhibitor and pH of the cooling circuits; insolubles of the system oil; shipboard laboratory with eight sample points, three-minute tests with the resolution of a test kit, dosing, test log with CSV export |
-| Auxiliaries | Fresh water generator, bilge and 15 ppm separator, sewage treatment plant, sludge incinerator, steering gear, provision refrigeration plant (meat, fish and vegetable room with thermostats and solenoid valves, two compressors under pump-down control, back pressure regulator, frost and defrosting, chart of the last 24 hours), air conditioning plant of the accommodation (air handling unit with cooling and heating coil, humidifier, R134a plant with capacity steps, chart of the states of the air), domestic fresh water (hydrophore with air cushion and two pumps, UV steriliser, mineraliser, hot water calorifier), fire detection, water mist, CO₂, quick-closing valves |
+| Auxiliaries | Fresh water generator in detail (single-stage evaporator under vacuum with its balances of heat, water and salt, air in the shell and the ejector, condenser with cooling water throttle, feed with flow setting, brine concentration, carry-over and salinometer dump, flooded condenser, scale and inhibitor dosing, chart of the boiling line with the point of the shell), bilge and 15 ppm separator, sewage treatment plant, sludge incinerator, steering gear, provision refrigeration plant (meat, fish and vegetable room with thermostats and solenoid valves, two compressors under pump-down control, back pressure regulator, frost and defrosting, chart of the last 24 hours), air conditioning plant of the accommodation (air handling unit with cooling and heating coil, humidifier, R134a plant with capacity steps, chart of the states of the air), domestic fresh water (hydrophore with air cushion and two pumps, UV steriliser, mineraliser, hot water calorifier), fire detection, water mist, CO₂, quick-closing valves |
 | Oil Record Book | Part I kept by the trainee: the plant finds every operation that has to be entered (bilge transfers and discharges, sludge incinerated or landed, bunkering, separator failure, spill) with times, quantities and positions and compares the entries with it; wrong entries are struck through and written again |
 | Hull and deck | Ballast system with six tanks and UV treatment plant, draught / trim / heel, deck hydraulic power pack for mooring and anchoring |
 | Inert gas and cargo | Oil-fired inert gas generator with scrubbing tower, oxygen control, automatic venting, deck water seal and pressure control; test switches for its alarms and shut-downs, oxygen analyser calibration; cargo tank pressure and oxygen; cargo discharge by hydraulic power packs and its load on the power plant |
 | Emissions | Continuous emission monitoring (CO₂, SO₂/CO₂ ratio, NOx), wet SOx scrubber in open or closed loop with wash water monitoring, SCR reactor with urea dosing, sea areas with sulphur and NOx limits |
-| Monitoring | 294 alarms (process limits and motor trips) with delays and inhibits, alarm channel test, dead-man alarm and unattended-machinery (UMS) mode, trend recorder, event log, engine log book and voyage reports with CSV export |
-| Training | 5 initial conditions, 20 guided procedures whose steps are verified against the live plant (the next step stays in view on every page) – eleven routine sequences and operations, bunkering, the first start of a generator engine after work, the start of the air conditioning plant, the air cushion of the hydrophore, the pull-down of the provision rooms after stores, the start of the stand-by fuel purifier, the test run of the stand-by air compressor and two emergencies, ten of them with their situation set, 32 scored exercises plus an exercise editor for instructor-defined ones, 298 instructor malfunctions (immediate or armed for a later time), snapshots, exercise replay at ¼× to 30× with restart from any moment, printable debriefing report, classroom network with messages and collected results, several screens per station, watch teams on one plant with a bridge station, live instructor access, trainee kiosk mode, engine-room sound |
+| Monitoring | 295 alarms (process limits and motor trips) with delays and inhibits, alarm channel test, dead-man alarm and unattended-machinery (UMS) mode, trend recorder, event log, engine log book and voyage reports with CSV export |
+| Training | 5 initial conditions, 20 guided procedures whose steps are verified against the live plant (the next step stays in view on every page) – eleven routine sequences and operations, bunkering, the first start of a generator engine after work, the start of the air conditioning plant, the air cushion of the hydrophore, the pull-down of the provision rooms after stores, the start of the stand-by fuel purifier, the test run of the stand-by air compressor and two emergencies, ten of them with their situation set, 33 scored exercises plus an exercise editor for instructor-defined ones, 302 instructor malfunctions (immediate or armed for a later time), snapshots, exercise replay at ¼× to 30× with restart from any moment, printable debriefing report, classroom network with messages and collected results, several screens per station, watch teams on one plant with a bridge station, live instructor access, trainee kiosk mode, engine-room sound |
 
 ## Exercises
 
@@ -129,6 +129,17 @@ network or over the internet.
 20. Remote control failure: manoeuvring from the local control stand
 21. Economical passage: just-in-time speed, trim and hull performance
 22. Stop at sea for repairs: fuel valve change under a permit to work
+23. Boiler water: sea water in the condensate
+24. Fuel cleanliness: cat fines in the bunkers
+25. Tropical waters: humid air, condensate and the turbocharger bypass valve
+26. Cylinder oil for the fuel in use: feed rate and drain oil analysis
+27. Generator engines: local start after overhaul, exhaust temperature deviation
+28. Air conditioning in hot weather: load, fresh air and a plant that loses its charge
+29. Domestic fresh water: a hydrophore that loses its air, and hot water that runs too hot
+30. Provision plant: stores on board and a room that will not come down
+31. Fuel separators: a new fuel, the gravity disc and a cold feed
+32. Starting air compressors: reading a two-stage machine
+33. Fresh water generator: half the water
 
 Objectives are checked automatically against the plant state; the Assessment page shows the score,
 penalties (black-outs, shut-downs, wrong fault reports) and the record of events.
@@ -203,6 +214,16 @@ All models are first-principles or standard engineering correlations, integrated
   with the square root of throughput and viscosity); bowl speed through a friction clutch; control
   unit with closing, sealing, displacement and sludge discharge; sludge space and fouling of the
   disc stack. Geometry and particle sizes are the simulator's own.
+- **Fresh water generator** – a single-stage evaporator under vacuum. The brine is one mass with
+  one temperature and one salinity: energy (heater − evaporation − warming of the feed), water
+  (feed − vapour − brine taken by the ejector), salt (feed × 35 g/kg − brine × its salinity). The
+  shell pressure is the vapour pressure of the brine, with its boiling point elevation, plus the
+  partial pressure of the air that leaks in and that the ejector has not taken away. Heater and
+  condenser by effectiveness–NTU; what evaporates is what the condenser can condense, less with
+  air on its tubes or with distillate standing in it. So the shell temperature settles where the
+  heater gives what the condenser takes. Carry-over of salt with the square of the vapour
+  velocity, the brine salinity and a high brine level; scale with temperature and concentration,
+  held back by dosing. Areas, flows and coefficients are the simulator's own, for 25 t a day.
 - **Starting air compressors** – two stages with clearance volume: each draws in ρ·Vs·n·ηv with
   ηv = 1 − c((p2/p1)^(1/n) − 1); the pressure between the stages from the mass balance of the
   intercooler, so that it settles where both stages move the same mass; polytropic compression for
@@ -270,7 +291,7 @@ full sea speed using only normal operator commands, so they are always consisten
 - the malfunctions that only show in a particular plant state,
 - insulation monitoring and tester, protection relay settings and tests, 24 V DC supply, alarm
   channel test, inert gas alarm tests,
-- all 32 exercises twice: with an idle trainee (must fail) and with a scripted expert (must pass),
+- all 33 exercises twice: with an idle trainee (must fail) and with a scripted expert (must pass),
 - manual synchronising and local control of the main engine,
 - design requirements: steering gear 35°–30° in 28 s on one pump, emergency generator on load within
   45 s, twelve consecutive main engine starts from the receivers, receivers charged within one hour,
@@ -306,13 +327,19 @@ full sea speed using only normal operator commands, so they are always consisten
   Stokes relations, start sequence, six hours of service with its discharges, throughput and
   temperature, cold oil and the lost seal, a lighter fuel on the old disc, every malfunction with
   its repair, loss of the operating water, states saved by earlier releases,
+- the fresh water generator: heater, condenser, carry-over and scale as functions; vacuum with
+  and without the ejector; the rated point with its balances of heat, water and salt closed;
+  load, warm and cold sea, the cooling water throttle; little feed, the salinometer dump and the
+  tank counter; the flooded condenser, the vacuum breaker, jacket water before vacuum; six hours
+  with and without dosing; every malfunction with its signature and its repair under a permit;
+  states saved by earlier releases,
 - the starting air compressors: volumetric efficiency and the balance of the two stages, unloaded
   start and non-return valve, temperatures against the polytropic relation, work against one
   stage and against isothermal compression, heat to the LT water, charging time, automatic
   control, the water balance in temperate and tropical air, receiver drains, the control air
   drier, every malfunction with its repair, loss of cooling water, shut filling valves, states
   saved by earlier releases, twelve hours without the trainee,
-- the 37 functional tests of the certification test programme.
+- the 38 functional tests of the certification test programme.
 
 ## Simulator standard (DNV-ST-0033)
 
