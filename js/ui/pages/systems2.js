@@ -249,14 +249,14 @@ export function safety(host, ui) {
   m.text(60, 638, 'the emergency generator then supplies the emergency fire pump and steering gear.', { cls: 'note' });
   // refrigeration
   m.box(840, 90, 730, 500, 'PROVISION REFRIGERATION PLANT (R134a)');
-  [['MEAT ROOM', 'tMeat'], ['FISH ROOM', 'tFish'], ['VEGETABLE ROOM', 'tVeg']].forEach(([l, k], i) => { m.box(870 + i * 230, 130, 200, 110, l, { cls: 'dark' }); m.val(915 + i * 230, 180, { fn: (s) => s.ref[k], unit: '°C', w: 110, alarm: k === 'tMeat' ? 'REF-TH' : undefined }); });
-  m.pump(930, 330, 'refc1', { sym: 'M', symText: 'C', r: 22, label: 'Compressor 1', ly: 40 }); m.pump(1080, 330, 'refc2', { sym: 'M', symText: 'C', r: 22, label: 'Compressor 2', ly: 40 });
-  tog(m, 1180, 312, 120, 36, 'THERMOSTAT\nAUTO', 'ref.auto', { name: 'Provision plant thermostat control' });
+  [['MEAT ROOM', 'tMeat', 'REF-TH'], ['FISH ROOM', 'tFish', 'REF-FISH-TH'], ['VEGETABLE ROOM', 'tVeg', ['REF-VEG-TH', 'REF-VEG-TL']]].forEach(([l, k, a], i) => { m.box(870 + i * 230, 130, 200, 110, l, { cls: 'dark' }); m.val(915 + i * 230, 180, { fn: (s) => s.ref[k], unit: '°C', w: 110, alarm: a }); m.lamp(890 + i * 230, 222, { label: 'cooling', fn: (s) => s.ref.sol[i], color: 'green' }); });
+  m.lamp(900, 300, { label: 'Compressor 1 running', fn: (s) => s.m.refc1.on, color: 'green' }); m.lamp(900, 330, { label: 'Compressor 2 running', fn: (s) => s.m.refc2.on, color: 'green' });
+  m.lamp(900, 360, { label: 'High pressure trip', fn: (s) => s.ref.hpTrip, color: 'red' }); m.lamp(900, 390, { label: 'Defrosting', fn: (s) => s.ref.def[0] || s.ref.def[1], color: 'amber' });
   m.val(1330, 300, { label: 'Suction pressure', fn: (s) => s.ref.pSuc - 1.013, unit: 'bar', dec: 2, w: 110 }); m.val(1450, 300, { label: 'Discharge pressure', fn: (s) => s.ref.pDis - 1.013, unit: 'bar', dec: 2, w: 110 });
-  m.val(1330, 360, { label: 'Refrigerant charge', fn: (s) => s.ref.gas * 100, unit: '%', dec: 0, w: 110 }); m.val(1450, 360, { label: 'Condenser heat', fn: (s) => s.ref.qCond / 1000, unit: 'kW', w: 110 });
-  m.val(870, 430, { label: 'Meat room set-point', fn: (s) => s.ref.spMeat, unit: '°C', dec: 0, w: 120, set: () => ui.numPopup('Meat room set-point', 'ref.spMeat', { min: -24, max: -10, unit: '°C' }) });
-  m.text(1250, 500, 'Air conditioning: see its own page.', { cls: 'note' });
-  m.text(870, 500, 'Condensers are cooled by the LT fresh water system.', { cls: 'note' }); m.text(870, 518, 'High discharge pressure trips the compressors.', { cls: 'note' });
+  m.val(1330, 360, { label: 'Refrigerating capacity', fn: (s) => s.ref.qC / 1000, unit: 'kW', w: 110 }); m.val(1450, 360, { label: 'Condenser heat', fn: (s) => s.ref.qCond / 1000, unit: 'kW', w: 110 });
+  m.button(870, 440, 300, 36, 'OPEN THE PAGE PROVISION REFRIGERATION', () => ui.go('provision'), {});
+  m.text(870, 510, 'Rooms, set points, defrosting, compressors and pressure switches are operated on the page Provision refrigeration.', { cls: 'note' });
+  m.text(870, 528, 'The condenser is cooled by the LT fresh water system. Air conditioning: see its own page.', { cls: 'note' });
   return m;
 }
 

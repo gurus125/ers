@@ -671,6 +671,34 @@ export const SCENARIOS = [
       { text: 'Hydrophore left in automatic service: duty pump selected, vent shut', pts: 5, check: (s) => s.dw.sel > 0 && !s.v.dwVent },
     ],
   },
+  {
+    id: 'provision', title: '30. Provision plant: stores on board and a room that will not come down', level: 'Operational', ic: 'inport', minutes: 240,
+    stcw: 'A-III/1 · operate main and auxiliary machinery and associated control systems (refrigeration, air-conditioning and ventilation systems) · A-III/4',
+    brief: 'In port, nine in the morning. Stores are due: the cook will have the doors of the provision rooms open for an hour, and meat, fish and vegetables come in warmer than the rooms. Get the rooms down again as quickly as the plant allows, and make sure every room really is coming down. The plant is on the page Provision refrigeration; use time acceleration while the rooms are pulled down.',
+    hints: [
+      'One compressor holds the rooms in normal service. After a delivery all rooms call at once: select BOTH compressors for the pull-down and go back to ONE when the rooms are down.',
+      'A room is being cooled only while its solenoid valve is open. Compare the three rooms: a room that is degrees above its set point with a dark valve lamp is not being cooled at all - thermostat, solenoid coil or its fuse.',
+      'The curves of the last 24 hours show it at a glance: two rooms coming down, one still climbing.',
+      'A solenoid coil is changed under a permit (page Maintenance & running hours); the plant can stay in service for it.',
+      'Leave the set points and the defrosting alone: a lower set point does not make a room cool any faster, and a coil that is not defrosted loses its capacity within a day or two.',
+      'With two compressors the condenser carries twice the heat: watch the discharge pressure, it trips at 15 bar.',
+    ],
+    setup: (sim) => { const s = sim.s; s.clock = 9 * 3600; },
+    events: [{ at: 60, run: msg('From the chief steward: the stores are alongside. We start striking down into the provision rooms in a few minutes.') }, { at: 420, run: (sim) => sim.set('ref.stores', 1, 'Provision stores taken on board') }, { at: 480, run: msg('From the chief steward: stores are in, doors closed. All three rooms are well above their temperatures.') }, { at: 500, run: fault('ref_sol', 1) }],
+    diag: ['ref_sol'],
+    tasks: [
+      { text: 'Both compressors put on for the pull-down', pts: 15, check: (s) => s.ref.n === 2 && !!s.m.refc1.on && !!s.m.refc2.on },
+      { text: 'Solenoid coil of the fish room changed under a permit', pts: 20, check: jobDone('refsol') },
+      { text: 'Meat room back below −17 °C', pts: 10, check: (s) => s.ref.load[0] > 0 && s.ref.tMeat < -17 },
+      { text: 'Fish room back below −17 °C', pts: 15, check: (s) => jobDone('refsol')(s) && s.ref.tFish < -17 },
+      { text: 'Vegetable room back below 5 °C', pts: 10, check: (s) => s.ref.load[2] > 0 && s.ref.tVeg < 5 },
+      { text: 'Back to one compressor with the rooms down', pts: 10, check: (s) => jobDone('refsol')(s) && s.ref.n === 1 && !!s.ref.auto && s.ref.tMeat < -16 && s.ref.tFish < -16 },
+      { text: 'No high pressure trip', pts: 5, maintain: true, check: (s) => !s.ref.hpTrip },
+      { text: 'Set points left alone', pts: 5, maintain: true, check: (s) => s.ref.spMeat === -18 && s.ref.spFish === -18 && s.ref.spVeg === 4 },
+      { text: 'Defrosting by the clock left on', pts: 5, maintain: true, check: (s) => !!s.ref.defAuto },
+      { text: 'Fish room never above −12 °C', pts: 5, maintain: true, check: (s) => s.ref.tFish < -12 },
+    ],
+  },
 ];
 
 export class ScenarioEngine {

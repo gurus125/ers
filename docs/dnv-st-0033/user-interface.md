@@ -1,6 +1,6 @@
 # Description of the User Interface
 
-*Engine Room Simulator 1.20.0 (2026-12-09) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.21.0 (2026-12-09) · MT TRAINING STAR · two-stroke diesel product tanker*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.2.3].
@@ -15,7 +15,7 @@ together. All operation is by mouse or touch.
 | Area of the screen | Function |
 |---|---|
 | Top bar | Ship time and exercise time, plant state (RUN / FREEZE, time factor), alarm counter with acknowledge and horn silence, replay button, button for a further window, panel dimmer, zoom, sound on/off and volume; a tag next to the title names the plant shown when the window is a further screen or a station of a watch team |
-| Navigation column | The 44 pages in 5 groups; a badge on a page shows alarms standing in that system |
+| Navigation column | The 45 pages in 5 groups; a badge on a page shows alarms standing in that system |
 | Page | Mimic diagram or panel. Pumps, fans, valves, breakers and controllers are operated by clicking the symbol; values are shown next to the measuring point; colours follow the state (running green, tripped red flashing, stand-by amber) |
 | Alarm line | Latest alarm with tag and time, always visible |
 | Replay bar | Shown in replay mode: start, previous / next action, play / pause, time slider, speed ¼× … 30×, resume from here, save and open recording, exit |
@@ -111,6 +111,7 @@ names the role behind every action taken on another station.
 | Fire & refrigeration | Fire detection zones, fire and emergency fire pumps, fire main, local water mist system, CO₂ release with pre-alarm, quick-closing valves, ventilation stops, provision refrigeration plant. |
 | Air conditioning | Air conditioning of the accommodation: air handling unit (fresh air damper, filter, cooling coil, steam heating coil, humidifier, supply fan), accommodation temperature and humidity with set point, R134a refrigerating plant (compressor with four capacity steps in AUTO or MANUAL, condenser on the LT cooling water, pressure switches, sight glass), cooling capacity, power and COP, and the states of the air on a psychrometric chart with a table of temperature, humidity, water content and enthalpy. |
 | Domestic fresh water | Domestic fresh water: fresh water tank with the pH of its water, two hydrophore pumps with duty selection (MANUAL, No.1, No.2), hydrophore vessel with level and pressure gauge, air charging and vent valve, pressure switch lamps, pump starts in the last hour; ultraviolet steriliser with intensity and lamp hours; consumption now and since midnight; calorifier with thermostatic steam valve, steam shut-off valve, electric heater and circulating pump; chart of the air cushion (pressure against water content after Boyle, present and correct charge, switch points) with the water delivered per cycle and the time between two pump starts. |
+| Provision refrigeration | Provision refrigeration plant: meat room, fish room and vegetable room, each with temperature, set point, solenoid valve lamp, heat taken by the coil, goods still to cool down and evaporator fan; frost on the coil and DEFROST NOW for the two cold rooms, coil temperature behind the back pressure regulator for the vegetable room; two compressors with suction and discharge gauge, evaporating and condensing temperature, superheat, sight glass, capacity, power and heat to the LT water; control AUTO / MANUAL, lead compressor, one or both compressors, defrosting by the clock, low pressure switch and high pressure trip lamps with reset; chart of the three room temperatures over the last 24 hours with the alarm limits; DELIVERY OF STORES. |
 
 ### Monitoring
 

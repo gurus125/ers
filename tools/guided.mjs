@@ -169,6 +169,16 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   }); report(r);
   T('air cushion restored in service: correct charge, pump rests for minutes between two starts, no alarm', levelAtCutOut(s.dw.pV) > 0.62 && levelAtCutOut(s.dw.pV) < 0.78 && !s.v.dwAir && !Object.keys(s.al.st).some((k) => /^(FW|HW)-/.test(k) && s.al.st[k].a), `level at the cut-out ${(levelAtCutOut(s.dw.pV) * 100).toFixed(0)} %, ${(s.dw.pV / DW.pV * 100).toFixed(0)} % of the air charge`);
 }
+{
+  const g = GUIDE_BY_ID.stores, sim = start(g), s = sim.s;
+  T('delivery of stores: all three rooms above their set points, goods to cool down in each', s.ref.tMeat > -16.5 && s.ref.tFish > -16.5 && s.ref.tVeg > 5 && s.ref.load.every((x) => x > 0), `${s.ref.tMeat.toFixed(1)} / ${s.ref.tFish.toFixed(1)} / ${s.ref.tVeg.toFixed(1)} °C`);
+  const t0 = s.t;
+  const r = follow(sim, 'stores', (x) => {
+    until(x, (q) => q.ref.sol.every((v) => v === 1), 600, 1); x.set('ref.n', 2, 'Provision plant: compressors in AUTO'); until(x, (q) => q.m.refc1.on && q.m.refc2.on, 600, 1); x.run(300);
+    until(x, (q) => q.ref.tMeat < -17 && q.ref.tFish < -17 && q.ref.tVeg < 5, 8 * 3600, 10); x.set('ref.n', 1, 'Provision plant: compressors in AUTO'); x.run(60);
+  }); report(r);
+  T('rooms pulled down with both compressors in less than four hours, plant back on one compressor without an alarm', s.t - t0 < 4 * 3600 && s.ref.n === 1 && !Object.keys(s.al.st).some((k) => k.startsWith('REF-') && s.al.st[k].a), `${((s.t - t0) / 3600).toFixed(1)} h`);
+}
 
 // ---------------- emergencies ----------------
 {

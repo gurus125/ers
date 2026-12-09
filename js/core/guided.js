@@ -291,6 +291,24 @@ export const GUIDES = [
       { text: 'Pressure for the ship kept above 3 bar throughout', page: 'domestic', keep: true, done: (s) => s.fw.p > 3 },
     ],
   },
+  {
+    id: 'stores', ic: 'inport', title: 'Provision plant: pull-down after a delivery of stores',
+    situation: 'In port. A delivery of stores has just been struck down into the provision rooms: meat and fish that warmed up on the quay, vegetables at outside temperature. The doors stood open for an hour. All three rooms are above their set points.',
+    prepare: (sim) => { const s = sim.s; s.ref.stores = 1; sim.run(120); },
+    intro: 'One compressor holds the provision rooms in normal service and runs about half of the time. After a delivery all three thermostats call at once and the goods give up their heat for hours: one compressor then runs without a pause on a high suction pressure and the rooms come down slowly. The second compressor is put on for the pull-down and taken off again when the rooms are down. Watch the pressures: two compressors load the condenser twice as much.',
+    steps: [
+      { text: 'All three rooms above their set points, all solenoid valves open', page: 'provision', once: true, done: (s) => s.ref.sol.every((x) => x === 1) },
+      { text: 'LT cooling water through the condenser', page: 'cooling', done: (s) => s.lt.flow > 20 },
+      { text: 'COMPRESSORS IN AUTO to BOTH: the second compressor starts', page: 'provision', once: true, done: (s) => s.ref.n === 2 && !!s.m.refc1.on && !!s.m.refc2.on },
+      { text: 'Readings with both running: suction near 0 bar, discharge below 13 bar, sight glass clear, superheat about 6 K', page: 'provision', once: true, done: (s) => !!s.m.refc1.on && !!s.m.refc2.on && s.ref.pSuc - 1.013 > -0.3 && s.ref.pSuc - 1.013 < 0.8 && s.ref.pDis - 1.013 < 13 && s.ref.gas > 0.85 && s.ref.sh < 9 },
+      { text: 'Meat and fish room back below −17 °C (use time acceleration)', page: 'provision', once: true, done: (s) => s.ref.tMeat < -17 && s.ref.tFish < -17 },
+      { text: 'Vegetable room back below 5 °C', page: 'provision', once: true, done: (s) => s.ref.tVeg < 5 },
+      { text: 'Rooms down: back to ONE compressor', page: 'provision', done: (s) => s.ref.n === 1 && s.ref.tMeat < -16.5 && s.ref.tFish < -16.5 },
+      { text: 'Control left in AUTO', page: 'provision', keep: true, done: (s) => !!s.ref.auto },
+      { text: 'Defrosting by the clock left on', page: 'provision', keep: true, done: (s) => !!s.ref.defAuto },
+      { text: 'No high pressure trip', page: 'provision', keep: true, done: (s) => !s.ref.hpTrip },
+    ],
+  },
 ];
 const cushionOk = (s) => levelAtCutOut(s.dw.pV) >= 0.62 && levelAtCutOut(s.dw.pV) <= 0.78;
 export const GUIDE_BY_ID = Object.fromEntries(GUIDES.map((g) => [g.id, g]));

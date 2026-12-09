@@ -8,7 +8,6 @@ export function initAux(s) {
   s.fw = { tank: 140, distTank: 60, p: 0, use: 0 };
   s.blg = { wFwd: 0.25, wAftP: 0.3, wAftS: 0.3, hold: 6, ppm: 5, ovb: 0, owsFlow: 0, flood: 0, oilToSludge: 0, illegal: 0 };
   s.sg = { rudder: 0, cmd: 0, helm: 0, src: 'auto', course: 90, local: 0, localCmd: 0, pOil: 0, tank: 0.8, devT: 0, rate: 0 };
-  s.ref = { tMeat: -18, tFish: -18, tVeg: 4, pSuc: 1.0, pDis: 6, qCond: 0, auto: 1, spMeat: -18, gas: 1 };
   s.fire = { er: 0, detect: 0, zone: '', co2: 0, co2T: 0, fmP: 0, qcv: 0, mist: 0, out: 0 };
   Object.assign(s.v, {
     fwgJw: 0, fwgFeed: 0, fwgVac: 1, fwgToTank: 0,
@@ -16,8 +15,6 @@ export function initAux(s) {
   });
 }
 
-// R134a saturation pressure [bar abs], ln p = A - B/T
-const pR134 = (tC) => Math.exp(10.954 - 2704 / (tC + 273.15));
 
 /** Sewage treatment plant and sludge incinerator (MARPOL Annex IV and VI). */
 export function initWaste(s) {
@@ -175,26 +172,7 @@ export function stepAux(s, dt) {
   const dev = Math.abs(sg.cmd - sg.rudder) > 5 && !sg.local;
   sg.devT = dev ? sg.devT + dt : 0;
 
-  // ======================= provision refrigeration (R134a) =======================
-  const r = s.ref;
-  if (r.auto) {
-    const on = r.tMeat > r.spMeat + 1.5 ? 1 : r.tMeat < r.spMeat - 1.5 ? 0 : null;
-    if (on !== null) { m.refc1.cmd = on; }
-  }
-  const nc = m.refc1.on + m.refc2.on;
-  const tEv = Math.min(r.tMeat, r.tFish) - 9;
-  const tCd = s.lt.tSup + 10 + (s.lt.flow < 20 ? 25 : 0);
-  const cap = nc ? 9000 * nc * r.gas * clamp(1 + (tEv + 27) * 0.035, 0.3, 1.6) : 0;   // refrigerating capacity [W]
-  const amb = env.tER - 6;
-  r.tMeat += ((40 * (amb - r.tMeat) - cap * 0.45) / 9e6) * dt;
-  r.tFish += ((35 * (amb - r.tFish) - cap * 0.35) / 7e6) * dt;
-  r.tVeg += ((30 * (amb - r.tVeg) - (r.tVeg > 4 ? cap * 0.2 : 0)) / 8e6) * dt;
-  r.gas = clamp(r.gas - (f.ref_leak || 0) * 0.0004 * dt, 0.05, 1);
-  r.pSuc = lag(r.pSuc, nc ? pR134(tEv) * (0.4 + 0.6 * r.gas) : pR134(Math.min(amb, 25)) * 0.6, 20, dt);
-  r.pDis = lag(r.pDis, nc ? pR134(tCd + 6) : r.pSuc, 20, dt);
-  r.qCond = cap * 1.35;
-  if (nc && r.pDis > 16) { m.refc1.trip = 1; m.refc2.trip = 1; }           // HP cut-out
-  m.refc1.lf = m.refc2.lf = clamp(r.pDis / 9, 0.5, 1.3);
+  // provision refrigeration: see provision.js
 
   // ======================= fire =======================
   const fi = s.fire;

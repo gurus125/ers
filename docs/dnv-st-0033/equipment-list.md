@@ -1,6 +1,6 @@
 # Instrument and Equipment List
 
-*Engine Room Simulator 1.20.0 (2026-12-09) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.21.0 (2026-12-09) · MT TRAINING STAR · two-stroke diesel product tanker*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.2.4]. Part A lists what the training centre installs; part B lists the
@@ -17,7 +17,7 @@ simulated machinery, which is identical on every station because it is part of t
 | Server | Any PC with Node.js 18 or later running `tools/serve.mjs` (static files and classroom relay); or any static web host for stand-alone stations | |
 | Network | Local network or internet between stations and server; about 5 kbit/s per station, about 150 kbit/s to each station of a watch team | |
 | Printer (optional) | Any printer of the instructor PC for the alarm and event log and the debriefing report | |
-| Software release | Engine Room Simulator 1.20.0 of 2026-12-09 | |
+| Software release | Engine Room Simulator 1.21.0 of 2026-12-09 | |
 
 The simulator needs no licence dongle, no database and no connection to the internet. For remote (cloud) delivery
 the same folder is placed on a web server reachable by the students; see the operation manual.
@@ -41,7 +41,7 @@ the same folder is placed on a web server reachable by the students; see the ope
 | 24 V DC control supply | Battery for 30 minutes of the control load (38 A) with charger from the emergency switchboard; low voltage alarm 23.5 V |
 | Telegraph | F.AST · H.AST · S.AST · D.S.AST · STOP · D.SLOW · SLOW · HALF · FULL · NAV.F |
 
-### Electric motors with starters (74)
+### Electric motors with starters (75)
 
 | Motor | Rating kW | Supplied from | Restart sequence step | Preferential trip stage |
 |---|---|---|---|---|
@@ -119,6 +119,7 @@ the same folder is placed on a web server reachable by the students; see the ope
 | Air Conditioning Supply Fan | 5.5 | Main switchboard 450 V | 22 | – |
 | No.1 Provision Ref. Compressor | 11 | Main switchboard 450 V | 25 | 2 |
 | No.2 Provision Ref. Compressor | 11 | Main switchboard 450 V | 25 | 2 |
+| Provision Rooms Defrost Heaters | 3 | Main switchboard 450 V | – | 2 |
 
 ### Feeders
 
@@ -130,24 +131,25 @@ the same folder is placed on a web server reachable by the students; see the ope
 | Galley & Laundry | 55 | Main switchboard 450 V | 1 |
 | Deck Machinery / Workshop | 40 | Main switchboard 450 V | 2 |
 
-### Alarm and monitoring system (274 alarm points)
+### Alarm and monitoring system (279 alarm points)
 
 | Group | Points | With automatic action (slow-down, shut-down, trip) |
 |---|---|---|
 | Main engine and remote control | 56 | 20 |
 | Cooling water | 5 | 0 |
 | Fuel oil | 16 | 0 |
-| Auxiliary systems, hull and deck | 48 | 0 |
+| Auxiliary systems, hull and deck | 47 | 0 |
 | Compressed air | 3 | 0 |
-| Electrical power plant | 117 | 0 |
+| Electrical power plant | 118 | 0 |
 | Steam plant | 11 | 0 |
+| Provision refrigeration | 5 | 0 |
 | Air conditioning | 7 | 0 |
 | Domestic fresh water | 10 | 0 |
 | Fire and safety | 1 | 0 |
 
 The complete alarm list with limits and delays is printed in the instructor guide (`docs/instructor-guide.md`).
 
-### Malfunction library (269)
+### Malfunction library (275)
 
 | System | Malfunctions | Of which with variable severity |
 |---|---|---|
@@ -160,11 +162,11 @@ The complete alarm list with limits and delays is printed in the instructor guid
 | Compressed air | 4 | 4 |
 | Electrical | 46 | 34 |
 | Steam | 10 | 9 |
-| Auxiliaries | 27 | 23 |
+| Auxiliaries | 32 | 25 |
 | Emissions | 6 | 6 |
 | Fire | 1 | 0 |
 | Cargo | 6 | 5 |
-| Motor trips | 74 | 0 |
+| Motor trips | 75 | 0 |
 
 ### Initial conditions
 

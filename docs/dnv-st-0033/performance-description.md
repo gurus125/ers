@@ -1,6 +1,6 @@
 # Performance Description and STCW Cross-Reference
 
-*Engine Room Simulator 1.20.0 (2026-12-09) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.21.0 (2026-12-09) · MT TRAINING STAR · two-stroke diesel product tanker*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.3]. It states what the simulator can be used for, within which limits,
@@ -18,12 +18,12 @@ and which STCW competences its exercises address.
 
 ## 2. Capabilities
 
-- Complete plant operation from dead ship to full sea speed and back, with 74 motor starters, 274 alarm points and 44 operating pages.
+- Complete plant operation from dead ship to full sea speed and back, with 75 motor starters, 279 alarm points and 45 operating pages.
 - Deterministic, first-principles models (mass, energy and momentum balances; see the software description) computed with a fixed time step of 0.05 s; time factor 1× to 60×, freeze.
-- 269 malfunctions, with severity where physically meaningful, activated at once, at a set time or from the exercise programme.
-- 29 exercises with briefing, objectives, automatic scoring and debriefing report; 5 initial conditions; snapshots.
+- 275 malfunctions, with severity where physically meaningful, activated at once, at a set time or from the exercise programme.
+- 30 exercises with briefing, objectives, automatic scoring and debriefing report; 5 initial conditions; snapshots.
 - Recording of every exercise with replay at ¼× to 30×, restart from any replay position, recordings saved to a file.
-- Exercise editor: instructors define further exercises (events, objectives, scoring) from a library of 85 plant conditions; they are scored, recorded and reported like the built-in ones.
+- Exercise editor: instructors define further exercises (events, objectives, scoring) from a library of 88 plant conditions; they are scored, recorded and reported like the built-in ones.
 - Classroom network: monitoring and control of all stations by the instructor, text communication, collection of results.
 - Watch team: several stations operate one plant together with roles (control room, engine room, switchboard, bridge, observer); the instructor can join the plant of any station live. Several monitors per station: further windows show and operate the same plant.
 - Bridge end of the propulsion plant: telegraph with reply, sub-telegraph, bridge panel of the remote control, steering stand, group alarm panel; wrong-way alarm; local (emergency) control stand with emergency telegraph for manoeuvring without the remote control.
@@ -78,14 +78,15 @@ and which STCW competences its exercises address.
 | 27. Generator engines: local start after overhaul, exhaust temperature deviation | Operational | 60 min | ● |  | ○ |  |  |
 | 28. Air conditioning in hot weather: load, fresh air and a plant that loses its charge | Operational | 120 min | ● | ○ |  |  |  |
 | 29. Domestic fresh water: a hydrophore that loses its air, and hot water that runs too hot | Operational | 120 min | ○ | ● |  |  |  |
+| 30. Provision plant: stores on board and a room that will not come down | Operational | 240 min | ○ | ● |  |  |  |
 
 ● main competence of the exercise · ○ also exercised
 
 ### Exercises per competence
 
-**Table A-III/1.4 Operate main and auxiliary machinery and associated control systems.** 24 exercises: 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29.
+**Table A-III/1.4 Operate main and auxiliary machinery and associated control systems.** 25 exercises: 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30.
 
-**Table A-III/1.5 Operate fuel, lubrication, ballast and other pumping systems and associated control systems.** 17 exercises: 2, 3, 5, 6, 10, 13, 14, 15, 17, 18, 21, 22, 24, 25, 26, 28, 29.
+**Table A-III/1.5 Operate fuel, lubrication, ballast and other pumping systems and associated control systems.** 18 exercises: 2, 3, 5, 6, 10, 13, 14, 15, 17, 18, 21, 22, 24, 25, 26, 28, 29, 30.
 
 **Table A-III/1.6 Operate electrical, electronic and control systems.** 8 exercises: 1, 7, 8, 11, 16, 18, 19, 27.
 
@@ -145,5 +146,6 @@ and are not part of the class C / D claim.
 | 27. Generator engines: local start after overhaul, exhaust temperature deviation | Full away at sea | 9 | 105 | 1 |
 | 28. Air conditioning in hot weather: load, fresh air and a plant that loses its charge | Full away at sea | 8 | 105 | 1 |
 | 29. Domestic fresh water: a hydrophore that loses its air, and hot water that runs too hot | In port - plant warm | 10 | 110 | 2 |
+| 30. Provision plant: stores on board and a room that will not come down | In port - plant warm | 10 | 105 | 1 |
 
 The pass mark is 70 %. Briefings, objectives and guidance of every exercise are printed in the instructor guide.

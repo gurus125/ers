@@ -986,7 +986,44 @@
 - Calorifier above its set point with the steam valve wide open: the thermostatic valve is stuck. Shut the steam to the calorifier; the electric heater in AUTO keeps the water at about 60 °C while the valve is overhauled.
 - Pump motor tripped by too many starts: find and remove the cause first, then reset the starter.
 
-## Guided procedures (17)
+### 30. Provision plant: stores on board and a room that will not come down
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · operate main and auxiliary machinery and associated control systems (refrigeration, air-conditioning and ventilation systems) · A-III/4 |
+| Initial condition | In port - plant warm |
+| Time allowed | 240 min (simulated) |
+
+**Briefing.** In port, nine in the morning. Stores are due: the cook will have the doors of the provision rooms open for an hour, and meat, fish and vegetables come in warmer than the rooms. Get the rooms down again as quickly as the plant allows, and make sure every room really is coming down. The plant is on the page Provision refrigeration; use time acceleration while the rooms are pulled down.
+
+**Programmed events** at 1:00, 7:00, 8:00, 8:20 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Both compressors put on for the pull-down | 15 | action |
+| Solenoid coil of the fish room changed under a permit | 20 | action |
+| Meat room back below −17 °C | 10 | action |
+| Fish room back below −17 °C | 15 | action |
+| Vegetable room back below 5 °C | 10 | action |
+| Back to one compressor with the rooms down | 10 | action |
+| No high pressure trip | 5 | maintain |
+| Set points left alone | 5 | maintain |
+| Defrosting by the clock left on | 5 | maintain |
+| Fish room never above −12 °C | 5 | maintain |
+
+**Malfunctions to be diagnosed (5 points each):** Auxiliaries – Provision plant: solenoid valve of the fish room does not open (coil burnt out).
+
+**Guidance for the trainee (shown on request):**
+
+- One compressor holds the rooms in normal service. After a delivery all rooms call at once: select BOTH compressors for the pull-down and go back to ONE when the rooms are down.
+- A room is being cooled only while its solenoid valve is open. Compare the three rooms: a room that is degrees above its set point with a dark valve lamp is not being cooled at all - thermostat, solenoid coil or its fuse.
+- The curves of the last 24 hours show it at a glance: two rooms coming down, one still climbing.
+- A solenoid coil is changed under a permit (page Maintenance & running hours); the plant can stay in service for it.
+- Leave the set points and the defrosting alone: a lower set point does not make a room cool any faster, and a coil that is not defrosted loses its capacity within a day or two.
+- With two compressors the condenser carries twice the heat: watch the discharge pressure, it trips at 15 bar.
+
+## Guided procedures (18)
 
 For the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. Procedures that begin from a situation (water in the bilges, a bunker barge alongside, a black-out, a scavenge fire) set it when the initial condition is loaded with the button on their page; the two emergencies can so be practised by a trainee alone, as often as needed, before they are met in a scored exercise. A procedure followed is noted in the event log (`GUIDE`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.
 
@@ -1233,7 +1270,22 @@ From the initial condition *In port - plant warm*, with this situation set when 
 8. Vent valve shut *(to hold throughout)*
 9. Pressure for the ship kept above 3 bar throughout *(to hold throughout)*
 
-## Malfunction library (269)
+### Provision plant: pull-down after a delivery of stores
+
+From the initial condition *In port - plant warm*, with this situation set when it is loaded from the page of the procedure: In port. A delivery of stores has just been struck down into the provision rooms: meat and fish that warmed up on the quay, vegetables at outside temperature. The doors stood open for an hour. All three rooms are above their set points. One compressor holds the provision rooms in normal service and runs about half of the time. After a delivery all three thermostats call at once and the goods give up their heat for hours: one compressor then runs without a pause on a high suction pressure and the rooms come down slowly. The second compressor is put on for the pull-down and taken off again when the rooms are down. Watch the pressures: two compressors load the condenser twice as much.
+
+1. All three rooms above their set points, all solenoid valves open
+2. LT cooling water through the condenser
+3. COMPRESSORS IN AUTO to BOTH: the second compressor starts
+4. Readings with both running: suction near 0 bar, discharge below 13 bar, sight glass clear, superheat about 6 K
+5. Meat and fish room back below −17 °C (use time acceleration)
+6. Vegetable room back below 5 °C
+7. Rooms down: back to ONE compressor
+8. Control left in AUTO *(to hold throughout)*
+9. Defrosting by the clock left on *(to hold throughout)*
+10. No high pressure trip *(to hold throughout)*
+
+## Malfunction library (275)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -1449,7 +1501,12 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Steering gear hydraulic oil leak | variable |  |
 | Steering gear slow response | variable |  |
 | Steering follow-up control failure (bridge control lost) | on/off |  |
-| Refrigerant leak, provision plant | variable |  |
+| Provision plant: refrigerant leak | variable | Bubbles in the sight glass, superheat rising, rooms no longer held, compressor cut out by the low pressure switch again and again |
+| Provision plant: solenoid valve of the fish room does not open (coil burnt out) | on/off | Fish room above its set point with the valve lamp dark; the other rooms are held |
+| Provision plant: defrost heaters of the meat room failed | on/off | Frost on the coil grows from day to day, defrosting runs its full time without effect, the room creeps up |
+| Provision plant: condenser fouled on the water side | variable | Condensing temperature far above the cooling water, compressor power up, high pressure trip |
+| Provision plant: valve plates of compressor No.1 leaking | variable | Runs long for little capacity; stopped, the suction pressure rises and it starts again with no room calling |
+| Provision plant: thermostat of the vegetable room stuck closed | on/off | Solenoid valve stays open, the room falls towards 0 °C |
 | Air conditioning: refrigerant leak | variable | Bubbles in the sight glass, suction pressure falling, superheat rising, later the low pressure cut-out |
 | Air conditioning: condenser fouled on the water side | variable | Condensing temperature far above the cooling water, compressor power up, high pressure trip on a hot day |
 | Air conditioning: air filter choked | variable | Pressure drop over the filter high, little air, cold coil with frost, low pressure cut-out |
@@ -1575,8 +1632,9 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Air Conditioning Supply Fan: overload trip | on/off |  |
 | No.1 Provision Ref. Compressor: overload trip | on/off |  |
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
+| Provision Rooms Defrost Heaters: overload trip | on/off |  |
 
-## Alarm list (274)
+## Alarm list (279)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -1718,7 +1776,11 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | SG-FAIL | Steering gear - no pump running | status | 2 |
 | SG-OIL | Steering gear hydraulic oil tank level low | < 0.4 | 3 |
 | SG-DEV | Rudder angle deviation - steering failure | > 10 | 0 |
-| REF-TH | Provision meat room temperature high | > -12 | 60 |
+| REF-TH | Provision meat room temperature high | > -12 | 1200 |
+| REF-FISH-TH | Provision fish room temperature high | > -12 | 1200 |
+| REF-VEG-TH | Provision vegetable room temperature high | > 10 | 1200 |
+| REF-VEG-TL | Provision vegetable room temperature low | < 0.5 | 600 |
+| REF-HP | Provision plant high pressure trip | status | 0 |
 | AC-ROOM-TH | Accommodation temperature high | > 29 | 300 |
 | AC-ROOM-TL | Accommodation temperature low | < 17 | 300 |
 | AC-RH | Accommodation humidity high | > 75 | 600 |
@@ -1854,3 +1916,4 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | TRIP-ACF | Air Conditioning Supply Fan tripped | status | 0 |
 | TRIP-REFC1 | No.1 Provision Ref. Compressor tripped | status | 0 |
 | TRIP-REFC2 | No.2 Provision Ref. Compressor tripped | status | 0 |
+| TRIP-REFDH | Provision Rooms Defrost Heaters tripped | status | 0 |

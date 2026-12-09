@@ -20,6 +20,7 @@ import { RELEASE } from '../js/core/version.js';
 import { ocTripTime } from '../js/models/electrical.js';
 import { AC } from '../js/models/hvac.js';
 import { DW, levelAtCutOut } from '../js/models/domestic.js';
+import { PRV } from '../js/models/provision.js';
 import { fuelSums, fuelOnBoard, ciiRating } from '../js/models/voyage.js';
 import { hullFactors, trimOpt } from '../js/models/ship.js';
 
@@ -351,6 +352,29 @@ test('B-11', 'Table 4-4 item 2.1.1 (provided in addition: domestic fresh water w
     const pass = mn > DW.pIn - 0.08 && mx < DW.pOut + 0.08 && boyle < 1e-6 && cyc.length >= 4 && Math.abs(del - exp) < 0.03 * exp && bal < 0.01 && starts >= 2 && starts <= 6
       && tA >= 0 && pvA < 0.6 && tJ >= 0 && tC >= 0 && lv >= 0.62 && lv <= 0.78 && after >= 1.5 && after <= 6 && quiet && tH >= 0 && hot > DW.hwHi && cooler < hot - 2;
     return { pass: !!pass, obs: `three hours: ${f2(mn)} to ${f2(mx)} bar, ${f1(starts)} starts/h, ${f1(del)} l per cycle against ${f1(exp)} l from Boyle's law (${cyc.length} cycles), p·V constant within ${boyle.toExponential(1)} bar m³, water balance within ${f2(bal * 100)} %; leak: alarm with ${(pvA * 100).toFixed(0)} % of the air left at ${sphA.toFixed(0)} starts/h; recharged to a level of ${(lv * 100).toFixed(0)} % at the cut-out, ${f1(after)} starts/h, ${quiet ? 'no alarm' : 'ALARM'}; calorifier ${f1(hot)} °C with alarm, ${f1(cooler)} °C half an hour after the steam was shut` };
+  });
+
+test('B-12', 'Table 4-4 item 2.1.1 (provided in addition: provision refrigeration plant with three rooms)', 'Provision refrigeration: pump-down control, heat balance, pull-down after stores, defrosting, protection',
+  'At sea follow the plant for twelve hours: room temperatures, running time and starts of the compressor, suction pressure at each stop, heat taken from the rooms, compressor capacity and power, heat to the cooling water. In port take stores on board and pull the rooms down, once with one compressor and once with both. At sea foul the condenser and wait for the trip. At sea let the solenoid valve of the fish room fail and wait for the room alarm.',
+  'Cold rooms within 1.8 K of −18 °C, vegetable room within 1.5 K of +4 °C, its coil never below the setting of the back pressure regulator (−4 °C). One compressor, running 35 to 85 % of the time with not more than 6 starts an hour, stopped every time by the low pressure switch (0.76 bar abs) and never by a thermostat. Heat from the rooms equals the compressor capacity, and capacity plus power equals the heat to the cooling water, each within 3 %. Each cold room is defrosted by the clock. After stores both compressors pull the cold rooms down in less than two thirds of the time one compressor needs, without a high pressure trip. With a fouled condenser the plant trips at 16 bar abs and stays stopped until reset. With the solenoid valve shut the fish room reaches its alarm while the meat room is held.',
+  'Provision plants are watched by the engineers every day and worked by the catering staff: the sequence thermostat, solenoid valve, suction pressure, pressure switch, compressor must be understood to find a fault. The heat balance shows that the plant model keeps energy.',
+  () => {
+    const sim = ic('sea'), s = sim.s, r = s.ref; const lim = [[99, -99], [99, -99], [99, -99]]; let on = 0, n = 0, starts = 0, was = s.m.refc1.on, lowStop = 9, hiStop = 0, coil = 99, qE = 0, qC = 0, qCd = 0, pw = 0, defs = 0, wasDef = 0, second = 0;
+    for (let t = 0; t < 12 * 3600; t += 5) {
+      sim.run(5); n++; [r.tMeat, r.tFish, r.tVeg].forEach((v, i) => { lim[i][0] = Math.min(lim[i][0], v); lim[i][1] = Math.max(lim[i][1], v); });
+      if (s.m.refc1.on && !was) starts++; if (!s.m.refc1.on && was) { lowStop = Math.min(lowStop, r.pSuc); hiStop = Math.max(hiStop, r.pSuc); } was = s.m.refc1.on; on += was; second += s.m.refc2.on;
+      if (r.sol[2]) coil = Math.min(coil, Math.max(r.tEv, PRV.tBpr)); const d = r.def[0] + r.def[1]; if (d && !wasDef) defs++; wasDef = d;
+      qE += r.q; qC += r.qC; qCd += r.qCond; pw += r.pw;
+    }
+    const duty = on / n, sph = starts / 12, quiet = !Object.keys(s.al.st).some((k) => k.startsWith('REF-') && s.al.st[k].a), kWh = (x) => (x * 5) / 3.6e6;
+    const pull = (nc) => { const b = ic('inport'), q = b.s; b.set('ref.stores', 1, 'Provision stores taken on board'); b.set('ref.n', nc, 'Provision plant: compressors in AUTO'); const t0 = q.t; b.run(60); const t = until(b, (x) => x.ref.tMeat < -17 && x.ref.tFish < -17, 10 * 3600, 20); return { h: t >= 0 ? (q.t - t0) / 3600 : 99, hp: q.ref.hpTrip }; };
+    const one = pull(1), two = pull(2);
+    const c = ic('sea'), cs = c.s; c.fault('ref_cond', 1); const tT = until(c, (x) => x.ref.hpTrip, 6 * 3600, 2), pd = cs.ref.pDis; c.run(900); const held = !!cs.ref.hpTrip && !cs.m.refc1.on && !cs.m.refc2.on && alarm(cs, 'REF-HP');
+    const f = ic('sea'), fs = f.s; f.fault('ref_sol', 1); const tF = until(f, (x) => alarm(x, 'REF-FISH-TH'), 30 * 3600, 30), fish = fs.ref.tFish, meat = fs.ref.tMeat;
+    const pass = lim[0][0] > -19.8 && lim[0][1] < -16.2 && lim[1][0] > -19.8 && lim[1][1] < -16.2 && lim[2][0] > 2.5 && lim[2][1] < 5.5 && coil >= PRV.tBpr - 0.01 && duty > 0.35 && duty < 0.85 && sph <= 6 && second === 0
+      && lowStop > PRV.lpOut - 0.1 && hiStop < PRV.lpOut + 0.05 && Math.abs(qE - qC) < 0.03 * qC && Math.abs(qCd - (qC + pw)) < 0.03 * qCd && defs >= 2 && quiet
+      && two.h > 0.5 && two.h < 0.67 * one.h && two.h < 4 && !one.hp && !two.hp && tT >= 0 && pd > PRV.hp - 0.5 && held && tF >= 0 && meat < -16;
+    return { pass: !!pass, obs: `twelve hours: meat ${f1(lim[0][0])} to ${f1(lim[0][1])} °C, fish ${f1(lim[1][0])} to ${f1(lim[1][1])} °C, vegetables ${f1(lim[2][0])} to ${f1(lim[2][1])} °C, coil of the vegetable room not below ${f1(coil)} °C; compressor running ${(duty * 100).toFixed(0)} % of the time, ${f1(sph)} starts/h, stopped at ${f2(lowStop)} to ${f2(hiStop)} bar abs; rooms ${f1(kWh(qE))} kWh, capacity ${f1(kWh(qC))} kWh, power ${f1(kWh(pw))} kWh, condenser ${f1(kWh(qCd))} kWh; ${defs} defrostings, ${quiet ? 'no alarm' : 'ALARM'}; stores: ${f1(one.h)} h with one compressor, ${f1(two.h)} h with both; fouled condenser: trip at ${f1(pd)} bar abs, ${held ? 'stays stopped with the alarm' : 'NOT held'}; fish room valve shut: alarm with the fish room at ${f1(fish)} °C and the meat room at ${f1(meat)} °C` };
   });
 
 // ------------------------------------------------------------------ Table 4-5 operating environment

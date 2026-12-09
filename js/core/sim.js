@@ -22,6 +22,7 @@ import { initMaint, stepMaint } from '../models/maint.js';
 import { initChem, stepChem } from '../models/chem.js';
 import { initHvac, stepHvac } from '../models/hvac.js';
 import { initDomestic, stepDomestic } from '../models/domestic.js';
+import { initProvision, stepProvision, upgradeProvision } from '../models/provision.js';
 import { initOrb, stepOrb } from '../models/orb.js';
 
 export const VERSION = 3;
@@ -43,7 +44,7 @@ export function coldState() {
   for (const id in MOTORS) s.m[id] = newMotor();
   s.al = initAlarms(); initWatch(s);
   s.me = initME(); s.mec = initMEC(); s.ship = initShip(); s.el = initEL(); s.el.edg.auto = 0;
-  initSteam(s); initAux(s); initWaste(s); initCooling(s); initLube(s); initFuel(s); initAir(s); initPTO(s); initHull(s); initEmission(s); initInertGas(s); initInsul(s); initHvac(s); initDomestic(s); initVoyage(s); initMaint(s); initChem(s); initOrb(s);
+  initSteam(s); initAux(s); initWaste(s); initCooling(s); initLube(s); initFuel(s); initAir(s); initPTO(s); initHull(s); initEmission(s); initInertGas(s); initInsul(s); initHvac(s); initDomestic(s); initProvision(s); initVoyage(s); initMaint(s); initChem(s); initOrb(s);
   return s;
 }
 
@@ -76,6 +77,7 @@ export class Sim {
     stepAux(s, dt);
     stepHvac(s, dt);
     stepDomestic(s, dt);
+    stepProvision(s, dt);
     stepHull(s, dt);
     stepEmission(s, dt);
     stepInertGas(s, dt);
@@ -239,6 +241,7 @@ export class Sim {
     if (!s.mt) initMaint(s);
     if (!s.chem) initChem(s);
     if (!s.ac) { initHvac(s); if (s.el.bus.live) { s.m.acf.cmd = 1; s.m.acf.on = 1; s.ac.sw = 1; s.ac.tRoom = 23.5; s.ac.xRoom = 0.0075; } }   // plant in service
+    if (!s.ref || !s.ref.sol) upgradeProvision(s);                     // states saved before 1.21.0: rooms and charge kept
     if (!s.dw) {                                                       // states saved before 1.20.0: hydrophore in service
       initDomestic(s);
       if (s.fw.p > 2) { const d = s.dw; d.sel = 1; d.vw = 0.65; d.uv = 1; d.elh = 1; d.tCal = 64; d.tLoop = 60; s.m.hwcp.cmd = 1; s.m.hwcp.on = 1; }

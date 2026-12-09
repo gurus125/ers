@@ -14,6 +14,7 @@ import { eltest } from './pages/eltest.js';
 import { dglocal } from './pages/dglocal.js';
 import { hvac } from './pages/hvac.js';
 import { domestic } from './pages/domestic.js';
+import { provision } from './pages/provision.js';
 import { bridge } from './pages/bridge.js';
 import { voyage, reports } from './pages/voyage.js';
 import { maintenance } from './pages/maint.js';
@@ -61,6 +62,7 @@ export const PAGES = [
   P('safety', 'Systems', 'Fire & refrigeration', safety, ['FIRE']),
   P('hvac', 'Systems', 'Air conditioning', hvac, ['AC']),
   P('domestic', 'Systems', 'Domestic fresh water', domestic, ['DW']),
+  P('provision', 'Systems', 'Provision refrigeration', provision, ['REF']),
   P('alarms', 'Monitoring', 'Alarm list', alarms),
   P('trends', 'Monitoring', 'Trends', trends),
   P('log', 'Monitoring', 'Event log', eventLog),

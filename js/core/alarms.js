@@ -10,6 +10,7 @@ import { INS } from '../models/insul.js';
 import { MEC } from '../models/mecontrol.js';
 import { AC } from '../models/hvac.js';
 import { DW } from '../models/domestic.js';
+import { PRV } from '../models/provision.js';
 const A = [];
 const def = (tag, text, grp, fn, type, lim, dly = 2, inh = null, act = '') => A.push({ tag, text, grp, fn, type, lim, dly, inh, act });
 
@@ -147,7 +148,11 @@ def('OWS-15', 'OWS oil content above 15 ppm', 'AUX', (s) => s.blg.ppm, 'hi', 15,
 def('SG-FAIL', 'Steering gear - no pump running', 'AUX', (s) => (s.m.sgp1.on || s.m.sgp2.on ? 0 : 1), 'on', 1, 2, (s) => !s.el.wasLive || (s.env.inPort && s.mec.state === 'stop' && s.mec.tgEngaged));
 def('SG-OIL', 'Steering gear hydraulic oil tank level low', 'AUX', (s) => s.sg.tank, 'lo', 0.4, 3);
 def('SG-DEV', 'Rudder angle deviation - steering failure', 'AUX', (s) => s.sg.devT, 'hi', 10, 0);
-def('REF-TH', 'Provision meat room temperature high', 'AUX', (s) => s.ref.tMeat, 'hi', -12, 60);
+def('REF-TH', 'Provision meat room temperature high', 'REF', (s) => s.ref.tMeat, 'hi', PRV.thHi, 1200);
+def('REF-FISH-TH', 'Provision fish room temperature high', 'REF', (s) => s.ref.tFish, 'hi', PRV.thHi, 1200);
+def('REF-VEG-TH', 'Provision vegetable room temperature high', 'REF', (s) => s.ref.tVeg, 'hi', PRV.vegHi, 1200);
+def('REF-VEG-TL', 'Provision vegetable room temperature low', 'REF', (s) => s.ref.tVeg, 'lo', PRV.vegLo, 600);
+def('REF-HP', 'Provision plant high pressure trip', 'REF', (s) => (s.ref.hpTrip ? 1 : 0), 'on', 1, 0);
 def('AC-ROOM-TH', 'Accommodation temperature high', 'AC', (s) => s.ac.tRoom, 'hi', AC.tHi, 300, (s) => !s.el.bus.live);
 def('AC-ROOM-TL', 'Accommodation temperature low', 'AC', (s) => s.ac.tRoom, 'lo', AC.tLo, 300, (s) => !s.el.bus.live);
 def('AC-RH', 'Accommodation humidity high', 'AC', (s) => s.ac.rh, 'hi', AC.rhHi, 600, (s) => !s.el.bus.live);

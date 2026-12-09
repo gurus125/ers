@@ -7,6 +7,61 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.21.0 – 2026-12-09
+
+Provision refrigeration plant: three rooms, pump-down control, defrosting, delivery of stores.
+
+The provision plant was one room temperature behind a compressor. It is now a plant of its own.
+
+- **Rooms** (`js/models/provision.js`). Meat room and fish room at −18 °C, vegetable room at
+  +4 °C, each a heat capacity with transmission through its insulation, door openings that
+  follow the ship's day, and the heat of new stores. Each room has a thermostat that opens its
+  solenoid valve one degree above the set point and shuts it one degree below, and an evaporator
+  fan.
+- **Pump-down control.** The compressors are not started by the thermostats but by the low
+  pressure switch: an open solenoid valve lets the suction pressure rise, the switch starts the
+  compressor; when the last valve has shut the evaporators are pumped down and the switch stops
+  it. The suction pressure is computed from what the coils evaporate and what the compressors
+  pump away, so it settles where the two capacities meet. Two compressors with lead selection;
+  the second one is cut in for a pull-down or takes over when the lead compressor is tripped or
+  locked off. High pressure trip with manual reset, restart delay.
+- **Vegetable room** behind a back pressure regulator: its coil does not evaporate below −4 °C
+  while the cold rooms pull the common suction far lower.
+- **Frost and defrosting.** Frost grows on the coils of the cold rooms while they work and takes
+  their capacity away. Every eight hours the clock shuts the valve of a room and switches its
+  electric heaters on until the coil is clear and has dripped off; defrosting can be started by
+  hand.
+- **Delivery of stores** (button on the page, also from the exercise programme): the rooms warm
+  up and the goods give up their heat over some hours. One compressor then runs without a pause
+  for about five hours; both together bring the cold rooms down in less than two.
+- **Condenser** on the LT cooling water with its own heat balance: heat from the rooms plus the
+  compressor power is the heat to the water. Without cooling water the plant trips on high
+  pressure within minutes.
+- New page *Provision refrigeration* with the three rooms, the compressors with their gauges and
+  a chart of the room temperatures of the last 24 hours. The page *Fire & refrigeration* keeps a
+  summary with a button to the new page.
+- Four new alarms (fish room high, vegetable room high and low, high pressure trip; group
+  *Provision refrigeration*), five new malfunctions besides the refrigerant leak (solenoid coil of
+  the fish room, defrost heaters of the meat room, fouled condenser, leaking valve plates of
+  compressor No.1, thermostat of the vegetable room stuck), six maintenance jobs with their
+  conditions; the defrost heaters as an electric consumer with its trip.
+- Exercise 30 (stores on board, and a fish room that does not come down), an eighteenth guided
+  procedure (pull-down after stores) with its situation set, check-list 41, three conditions for
+  the exercise editor.
+- Functional test B-12 (35 tests): room temperatures within their bands over twelve hours, the
+  compressor stopped by the low pressure switch every time, heat balance within 3 %, pull-down
+  with one and two compressors, high pressure trip, a failed solenoid valve. `tools/provision.mjs`
+  in `npm test`; browser check of the page.
+- States saved by earlier releases keep their room temperature, set point and refrigerant charge
+  and are taken over with the plant in automatic service.
+- Corrected counts in the compliance matrix and the software description (malfunctions, alarm
+  points, model files) and in the read-me (maintenance jobs).
+
+All sizes of the plant are the simulator's own, typical of the provision rooms of a ship with
+about 25 persons; they are not taken from a particular installation. The refrigerant is R134a,
+which evaporates at −26 °C at atmospheric pressure: the suction gauge of this plant stands near
+zero and goes into a slight vacuum before the low pressure switch stops the compressor.
+
 ## 1.20.0 – 2026-12-09
 
 Domestic fresh water system: hydrophore with air cushion, steriliser and hot water.

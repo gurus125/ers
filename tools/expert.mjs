@@ -320,6 +320,13 @@ const PLAYS = {
     }
     sim.run(900);
   },
+  provision({ sim, at, wait, report }) {
+    at(500); sim.set('ref.n', 2, 'Provision plant: both compressors (pull-down)');
+    at(900); report('ref_sol'); sim.set('mt.req', 'start:refsol', 'Permit to work signed');
+    wait((s) => s.mt.hist.some((r) => r.id === 'refsol' && r.res === 'done'), 3000, 5);
+    wait((s) => s.ref.tMeat < -17 && s.ref.tFish < -17 && s.ref.tVeg < 5, 12000, 10);
+    sim.set('ref.n', 1, 'Provision plant: one compressor'); sim.run(120);
+  },
   economy({ sim, at, wait, T, report }) {
     // once the ship has settled, one revolution at a time until she is on the booked time
     const step = () => { sim.run(60); const p = passagePlan(sim.s); if (p && sim.s.voy.steady && Math.abs(p.late) * 60 > 4) sim.set('mec.fine', Math.max(-15, Math.min(10, sim.s.mec.fine + (p.late > 0 ? 1 : -1))), 'Speed fine setting'); };

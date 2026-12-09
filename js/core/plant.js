@@ -106,6 +106,7 @@ export const MOTORS = {
   acf: { name: 'Air Conditioning Supply Fan', kW: 5.5, bus: 'msb', seq: 22 },
   refc1: { name: 'No.1 Provision Ref. Compressor', kW: 11, bus: 'msb', seq: 25, ne: 2 },
   refc2: { name: 'No.2 Provision Ref. Compressor', kW: 11, bus: 'msb', seq: 25, ne: 2 },
+  refdh: { name: 'Provision Rooms Defrost Heaters', kW: 3, bus: 'msb', seq: 0, ne: 2 },
 };
 
 /** Non-motor feeders [kW]. */
