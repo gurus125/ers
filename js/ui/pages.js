@@ -1,7 +1,7 @@
 // Page registry: navigation groups, names, alarm groups shown as badges, builders.
 import { overview, ecr, cylinders, turbo } from './pages/propulsion.js';
 import { cooling, jacket, lube, fuel, transfer } from './pages/systems1.js';
-import { air, steam, bilge, steering, safety, waste } from './pages/systems2.js';
+import { air, steam, bilge, safety, waste } from './pages/systems2.js';
 import { msb, esb } from './pages/power.js';
 import { session, alarms, trends, eventLog, instructor, assess, help, logbook } from './pages/info.js';
 import { sgtg, ballast, bunker } from './pages/systems3.js';
@@ -19,6 +19,7 @@ import { separator } from './pages/separator.js';
 import { compressor } from './pages/compressor.js';
 import { fwg } from './pages/fwg.js';
 import { boiler } from './pages/boiler.js';
+import { steering } from './pages/steering.js';
 import { bridge } from './pages/bridge.js';
 import { voyage, reports } from './pages/voyage.js';
 import { maintenance } from './pages/maint.js';

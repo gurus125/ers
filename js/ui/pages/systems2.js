@@ -179,64 +179,6 @@ export function bilge(host, ui) {
   return m;
 }
 
-// ============================================================ steering gear
-export function steering(host, ui) {
-  const m = new Mimic(host, ui), sim = ui.sim;
-  m.title('Steering Gear', 'Electro-hydraulic, two independent pump units (No.2 fed from the emergency switchboard)');
-  // rudder indicator
-  m.box(60, 110, 520, 420, 'RUDDER ANGLE');
-  const cx = 320, cy = 200, R = 260;
-  for (let a = -35; a <= 35; a += 5) {
-    const r = ((a + 90) * Math.PI) / 180, x1 = cx - Math.cos(r) * R * (a ? -1 : -1), big = a % 10 === 0;
-    const xx = cx + Math.sin((a * Math.PI) / 180) * R * -1, yy = cy + Math.cos((a * Math.PI) / 180) * R;
-    const x2 = cx + Math.sin((a * Math.PI) / 180) * (R - (big ? 22 : 12)) * -1, y2 = cy + Math.cos((a * Math.PI) / 180) * (R - (big ? 22 : 12));
-    m.el('line', { x1: xx, y1: yy, x2, y2, class: 'gtick' });
-    if (big) m.text(cx - Math.sin((a * Math.PI) / 180) * (R + 16), cy + Math.cos((a * Math.PI) / 180) * (R + 16) + 4, Math.abs(a), { cls: 'gnum', anchor: 'middle' });
-  }
-  m.text(110, 420, 'PORT', { cls: 'state-bad mid' }); m.text(490, 420, 'STBD', { cls: 'state-ok mid' });
-  const act = m.el('path', { d: `M-9 0 L0 ${R - 26} L9 0 Z`, fill: '#ff7b3a' }), ord = m.el('path', { d: `M-4 ${R - 60} L0 ${R - 30} L4 ${R - 60} Z`, fill: '#35b6ff' });
-  m.el('circle', { cx, cy, r: 10, class: 'ghub' });
-  m.on((s) => { act.setAttribute('transform', `translate(${cx} ${cy}) rotate(${-s.sg.rudder})`); ord.setAttribute('transform', `translate(${cx} ${cy}) rotate(${-s.sg.cmd})`); });
-  m.val(90, 135, { label: 'ACTUAL', fn: (s) => (s.sg.rudder > 0.05 ? 'S ' : s.sg.rudder < -0.05 ? 'P ' : '') + fmt(Math.abs(s.sg.rudder), 1) + '°', w: 100, alarm: 'SG-DEV' });
-  m.val(450, 135, { label: 'ORDERED', fn: (s) => (s.sg.cmd > 0.05 ? 'S ' : s.sg.cmd < -0.05 ? 'P ' : '') + fmt(Math.abs(s.sg.cmd), 1) + '°', w: 100 });
-  m.text(90, 505, 'orange: rudder · blue: bridge order', { cls: 'note' });
-  // hydraulics
-  m.box(620, 110, 480, 420, 'HYDRAULIC POWER UNITS');
-  m.tank(650, 160, 130, 130, { label: 'OIL TANK', level: (s) => s.sg.tank, kind: 'lo' });
-  m.pump(880, 200, 'sgp1', { label: 'Pump unit 1 (MSB)', ly: -26, r: 22 }); m.pump(880, 310, 'sgp2', { label: 'Pump unit 2 (ESB)', ly: 40, r: 22 });
-  m.pipe([[780, 250], [830, 250], [830, 200], [858, 200]], 'lo', (s) => s.m.sgp1.on, { thin: true }); m.pipe([[830, 250], [830, 310], [858, 310]], 'lo', (s) => s.m.sgp2.on, { thin: true });
-  m.pipe([[902, 200], [980, 200], [980, 400]], 'lo', (s) => s.m.sgp1.on, { thin: true }); m.pipe([[902, 310], [980, 310]], 'lo', (s) => s.m.sgp2.on, { thin: true });
-  m.box(880, 400, 200, 70, 'RAM / ROTARY VANE ACTUATOR', { cls: 'dark' });
-  m.val(650, 330, { label: 'System pressure', fn: (s) => s.sg.pOil, unit: 'bar', dec: 0, w: 110 });
-  m.val(650, 390, { label: 'Rudder rate', fn: (s) => Math.abs(s.sg.rate), unit: '°/s', w: 110 });
-  m.val(650, 450, { label: 'Tank level', fn: (s) => s.sg.tank * 100, unit: '%', dec: 0, w: 110, alarm: 'SG-OIL' });
-  m.button(780, 440, 80, 32, 'TOP UP', () => { sim.set('sg.tank', 0.85, null); sim.log('ACTION Steering gear oil tank topped up', 'action'); });
-  // control
-  m.box(1140, 110, 430, 420, 'CONTROL');
-  m.dyn(1160, 160, (s) => `Bridge steering mode: ${s.sg.src === 'auto' ? 'AUTOPILOT, course ' + fmt(s.sg.course, 0) + '°' : 'HAND STEERING'}`, { cls: 'mid' });
-  m.dyn(1160, 185, (s) => `Heading ${fmt(s.ship.heading, 1)}° · rate of turn ${fmt(s.ship.rot * 60, 1)} °/min`, { cls: 'note' });
-  m.button(1160, 210, 190, 40, 'REMOTE (BRIDGE)', () => sim.set('sg.local', 0, 'Steering control REMOTE'), { active: (s) => !s.sg.local, color: 'green' });
-  m.button(1360, 210, 190, 40, 'LOCAL (STEERING ROOM)', () => sim.set('sg.local', 1, 'Steering control LOCAL'), { active: (s) => s.sg.local, color: 'amber' });
-  m.text(1160, 290, 'Local non-follow-up push buttons (hold to move):', { cls: 'note' });
-  const hold = (x, label, dir) => {
-    const b = m.button(x, 305, 190, 70, label, () => {}, { active: (s) => s.sg.local && s.sg.localCmd === dir, color: 'amber' });
-    const on = (e) => { e.preventDefault(); if (sim.s.sg.local) { sim.set('sg.localCmd', dir, null); sim.log(`ACTION Local steering: ${label.replace('\n', ' ')}`, 'action'); } };
-    const off = () => { if (sim.s.sg.localCmd) sim.set('sg.localCmd', 0, null); };
-    b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off);
-  };
-  hold(1160, '◀ PORT', -1); hold(1360, 'STARBOARD ▶', 1);
-  m.lamp(1175, 410, { label: 'Follow-up control failure', fn: (s) => s.f.sg_ctl_fail, color: 'red' });
-  m.lamp(1175, 440, { label: 'No pump running', fn: (s) => !s.m.sgp1.on && !s.m.sgp2.on, color: 'red' });
-  m.lamp(1175, 470, { label: 'Rudder deviation', fn: (s) => s.sg.devT > 10, color: 'red' });
-  m.text(1160, 510, 'Emergency steering: follow helm orders given by telephone.', { cls: 'note' });
-  m.box(60, 560, 1510, 300, 'SOLAS REQUIREMENTS & TESTS');
-  ['Main steering gear: hard-over 35° one side to 30° the other in not more than 28 s at maximum service speed.', 'Within 12 hours before departure: test both pump units, the remote control systems, the emergency power supply and the rudder angle indicators.',
-    'One pump unit is supplied from the emergency switchboard and restarts automatically after a black-out.', 'In confined waters both pump units shall run. Emergency steering drills at least every three months.',
-    'With follow-up control failed the rudder does not follow the bridge: select LOCAL here and steer with the push buttons.'].forEach((t, i) => m.text(85, 605 + i * 30, '• ' + t, {}));
-  m.val(85, 780, { label: 'Ship speed', fn: (s) => s.ship.kn, unit: 'kn', w: 100 }); m.val(200, 780, { label: 'ME rpm', fn: (s) => s.me.rpm, unit: 'rpm', w: 100 });
-  return m;
-}
-
 // ============================================================ fire & refrigeration
 export function safety(host, ui) {
   const m = new Mimic(host, ui), sim = ui.sim;

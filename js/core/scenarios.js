@@ -809,6 +809,38 @@ export const SCENARIOS = [
       { text: 'Steam pressure never below 3 bar', pts: 20, maintain: true, check: (s) => s.stm.p > 3 },
     ],
   },
+  {
+    id: 'steerleak', title: '35. Steering gear: losing oil at sea', level: 'Operational', ic: 'sea', minutes: 60,
+    stcw: 'A-III/1 · operate main and auxiliary machinery and associated control systems · respond to emergencies · SOLAS II-1/29, V/26',
+    brief: 'Sea passage at full ahead on the autopilot. No.1 steering gear pump is running, No.2 is on stand-by. The oil level of the steering gear is falling. Keep the ship steering, find out which of the two systems loses the oil, save what oil there is and report the defect: the bridge will then reduce speed for a gear that works on two rams. Later the bridge will need the rudder hard over. Everything is on the page Steering gear.',
+    hints: [
+      'In normal service all four rams lie on common pipes: a leak anywhere empties the tank of the pump that runs. The level alone does not say where the leak is.',
+      'Divide the gear (DIVIDED) and run both pumps: now each pump works on its own pair of rams from its own tank. The tank that goes on falling belongs to the leaking system.',
+      'Stop the pump of the leaking system: its rams are by-passed and its oil stays in the tank. Do not leave it on stand-by.',
+      'If nothing is done the isolating system divides the gear by itself when a tank reaches low-low level, and the leaking system runs until its level switch stops the pump.',
+      'Two rams give half the torque. At full sea speed that is not enough for large rudder angles: the relief valves lift. Report the defect so that the bridge can reduce speed.',
+      'The tank of the healthy system has lost oil too. Fill it from the storage tank with the hand pump.',
+      'When the bridge changes the telegraph, answer it and bring the engine to the speed ordered.',
+    ],
+    setup: (sim) => { const s = sim.s, g = s.sg; Object.assign(s.m.sgp1, { cmd: 1, on: 1, stby: 0 }); Object.assign(s.m.sgp2, { cmd: 0, on: 0, stby: 1 }); g.iso = 0; g.t1 = 0.52; g.t2 = 0.8; s.f.sg_leak2 = 1; },
+    events: [{ at: 30, run: msg('Bridge: good watch. We expect crossing traffic within the hour; keep the steering gear ready for large rudder angles.') }],
+    tick: (sim, st) => {
+      const s = sim.s, t = s.t - st.t0;
+      if (!st.ph && st.reports.some((r) => r.id === 'sg_leak2' && r.ok)) { st.ph = 1; st.tp = t; sim.bridge(7); sim.log('BRIDGE Steering gear defect understood. We reduce to half ahead and keep clear of traffic. Report when the gear is secured.', 'msg'); }
+      if (!st.turn && ((st.ph === 1 && t > 1500 && (s.ship.kn < 10.5 || t > st.tp + 1200)) || t > 2700)) {
+        st.turn = 1; st.tt = t; s.scn.x = s.t; s.sg.src = 'helm'; s.sg.helm = 30; sim.log('BRIDGE Crossing vessel close on the port bow - rudder HARD TO STARBOARD 30!', 'msg');
+      } else if (st.turn === 1 && t > st.tt + 150) { st.turn = 2; s.sg.helm = 0; s.sg.course = Math.round(s.ship.heading) % 360; s.sg.src = 'auto'; sim.log('BRIDGE Clear of the other vessel. Rudder midships, autopilot on the new course.', 'msg'); }
+    },
+    diag: ['sg_leak2'],
+    tasks: [
+      { text: 'Steering never lost: no rudder deviation alarm before the bridge asks for the hard-over turn', pts: 15, maintain: true, check: (s) => s.scn.x > 0 || s.sg.devT < 10 },
+      { text: 'Gear divided and the leaking system found: pump No.2 stopped and not on stand-by, No.1 steering on the forward pair', pts: 15, check: (s) => !!s.sg.iso && !s.m.sgp2.on && !s.m.sgp2.stby && !!s.m.sgp1.on },
+      { text: 'Oil saved: more than 60 % left in tank 2 when its pump was stopped', pts: 20, check: (s) => !!s.sg.iso && !s.m.sgp2.on && !s.m.sgp2.stby && !!s.m.sgp1.on && s.sg.t2 > 0.6 },
+      { text: 'Tank 1 filled from the storage tank to 70 % or more', pts: 15, check: (s) => !!s.m.sgp1.on && s.sg.t1 >= 0.7 },
+      { text: 'Hard to starboard when the bridge needs it: 30° reached within 25 s of the order', pts: 25, check: (s) => s.scn.x > 0 && s.t - s.scn.x <= 25 && s.sg.rudder >= 29.5 },
+      { text: 'Electrical power kept, main engine not shut down', pts: 10, maintain: true, check: (s) => s.el.bus.live && !s.mec.sd },
+    ],
+  },
 ];
 
 const cmpGood = (s, i) => { const c = s.air.c[i]; return !!c.ld && c.tOn > 120 && c.pI > 4 && c.pI < 6 && c.tHp < 185 && c.tHp > 120; };

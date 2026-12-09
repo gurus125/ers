@@ -262,9 +262,9 @@ Simulator at five loads (`node tools/reference.mjs`; the sets share the load equ
 | Cooling water at the engine outlet °C | 79 | 80 | 82 | 82 | 83 | 70 to 85 |
 | Exhaust gas after the cylinders °C | 236 | 292 | 347 | 370 | 405 | 315 to 430 |
 | Exhaust gas after the turbocharger °C | 220 | 250 | 279 | 291 | 310 | 305 to 385 |
-| Charge air pressure bar | 0.51 | 1.11 | 1.78 | 2.04 | 2.43 | 2.2 to 2.7 |
+| Charge air pressure bar | 0.51 | 1.11 | 1.78 | 2.03 | 2.43 | 2.2 to 2.7 |
 | Charge air temperature °C | 44 | 46 | 49 | 50 | 52 | 35 to 55 |
-| Heat to the cooling water kW | 178 | 310 | 433 | 493 | 574 | coolers 901 kW at 100 % |
+| Heat to the cooling water kW | 178 | 310 | 433 | 494 | 575 | coolers 901 kW at 100 % |
 <!-- /table:gen -->
 
 - **Heat to the cooling water.** The publication gives the capacities of the coolers (cylinder

@@ -147,8 +147,14 @@ J('fwgdem', 'Auxiliaries', 'Fresh water generator: renew the demister', 3, [FWG_
 J('fwgdp', 'Auxiliaries', 'Fresh water generator: overhaul the distillate pump', 2, [locked('fwdp')], ['fwg_dpump']);
 J('pipe', 'Auxiliaries', 'Damage control: clamp and blank the ruptured sea water pipe', 1, [], ['bilge_flood']);
 J('ows', 'Auxiliaries', 'Oily water separator: clean the coalescer, calibrate the 15 ppm monitor', 2, [locked('owsp')], ['ows_fail'], { int: 2000, key: 'owsp' });
-J('sgleak', 'Auxiliaries', 'Steering gear: repair the leaking pipe joint, adjust the pump', 1.5, [ME_STOP], ['sg_leak', 'sg_slow']);
+const SG_ONE = ['Not more than one steering gear pump running', (s) => !(s.m.sgp1.on && s.m.sgp2.on)];
+J('sgleak', 'Auxiliaries', 'Steering gear: repair the leaking pipe joint of system No.1, adjust the pump control', 1.5, [ME_STOP], ['sg_leak', 'sg_slow']);
 J('sgctl', 'Auxiliaries', 'Steering gear: change the follow-up control amplifier', 1, [], ['sg_ctl_fail']);
+J('sgleak2', 'Auxiliaries', 'Steering gear: renew the leaking ram gland of system No.2', 1.5, [ME_STOP], ['sg_leak2']);
+J('sgrelief', 'Auxiliaries', 'Steering gear: overhaul and set the relief valves', 2, [ME_STOP], ['sg_relief']);
+J('sgair', 'Auxiliaries', 'Steering gear: tighten the pump suction connections, vent rams and pumps', 1, [SG_ONE], ['sg_air'], { done: (s) => { s.sg.air = 0; } });
+J('sgfilter', 'Auxiliaries', 'Steering gear: renew the return filter elements', 0.5, [SG_ONE], ['sg_filter']);
+J('sgfb', 'Auxiliaries', 'Steering gear: adjust the rudder feedback transmitter against the mechanical indicator', 0.5, [['Steering in LOCAL control or main engine stopped', (s) => !!s.sg.local || meStopped(s)]], ['sg_fb']);
 const REF_OFF = ['Provision plant in MANUAL, compressors stopped', (s) => !s.ref.auto && !s.m.refc1.on && !s.m.refc2.on];
 J('refleak', 'Auxiliaries', 'Provision plant: leak test, repair and recharge', 2, [REF_OFF], ['ref_leak'], { done: (s) => { s.ref.gas = 1; } });
 J('refsol', 'Auxiliaries', 'Provision plant: change the coil of the fish room solenoid valve', 0.5, [], ['ref_sol']);

@@ -1164,7 +1164,41 @@
 - After the work: air trim back to zero, back to residual fuel with the heater on, and a test at full fire by hand: 3 to 5 % oxygen, no smoke. Then AUTO.
 - A boiler that has smoked for hours has soot on its tubes: compare the uptake temperature with the value for a clean boiler and plan the water washing.
 
-## Guided procedures (21)
+### 35. Steering gear: losing oil at sea
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · operate main and auxiliary machinery and associated control systems · respond to emergencies · SOLAS II-1/29, V/26 |
+| Initial condition | Full away at sea |
+| Time allowed | 60 min (simulated) |
+
+**Briefing.** Sea passage at full ahead on the autopilot. No.1 steering gear pump is running, No.2 is on stand-by. The oil level of the steering gear is falling. Keep the ship steering, find out which of the two systems loses the oil, save what oil there is and report the defect: the bridge will then reduce speed for a gear that works on two rams. Later the bridge will need the rudder hard over. Everything is on the page Steering gear.
+
+**Programmed events** at 0:30 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Steering never lost: no rudder deviation alarm before the bridge asks for the hard-over turn | 15 | maintain |
+| Gear divided and the leaking system found: pump No.2 stopped and not on stand-by, No.1 steering on the forward pair | 15 | action |
+| Oil saved: more than 60 % left in tank 2 when its pump was stopped | 20 | action |
+| Tank 1 filled from the storage tank to 70 % or more | 15 | action |
+| Hard to starboard when the bridge needs it: 30° reached within 25 s of the order | 25 | action |
+| Electrical power kept, main engine not shut down | 10 | maintain |
+
+**Malfunctions to be diagnosed (5 points each):** Auxiliaries – Steering gear hydraulic oil leak, system No.2 (rams 3 and 4).
+
+**Guidance for the trainee (shown on request):**
+
+- In normal service all four rams lie on common pipes: a leak anywhere empties the tank of the pump that runs. The level alone does not say where the leak is.
+- Divide the gear (DIVIDED) and run both pumps: now each pump works on its own pair of rams from its own tank. The tank that goes on falling belongs to the leaking system.
+- Stop the pump of the leaking system: its rams are by-passed and its oil stays in the tank. Do not leave it on stand-by.
+- If nothing is done the isolating system divides the gear by itself when a tank reaches low-low level, and the leaking system runs until its level switch stops the pump.
+- Two rams give half the torque. At full sea speed that is not enough for large rudder angles: the relief valves lift. Report the defect so that the bridge can reduce speed.
+- The tank of the healthy system has lost oil too. Fill it from the storage tank with the hand pump.
+- When the bridge changes the telegraph, answer it and bring the engine to the speed ordered.
+
+## Guided procedures (22)
 
 For the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. Procedures that begin from a situation (water in the bilges, a bunker barge alongside, a black-out, a scavenge fire) set it when the initial condition is loaded with the button on their page; the two emergencies can so be practised by a trainee alone, as often as needed, before they are met in a scored exercise. A procedure followed is noted in the event log (`GUIDE`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.
 
@@ -1456,6 +1490,22 @@ From the initial condition *In port - plant warm*, with this situation set when 
 6. Burner back to AUTO with the new air setting
 7. No lock-out of the burner, steam pressure below 8.2 bar *(to hold throughout)*
 
+### Steering gear: tests before departure
+
+From the initial condition *Stand-by for departure*, with this situation set when it is loaded from the page of the procedure: Stand-by for departure. Both steering gear pumps are running; tank 2 has been left a little low after work on the gear. The tests of the steering gear have not been made yet. Within twelve hours before departure the steering gear is tested: each power unit by itself, the control from the bridge and at the gear, the rudder angle shown against the rudder itself, the alarms. With one pump the rudder must go from 35° on one side to 30° on the other in not more than 28 seconds; the page takes the time. The ship lies still, so the gauges show little pressure: the water asks nothing of the gear yet.
+
+1. Oil: both tanks at 60 % or more (fill from the storage tank with the hand pump)
+2. Ask the bridge for hand steering: helm MID with the helm buttons of this page
+3. Pump No.1 alone: stop No.2
+4. Helm hard to port (P35), then hard to starboard (S35): the time to 30° is taken - not more than 28 s on pump No.1
+5. Pump No.2 alone: start No.2, stop No.1
+6. The same swing on pump No.2: hard over one side, then the other, not more than 28 s
+7. Helm midships; the rudder indicator follows to within a degree
+8. Control at the gear: LOCAL, move the rudder more than 10° with the push buttons
+9. Back to REMOTE; the rudder returns to the order of the bridge
+10. For leaving port: both pumps running, the gear on common pipes
+11. No oil over the relief valves, oil below 60 °C *(to hold throughout)*
+
 ### Starting air compressors: test run of the stand-by machine, draining the receivers
 
 From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: At sea. No.1 compressor is the lead and keeps the receivers between 25 and 30 bar; No.2 has not run for a week. The receivers have not been drained for some days. A starting air compressor brings the air to 30 bar in two steps and cools it after each. The gauge between the stages is the one to read first: nothing sets that pressure but the two stages themselves, so it moves as soon as one of them, a cooler or a drain is not in order. The machine starts unloaded with its drains open and is loaded after a few seconds. Air that is compressed and cooled can hold only a fraction of its water: the rest is drained at the separators, and what condenses later in the receivers has to be let out by hand.
@@ -1473,7 +1523,7 @@ From the initial condition *Full away at sea*, with this situation set when it i
 11. Drain receiver 2 in the same way
 12. Starting air above 25 bar *(to hold throughout)*
 
-## Malfunction library (305)
+## Malfunction library (310)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -1716,8 +1766,13 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | FWG distillate pump worn | variable | Distillate standing in the condenser, production falling, shell temperature rising; overhaul the pump |
 | Sea water pipe rupture - engine room flooding | variable |  |
 | Oily water separator malfunction (ppm high) | variable |  |
-| Steering gear hydraulic oil leak | variable |  |
-| Steering gear slow response | variable |  |
+| Steering gear hydraulic oil leak, system No.1 (rams 1 and 2) | variable | The tank of the running unit falls; at low-low level the gear is divided and the leaking system stops |
+| Steering gear hydraulic oil leak, system No.2 (rams 3 and 4) | variable | As above on the other system: after the isolation the tank that goes on falling shows which one |
+| Steering gear slow response (pump control worn) | variable | Rudder slow at any load, slower still against pressure; no alarm until the deviation alarm |
+| Steering gear relief valve lifts early | variable | Large angles are not reached or held at speed: overload alarm, oil becomes hot |
+| Air in the steering gear oil | variable | Rudder answers late, overshoots and hunts; pressure gauges flutter |
+| Steering gear return filter clogged | variable | Differential pressure alarm, first while the rudder moves |
+| Rudder feedback transmitter out of adjustment | variable | Rudder stands some degrees away from the order with a healthy gear; local control is not affected |
 | Steering follow-up control failure (bridge control lost) | on/off |  |
 | Provision plant: refrigerant leak | variable | Bubbles in the sight glass, superheat rising, rooms no longer held, compressor cut out by the low pressure switch again and again |
 | Provision plant: solenoid valve of the fish room does not open (coil burnt out) | on/off | Fish room above its set point with the valve lamp dark; the other rooms are held |
@@ -1852,7 +1907,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 | Provision Rooms Defrost Heaters: overload trip | on/off |  |
 
-## Alarm list (299)
+## Alarm list (303)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -2014,6 +2069,10 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | SG-FAIL | Steering gear - no pump running | status | 2 |
 | SG-OIL | Steering gear hydraulic oil tank level low | < 0.4 | 3 |
 | SG-DEV | Rudder angle deviation - steering failure | > 10 | 0 |
+| SG-ISO | Steering gear divided - systems isolated from each other | status | 0 |
+| SG-RV | Steering gear overload - relief valves lifting | > 3 | 0 |
+| SG-FLT | Steering gear return filter differential pressure high | > 2 | 5 |
+| SG-OIL-TH | Steering gear hydraulic oil temperature high | > 70 | 10 |
 | REF-TH | Provision meat room temperature high | > -12 | 1200 |
 | REF-FISH-TH | Provision fish room temperature high | > -12 | 1200 |
 | REF-VEG-TH | Provision vegetable room temperature high | > 10 | 1200 |

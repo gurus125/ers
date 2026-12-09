@@ -1,6 +1,6 @@
 # Description of Functions Covered by Software
 
-*Engine Room Simulator 1.25.0. Document required by DNV-ST-0033 [1.8.2.5].*
+*Engine Room Simulator 1.26.0. Document required by DNV-ST-0033 [1.8.2.5].*
 
 ## 1. Software modules and versions
 
@@ -11,9 +11,9 @@ separately versioned modules: every station loads the same files from the server
 | Hardware unit | Software | Version |
 |---|---|---|
 | Trainee and instructor station | Web browser (Chrome, Edge or Firefox, current release) | as installed – record in the equipment list |
-| | Engine Room Simulator application (`index.html`, `css/`, `js/`, `ics/`) | 1.25.0 |
+| | Engine Room Simulator application (`index.html`, `css/`, `js/`, `ics/`) | 1.26.0 |
 | Server | Node.js runtime | 18 or later |
-| | `tools/serve.mjs` – file server, classroom relay, results store | 1.25.0 |
+| | `tools/serve.mjs` – file server, classroom relay, results store | 1.26.0 |
 
 The application uses no third-party libraries. Its parts:
 
@@ -21,9 +21,9 @@ The application uses no third-party libraries. Its parts:
 |---|---|---|
 | Simulation kernel | `js/core/sim.js` | Plant state, fixed-step integration, operator command interface, freeze and time factor, snapshot and restore |
 | Plant definition | `js/core/plant.js` | Vessel particulars, motors, feeders, telegraph |
-| Physical models | `js/models/*.js` | Twenty-seven model files, see section 3 |
-| Alarm system | `js/core/alarms.js` | 299 alarm points with limits, delays, inhibits and safety actions; channel test; dead-man alarm and unattended-machinery functions |
-| Malfunctions | `js/core/faults.js` | Library of 305 malfunctions and their scheduling |
+| Physical models | `js/models/*.js` | Twenty-eight model files, see section 3 |
+| Alarm system | `js/core/alarms.js` | 303 alarm points with limits, delays, inhibits and safety actions; channel test; dead-man alarm and unattended-machinery functions |
+| Malfunctions | `js/core/faults.js` | Library of 310 malfunctions and their scheduling |
 | Exercises | `js/core/scenarios.js` | Exercise definitions, programmed events, scoring |
 | Instructor exercises | `js/core/custom.js` | Library of plant conditions, validation and compilation of instructor-defined exercises |
 | Recorder | `js/core/recorder.js` | Key frames, action journal, replay, recording files |
@@ -124,7 +124,8 @@ J moment of inertia, V volume, c specific heat. Units are SI with bar, °C, kW, 
 | Steam (`steam.js`) | Drum mass and energy balance at saturation; burner management sequence (purge, ignition, flame supervision, trips); firing rate under PI pressure control through a fuel valve servomotor of limited speed; heat to the water from the combustion model; feed under PI level control with shrink and swell; exhaust gas economiser with soot fouling; consumers as heat demands; dump condenser; continuous blow-down as a mass flow from the drum; hotwell with make-up and drain; heat transfer of the boiler reduced by scale |
 | Boiler combustion (`boiler.js`) | Air ratio from the air delivered (linkage characteristic with more excess air at low fire, trim, damper, air density) and the fuel burnt; dry flue gas oxygen and carbon dioxide from the air ratio; CO, smoke number and unburnt fuel as functions of air ratio and atomisation; atomisation from the fuel viscosity at the burner (fuel heater with set point, content of the fuel line on change-over) and atomiser wear; furnace and tubes as one heat exchanger (adiabatic flame temperature, effectiveness with UA ∝ ṁ^0.6, reduced by soot, tube fouling and scale) giving the heat to the water, the uptake temperature and the efficiency from stack loss and unburnt; soot growth with fuel and smoke; flame failure by fuel too cold, no air or flame blown off; three malfunctions of its own, two shared with the steam plant |
 | Fresh water generator (`fwg.js`) | Single-stage vacuum evaporator: brine as one mass with energy, water and salt balance; shell pressure = vapour pressure of the brine (with boiling point elevation) + partial pressure of air from leakage against the ejector; heater on the jacket water and condenser on sea water by effectiveness–NTU, the condenser derated by air and by distillate standing in it; evaporation = condenser duty / latent heat; throttled cooling water; feed by setting, brine by overflow and ejector capacity; carry-over ∝ (vapour velocity)² × brine salinity, more with a flooded shell or a damaged demister; salinometer with dump; hotwell and distillate pump; scale growth with temperature and concentration, reduced by dosing; seven malfunctions |
-| Auxiliaries (`aux.js`) | Bilge wells and 15 ppm separator with oil content monitor; sewage plant; incinerator; electro-hydraulic steering gear (rudder rate from the number of running pumps, hydraulic pressure from rudder torque, follow-up and local non-follow-up control); fire detection, fire main, water mist, CO₂ |
+| Steering gear (`steering.js`) | Torque of the water on the rudder stock from the normal force (speed at the rudder from wake and propeller race) and its lever, ahead and astern; four rams on a Rapson slide; variable delivery pumps under follow-up control with dead band, or by push buttons at the gear; rudder speed from the oil delivered into the rams in service; pressure from the torque asked for, relief valves, a rudder that yields when overloaded and trails when no oil is behind the rams; two tanks, leaks, low-low level isolation into two systems, level switch stop, by-pass of a stopped system; storage tank and hand pump; air in the oil and venting; feedback transmitter error; oil temperature from idle, throttling and relief losses; return filter; motor load; deviation alarm for a rudder that is not on its way to the order; clock of the 35°–30° swing; seven malfunctions |
+| Auxiliaries (`aux.js`) | Bilge wells and 15 ppm separator with oil content monitor; sewage plant; incinerator; fire detection, fire main, water mist, CO₂ |
 | Air conditioning (`hvac.js`) | Humid air by temperature and water content; mixing of fresh and return air; cooling coil with surface temperature and bypass factor, condensation below the dew point; steam heating coil and humidifier; R134a plant with evaporating and condensing temperature from the heat balances of evaporator and condenser, capacity steps, pressure switches; accommodation with heat through its boundaries, internal heat and moisture |
 | Domestic fresh water (`domestic.js`) | Hydrophore: air cushion as pressure × volume (Boyle), water volume balance, pressure switches for duty and stand-by pump, pump curves, safety valve, air charging and venting; consumption over the day; calorifier heat balance with thermostatic steam valve, electric heater and circulating main; UV intensity over the lamp hours; pH of the tank water from the mineraliser |
 | Provision refrigeration (`provision.js`) | Three rooms as heat capacities with transmission, door openings over the day, heat of new stores and the heat taken by the coil; thermostats with solenoid valves; coil capacity reduced by frost, frost growth and defrosting by the clock with electric heaters; vegetable coil behind a back pressure regulator; common suction pressure from the balance of evaporated and pumped refrigerant; two compressors (capacity from suction pressure and pressure ratio, power from a fixed share of the Carnot performance) with lead / lag selection, pump-down control by the low pressure switch, restart delay and high pressure trip; condenser on LT water with its heat balance; refrigerant charge with leak, sight glass and superheat; record of the room temperatures of 24 hours |

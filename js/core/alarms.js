@@ -15,6 +15,7 @@ import { SEP } from '../models/separator.js';
 import { CMP } from '../models/compressor.js';
 import { FWG } from '../models/fwg.js';
 import { BLR } from '../models/boiler.js';
+import { SG } from '../models/steering.js';
 const A = [];
 const def = (tag, text, grp, fn, type, lim, dly = 2, inh = null, act = '') => A.push({ tag, text, grp, fn, type, lim, dly, inh, act });
 
@@ -170,8 +171,12 @@ def('BLG-FLOOD', 'ENGINE ROOM FLOODING - water above tank top', 'AUX', (s) => s.
 def('BLG-HOLD', 'Bilge holding tank level high', 'AUX', (s) => s.blg.hold, 'hi', 21, 5);
 def('OWS-15', 'OWS oil content above 15 ppm', 'AUX', (s) => s.blg.ppm, 'hi', 15, 3);
 def('SG-FAIL', 'Steering gear - no pump running', 'AUX', (s) => (s.m.sgp1.on || s.m.sgp2.on ? 0 : 1), 'on', 1, 2, (s) => !s.el.wasLive || (s.env.inPort && s.mec.state === 'stop' && s.mec.tgEngaged));
-def('SG-OIL', 'Steering gear hydraulic oil tank level low', 'AUX', (s) => s.sg.tank, 'lo', 0.4, 3);
+def('SG-OIL', 'Steering gear hydraulic oil tank level low', 'AUX', (s) => s.sg.tank, 'lo', SG.lvlLow, 3);
 def('SG-DEV', 'Rudder angle deviation - steering failure', 'AUX', (s) => s.sg.devT, 'hi', 10, 0);
+def('SG-ISO', 'Steering gear divided - systems isolated from each other', 'AUX', (s) => (s.sg.iso ? 1 : 0), 'on', 1, 0);
+def('SG-RV', 'Steering gear overload - relief valves lifting', 'AUX', (s) => s.sg.ovlT, 'hi', 3, 0);
+def('SG-FLT', 'Steering gear return filter differential pressure high', 'AUX', (s) => s.sg.flt, 'hi', SG.fltHigh, 5);
+def('SG-OIL-TH', 'Steering gear hydraulic oil temperature high', 'AUX', (s) => s.sg.tOil, 'hi', SG.tHigh, 10);
 def('REF-TH', 'Provision meat room temperature high', 'REF', (s) => s.ref.tMeat, 'hi', PRV.thHi, 1200);
 def('REF-FISH-TH', 'Provision fish room temperature high', 'REF', (s) => s.ref.tFish, 'hi', PRV.thHi, 1200);
 def('REF-VEG-TH', 'Provision vegetable room temperature high', 'REF', (s) => s.ref.tVeg, 'hi', PRV.vegHi, 1200);

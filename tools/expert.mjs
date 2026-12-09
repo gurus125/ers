@@ -362,6 +362,16 @@ const PLAYS = {
     for (const x of [0.5, 0.75, 1]) { sim.run(120); sim.valve('fwgJw', x, 'FWG jacket water inlet'); }
     wait((s) => s.fwg.prod > 20 && s.fwg.sal < 5 && !s.fwg.dumping, 1200, 5); sim.valve('fwgToTank', 1, 'Distillate to the fresh water tank'); sim.run(700);
   },
+  steerleak({ sim, at, wait, report }) {
+    // the level alarm: divide the gear and run both pumps, each on its own tank
+    wait((s) => !!(s.al.st['SG-OIL'] && s.al.st['SG-OIL'].a), 1500, 2); sim.run(20);
+    sim.set('sg.iso', 1, 'Steering gear isolating valves to DIVIDED'); sim.motor('sgp2', 'start');
+    const a = { t1: sim.s.sg.t1, t2: sim.s.sg.t2 }; sim.run(150);
+    // tank 2 goes on falling, tank 1 holds: system No.2. Stop its pump, keep its oil.
+    if (sim.s.sg.t2 < a.t2 - 0.01 && Math.abs(sim.s.sg.t1 - a.t1) < 0.005) { sim.motor('sgp2', 'stop'); report('sg_leak2'); }
+    sim.run(10); sim.telegraph(sim.s.mec.bridgeOrder);                    // the bridge reduces speed: answer the telegraph
+    sim.set('sg.fill', 1, 'Steering gear oil to tank 1'); wait((s) => !s.sg.fill, 600, 2);
+  },
   combustion({ sim, at, wait, report }) {
     const done = (id) => (s) => s.mt.hist.some((r) => r.id === id && r.res === 'done'), permit = (id) => { sim.set('mt.req', 'start:' + id, 'Permit to work signed'); sim.run(2); };
     // smoke with normal oxygen and a fuel temperature alarm: the heater. Diesel oil needs none.

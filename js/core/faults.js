@@ -152,8 +152,13 @@ add('fwg_demister', 'Auxiliaries', 'FWG demister damaged', true, 'Salinity high 
 add('fwg_dpump', 'Auxiliaries', 'FWG distillate pump worn', true, 'Distillate standing in the condenser, production falling, shell temperature rising; overhaul the pump');
 add('bilge_flood', 'Auxiliaries', 'Sea water pipe rupture - engine room flooding');
 add('ows_fail', 'Auxiliaries', 'Oily water separator malfunction (ppm high)');
-add('sg_leak', 'Auxiliaries', 'Steering gear hydraulic oil leak');
-add('sg_slow', 'Auxiliaries', 'Steering gear slow response');
+add('sg_leak', 'Auxiliaries', 'Steering gear hydraulic oil leak, system No.1 (rams 1 and 2)', true, 'The tank of the running unit falls; at low-low level the gear is divided and the leaking system stops');
+add('sg_leak2', 'Auxiliaries', 'Steering gear hydraulic oil leak, system No.2 (rams 3 and 4)', true, 'As above on the other system: after the isolation the tank that goes on falling shows which one');
+add('sg_slow', 'Auxiliaries', 'Steering gear slow response (pump control worn)', true, 'Rudder slow at any load, slower still against pressure; no alarm until the deviation alarm');
+add('sg_relief', 'Auxiliaries', 'Steering gear relief valve lifts early', true, 'Large angles are not reached or held at speed: overload alarm, oil becomes hot');
+add('sg_air', 'Auxiliaries', 'Air in the steering gear oil', true, 'Rudder answers late, overshoots and hunts; pressure gauges flutter');
+add('sg_filter', 'Auxiliaries', 'Steering gear return filter clogged', true, 'Differential pressure alarm, first while the rudder moves');
+add('sg_fb', 'Auxiliaries', 'Rudder feedback transmitter out of adjustment', true, 'Rudder stands some degrees away from the order with a healthy gear; local control is not affected');
 add('sg_ctl_fail', 'Auxiliaries', 'Steering follow-up control failure (bridge control lost)', false);
 add('ref_leak', 'Auxiliaries', 'Provision plant: refrigerant leak', true, 'Bubbles in the sight glass, superheat rising, rooms no longer held, compressor cut out by the low pressure switch again and again');
 add('ref_sol', 'Auxiliaries', 'Provision plant: solenoid valve of the fish room does not open (coil burnt out)', false, 'Fish room above its set point with the valve lamp dark; the other rooms are held');

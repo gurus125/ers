@@ -1,6 +1,6 @@
 # Description of the User Interface
 
-*Engine Room Simulator 1.25.0 (2026-12-09) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.26.0 (2026-12-09) · MT TRAINING STAR · two-stroke diesel product tanker*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.2.3].
@@ -105,7 +105,7 @@ names the role behind every action taken on another station.
 | Water treatment & laboratory | Sampling and testing of boiler water, condensate, jacket and LT cooling water, system oil and fuel with the results against the recommended limits; boiler water dosing (alkalinity, phosphate, oxygen scavenger pump), blow-down valve; inhibitor dosing of the cooling circuits; test log with export. |
 | Bilge & OWS | Bilge wells, bilge holding tank, 15 ppm oily water separator with oil content monitor and three-way valve, bilge and sludge pumps, emergency bilge suction. |
 | Oil Record Book | Oil Record Book, Part I: soundings and counters of sludge tank, bilge holding tank, separator, incinerator and bunkers with the ship's time and position; entry form by code letter and item number; the book with struck-through entries and export; for the instructor the comparison of the entries with the operations found by the plant. |
-| Steering gear | Steering gear with two pump units, rudder angle, telemotor, alarms, local (emergency) steering. |
+| Steering gear | Steering gear: rudder angle and order with the clock of the swing test; the four rams on the tiller with the pressure on each side, the isolating valves (common or divided), relief valve lamp, the two power units with their tanks; control from the bridge or at the gear with push buttons, ram vents, filling from the storage tank; chart of the torque of the water on the rudder stock at the present speed against what four and two rams can give; oil levels, temperature, filter and pump power. |
 | Sewage & incinerator | Sewage treatment plant (aeration, chlorination, discharge) and sludge / garbage incinerator. |
 | Ballast & water treatment | Six ballast tanks, two pumps, sea suction, overboard and tank valves, treatment plant (filter with back-flush, UV reactor, by-pass), draught, trim and heel. |
 | Bunkering & deck machinery | Bunker station (manifold connection, grade, agreed rate, tank valves, line pressure, overflow), deck hydraulic power pack for mooring winches and windlass. |

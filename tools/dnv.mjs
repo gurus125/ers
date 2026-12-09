@@ -25,6 +25,7 @@ import { SEP, interfaceR, discFor, discOf } from '../js/models/separator.js';
 import { CMP, interstage, tComp, xSat, xAmb } from '../js/models/compressor.js';
 import { FWG, bpe } from '../js/models/fwg.js';
 import { BLR, o2Dry } from '../js/models/boiler.js';
+import { SG, waterTorque, gearK } from '../js/models/steering.js';
 import { hfg, CP_W } from '../js/core/props.js';
 import { pSat, CP_SW } from '../js/core/props.js';
 import { fuelSums, fuelOnBoard, ciiRating } from '../js/models/voyage.js';
@@ -475,6 +476,28 @@ test('B-16', 'Table 4-4 item 2.1.1 (auxiliary boiler; provided in addition: air 
       && Math.abs(H.t - H.tk) < 3 && H.v > 35 && H.sm > 5 && H.o2 > 3 && H.al && dh.o2 < 1 && dh.smoke > 5 && da && dl.smoke < 4 && done && dr.o2 > 3 && dr.smoke < 2.5
       && tf.tStack - hi.tStack > 80 && ta && Math.abs(tf.o2 - hi.o2) < 0.3 && hi.eff - tf.eff > 0.04;
     return { pass: !!pass, obs: `30 / 50 / 75 / 100 %: ${R.map((r) => `λ ${f2(r.lam)}, O2 ${f1(r.o2)} %, CO2 ${f1(r.co2)} %, ${r.tStack.toFixed(0)} °C, ${f1(r.eff * 100)} %`).join(' · ')}; smoke at most ${f1(Math.max(...R.map((r) => r.smoke)))}; oxygen within ${f2(eO2)} % of the relation; in AUTO at ${(ld * 100).toFixed(0)} % firing rate ${(qW / 1000).toFixed(0)} kW to the water, ${(out / 1000).toFixed(0)} kW in steam, feed water and shell (${f1(eQ * 100)} % apart); 15 % less air: O2 ${f1(A.o2)} %, CO ${A.co.toFixed(0)} ppm, smoke ${f1(A.sm)}, alarms ${A.al ? 'yes' : 'no'}; 30 % more air: O2 ${f1(X.o2)} %, ${f1(X.e * 100)} %, alarm ${X.al ? 'yes' : 'no'}; heater off: fuel ${f1(H.t)} °C (tank ${f1(H.tk)} °C), ${H.v.toFixed(0)} cSt, smoke ${f1(H.sm)} with O2 ${f1(H.o2)} %, alarms ${H.al ? 'yes' : 'no'}; slipped linkage: full fire O2 ${f1(dh.o2)} %, smoke ${f1(dh.smoke)}, low fire O2 ${f1(dl.o2)} %, smoke ${f1(dl.smoke)}; repaired: O2 ${f1(dr.o2)} %, smoke ${f1(dr.smoke)}; fouled surfaces: ${tf.tStack.toFixed(0)} °C against ${hi.tStack.toFixed(0)} °C, ${f1(tf.eff * 100)} % against ${f1(hi.eff * 100)} %, O2 ${f1(tf.o2)} %` };
+  });
+
+test('B-17', 'Table 4-3 item 1.1.1 (steering gear; provided in addition: torque of the water on the rudder stock, ram pressures, relief valves, two hydraulic systems with automatic isolation after a single failure)', 'Steering gear: rudder speed, pressure and torque, relief valves, isolation of a leaking system',
+  'At sea at full speed on hand steering with one pump: hold 10, 20 and 35° and read the pressure on the rams; take the time from 35° on one side to 30° on the other; repeat with both pumps. On a second ship let one hydraulic system leak and do nothing: note the level alarm, the isolation and what the gear does; order 15° at once after the isolation; when the leaking system has stopped order 35° at full sea speed, then again below 9 knots. On a third ship let the relief valves lift early and order 35°.',
+  'Pressure rising with the angle, at hard over 0.8 to 1.1 times the working pressure of ' + SG.pWork + ' bar and below the relief setting; pressure times ram area times lever equals the torque of the water on the stock less the friction, within 3 %. One pump: not more than 28 s; both pumps: not more than 60 % of that. Leak: level alarm, then the gear divides at low-low level and the other pump starts; 15° reached within 45 s of the isolation; the leaking system stops on its level switch, the tank of the other keeps its oil; on two rams at full sea speed the rudder stops short of 31° at the relief pressure with the overload alarm; below 9 knots it reaches 35°. Relief valves lifting early: the rudder stops short of 30° with less than 60 % of the relief pressure and the alarm.',
+  'The steering gear is the one machine whose failure the engine room has to answer within seconds. Its gauges must show what the water asks of it, so that a trainee can tell a gear that is overloaded from one that is defective, and understands why a gear on half its rams needs a slower ship.',
+  () => {
+    const hand = () => { const b = ic('sea'); b.set('sg.src', 'hand', 'Steering mode HAND'); return b; };
+    const helm = (b, a, sec = 60) => { b.set('sg.helm', a, null); return until(b, (x) => Math.abs(x.sg.rudder - a) < 0.3, sec, 0.2); };
+    const swing = (b) => { helm(b, -35); const t0 = b.s.t; b.set('sg.helm', 35, null); until(b, (x) => x.sg.rudder >= 30, 90, 0.1); return b.s.t - t0; };
+    const sim = hand(), s = sim.s, g = s.sg; sim.motor('sgp2', 'stop'); s.m.sgp2.stby = 0;
+    const P = [10, 20, 35].map((a) => { helm(sim, a); sim.run(3); return { a, p: g.pA, k: (g.dp * 1e5 * gearK(g.rudder, 2) + SG.tFric) / Math.abs(waterTorque(g.rudder, g.u2)), tq: Math.abs(g.torque) / 1000 }; }), kn = s.ship.kn;
+    const one = swing(sim), shown = g.swT; sim.motor('sgp2', 'start'); sim.run(5); const two = swing(sim);
+    const l = hand(), L = l.s, lg = L.sg; l.fault('sg_leak', 1); const tAl = until(l, (x) => alarm(x, 'SG-OIL'), 3600, 5), tIso = until(l, (x) => x.sg.iso, 3600, 1); l.run(1);
+    const both = !!L.m.sgp1.on && !!L.m.sgp2.on, t0 = L.t, got = helm(l, 15, 45), regain = L.t - t0; const tDry = until(l, (x) => !!x.m.sgp1.trip, 3600, 2); l.run(5);
+    const D = { t1: lg.t1, t2: lg.t2, pairs: lg.pairs }; helm(l, 0, 30); l.set('sg.helm', 35, null); l.run(60); const F = { a: lg.rudder, p: lg.pA, al: alarm(L, 'SG-RV'), kn: L.ship.kn };
+    helm(l, 0, 30); l.bridge(6); l.telegraph(6); until(l, (x) => x.ship.kn < 8.8, 3600, 5); const slow = helm(l, 35, 60), S = { a: lg.rudder, p: lg.pA, kn: L.ship.kn };
+    const r = hand(); r.fault('sg_relief', 1); r.set('sg.helm', 35, null); r.run(60); const V = { a: r.s.sg.rudder, p: r.s.sg.pA, al: alarm(r.s, 'SG-RV') };
+    const pass = P[0].p < P[1].p && P[1].p < P[2].p && P[2].p > 0.8 * SG.pWork && P[2].p < 1.1 * SG.pWork && P[2].p < SG.pRelief && P.every((x) => Math.abs(x.k - 1) < 0.03) && one <= 28 && Math.abs(shown - one) < 1.5 && two <= 0.6 * one
+      && tAl > 0 && tIso > 0 && both && got >= 0 && regain < 45 && tDry >= 0 && D.t1 < SG.lvlDry + 0.01 && D.t2 === 0.8 && D.pairs === 1 && F.a < 31 && Math.abs(F.p - SG.pRelief) < 3 && F.al && slow >= 0 && S.a > 34.5
+      && V.a < 30 && V.p < 0.6 * SG.pRelief && V.al;
+    return { pass: !!pass, obs: `at ${f1(kn)} kn: ${P.map((x) => `${x.a}° ${x.p.toFixed(0)} bar (${x.tq.toFixed(0)} kNm, ratio ${f2(x.k)})`).join(', ')}; 35° to 30° in ${f1(one)} s with one pump (the page shows ${f1(shown)} s), ${f1(two)} s with two; leak: level alarm after ${(tAl / 60).toFixed(0)} min, gear divided ${(tIso / 60).toFixed(0)} min later, both pumps running ${both ? 'yes' : 'no'}, 15° reached ${regain.toFixed(0)} s after the isolation; leaking system stopped ${(tDry / 60).toFixed(0)} min later with tank 1 at ${(D.t1 * 100).toFixed(0)} % and tank 2 at ${(D.t2 * 100).toFixed(0)} %; two rams at ${f1(F.kn)} kn: ${f1(F.a)}° at ${F.p.toFixed(0)} bar, alarm ${F.al ? 'yes' : 'no'}; at ${f1(S.kn)} kn: ${f1(S.a)}° at ${S.p.toFixed(0)} bar; relief valves early: ${f1(V.a)}° at ${V.p.toFixed(0)} bar, alarm ${V.al ? 'yes' : 'no'}` };
   });
 
 // ------------------------------------------------------------------ Table 4-5 operating environment

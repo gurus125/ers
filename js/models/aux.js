@@ -1,13 +1,14 @@
-// Auxiliary systems: bilge & oily water separator, steering gear, fire fighting, engine room
-// environment. The fresh water generator is in fwg.js.
+// Auxiliary systems: bilge & oily water separator, fire fighting, engine room environment.
+// The fresh water generator is in fwg.js, the steering gear in steering.js.
 import { clamp, lag, sat01, rnd } from '../core/util.js';
 import { initFwg, stepFwg } from './fwg.js';
+import { newSteering, stepSteering } from './steering.js';
 
 export function initAux(s) {
   initFwg(s);
   s.fw = { tank: 140, distTank: 60, p: 0, use: 0 };
   s.blg = { wFwd: 0.25, wAftP: 0.3, wAftS: 0.3, hold: 6, ppm: 5, ovb: 0, owsFlow: 0, flood: 0, oilToSludge: 0, illegal: 0 };
-  s.sg = { rudder: 0, cmd: 0, helm: 0, src: 'auto', course: 90, local: 0, localCmd: 0, pOil: 0, tank: 0.8, devT: 0, rate: 0 };
+  s.sg = newSteering();
   s.fire = { er: 0, detect: 0, zone: '', co2: 0, co2T: 0, fmP: 0, qcv: 0, mist: 0, out: 0 };
   Object.assign(s.v, {
     fwgJw: 0, fwgFeed: 0, fwgVac: 1, fwgToTank: 0,
@@ -120,28 +121,8 @@ export function stepAux(s, dt) {
   }
   if (m.slp.on && v.slShore && env.inPort) { const d = Math.min(s.fo.sludge, (4 / 3600) * dt); s.fo.sludge -= d; b.shore = (b.shore || 0) + d; }
 
-  // ======================= steering gear =======================
-  const sg = s.sg;
-  // bridge order: autopilot (course keeping) or helm
-  if (sg.src === 'auto') {
-    let e = sg.course - s.ship.heading; e = ((e + 540) % 360) - 180;
-    sg.cmd = clamp(1.6 * e - 22 * s.ship.rot + 2.0 * env.weather * Math.sin(s.t / 9) * Math.sin(s.t / 3.7), -35, 35);
-  } else sg.cmd = sg.helm;
-  const np = m.sgp1.on + m.sgp2.on;
-  sg.tank = clamp(sg.tank - (f.sg_leak || 0) * 0.0006 * dt, 0, 1);
-  const oilOk = sg.tank > 0.08 ? 1 : 0;
-  const rateMax = (np === 2 ? 4.6 : np === 1 ? 2.5 : 0) * oilOk * (1 - 0.7 * (f.sg_slow || 0));
-  let target = sg.rudder;
-  if (sg.local) target = sg.rudder + sg.localCmd * 40;                     // non-follow-up push buttons at the steering gear
-  else if (!f.sg_ctl_fail) target = sg.cmd;
-  target = clamp(target, -35, 35);
-  const d = clamp(target - sg.rudder, -rateMax * dt, rateMax * dt);
-  sg.rudder += d; sg.rate = d / dt;
-  const torque = Math.abs(Math.sin((2 * sg.rudder * Math.PI) / 180)) * (s.ship.v / 7.5) ** 2;
-  sg.pOil = lag(sg.pOil, np ? 18 + 95 * torque + (Math.abs(sg.rate) > 0.1 ? 35 : 0) : 0, 0.5, dt);
-  m.sgp1.lf = m.sgp2.lf = clamp(0.2 + sg.pOil / 160, 0.2, 1.1);
-  const dev = Math.abs(sg.cmd - sg.rudder) > 5 && !sg.local;
-  sg.devT = dev ? sg.devT + dt : 0;
+  // steering gear: see steering.js
+  stepSteering(s, dt);
 
   // provision refrigeration: see provision.js
 

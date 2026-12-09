@@ -203,6 +203,23 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   T('No.2 proven and the lead, receivers free of water, no alarm of the air plant', s.air.lead === 2 && s.air.w1 === 0 && s.air.w2 === 0 && !Object.keys(s.al.st).some((k) => k.startsWith('AIR-') && s.al.st[k].a), `${s.air.p1.toFixed(1)} bar`);
 }
 {
+  const g = GUIDE_BY_ID.sgtest, sim = start(g), s = sim.s, sg = s.sg;
+  T('steering gear tests: both pumps running at stand-by, tank 2 low, no swing taken yet', !!s.m.sgp1.on && !!s.m.sgp2.on && sg.t2 < 0.6 && sg.swT === 0, `tank 2 at ${(sg.t2 * 100).toFixed(0)} %`);
+  const sw = [];
+  const r = follow(sim, 'sgtest', (x) => {
+    const to = (a) => { x.set('sg.helm', a, null); until(x, (q) => Math.abs(q.sg.rudder - a) < 0.3, 90, 0.2); };
+    x.set('sg.fill', 2, 'Steering gear oil to tank 2'); until(x, (q) => q.sg.t2 >= 0.65, 300, 1); x.set('sg.fill', 0, 'Steering gear oil to tank 2');
+    x.set('sg.src', 'hand', 'Steering mode HAND'); x.motor('sgp2', 'stop'); x.run(3);
+    to(-35); to(35); sw.push(sg.swT);
+    x.motor('sgp2', 'start'); x.run(3); x.motor('sgp1', 'stop'); x.run(3);
+    to(-35); sw.push(sg.swT); to(0); x.run(3);
+    x.set('sg.local', 1, 'Steering control LOCAL'); sg.localCmd = 1; until(x, (q) => q.sg.rudder > 12, 30, 0.2); sg.localCmd = 0; x.run(2);
+    x.set('sg.local', 0, 'Steering control REMOTE'); until(x, (q) => Math.abs(q.sg.rudder) < 0.5, 30, 0.5);
+    x.motor('sgp1', 'start'); x.run(10);
+  }); report(r);
+  T('each pump swings the rudder from 35° to 30° on the other side in not more than 28 s; gear left with both pumps on common pipes', sw.length === 2 && sw.every((v) => v > 15 && v <= 28) && !!s.m.sgp1.on && !!s.m.sgp2.on && !sg.iso && sg.t2 >= 0.6, sw.map((v) => v.toFixed(1) + ' s').join(', '));
+}
+{
   const g = GUIDE_BY_ID.combustion, sim = start(g), s = sim.s, c = s.stm.cmb;
   T('combustion check: boiler on residual fuel in AUTO, the air left 12 % short', !!s.fo.blrSel && !!s.stm.brn.auto && c.trim === -0.12 && s.stm.brn.state === 'fire', `O2 ${c.o2.toFixed(1)} % at ${(s.stm.brn.load * 100).toFixed(0)} % firing rate`);
   let seen = null;

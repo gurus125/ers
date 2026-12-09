@@ -7,6 +7,57 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.26.0 – 2026-12-09
+
+Steering gear as a hydraulic machine: torque on the rudder, four rams, two systems.
+
+The steering gear moved the rudder at a fixed number of degrees a second and showed a pressure
+made up for the purpose. It is now a four-ram gear whose pressure is what the water on the
+rudder asks for.
+
+- **The rudder** (`js/models/steering.js`). The water gives a force on the blade that grows
+  with the angle and with the square of its speed at the rudder – the wake speed of the ship
+  and a part of the propeller race, so that a kick ahead loads the gear on a ship that hardly
+  moves. Going ahead the torque on the stock turns the rudder to midships; going astern it
+  drives it over.
+- **The gear.** Four rams work on the tiller through a Rapson slide, which gives more torque
+  per bar at large angles. A variable delivery pump comes on stroke with the difference between
+  order and rudder angle; the rudder moves as fast as the oil fills the rams, fastest at
+  midships. With one pump it goes from 35° on one side to 30° on the other in 25 s, with two in
+  half that. Hard over at full sea speed asks for about 150 bar; the working pressure is 160 bar
+  and the relief valves lift at 200 bar. On the way back the water drives the rudder and the
+  pump idles. With the pumps stopped the oil shut in the rams holds the rudder.
+- **Two systems.** Each power unit has its own tank. In normal service all four rams lie on
+  common pipes and a leak anywhere empties the tank of the unit that runs. At low-low level –
+  or by hand – the gear is divided into two systems of one pump and two rams; the leaking one
+  runs until its level switch stops the pump and its rams are by-passed. The other one steers
+  with half the torque: at full sea speed the relief valves lift at about 24°, below 9 knots it
+  still puts the rudder hard over. Oil over the relief valves becomes hot within minutes. A
+  storage tank with a hand pump refills a system.
+- The page *Steering gear* is new: the tiller with its four rams coloured by their pressure,
+  isolating valves, power units and tanks; control from the bridge or at the gear, helm buttons
+  for tests, ram vents, filling; a chart of the torque of the water at the present speed against
+  what four and two rams can give, with the rudder angle the gear can reach; a clock that takes
+  the time of the 35°–30° swing.
+- The rudder deviation alarm no longer comes during a normal swing: it now asks whether the
+  rudder is away from the order and not on its way to it.
+- Four new alarms (gear divided, relief valves lifting, return filter, oil temperature), five
+  new malfunctions (leak in the second system, relief valves lifting early, air in the oil,
+  clogged filter, feedback transmitter out of adjustment) and five maintenance jobs; the leak
+  and the slow response that existed now act through the hydraulics.
+- Exercise 35 (a gear that loses oil at sea, and a bridge that later needs the rudder hard
+  over), guided procedure for the tests before departure (22 procedures), check-list 46, two
+  conditions for the exercise editor.
+- Functional test B-17 (40 tests). `tools/steering.mjs` in `npm test`; browser check of the
+  page.
+- States saved by earlier releases are taken over; the one oil tank becomes two.
+
+Rudder and ram dimensions, pump delivery, pressures, the leak rate and all settings are the
+simulator's own, chosen for a ship of this size; they are not the data of a particular make.
+The times and tests are those of SOLAS II-1/29 and V/26; the isolating system is a simplified
+picture of the arrangements used on tankers. A running steering gear pump now takes 3 kW off
+stroke instead of 9 kW, so the electrical load at sea is a few kW lower than before.
+
 ## 1.25.0 – 2026-12-09
 
 Boiler combustion: air ratio, flue gas, smoke, heat balance of the furnace.
