@@ -1,6 +1,6 @@
 # Operation Manual
 
-*Engine Room Simulator 1.22.0. Document required by DNV-ST-0033 [1.8.2.6] and [2.2.1.3], for regular
+*Engine Room Simulator 1.23.0. Document required by DNV-ST-0033 [1.8.2.6] and [2.2.1.3], for regular
 use at the simulator centre. The plant procedures for the trainee are on the* Procedures & model
 *page of every station; exercises, malfunctions and alarms are listed in* `../instructor-guide.md`.
 
@@ -227,7 +227,7 @@ control.
 |---|---|---|
 | Daily | Start-up table of section 2 | – |
 | After every software update | `npm test`; release number on all stations; entry in `CHANGELOG.md` | Change-log |
-| Annually (to retain a certificate) | `npm run dnv` – the 36 functional tests – and a manual run of tests P-02, P-07, P-09 and I-02 on one station following `test-programme.md`; sound and kiosk mode on every station | Signed copy of `test-report.md` |
+| Annually (to retain a certificate) | `npm run dnv` – the 37 functional tests – and a manual run of tests P-02, P-07, P-09 and I-02 on one station following `test-programme.md`; sound and kiosk mode on every station | Signed copy of `test-report.md` |
 | Before renewal | All of the above; documents brought up to date; change-log since the last certificate | Submission to the certifying body |
 
 A change to the models, alarm limits, malfunctions or exercises is a change to the simulator: it gets

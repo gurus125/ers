@@ -75,8 +75,23 @@ add('pur_disc2', 'Fuel', 'No.2 HFO purifier: gravity disc one size too large fit
 // air
 add('air_leak', 'Compressed air', 'Starting air system leakage');
 add('ctl_air_leak', 'Compressed air', 'Control air leakage');
-add('mac1_wear', 'Compressed air', 'No.1 air compressor valves worn (low capacity)');
-add('mac2_wear', 'Compressed air', 'No.2 air compressor valves worn (low capacity)');
+add('mac1_wear', 'Compressed air', 'No.1 air compressor: first-stage valves leaking (low capacity)', true, 'Long charging, pressure between the stages low, second-stage temperature high; overhaul the valves');
+add('mac2_wear', 'Compressed air', 'No.2 air compressor: first-stage valves leaking (low capacity)', true, 'Long charging, pressure between the stages low, second-stage temperature high; overhaul the valves');
+add('mac1_hpv', 'Compressed air', 'No.1 air compressor: second-stage valves leaking', true, 'Pressure between the stages high, relief valve of the first stage lifting, long charging; overhaul the valves');
+add('mac1_ic', 'Compressed air', 'No.1 air compressor: intercooler fouled', true, 'Air after the intercooler warm, air temperature after the second stage high up to the trip; clean the intercooler');
+add('mac1_filter', 'Compressed air', 'No.1 air compressor: suction filter clogged', true, 'Suction pressure after the filter low, capacity low, pressure between the stages low; renew the filter element');
+add('mac1_drain', 'Compressed air', 'No.1 air compressor: drain valve of the intercooler stuck open', true, 'Air blowing from the drain, pressure between the stages low, second-stage temperature high, long charging; overhaul the drain valves');
+add('mac1_blk', 'Compressed air', 'No.1 air compressor: automatic drain valves blocked', false, 'No condensate drained, water carried over into the receivers; overhaul the drain valves, drain the receivers');
+add('mac1_unl', 'Compressed air', 'No.1 air compressor: unloader stuck (runs without delivering)', false, 'Compressor runs with a low motor load, no pressure between the stages, receiver pressure not rising; overhaul the unloader');
+add('mac1_lo', 'Compressed air', 'No.1 air compressor: lubricating oil pressure falling (worn pump)', true, 'Oil pressure low alarm, trip of the compressor; renew the oil pump');
+add('mac2_hpv', 'Compressed air', 'No.2 air compressor: second-stage valves leaking', true, 'Pressure between the stages high, relief valve of the first stage lifting, long charging; overhaul the valves');
+add('mac2_ic', 'Compressed air', 'No.2 air compressor: intercooler fouled', true, 'Air after the intercooler warm, air temperature after the second stage high up to the trip; clean the intercooler');
+add('mac2_filter', 'Compressed air', 'No.2 air compressor: suction filter clogged', true, 'Suction pressure after the filter low, capacity low, pressure between the stages low; renew the filter element');
+add('mac2_drain', 'Compressed air', 'No.2 air compressor: drain valve of the intercooler stuck open', true, 'Air blowing from the drain, pressure between the stages low, second-stage temperature high, long charging; overhaul the drain valves');
+add('mac2_blk', 'Compressed air', 'No.2 air compressor: automatic drain valves blocked', false, 'No condensate drained, water carried over into the receivers; overhaul the drain valves, drain the receivers');
+add('mac2_unl', 'Compressed air', 'No.2 air compressor: unloader stuck (runs without delivering)', false, 'Compressor runs with a low motor load, no pressure between the stages, receiver pressure not rising; overhaul the unloader');
+add('mac2_lo', 'Compressed air', 'No.2 air compressor: lubricating oil pressure falling (worn pump)', true, 'Oil pressure low alarm, trip of the compressor; renew the oil pump');
+add('ctl_drier', 'Compressed air', 'Control air drier failed', false, 'Dew point of the control air rising; repair the drier');
 // electrical
 for (let k = 1; k <= 3; k++) {
   add('dg_trip' + k, 'Electrical', `DG${k}: engine shut-down`, false);

@@ -51,7 +51,8 @@ const ABOUT = {
   lube: 'Main LO pumps, cooler and filter with controller, bearing and piston cooling temperatures, cylinder lubrication, stern tube system, LO purifier.',
   fuel: 'Supply and circulating pumps, mixing tank, heaters with viscosity controller, HFO / MDO change-over, fuel to main engine and generators.',
   transfer: 'Bunker, settling and service tanks with heating, transfer pumps, two HFO purifiers and one MDO purifier, overflow and sludge tanks.',
-  air: 'Two starting air compressors, emergency compressor, receivers, control and service air with reducing station and dryer.',
+  air: 'Two starting air compressors, emergency compressor, receivers with their drain valves, control air with reducing station and drier (dew point).',
+  compressor: 'Starting air compressors: for each of the two machines the way of the air through suction filter, first stage, intercooler, second stage, aftercooler, the two separators with their drains and the non-return valve; AUTO and LEAD, lamps for loaded, drains open and the relief valves, the cause of a trip and its reset; pressures and temperatures after each stage and each cooler, free air delivered, volumetric efficiency, shaft power, motor load, lubricating oil pressure, cooling water outlet and condensate drained; the indicator diagrams of both cylinders of the machine selected, with the compression in one stage for comparison; receiver pressures and drain valves, water in the intake air and the dew point of the control air.',
   steam: 'Oil-fired auxiliary boiler with burner management (purge, ignition, flame, trips), exhaust gas economiser with circulating pumps, feed pumps, hot well, level and pressure control, steam consumers, dump condenser.',
   bilge: 'Bilge wells, bilge holding tank, 15 ppm oily water separator with oil content monitor and three-way valve, bilge and sludge pumps, emergency bilge suction.',
   steering: 'Steering gear with two pump units, rudder angle, telemotor, alarms, local (emergency) steering.',
@@ -233,7 +234,7 @@ const COMP = {
 const MAP = {
   deadship: ['1.6', '1.4'], steam: ['4.2', '1.5', '1.4'], prepare: ['1.4', '1.5'], manoeuvre: ['1.4'], seawatch: ['1.4', '1.5', '2.4'],
   anomalies: ['1.4', '1.5'], blackout: ['1.6', '1.4'], steering: ['1.4', '1.6'], scavfire: ['1.4'], flooding: ['1.5'], erfire: ['1.4', '1.6'],
-  arrival: ['1.4', '4.2'], marpol: ['1.5'], bunker: ['1.5', '2.4'], ballast: ['1.5', '2.4'], sgops: ['1.6', '1.4'], eca: ['1.4', '1.5'], cargo: ['1.5', '1.6', '1.4'], eltest: ['1.6'], localctl: ['1.4'], economy: ['2.4', '1.4', '1.5'], repair: ['1.4', '1.5'], boilerwater: ['4.2', '1.4'], catfines: ['1.5', '1.4'], tropics: ['1.4', '1.5'], cyloil: ['2.4', '1.4', '1.5'], dglocal: ['1.4', '1.6'], hvac: ['1.4', '1.5'], domestic: ['1.5', '1.4'], provision: ['1.5', '1.4'], separator: ['1.5', '1.4'],
+  arrival: ['1.4', '4.2'], marpol: ['1.5'], bunker: ['1.5', '2.4'], ballast: ['1.5', '2.4'], sgops: ['1.6', '1.4'], eca: ['1.4', '1.5'], cargo: ['1.5', '1.6', '1.4'], eltest: ['1.6'], localctl: ['1.4'], economy: ['2.4', '1.4', '1.5'], repair: ['1.4', '1.5'], boilerwater: ['4.2', '1.4'], catfines: ['1.5', '1.4'], tropics: ['1.4', '1.5'], cyloil: ['2.4', '1.4', '1.5'], dglocal: ['1.4', '1.6'], hvac: ['1.4', '1.5'], domestic: ['1.5', '1.4'], provision: ['1.5', '1.4'], separator: ['1.5', '1.4'], compressor: ['1.4', '1.5'],
 };
 const missing = SCENARIOS.filter((s) => !MAP[s.id]).map((s) => s.id);
 if (missing.length) { console.error('docs.mjs: no competence mapping for exercise(s) ' + missing.join(', ')); process.exit(1); }

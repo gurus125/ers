@@ -727,7 +727,36 @@ export const SCENARIOS = [
       { text: 'No water seal lost', pts: 10, maintain: true, check: (s) => !s.fo.pur.some((p) => p.al) },
     ],
   },
+  {
+    id: 'compressor', title: '32. Starting air compressors: reading a two-stage machine', level: 'Operational', ic: 'sea', minutes: 150,
+    stcw: 'A-III/1 · operate main and auxiliary machinery and associated control systems · maintenance and repair of shipboard machinery · A-III/2',
+    brief: 'At sea in the tropics, 32 °C and very humid, one day before arrival. The starting air receivers stand at 23 bar and No.1 compressor (lead) has been running for a long time without getting them up. No.2 has hardly run on this passage. Nobody can remember when the receivers were last drained. Find out what is wrong with each compressor from its readings, have it put right under a permit to work, prove each machine after its repair and leave the plant ready for the manoeuvring: both compressors in AUTO, receivers charged and free of water.',
+    hints: [
+      'The pressure between the stages is set by nothing but the two stages themselves: it is where the second stage takes away what the first delivers. Too low: the first stage delivers too little (its valves, the suction filter) or air is lost between the stages (a drain that does not shut). Too high: the second stage does not take it away (its valves, or warm, thin air after a fouled intercooler).',
+      'A healthy machine at 25 to 30 bar shows 4.5 to 5.5 bar between the stages, about 50 °C after each cooler and 150 to 180 °C after the second stage.',
+      'A higher pressure ratio in a stage means a hotter air at its end: with a low pressure between the stages the second stage has to do most of the compression and its air temperature rises towards the alarm.',
+      'Take one compressor out at a time: AUTO off, stop, lock off, then the permit on the page Maintenance & running hours. Make the other one the lead.',
+      'An air temperature alarm is the time to stop that machine by hand and to look at the temperatures after the coolers. At 215 °C it trips.',
+      'Proving a machine: run it loaded for two minutes and compare its readings with the healthy values. Then back to AUTO.',
+      'Open the drain of each receiver until only air comes, then shut it. In this air every kilogram drawn in carries about 26 g of water: a compressor separates some nine litres for every hour it runs, and the air still gives off water when it cools down in the receivers.',
+    ],
+    setup: (sim) => { const s = sim.s, a = s.air; s.env.tAir = 32; s.env.rh = 85; a.m1 *= 24 / (a.p1 + 1.013); a.m2 *= 24 / (a.p2 + 1.013); a.w1 = 7; a.w2 = 6; a.lead = 1; a.auto1 = 1; a.auto2 = 1; s.f.mac1_drain = 0.9; s.f.mac2_ic = 0.35; },
+    events: [{ at: 60, run: msg('From the second engineer: No.1 air compressor has been running since I came on watch and the receivers are still at 23 bar. We use hardly any air. Please look at both compressors before we need them for the manoeuvring, and drain the receivers.') }],
+    diag: ['mac1_drain', 'mac2_ic'],
+    tasks: [
+      { text: 'No.1 compressor: automatic drain valves overhauled under a permit', pts: 15, check: jobDone('drain_mac1') },
+      { text: 'No.2 compressor: intercooler cleaned under a permit', pts: 15, check: jobDone('cool_mac2') },
+      { text: 'No.1 proven after the work: two minutes loaded with 4 to 6 bar between the stages and less than 185 °C after the second stage', pts: 10, check: (s) => jobDone('drain_mac1')(s) && cmpGood(s, 0) },
+      { text: 'No.2 proven after the work in the same way', pts: 10, check: (s) => jobDone('cool_mac2')(s) && cmpGood(s, 1) },
+      { text: 'Both receivers drained until only air came, drain valves shut again', pts: 10, check: (s) => s.air.w1 < 0.05 && s.air.w2 < 0.05 && !s.v.airRec1Drn && !s.v.airRec2Drn },
+      { text: 'Plant left ready: both compressors in AUTO, unlocked, not tripped, receivers above 25 bar', pts: 15, from: 600, check: (s) => !!s.air.auto1 && !!s.air.auto2 && !s.m.mac1.iso && !s.m.mac2.iso && !s.m.mac1.trip && !s.m.mac2.trip && s.air.p1 > 25 && s.air.p2 > 25 && jobDone('drain_mac1')(s) && jobDone('cool_mac2')(s) },
+      { text: 'Starting air never below 20 bar', pts: 15, maintain: true, check: (s) => s.air.pMain > 20 },
+      { text: 'No compressor run into its air temperature trip', pts: 10, maintain: true, check: (s) => !s.air.c.some((c) => c.trip === 'air temperature high') },
+    ],
+  },
 ];
+
+const cmpGood = (s, i) => { const c = s.air.c[i]; return !!c.ld && c.tOn > 120 && c.pI > 4 && c.pI < 6 && c.tHp < 185 && c.tHp > 120; };
 
 const sepGood = (s, i) => { const p = s.fo.pur[i]; return p.ok === 1 && p.ri > SEP.rStack && p.ri < SEP.rTop && p.tFeed >= 95 && discOf(s, i) === SEP.discs[discFor(s.fo.sett.rho)]; };
 

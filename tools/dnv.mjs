@@ -22,6 +22,7 @@ import { AC } from '../js/models/hvac.js';
 import { DW, levelAtCutOut } from '../js/models/domestic.js';
 import { PRV } from '../js/models/provision.js';
 import { SEP, interfaceR, discFor, discOf } from '../js/models/separator.js';
+import { CMP, interstage, tComp, xSat, xAmb } from '../js/models/compressor.js';
 import { fuelSums, fuelOnBoard, ciiRating } from '../js/models/voyage.js';
 import { hullFactors, trimOpt } from '../js/models/ship.js';
 
@@ -401,6 +402,27 @@ test('B-13', 'Table 4-4 item 2.1.1 (two heavy fuel oil separators; provided in a
       && tUp > 260 && tUp < 320 && lf > 1.2 && early === 0 && tSep - tUp >= SEP.tClose + SEP.tSeal - 2 && riL < SEP.rStack && wL > 4 * w0 && quiet && tJ >= 0 && dN === SEP.discs[want] && riN > SEP.rStack && riN < SEP.rTop && wN < 2 * w0
       && tB >= 0 && alarm(cs, 'FO-PUR1') && cp.flow === 0 && lost < 40;
     return { pass: !!pass, obs: `three hours: ${shots} discharges, speed down to ${(dip * SEP.rpm).toFixed(0)} r/min, sludge space up to ${((slMax / SEP.vSl) * 100).toFixed(0)} % full, ${(full * 100).toFixed(0)} % of the cat fines caught at ${f1(SEP.qMax)} m³/h and ${(half * 100).toFixed(0)} % at ${f2(SEP.qMax / 2)} m³/h; interface ${f1(ri * 1000)} mm (model against the balance: ${bal.toExponential(1)} m); No.2: full speed after ${tUp} s with up to ${(lf * 100).toFixed(0)} % motor load, oil let in ${tSep - tUp} s later, ${early ? 'BEFORE the seal' : 'never before the seal'}; fuel of 960 kg/m³ on the Ø ${SEP.discs[1]} mm disc: interface ${f1(riL * 1000)} mm, ${f1(wL * 100)} % of the water passes (before ${f1(w0 * 100)} %), ${quiet ? 'no alarm' : 'ALARM'}; Ø ${dN} mm fitted: ${f1(riN * 1000)} mm, ${f1(wN * 100)} %; oil at 64 °C: ${tB >= 0 ? 'seal lost, feed shut' : 'seal NOT lost'}, ${lost.toFixed(0)} l to the sludge tank` };
+  });
+
+test('B-14', 'Table 4-4 item 2.1.1 (two starting air compressors; provided in addition: the two stages, coolers, drains and protection of each machine)', 'Starting air compressors: pressure between the stages, temperatures, water, protection and automatic control',
+  'At sea take both compressors on hand control with the receivers at 26 bar. Start No.1: note when it is loaded and when air first passes the non-return valve, charge to 30 bar and time it. Near 30 bar read the pressure between the stages, the temperatures after each stage and each cooler, the air delivered and the motor load. Stop the machine and read the water drained. Repeat the run with the drain of the intercooler stuck open. On a healthy machine shut the cooling water and time the trip. Finally put both machines in AUTO against a leak and read the cut-in and stop pressures.',
+  'Loaded after eight seconds, delivery only once the pressure after the second stage has passed the receiver pressure. 26 to 30 bar in about ten minutes with roughly 300 m³/h of free air and a motor load below 100 %. The pressure between the stages is the one at which both stages move the same mass (within 3 %), the temperatures after the stages follow the polytropic relation (within 5 K), about 50 °C after each cooler. The water drained agrees within 15 % with what the air drawn in carried less what it can hold after the aftercooler. With the drain stuck open the pressure between the stages falls by more than a third, the second stage runs hotter and the delivery falls below two thirds. Without cooling water the machine trips on air temperature within two minutes. In AUTO the lead cuts in at 25 bar and stops at 30 bar.',
+  'Starting air is what the engine is manoeuvred with. The pressure between the stages and the temperatures are the readings by which an engineer judges a compressor; they must follow from the two stages themselves, so that every fault moves them in the right direction.',
+  () => {
+    const hand = () => { const b = ic('sea'), a = b.s.air; a.auto1 = 0; a.auto2 = 0; b.motor('mac1', 'stop'); b.motor('mac2', 'stop'); a.m1 *= 27.013 / (a.p1 + 1.013); a.m2 *= 27.013 / (a.p2 + 1.013); b.run(2); return b; };
+    const sim = hand(), s = sim.s, a = s.air, c = a.c[0], pA = s.env.pAmb || 1.013;
+    let tLoad = -1, tDel = -1, early = 0, wExp = 0, tCh = -1; const o0 = c.wOut; sim.motor('mac1', 'start');
+    for (let t = 0.5; t <= 1500 && tCh < 0; t += 0.5) { sim.run(0.5); if (tLoad < 0 && c.ld) tLoad = t; if (tDel < 0 && c.q > 0.01) tDel = t; if (c.q > 0.01 && c.pD < a.p1) early++; wExp += c.q * 0.5 * Math.max(0, xAmb(s.env) - xSat(c.tAc, c.pD + pA)); if (a.p1 >= 30) tCh = t; }
+    const pIs = interstage(c.pS, s.env.tER, c.pD + pA, c.tIc), dP = Math.abs(c.pI + pA - pIs) / pIs, dT1 = Math.abs(c.tLp - tComp(s.env.tER, (c.pI + pA) / c.pS)), dT2 = Math.abs(c.tHp - tComp(c.tIc, (c.pD + pA) / (c.pI + pA)));
+    const R = { pI: c.pI, tLp: c.tLp, tIc: c.tIc, tHp: c.tHp, tAc: c.tAc, fad: c.fad, lf: s.m.mac1.lf, kW: c.kW, q: c.q };
+    sim.motor('mac1', 'stop'); sim.run(15); const water = c.wOut - o0;
+    const d = hand(); d.fault('mac1_drain', 1); d.motor('mac1', 'start'); d.run(400); const D = d.s.air.c[0], dr = { pI: D.pI, tHp: D.tHp, q: D.q };
+    const nw = hand(); nw.motor('mac1', 'start'); nw.run(200); nw.valve('ltAux', 0); const tTrip = until(nw, (x) => !x.m.mac1.on, 300, 1), why = nw.s.air.c[0].trip; nw.run(5);
+    const au = ic('sea'), b = au.s.air; b.auto1 = 1; b.auto2 = 1; b.lead = 1; au.fault('air_leak', 1); const tIn = until(au, (x) => x.m.mac1.on, 3600, 1), pIn = b.p1, tOut = until(au, (x) => !x.m.mac1.on, 3600, 1), pOut = b.p1, lagOff = !au.s.m.mac2.on;
+    const pass = Math.abs(tLoad - CMP.tUnl) <= 1 && tDel > tLoad && early === 0 && tCh > 420 && tCh < 780 && R.fad > 290 && R.fad < 340 && R.lf > 0.85 && R.lf <= 1 && dP < 0.03 && dT1 < 5 && dT2 < 5 && R.tIc > 42 && R.tIc < 56 && R.tAc > 42 && R.tAc < 56
+      && Math.abs(water - wExp) < 0.15 * wExp && water > 0.1 && dr.pI < 0.66 * R.pI && dr.tHp > R.tHp + 10 && dr.q < 0.66 * R.q && tTrip >= 0 && tTrip < 120 && why === 'air temperature high' && alarm(nw.s, 'AIR-C1-TRIP')
+      && tIn >= 0 && tOut >= 0 && Math.abs(pIn - 25) < 0.3 && Math.abs(pOut - 30) < 0.3 && lagOff;
+    return { pass: !!pass, obs: `loaded after ${f1(tLoad)} s, air through the non-return valve after ${f1(tDel)} s; 26 to 30 bar in ${f1(tCh / 60)} min; at 30 bar: ${f2(R.pI)} bar between the stages (balance of the stages ${f2(pIs - pA)} bar), ${R.tLp.toFixed(0)} / ${R.tIc.toFixed(0)} / ${R.tHp.toFixed(0)} / ${R.tAc.toFixed(0)} °C after first stage / intercooler / second stage / aftercooler (polytropic relation within ${f1(Math.max(dT1, dT2))} K), ${R.fad.toFixed(0)} m³/h free air, ${f1(R.kW)} kW, motor load ${(R.lf * 100).toFixed(0)} %; water drained ${f2(water)} l against ${f2(wExp)} l from the humidity balance; drain stuck open: ${f2(dr.pI)} bar between the stages, ${dr.tHp.toFixed(0)} °C after the second stage, ${((dr.q / R.q) * 100).toFixed(0)} % of the air; no cooling water: trip (${why}) after ${tTrip.toFixed(0)} s; AUTO against a leak: in at ${f1(pIn)} bar, out at ${f1(pOut)} bar, lag compressor at rest` };
   });
 
 // ------------------------------------------------------------------ Table 4-5 operating environment

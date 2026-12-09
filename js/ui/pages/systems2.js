@@ -23,6 +23,14 @@ export function air(host, ui) {
   m.tank(480, 140, 220, 120, { label: 'STARTING AIR RECEIVER 1', level: (s) => s.air.p1 / 32, text: (s) => fmt(s.air.p1, 1) + ' bar', kind: 'air' });
   m.tank(480, 300, 220, 120, { label: 'STARTING AIR RECEIVER 2', level: (s) => s.air.p2 / 32, text: (s) => fmt(s.air.p2, 1) + ' bar', kind: 'air' });
   const main = (s) => s.air.pMain > 1;
+  // drains of the receivers
+  const DR = ['', 'WATER is coming', 'air only'];
+  for (const [k, y] of [[1, 250], [2, 410]]) {
+    m.pipe([[700, y], [746, y]], 'sw', (s) => s.air.drn[k - 1] > 0, { thin: true });
+    m.valve(760, y, `airRec${k}Drn`, { label: 'Drain', ly: 24, name: `No.${k} air receiver drain valve` });
+    m.dyn(760, y + 40, (s) => DR[s.air.drn[k - 1]], { cls: 'note', anchor: 'middle' });
+  }
+  m.button(60, 120, 330, 30, 'OPEN THE PAGE STARTING AIR COMPRESSORS', () => ui.go('compressor'));
   m.pipe([[700, 200], [860, 200]], 'air', (s) => s.v.airRec1Out && s.me.airFlow > 0); m.pipe([[700, 360], [860, 360]], 'air', (s) => s.v.airRec2Out && s.me.airFlow > 0);
   m.valve(780, 200, 'airRec1Out', { label: 'Outlet', name: 'No.1 air receiver outlet valve' }); m.valve(780, 360, 'airRec2Out', { label: 'Outlet', name: 'No.2 air receiver outlet valve' });
   m.pipe([[860, 140], [860, 620]], 'air', null);
@@ -37,10 +45,11 @@ export function air(host, ui) {
   m.box(1200, 400, 360, 90, 'DIESEL GENERATORS STARTING AIR');
   m.val(1220, 440, { label: 'Pressure', fn: (s) => s.air.pDg, unit: 'bar', w: 100 });
   m.pipe([[860, 620], [1200, 620]], 'air', null); m.valve(1010, 620, 'airCtl', { label: 'Reducing station 30 / 7 bar', name: 'Control air reducing station inlet' });
-  m.box(1200, 580, 360, 150, 'CONTROL AIR');
+  m.box(1200, 580, 360, 190, 'CONTROL AIR');
   m.val(1220, 620, { label: 'Control air', fn: (s) => s.air.pCtl, unit: 'bar', dec: 2, w: 100, alarm: 'AIR-CTL-L' });
   m.valve(1400, 640, 'meCtlAir', { label: 'To ME manoeuvring system', name: 'Control air to manoeuvring system' });
-  m.text(1220, 700, 'Pneumatic valves, governor, safety system', { cls: 'note' });
+  m.val(1220, 700, { label: 'Dew point after drier', fn: (s) => s.air.dew, unit: '°C', w: 120, alarm: 'AIR-CTL-DEW' });
+  m.text(1220, 756, 'Pneumatic valves, governor, safety system', { cls: 'note' });
   // emergency
   m.box(60, 520, 720, 220, 'EMERGENCY AIR (for dead-ship start)');
   m.pump(150, 630, 'eac', { sym: 'M', symText: 'C', r: 22, label: 'Emergency compressor (ESB)', ly: 40 });

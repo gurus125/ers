@@ -7,6 +7,62 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.23.0 – 2026-12-09
+
+Starting air compressors in detail: two stages, coolers, drains, water, protection.
+
+The main air compressors were a delivery that fell a little with the receiver pressure. They are
+now two-stage machines whose readings follow from the two cylinders.
+
+- **The two stages** (`js/models/compressor.js`). Each stage draws in what its swept volume, its
+  speed and the volumetric efficiency of a cylinder with clearance allow,
+  ηv = 1 − c((p2/p1)^(1/n) − 1). The pressure between the stages is not set by anything: it
+  follows from the mass balance of the intercooler and settles where the second stage takes away
+  what the first delivers, about 5 bar with 30 bar in the receivers. Leaking valves of either
+  stage, a clogged suction filter, a warm intercooler or a drain that does not shut each move it in
+  their own direction; that is how such a machine is read on board.
+- **Temperatures, work and heat.** Compression is polytropic (n = 1.25): about 170 °C after each
+  stage, 50 °C after each cooler. The shaft power follows from the work of the two stages, the
+  motor load from it (96 % at 30 bar). Intercooler and aftercooler are heat exchangers on the LT
+  water; their heat, about 40 kW a machine, is now a load of the LT circuit computed by the
+  model. Without cooling water the air temperature after the second stage reaches the trip
+  (215 °C) within two minutes; the alarm comes at 190 °C.
+- **Start, drains, relief valves.** A machine starts unloaded with its drains open and is loaded
+  after eight seconds; air passes the non-return valve only when the pressure after the second
+  stage has passed the receiver pressure. The drains open for a few seconds every quarter of an
+  hour and at each stop. Relief valves after the first stage (7.5 bar) and the second (33 bar):
+  a compressor started against shut filling valves blows off.
+- **Water.** The air is drawn in with the humidity of the outside air. After each cooler it can
+  hold only what saturation at that pressure and temperature allows; the rest collects in the
+  separators and leaves with the drains: about a third of a litre in ten minutes of running in
+  temperate air, four times that in the tropics. More condenses when the air cools down in the receivers,
+  which now collect water and have drain valves: first water comes, then air. With blocked
+  automatic drains the separators fill and the water is carried over into the receivers.
+- **Control air drier.** The dew point of the control air is 3 °C with the drier; without it (no
+  power, or the new malfunction) it is what the expansion from receiver pressure to 7 bar leaves,
+  about 14 °C, and an alarm comes.
+- New page *Starting air compressors*: the way of the air through both machines, lamps for loaded,
+  drains and relief valves, the cause of a trip and its reset, fourteen readings a machine, the
+  indicator diagrams of both cylinders against compression in one stage, receiver pressures and
+  drains, water in the intake air, dew point. The page *Compressed air* has the receiver drains,
+  the dew point and a button to the new page.
+- Nine new alarms (air temperature, lubricating oil pressure, trip and long running for each
+  compressor, dew point of the control air), fifteen new malfunctions (second-stage valves,
+  intercooler, suction filter, drain stuck open, drains blocked, unloader, oil pump for each
+  compressor; control air drier), eleven new maintenance jobs. The existing malfunction of worn
+  valves is now the first stage; the valve overhaul covers both stages.
+- Exercise 32 (two compressors, two faults to be read from the gauges, receivers full of water),
+  a twentieth guided procedure (test run of the stand-by compressor, draining the receivers),
+  check-list 43, three conditions for the exercise editor.
+- Functional test B-14 (37 tests). `tools/compressor.mjs` in `npm test`; browser check of the page.
+- States saved by earlier releases are taken over with the compressors at rest.
+
+Swept volumes, clearances, the polytropic index, cooler data and all settings are the simulator's
+own, chosen for a machine of about 300 m³/h; they are not the data of a particular make. Against
+the earlier model the delivery is a little lower at low receiver pressures and a little higher
+near 30 bar. The emergency
+compressor is unchanged.
+
 ## 1.22.0 – 2026-12-09
 
 Fuel separators in detail: bowl, water seal, gravity disc, sludge discharge, separation after Stokes.

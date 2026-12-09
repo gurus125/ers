@@ -16,6 +16,7 @@ import { hvac } from './pages/hvac.js';
 import { domestic } from './pages/domestic.js';
 import { provision } from './pages/provision.js';
 import { separator } from './pages/separator.js';
+import { compressor } from './pages/compressor.js';
 import { bridge } from './pages/bridge.js';
 import { voyage, reports } from './pages/voyage.js';
 import { maintenance } from './pages/maint.js';
@@ -51,6 +52,7 @@ export const PAGES = [
   P('transfer', 'Systems', 'Fuel transfer & purifiers', transfer),
   P('separator', 'Systems', 'Fuel separators', separator),
   P('air', 'Systems', 'Compressed air', air, ['AIR']),
+  P('compressor', 'Systems', 'Starting air compressors', compressor),
   P('steam', 'Systems', 'Steam plant', steam, ['STEAM']),
   P('lab', 'Systems', 'Water treatment & laboratory', lab),
   P('bilge', 'Systems', 'Bilge & OWS', bilge, ['AUX']),

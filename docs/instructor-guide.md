@@ -1058,7 +1058,43 @@
 - Feed temperature low with the steam valve open: the heater of that purifier. Colder oil is thicker: fewer cat fines are caught and the boundary moves outwards. Reduce the throughput or change over, and have the heater cleaned.
 - Prove a purifier after the work: separating, boundary under the green band, feed at 95 °C or more.
 
-## Guided procedures (19)
+### 32. Starting air compressors: reading a two-stage machine
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · operate main and auxiliary machinery and associated control systems · maintenance and repair of shipboard machinery · A-III/2 |
+| Initial condition | Full away at sea |
+| Time allowed | 150 min (simulated) |
+
+**Briefing.** At sea in the tropics, 32 °C and very humid, one day before arrival. The starting air receivers stand at 23 bar and No.1 compressor (lead) has been running for a long time without getting them up. No.2 has hardly run on this passage. Nobody can remember when the receivers were last drained. Find out what is wrong with each compressor from its readings, have it put right under a permit to work, prove each machine after its repair and leave the plant ready for the manoeuvring: both compressors in AUTO, receivers charged and free of water.
+
+**Programmed events** at 1:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| No.1 compressor: automatic drain valves overhauled under a permit | 15 | action |
+| No.2 compressor: intercooler cleaned under a permit | 15 | action |
+| No.1 proven after the work: two minutes loaded with 4 to 6 bar between the stages and less than 185 °C after the second stage | 10 | action |
+| No.2 proven after the work in the same way | 10 | action |
+| Both receivers drained until only air came, drain valves shut again | 10 | action |
+| Plant left ready: both compressors in AUTO, unlocked, not tripped, receivers above 25 bar | 15 | after 10:00 |
+| Starting air never below 20 bar | 15 | maintain |
+| No compressor run into its air temperature trip | 10 | maintain |
+
+**Malfunctions to be diagnosed (5 points each):** Compressed air – No.1 air compressor: drain valve of the intercooler stuck open; Compressed air – No.2 air compressor: intercooler fouled.
+
+**Guidance for the trainee (shown on request):**
+
+- The pressure between the stages is set by nothing but the two stages themselves: it is where the second stage takes away what the first delivers. Too low: the first stage delivers too little (its valves, the suction filter) or air is lost between the stages (a drain that does not shut). Too high: the second stage does not take it away (its valves, or warm, thin air after a fouled intercooler).
+- A healthy machine at 25 to 30 bar shows 4.5 to 5.5 bar between the stages, about 50 °C after each cooler and 150 to 180 °C after the second stage.
+- A higher pressure ratio in a stage means a hotter air at its end: with a low pressure between the stages the second stage has to do most of the compression and its air temperature rises towards the alarm.
+- Take one compressor out at a time: AUTO off, stop, lock off, then the permit on the page Maintenance & running hours. Make the other one the lead.
+- An air temperature alarm is the time to stop that machine by hand and to look at the temperatures after the coolers. At 215 °C it trips.
+- Proving a machine: run it loaded for two minutes and compare its readings with the healthy values. Then back to AUTO.
+- Open the drain of each receiver until only air comes, then shut it. In this air every kilogram drawn in carries about 26 g of water: a compressor separates some nine litres for every hour it runs, and the air still gives off water when it cools down in the receivers.
+
+## Guided procedures (20)
 
 For the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. Procedures that begin from a situation (water in the bilges, a bunker barge alongside, a black-out, a scavenge fire) set it when the initial condition is loaded with the button on their page; the two emergencies can so be practised by a trainee alone, as often as needed, before they are met in a scored exercise. A procedure followed is noted in the event log (`GUIDE`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.
 
@@ -1336,7 +1372,24 @@ From the initial condition *Full away at sea*, with this situation set when it i
 10. No.2 holds the service alone: separating without an alarm
 11. No water seal lost *(to hold throughout)*
 
-## Malfunction library (283)
+### Starting air compressors: test run of the stand-by machine, draining the receivers
+
+From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: At sea. No.1 compressor is the lead and keeps the receivers between 25 and 30 bar; No.2 has not run for a week. The receivers have not been drained for some days. A starting air compressor brings the air to 30 bar in two steps and cools it after each. The gauge between the stages is the one to read first: nothing sets that pressure but the two stages themselves, so it moves as soon as one of them, a cooler or a drain is not in order. The machine starts unloaded with its drains open and is loaded after a few seconds. Air that is compressed and cooled can hold only a fraction of its water: the rest is drained at the separators, and what condenses later in the receivers has to be let out by hand.
+
+1. Cooling water through the coolers: LT water to the auxiliaries open, a pump running
+2. Take No.2 compressor out of AUTO
+3. Start No.2 by hand: it runs unloaded with its drains open, lubricating oil pressure above 2 bar
+4. After eight seconds the lamp "Loaded": the drains shut and the pressures rise
+5. Pressure between the stages 4 to 6 bar: both stages do their share
+6. After two minutes: air after the second stage steady below 185 °C, below 60 °C after each cooler
+7. Look at the indicator diagrams of No.2: two loops, the second left of the dashed line
+8. Stop No.2 by hand: the drains open and empty the separators
+9. No.2 back in AUTO and made the lead compressor for this week
+10. Drain receiver 1 until only air comes, then shut the drain
+11. Drain receiver 2 in the same way
+12. Starting air above 25 bar *(to hold throughout)*
+
+## Malfunction library (298)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -1479,8 +1532,23 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 |---|---|---|
 | Starting air system leakage | variable |  |
 | Control air leakage | variable |  |
-| No.1 air compressor valves worn (low capacity) | variable |  |
-| No.2 air compressor valves worn (low capacity) | variable |  |
+| No.1 air compressor: first-stage valves leaking (low capacity) | variable | Long charging, pressure between the stages low, second-stage temperature high; overhaul the valves |
+| No.2 air compressor: first-stage valves leaking (low capacity) | variable | Long charging, pressure between the stages low, second-stage temperature high; overhaul the valves |
+| No.1 air compressor: second-stage valves leaking | variable | Pressure between the stages high, relief valve of the first stage lifting, long charging; overhaul the valves |
+| No.1 air compressor: intercooler fouled | variable | Air after the intercooler warm, air temperature after the second stage high up to the trip; clean the intercooler |
+| No.1 air compressor: suction filter clogged | variable | Suction pressure after the filter low, capacity low, pressure between the stages low; renew the filter element |
+| No.1 air compressor: drain valve of the intercooler stuck open | variable | Air blowing from the drain, pressure between the stages low, second-stage temperature high, long charging; overhaul the drain valves |
+| No.1 air compressor: automatic drain valves blocked | on/off | No condensate drained, water carried over into the receivers; overhaul the drain valves, drain the receivers |
+| No.1 air compressor: unloader stuck (runs without delivering) | on/off | Compressor runs with a low motor load, no pressure between the stages, receiver pressure not rising; overhaul the unloader |
+| No.1 air compressor: lubricating oil pressure falling (worn pump) | variable | Oil pressure low alarm, trip of the compressor; renew the oil pump |
+| No.2 air compressor: second-stage valves leaking | variable | Pressure between the stages high, relief valve of the first stage lifting, long charging; overhaul the valves |
+| No.2 air compressor: intercooler fouled | variable | Air after the intercooler warm, air temperature after the second stage high up to the trip; clean the intercooler |
+| No.2 air compressor: suction filter clogged | variable | Suction pressure after the filter low, capacity low, pressure between the stages low; renew the filter element |
+| No.2 air compressor: drain valve of the intercooler stuck open | variable | Air blowing from the drain, pressure between the stages low, second-stage temperature high, long charging; overhaul the drain valves |
+| No.2 air compressor: automatic drain valves blocked | on/off | No condensate drained, water carried over into the receivers; overhaul the drain valves, drain the receivers |
+| No.2 air compressor: unloader stuck (runs without delivering) | on/off | Compressor runs with a low motor load, no pressure between the stages, receiver pressure not rising; overhaul the unloader |
+| No.2 air compressor: lubricating oil pressure falling (worn pump) | variable | Oil pressure low alarm, trip of the compressor; renew the oil pump |
+| Control air drier failed | on/off | Dew point of the control air rising; repair the drier |
 
 ### Electrical
 
@@ -1693,7 +1761,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 | Provision Rooms Defrost Heaters: overload trip | on/off |  |
 
-## Alarm list (285)
+## Alarm list (294)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -1782,6 +1850,15 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | AIR-ST-L | Starting air pressure low | < 15 | 3 |
 | AIR-CTL-L | Control air pressure low | < 5.5 | 3 |
 | AIR-SV | Air receiver safety valve lifting | status | 1 |
+| AIR-C1-T | No.1 air compressor air temperature high (second stage) | > 190 | 5 |
+| AIR-C1-LO | No.1 air compressor lubricating oil pressure low | < 1.2 | 3 |
+| AIR-C1-TRIP | No.1 air compressor tripped | status | 1 |
+| AIR-C1-RUN | No.1 air compressor running long (stop pressure not reached) | status | 5 |
+| AIR-C2-T | No.2 air compressor air temperature high (second stage) | > 190 | 5 |
+| AIR-C2-LO | No.2 air compressor lubricating oil pressure low | < 1.2 | 3 |
+| AIR-C2-TRIP | No.2 air compressor tripped | status | 1 |
+| AIR-C2-RUN | No.2 air compressor running long (stop pressure not reached) | status | 5 |
+| AIR-CTL-DEW | Control air dew point high (drier) | > 10 | 60 |
 | EL-BLACKOUT | BLACK-OUT - main switchboard dead | status | 0 |
 | EL-FL | Main bus frequency low | < 58 | 3 |
 | EL-FH | Main bus frequency high | > 62 | 3 |

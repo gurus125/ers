@@ -93,8 +93,19 @@ J('bowl_dpur', 'Fuel', 'MDO purifier: clean the bowl, renew the seal rings', 2, 
 
 J('airleak', 'Compressed air', 'Starting air system: find and repair the leak', 1.5, [], ['air_leak']);
 J('ctlair', 'Compressed air', 'Control air system: find and repair the leak', 1, [], ['ctl_air_leak']);
-J('valv_mac1', 'Compressed air', 'No.1 main air compressor: overhaul the valves', 3, [locked('mac1')], ['mac1_wear'], { int: 1000, key: 'mac1' });
-J('valv_mac2', 'Compressed air', 'No.2 main air compressor: overhaul the valves', 3, [locked('mac2')], ['mac2_wear'], { int: 1000, key: 'mac2' });
+J('valv_mac1', 'Compressed air', 'No.1 main air compressor: overhaul the valves', 3, [locked('mac1')], ['mac1_wear', 'mac1_hpv'], { int: 1000, key: 'mac1' });
+J('valv_mac2', 'Compressed air', 'No.2 main air compressor: overhaul the valves', 3, [locked('mac2')], ['mac2_wear', 'mac2_hpv'], { int: 1000, key: 'mac2' });
+J('cool_mac1', 'Compressed air', 'No.1 main air compressor: clean the intercooler', 3, [locked('mac1')], ['mac1_ic']);
+J('filt_mac1', 'Compressed air', 'No.1 main air compressor: renew the suction filter element', 0.5, [locked('mac1')], ['mac1_filter']);
+J('drain_mac1', 'Compressed air', 'No.1 main air compressor: overhaul the automatic drain valves', 1.5, [locked('mac1')], ['mac1_drain', 'mac1_blk']);
+J('unl_mac1', 'Compressed air', 'No.1 main air compressor: overhaul the unloader', 1.5, [locked('mac1')], ['mac1_unl']);
+J('lo_mac1', 'Compressed air', 'No.1 main air compressor: renew the lubricating oil pump, change the oil', 2, [locked('mac1')], ['mac1_lo']);
+J('cool_mac2', 'Compressed air', 'No.2 main air compressor: clean the intercooler', 3, [locked('mac2')], ['mac2_ic']);
+J('filt_mac2', 'Compressed air', 'No.2 main air compressor: renew the suction filter element', 0.5, [locked('mac2')], ['mac2_filter']);
+J('drain_mac2', 'Compressed air', 'No.2 main air compressor: overhaul the automatic drain valves', 1.5, [locked('mac2')], ['mac2_drain', 'mac2_blk']);
+J('unl_mac2', 'Compressed air', 'No.2 main air compressor: overhaul the unloader', 1.5, [locked('mac2')], ['mac2_unl']);
+J('lo_mac2', 'Compressed air', 'No.2 main air compressor: renew the lubricating oil pump, change the oil', 2, [locked('mac2')], ['mac2_lo']);
+J('ctldrier', 'Compressed air', 'Control air drier: repair', 1.5, [], ['ctl_drier']);
 
 for (let i = 0; i < 3; i++) {
   const k = i + 1;

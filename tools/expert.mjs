@@ -332,6 +332,21 @@ const PLAYS = {
     // back to one purifier, the other one stand-by
     sim.valve('hpur2Feed', 0); sim.motor('hpur2', 'stop'); sim.run(120);
   },
+  compressor({ sim, at, wait, report }) {
+    const done = (id) => (s) => s.mt.hist.some((r) => r.id === id && r.res === 'done'), permit = (id) => { sim.set('mt.req', 'start:' + id, 'Permit to work signed'); wait(done(id), 3000, 5); };
+    const out = (k) => { sim.set('air.auto' + k, 0, `No.${k} air compressor AUTO`); sim.motor('mac' + k, 'stop'); sim.set(`m.mac${k}.iso`, 1, 'Isolator locked off'); };
+    const prove = (k) => { sim.set(`m.mac${k}.iso`, 0, 'Isolator closed'); sim.motor('mac' + k, 'start'); wait((s) => s.air.c[k - 1].tOn > 130, 300, 2); sim.run(10); sim.set('air.auto' + k, 1, `No.${k} air compressor AUTO`); };
+    // No.1: little pressure between the stages, air blowing from the intercooler drain
+    at(180); report('mac1_drain'); sim.set('air.lead', 2, 'Lead compressor'); out(1); sim.set('mt.req', 'start:drain_mac1', 'Permit to work signed');
+    // No.2 now charges: its air temperature alarm comes, stop it before the trip
+    wait((s) => !!(s.al.st['AIR-C2-T'] && s.al.st['AIR-C2-T'].a) || done('drain_mac1')(s), 2400, 2);
+    report('mac2_ic'); out(2);
+    wait(done('drain_mac1'), 3000, 5); prove(1); sim.set('air.lead', 1, 'Lead compressor');
+    permit('cool_mac2'); prove(2);
+    // the receivers
+    for (const k of [1, 2]) { sim.valve(`airRec${k}Drn`, 1); wait((s) => s.air.drn[k - 1] === 2, 300, 1); sim.valve(`airRec${k}Drn`, 0); }
+    wait((s) => s.air.p1 > 25.5 && s.air.p2 > 25.5, 3600, 5);
+  },
   provision({ sim, at, wait, report }) {
     at(500); sim.set('ref.n', 2, 'Provision plant: both compressors (pull-down)');
     at(900); report('ref_sol'); sim.set('mt.req', 'start:refsol', 'Permit to work signed');

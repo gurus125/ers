@@ -190,6 +190,18 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   T('No.2 in service alone, No.1 running down, no alarm of the purifiers', s.fo.pur[1].ok === 1 && !s.m.hpur1.on && !Object.keys(s.al.st).some((k) => k.startsWith('FO-PUR') && s.al.st[k].a), `interface ${(s.fo.pur[1].ri * 1000).toFixed(1)} mm`);
 }
 
+{
+  const g = GUIDE_BY_ID.airtest, sim = start(g), s = sim.s;
+  T('compressor test run: No.1 the lead, No.2 at rest in AUTO, water in both receivers', s.air.lead === 1 && !s.m.mac2.on && s.air.w1 > 2 && s.air.w2 > 2, `${s.air.p1.toFixed(1)} bar, ${s.air.w1.toFixed(1)} and ${s.air.w2.toFixed(1)} l of water`);
+  const r = follow(sim, 'airtest', (x) => {
+    x.set('air.auto2', 0, 'No.2 air compressor AUTO'); x.motor('mac2', 'start'); until(x, (q) => q.air.c[1].tOn > 155, 300, 1); x.motor('mac2', 'stop'); x.run(10);
+    x.set('air.auto2', 1, 'No.2 air compressor AUTO'); x.set('air.lead', 2, 'Lead compressor');
+    for (const k of [1, 2]) { x.valve(`airRec${k}Drn`, 1); until(x, (q) => q.air.drn[k - 1] === 2, 120, 1); x.valve(`airRec${k}Drn`, 0); }
+    x.run(20);
+  }); report(r);
+  T('No.2 proven and the lead, receivers free of water, no alarm of the air plant', s.air.lead === 2 && s.air.w1 === 0 && s.air.w2 === 0 && !Object.keys(s.al.st).some((k) => k.startsWith('AIR-') && s.al.st[k].a), `${s.air.p1.toFixed(1)} bar`);
+}
+
 // ---------------- emergencies ----------------
 {
   const g = GUIDE_BY_ID.blackout, sim = start(g), s = sim.s;

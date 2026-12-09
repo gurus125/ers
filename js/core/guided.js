@@ -329,6 +329,26 @@ export const GUIDES = [
       { text: 'No water seal lost', page: 'separator', keep: true, done: (s) => !s.fo.pur.some((p) => p.al) },
     ],
   },
+  {
+    id: 'airtest', ic: 'sea', title: 'Starting air compressors: test run of the stand-by machine, draining the receivers',
+    situation: 'At sea. No.1 compressor is the lead and keeps the receivers between 25 and 30 bar; No.2 has not run for a week. The receivers have not been drained for some days.',
+    prepare: (sim) => { const a = sim.s.air; a.lead = 1; a.auto1 = 1; a.auto2 = 1; a.m1 *= 27.5 / (a.p1 + 1.013); a.m2 *= 27.5 / (a.p2 + 1.013); a.w1 = 3; a.w2 = 2.5; },
+    intro: 'A starting air compressor brings the air to 30 bar in two steps and cools it after each. The gauge between the stages is the one to read first: nothing sets that pressure but the two stages themselves, so it moves as soon as one of them, a cooler or a drain is not in order. The machine starts unloaded with its drains open and is loaded after a few seconds. Air that is compressed and cooled can hold only a fraction of its water: the rest is drained at the separators, and what condenses later in the receivers has to be let out by hand.',
+    steps: [
+      { text: 'Cooling water through the coolers: LT water to the auxiliaries open, a pump running', page: 'compressor', done: (s) => !!s.v.ltAux && s.lt.flow > 40 },
+      { text: 'Take No.2 compressor out of AUTO', page: 'compressor', once: true, done: (s) => !s.air.auto2 },
+      { text: 'Start No.2 by hand: it runs unloaded with its drains open, lubricating oil pressure above 2 bar', page: 'compressor', once: true, done: (s) => !!s.m.mac2.on && s.air.c[1].pLo > 2 },
+      { text: 'After eight seconds the lamp "Loaded": the drains shut and the pressures rise', page: 'compressor', once: true, done: (s) => !!s.m.mac2.on && !!s.air.c[1].ld },
+      { text: 'Pressure between the stages 4 to 6 bar: both stages do their share', page: 'compressor', once: true, done: (s) => !!s.air.c[1].ld && s.air.c[1].pI > 4 && s.air.c[1].pI < 6 },
+      { text: 'After two minutes: air after the second stage steady below 185 °C, below 60 °C after each cooler', page: 'compressor', once: true, done: (s) => { const c = s.air.c[1]; return !!c.ld && c.tOn > 120 && c.tHp > 120 && c.tHp < 185 && c.tIc < 60 && c.tAc < 60; } },
+      { text: 'Look at the indicator diagrams of No.2: two loops, the second left of the dashed line', page: 'compressor', once: true, done: (s) => !!s.air.c[1].ld && s.air.c[1].tOn > 150 },
+      { text: 'Stop No.2 by hand: the drains open and empty the separators', page: 'compressor', once: true, done: (s) => !s.m.mac2.on && s.air.c[1].tHp > 80 && s.air.c[1].pI < 0.3 },
+      { text: 'No.2 back in AUTO and made the lead compressor for this week', page: 'compressor', done: (s) => !!s.air.auto2 && !!s.air.auto1 && s.air.lead === 2 },
+      { text: 'Drain receiver 1 until only air comes, then shut the drain', page: 'compressor', done: (s) => s.air.w1 < 0.05 && !s.v.airRec1Drn },
+      { text: 'Drain receiver 2 in the same way', page: 'compressor', done: (s) => s.air.w2 < 0.05 && !s.v.airRec2Drn },
+      { text: 'Starting air above 25 bar', page: 'compressor', keep: true, done: (s) => s.air.pMain > 25 },
+    ],
+  },
 ];
 const cushionOk = (s) => levelAtCutOut(s.dw.pV) >= 0.62 && levelAtCutOut(s.dw.pV) <= 0.78;
 export const GUIDE_BY_ID = Object.fromEntries(GUIDES.map((g) => [g.id, g]));

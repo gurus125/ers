@@ -66,7 +66,7 @@ export function stepCooling(s, dt) {
   let qDg = 0;
   for (const g of s.el.gen) if (g.n > 0.3) qDg += g.qCool ?? (Math.max(g.p, 0) * 0.62 + 55) * 1000;
   let qAux = 20e3;
-  if (m.mac1.on) qAux += 30e3; if (m.mac2.on) qAux += 30e3;
+  qAux += s.air.c ? s.air.c[0].qW + s.air.c[1].qW : 0;       // coolers and jackets of the starting air compressors
   qAux += s.ac ? s.ac.qCd : 0;                        // condenser of the air conditioning plant
   qAux += (s.ref ? s.ref.qCond : 0);
   qAux += s.stm.qDump || 0;

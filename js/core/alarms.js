@@ -12,6 +12,7 @@ import { AC } from '../models/hvac.js';
 import { DW } from '../models/domestic.js';
 import { PRV } from '../models/provision.js';
 import { SEP } from '../models/separator.js';
+import { CMP } from '../models/compressor.js';
 const A = [];
 const def = (tag, text, grp, fn, type, lim, dly = 2, inh = null, act = '') => A.push({ tag, text, grp, fn, type, lim, dly, inh, act });
 
@@ -104,6 +105,15 @@ def('FO-PUR2-N', 'No.2 HFO purifier bowl speed low', 'FUEL', (s) => (s.m.hpur2.o
 def('AIR-ST-L', 'Starting air pressure low', 'AIR', (s) => s.air.pMain, 'lo', 15, 3);
 def('AIR-CTL-L', 'Control air pressure low', 'AIR', (s) => s.air.pCtl, 'lo', 5.5, 3);
 def('AIR-SV', 'Air receiver safety valve lifting', 'AIR', (s) => s.air.sv, 'on', 1, 1);
+def('AIR-C1-T', 'No.1 air compressor air temperature high (second stage)', 'AIR', (s) => s.air.c[0].tHp, 'hi', CMP.tAl, 5);
+def('AIR-C1-LO', 'No.1 air compressor lubricating oil pressure low', 'AIR', (s) => (s.m.mac1.on && s.air.c[0].tOn > 15 ? s.air.c[0].pLo : 9), 'lo', CMP.pLoAl, 3);
+def('AIR-C1-TRIP', 'No.1 air compressor tripped', 'AIR', (s) => (s.air.c[0].trip ? 1 : 0), 'on', 1, 1);
+def('AIR-C1-RUN', 'No.1 air compressor running long (stop pressure not reached)', 'AIR', (s) => (s.air.c[0].tOn > CMP.tLong ? 1 : 0), 'on', 1, 5);
+def('AIR-C2-T', 'No.2 air compressor air temperature high (second stage)', 'AIR', (s) => s.air.c[1].tHp, 'hi', CMP.tAl, 5);
+def('AIR-C2-LO', 'No.2 air compressor lubricating oil pressure low', 'AIR', (s) => (s.m.mac2.on && s.air.c[1].tOn > 15 ? s.air.c[1].pLo : 9), 'lo', CMP.pLoAl, 3);
+def('AIR-C2-TRIP', 'No.2 air compressor tripped', 'AIR', (s) => (s.air.c[1].trip ? 1 : 0), 'on', 1, 1);
+def('AIR-C2-RUN', 'No.2 air compressor running long (stop pressure not reached)', 'AIR', (s) => (s.air.c[1].tOn > CMP.tLong ? 1 : 0), 'on', 1, 5);
+def('AIR-CTL-DEW', 'Control air dew point high (drier)', 'AIR', (s) => (s.air.pCtl > 1 ? s.air.dew : 0), 'hi', CMP.dewAl, 60);
 // ---- electrical ----
 def('EL-BLACKOUT', 'BLACK-OUT - main switchboard dead', 'ELEC', (s) => (s.el.bus.live ? 0 : 1), 'on', 1, 0, (s) => !s.el.wasLive);
 def('EL-FL', 'Main bus frequency low', 'ELEC', (s) => s.el.bus.f, 'lo', 58, 3, (s) => !bus(s));

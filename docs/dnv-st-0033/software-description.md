@@ -1,6 +1,6 @@
 # Description of Functions Covered by Software
 
-*Engine Room Simulator 1.22.0. Document required by DNV-ST-0033 [1.8.2.5].*
+*Engine Room Simulator 1.23.0. Document required by DNV-ST-0033 [1.8.2.5].*
 
 ## 1. Software modules and versions
 
@@ -11,9 +11,9 @@ separately versioned modules: every station loads the same files from the server
 | Hardware unit | Software | Version |
 |---|---|---|
 | Trainee and instructor station | Web browser (Chrome, Edge or Firefox, current release) | as installed – record in the equipment list |
-| | Engine Room Simulator application (`index.html`, `css/`, `js/`, `ics/`) | 1.22.0 |
+| | Engine Room Simulator application (`index.html`, `css/`, `js/`, `ics/`) | 1.23.0 |
 | Server | Node.js runtime | 18 or later |
-| | `tools/serve.mjs` – file server, classroom relay, results store | 1.22.0 |
+| | `tools/serve.mjs` – file server, classroom relay, results store | 1.23.0 |
 
 The application uses no third-party libraries. Its parts:
 
@@ -21,13 +21,13 @@ The application uses no third-party libraries. Its parts:
 |---|---|---|
 | Simulation kernel | `js/core/sim.js` | Plant state, fixed-step integration, operator command interface, freeze and time factor, snapshot and restore |
 | Plant definition | `js/core/plant.js` | Vessel particulars, motors, feeders, telegraph |
-| Physical models | `js/models/*.js` | Twenty-four model files, see section 3 |
-| Alarm system | `js/core/alarms.js` | 285 alarm points with limits, delays, inhibits and safety actions; channel test; dead-man alarm and unattended-machinery functions |
-| Malfunctions | `js/core/faults.js` | Library of 283 malfunctions and their scheduling |
+| Physical models | `js/models/*.js` | Twenty-five model files, see section 3 |
+| Alarm system | `js/core/alarms.js` | 294 alarm points with limits, delays, inhibits and safety actions; channel test; dead-man alarm and unattended-machinery functions |
+| Malfunctions | `js/core/faults.js` | Library of 298 malfunctions and their scheduling |
 | Exercises | `js/core/scenarios.js` | Exercise definitions, programmed events, scoring |
 | Instructor exercises | `js/core/custom.js` | Library of plant conditions, validation and compilation of instructor-defined exercises |
 | Recorder | `js/core/recorder.js` | Key frames, action journal, replay, recording files |
-| User interface | `js/ui/*.js`, `js/ui/pages/*.js` | Mimic toolkit, 46 pages, pop-up panels, trends, sound |
+| User interface | `js/ui/*.js`, `js/ui/pages/*.js` | Mimic toolkit, 47 pages, pop-up panels, trends, sound |
 | Classroom client | `js/ui/net.js` | Station status, instructor commands, messages, results |
 | Plant link | `js/ui/link.js` | One plant on several windows and stations: publication of the plant, panels that show and operate it, rights of the roles |
 | Initial conditions | `ics/*.json` | Five complete plant states |
@@ -119,7 +119,8 @@ J moment of inertia, V volume, c specific heat. Units are SI with bar, °C, kW, 
 | Lubrication (`lube.js`) | Pump and system curves, filter differential pressure with fouling and by-pass, viscosity–temperature relation, bearing and piston-cooling heat pick-up, cylinder oil feed, stern tube, purifier |
 | Fuel (`fuel.js`) | Tank volume and heat balances with heating coils, thermal expansion of the heated oil; transfer; density at 15 °C of the fuel carried from the delivery through the tanks; cat fines (aluminium + silicon) as a concentration carried through bunker, settling and service tanks, the circulation loop and the engine, removed by the purifiers with an efficiency that falls with the throughput and the oil temperature; pressurised supply and circulation with mixing tank; viscosity from the Walther (ASTM D341) relation with PI viscosity control on the heater; change-over as a gradual mixing process while the circulation loop is flushed by consumption |
 | Fuel separators (`separator.js`) | Two disc-stack purifiers: bowl speed through a friction clutch (run-up, run-down, dip at a discharge); control unit (close, seal, separate, displacement water, discharge) with its interlocks on speed, operating water and a lost seal; interface between oil and water from ρw(ri² − rw²) = ρo(ri² − ro²) + 2Δp/ω² with the gravity disc fitted, densities at the feed temperature and the pressure drop through the disc stack; seal lost beyond the top disc, water carried over inside the disc stack; part of cat fines and water caught after Stokes' law for a distribution of sizes, as a function of throughput, viscosity, density difference, bowl speed and free area of the disc stack; sludge space, fouling, vibration; feed heater with its heat balance |
-| Compressed air (`air.js`) | Receivers as ideal-gas volumes: dp/dt = ṁRT/V; compressors with pressure-switch automation (lead / lag) and high-temperature trip; consumption by engine starts, control air and leakage |
+| Compressed air (`air.js`) | Receivers as ideal-gas volumes: dp/dt = ṁRT/V; pressure-switch automation of the compressors (lead / lag); water collecting in the receivers and their drain valves; consumption by engine starts, control air and leakage; control air reducing station, dew point from the expansion and the drier |
+| Starting air compressors (`compressor.js`) | Two-stage piston compressors: mass flow of each stage from swept volume, speed and the volumetric efficiency of a cylinder with clearance, ηv = 1 − c((p2/p1)^(1/n) − 1); pressure between the stages from the mass balance of the intercooler volume; polytropic temperatures and work; intercooler and aftercooler with an effectiveness on the LT water (fouling, loss of water), heat to the LT circuit; unloaded start, automatic drains, relief valves after both stages, non-return valve; water separated after each cooler, held in the separators, drained or carried over; lubricating oil pressure; trips on air temperature and oil pressure; eight malfunctions per machine |
 | Steam (`steam.js`) | Drum mass and energy balance at saturation; burner management sequence (purge, ignition, flame supervision, trips); firing rate under PI pressure control; feed under PI level control with shrink and swell; exhaust gas economiser with soot fouling; consumers as heat demands; dump condenser; continuous blow-down as a mass flow from the drum; hotwell with make-up and drain; heat transfer of the boiler reduced by scale |
 | Auxiliaries (`aux.js`) | Bilge wells and 15 ppm separator with oil content monitor; sewage plant; incinerator; electro-hydraulic steering gear (rudder rate from the number of running pumps, hydraulic pressure from rudder torque, follow-up and local non-follow-up control); fire detection, fire main, water mist, CO₂ |
 | Air conditioning (`hvac.js`) | Humid air by temperature and water content; mixing of fresh and return air; cooling coil with surface temperature and bypass factor, condensation below the dew point; steam heating coil and humidifier; R134a plant with evaporating and condensing temperature from the heat balances of evaporator and condenser, capacity steps, pressure switches; accommodation with heat through its boundaries, internal heat and moisture |
