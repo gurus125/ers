@@ -71,7 +71,7 @@ function loadPoints(amb) {
   const sim = ic(), s = sim.s, rows = [];
   // sea water cold enough for the central coolers to hold the reference coolant temperature at every load
   // (the reference condition is the coolant, not the sea), a propeller that absorbs the rated power at 120 r/min
-  s.env.tSea = amb.cw - 8; s.ctl.ltT.sp = amb.cw; sim.fault('prop_foul', 0.29);
+  s.env.tSea = amb.cw - 8; s.ctl.ltT.sp = amb.cw; sim.fault('prop_foul', 0.63);
   // the air drawn in by the turbocharger is held at the reference temperature and humidity
   const hold = (sec) => { for (let t = 0; t < sec; t += 60) { s.env.tAir += amb.air - s.env.tER; s.env.tER = amb.air; s.env.rh = Math.min(100, (amb.rh * pSatW(amb.air)) / pSatW(s.env.tAir)); sim.run(60); } };
   for (let i = 3; i >= 0; i--) {
@@ -143,7 +143,7 @@ for (const key of ['iso', 'trop', 'cold']) {
 // Maker: the blowers start when the scavenge pressure falls to a value that corresponds to 25-35 % load and stop,
 // with a hysteresis, at 30-40 % load.
 {
-  const sim = ic(), s = sim.s; sim.fault('prop_foul', 0.29);
+  const sim = ic(), s = sim.s; sim.fault('prop_foul', 0.63);
   let rpm = 92, on = null, off = null; setRpm(sim, rpm); sim.run(1500);
   const running = () => s.m.blw1.on || s.m.blw2.on;
   for (; rpm >= 68 && on === null; rpm -= 1) { setRpm(sim, rpm); for (let k = 0; k < 24 && on === null; k++) { const l = s.me.load; sim.run(10); if (running()) on = l; } }

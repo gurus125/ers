@@ -49,7 +49,7 @@ test('P-01', 'Table 4-3 item 1.1.1, 1.1.5', 'Simulated machinery of a low-speed 
 
 test('P-02', 'Table 4-3 item 1.1.1; [1.8.4.3] guidance', 'Start-up from dead ship to full sea speed',
   'From the cold-ship condition follow the operating procedures: emergency generator, starting air, diesel generator, cooling, steam, fuel, lubrication, main engine start, then DEAD SLOW to NAV. FULL.',
-  'Main engine at 112 ± 3 rpm, switchboard live, no active shut-down or slow-down, not more than 3 active alarms after 15 minutes at full speed.',
+  'Main engine at 115 ± 3 rpm, switchboard live, no active shut-down or slow-down, not more than 3 active alarms after 15 minutes at full speed.',
   'The standard asks the programme to exercise the simulator "from start-up to full operation like in a sea trial".',
   () => {
     const sim = new Sim(); for (const k of ['power', 'steam', 'auxiliaries', 'standby']) STAGES[k](sim);
@@ -57,7 +57,7 @@ test('P-02', 'Table 4-3 item 1.1.1; [1.8.4.3] guidance', 'Start-up from dead shi
     for (const i of [5, 6, 7, 8]) { sim.bridge(i); sim.telegraph(i); sim.run(240); }
     sim.bridge(9); sim.telegraph(9); sim.run(1500);
     const s = sim.s;
-    return { pass: Math.abs(s.me.rpm - 112) < 3 && s.el.bus.live && !s.mec.sd && !s.mec.sld && s.al.n <= 3, obs: `${f1(s.me.rpm)} rpm, ${f1(s.me.load)} % load, ${f1(s.ship.kn)} kn after ${Math.round(s.t / 60)} min; ${s.al.n} active alarm(s)` };
+    return { pass: Math.abs(s.me.rpm - 115) < 3 && s.el.bus.live && !s.mec.sd && !s.mec.sld && s.al.n <= 3, obs: `${f1(s.me.rpm)} rpm, ${f1(s.me.load)} % load, ${f1(s.ship.kn)} kn after ${Math.round(s.t / 60)} min; ${s.al.n} active alarm(s)` };
   });
 
 test('P-03', 'Table 4-3 item 1.1.1 (operation from engine room, control room and bridge), 1.1.9', 'Main engine control positions',

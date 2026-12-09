@@ -11,12 +11,13 @@ const ok = (name, cond, obs) => { console.log(`${cond ? 'ok  ' : 'FAIL'} ${name.
 const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
 const read = (s) => ({ idx: s.me.idx, sfoc: s.me.sfoc, pScav: s.me.pScav - s.env.pAmb, tc: s.me.tcRpm, pComp: mean(s.me.cyl.map((c) => c.pcomp)), pMax: mean(s.me.cyl.map((c) => c.pmax)), tExh: mean(s.me.cyl.map((c) => c.texh)), tTcIn: s.me.tExh, tTcOut: s.me.tTcOut });
 
-// 1. full speed: typical values (maker's data for engines of this size at 90-100 % load)
+// 1. rated speed with the clean, loaded ship: the propeller runs 5 % light, so the engine is at 86 % load
+//    (typical values of engines of this size at 85-90 % load)
 {
-  const sim = ic(), s = sim.s; s.mec.cancelLim = 0; sim.bridge(9); sim.telegraph(9); s.mec.fine = 8; sim.run(4000);
+  const sim = ic(), s = sim.s; s.mec.cancelLim = 0; sim.bridge(9); sim.telegraph(9); s.mec.fine = 5; sim.run(4000);
   const r = read(s), kgkWh = (s.me.mGas * 3600) / (s.me.power / 1000), qF = s.me.mFuel * s.fo.eng.lhv;
   const inR = (v, a, b) => v >= a && v <= b;
-  ok('120 rpm: load 88-100 %', inR(s.me.load, 88, 100), s.me.load.toFixed(0) + ' %');
+  ok('120 rpm: load 84-89 % (light running margin 4-6 %)', Math.abs(s.me.rpm - 120) < 0.6 && inR(s.me.load, 84, 89), `${s.me.load.toFixed(1)} %, margin ${(100 * (Math.cbrt(100 / s.me.load) - 1)).toFixed(1)} %`);
   ok('scavenge pressure 2.2-2.9 bar g', inR(r.pScav, 2.2, 2.9), r.pScav.toFixed(2));
   ok('compression pressure 115-135 bar', inR(r.pComp, 115, 135), r.pComp.toFixed(0));
   ok('maximum pressure 140-152 bar', inR(r.pMax, 140, 152), r.pMax.toFixed(0));

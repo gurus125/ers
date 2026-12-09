@@ -160,15 +160,18 @@ All models are first-principles or standard engineering correlations, integrated
   78 % load; the air drawn in is humid, and what the cooled air cannot hold condenses in the
   scavenge air cooler. Checked at 25, 50, 75 and 100 % load, at ISO, tropical and cold conditions, against
   the figures the engine maker publishes for this bore, stroke and rating
-  ([`docs/reference-data.md`](docs/reference-data.md), `node tools/reference.mjs`). At 120 rpm in
-  service (93 % load): scavenge pressure 2.6 bar, compression / maximum pressure 132 / 150 bar,
-  7.6 kg/kWh exhaust gas at 262 °C after the turbocharger, heat balance about 48 % shaft, 24 %
-  exhaust, 15 % air cooler, 7 % jacket water, 4 % lubricating oil
+  ([`docs/reference-data.md`](docs/reference-data.md), `node tools/reference.mjs`). At the rated
+  120 rpm with a clean hull (86 % load – the propeller runs 5 % light): scavenge pressure 2.4 bar,
+  compression / maximum pressure 125 / 150 bar, 7.8 kg/kWh exhaust gas at 245 °C after the
+  turbocharger, heat balance about 49 % shaft, 23 % exhaust, 15 % air cooler, 7 % jacket water,
+  4 % lubricating oil
   (`node tools/shoptest.mjs`, checked by `tools/perfcheck.mjs`).
 - **Indicator diagram** – crank-angle-resolved single-zone cylinder with Wiebe heat release, fitted
   to the firing pressure and IMEP of the mean-value model.
 - **Shaft and ship** – shaft torque balance, propeller thrust and torque coefficients as functions
-  of the advance ratio, surge equation of motion, Nomoto steering model. In a seaway the propeller
+  of the advance ratio, surge equation of motion, Nomoto steering model. The propeller has the
+  light-running margin the engine maker recommends (5 %): sea speed is 115 rpm at 76 % load, and
+  fouling or weather move the engine towards the heavy side of the load diagram. In a seaway the propeller
   load swings with the period of encounter and the propeller emerges in heavy weather, so the
   governor, the limiters and the overspeed protection are seen at work.
 - **Electrical plant** – swing equation per generating set, droop governors with fuel-rack lag and

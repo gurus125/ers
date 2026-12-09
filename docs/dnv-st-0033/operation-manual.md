@@ -1,6 +1,6 @@
 # Operation Manual
 
-*Engine Room Simulator 1.16.0. Document required by DNV-ST-0033 [1.8.2.6] and [2.2.1.3], for regular
+*Engine Room Simulator 1.17.0. Document required by DNV-ST-0033 [1.8.2.6] and [2.2.1.3], for regular
 use at the simulator centre. The plant procedures for the trainee are on the* Procedures & model
 *page of every station; exercises, malfunctions and alarms are listed in* `../instructor-guide.md`.
 

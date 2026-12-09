@@ -20,7 +20,7 @@ export const TELEGRAPH = [
   { name: 'SLOW AHEAD', short: 'SLOW', rpm: 50 },
   { name: 'HALF AHEAD', short: 'HALF', rpm: 65 },
   { name: 'FULL AHEAD', short: 'FULL', rpm: 85 },
-  { name: 'NAV. FULL', short: 'NAV.F', rpm: 112 },
+  { name: 'NAV. FULL', short: 'NAV.F', rpm: 115 },
 ];
 export const TG_STOP = 4;
 

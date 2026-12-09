@@ -16,6 +16,7 @@ const save = (file, name, clock) => {
   resetVoyage(j); if (file === 'sea') j.voy.req = 'dep';              // passage counters start with the session; at sea a departure report is on file
   initChem(j); j.lo.insol = 0.4; j.chem.blr.dose = Math.round(scavStroke(j));   // water in treatment range, scavenger pump set for the present steam load
   Object.assign(j.lo, { cylCorr: 0, cylDep: 0, cylUsed: 0, cylTank: 0.9, cylTank2: 0.6 });   // cylinder oil: exposure counters and consumption start with the session
+  Object.assign(j.blg, { wFwd: 0.25, wAftP: 0.3, wAftS: 0.3 });        // bilge wells as left by the last watch, whatever the length of the start-up
   initMaint(j);                                                       // every condition starts with the same maintenance records of the ship
   initOrb(j); j.orb.trk[0].t = j.t;                                    // empty Oil Record Book, track starts here
   for (const k of Object.keys(j.al.st)) { j.al.st[k].k = 1; j.al.st[k].t = 0; }

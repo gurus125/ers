@@ -7,6 +7,29 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.17.0 – 2026-12-09
+
+Propeller with the light-running margin recommended by the engine maker; start-up from cold without
+a fuel temperature gradient alarm.
+
+- **Propeller pitch.** With a clean hull at the loaded draught in calm water the propeller now
+  absorbs 86 % of the rated power at the rated 120 r/min (before: 93 %): light-running margin 5.0 %
+  (before 2.4 %; the maker recommends 4 to 7 %). Only the pitch was changed – hull resistance and
+  propeller efficiency are as before, every ship speed belongs to 2.6 % more revolutions.
+- **NAV. FULL is 115 r/min** (before 112): same service power (76 %) and same sea speed (14.7 kn) as
+  before. The manoeuvring orders keep their revolutions and give 2.5 % less speed and 7 % less
+  power. Initial conditions and the reference curves of the performance page were made again; the
+  load diagram names the margin.
+- **Start-up from cold: heavy fuel taken in at FULL.** The scripted start-up (initial conditions,
+  functional test P-02) went from FULL to NAV. FULL with the fuel loop still on the diesel oil of the
+  start, and the fuel temperature gradient alarm stood for some minutes on the way up. It now holds
+  FULL until three quarters of the loop is heavy fuel and the viscosity controller has it (about 40
+  minutes); the gradient stays below the alarm limit. The guided procedure *Manoeuvring and full
+  away* has the same step and holds "no fuel temperature gradient alarm" as a condition (14
+  procedures, 129 steps); exercise 4 has a hint on it. Its scoring is unchanged.
+- `docs/reference-data.md`: section 8 on the propeller; the item is removed from the list of
+  differences that remain. `tools/perfcheck.mjs` checks the margin (4 to 6 %).
+
 ## 1.16.0 – 2026-12-08
 
 Guided procedures for routine operations, bunkering and two emergencies; the simulator as one file

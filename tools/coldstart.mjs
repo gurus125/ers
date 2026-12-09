@@ -36,7 +36,7 @@ for (const i of [5,6,7,8]) { sim.bridge(i); sim.telegraph(i); sim.run(240); p('T
   C(`telegraph ${TELEGRAPH[i].name}: engine at ${TELEGRAPH[i].rpm} rpm`, s().mec.state === 'run' && Math.abs(s().me.rpm - TELEGRAPH[i].rpm) < 2 && !s().mec.sd && !s().mec.sld, `${s().me.rpm.toFixed(1)} rpm`); }
 sim.bridge(9); sim.telegraph(9); sim.run(900); p('nav full +15min'); sim.run(2700); p('nav full +60min');
 { const x = s(), bad = alarms().filter((a) => a !== 'EGC-SO2');      // scrubber not in service in this procedure: the emission alarm is expected
-  C('one hour at navigation full: 112 rpm, no shut-down or slow-down', x.mec.state === 'run' && Math.abs(x.me.rpm - 112) < 2 && !x.mec.sd && !x.mec.sld, `${x.me.rpm.toFixed(1)} rpm, ${x.ship.kn.toFixed(1)} kn`);
+  C(`one hour at navigation full: ${TELEGRAPH[9].rpm} rpm, no shut-down or slow-down`, x.mec.state === 'run' && Math.abs(x.me.rpm - TELEGRAPH[9].rpm) < 2 && !x.mec.sd && !x.mec.sld, `${x.me.rpm.toFixed(1)} rpm, ${x.ship.kn.toFixed(1)} kn`);
   C('no alarm standing except the emission limit', bad.length === 0, `alarms: ${alarms().join(' ') || 'none'}`);
   C('temperatures and pressures in the normal range', x.lt.tSup > 30 && x.lt.tSup < 40 && x.ht.tOut > 70 && x.ht.tOut < 90 && x.lo.pIn > 2.2 && x.lo.tIn > 38 && x.lo.tIn < 52 && x.me.pScav > 2.4 && x.stm.p > 6, `LT ${x.lt.tSup.toFixed(0)} C, jacket ${x.ht.tOut.toFixed(0)} C, LO ${x.lo.pIn.toFixed(1)} bar ${x.lo.tIn.toFixed(0)} C, scavenge ${x.me.pScav.toFixed(2)} bar, steam ${x.stm.p.toFixed(1)} bar`);
   const nonFinite = (o, path, out) => { for (const k in o) { const v = o[k]; if (typeof v === 'number' && !Number.isFinite(v)) out.push(path + k); else if (v && typeof v === 'object') nonFinite(v, path + k + '.', out); } return out; };

@@ -128,7 +128,7 @@ const finite = (o, path = 's') => { for (const k in o) { const v = o[k]; if (typ
   T('at full speed the ship is early and the required speed saves fuel', p.late < -1 && p.fuelReq < p.fuelNow - 1.5, `${(-p.late * 60).toFixed(0)} min early, ${p.fuelNow.toFixed(1)} t against ${p.fuelReq.toFixed(1)} t`);
   const est = fuelAtSpeed(s, s.ship.kn);
   T('fuel estimate at the present speed agrees with the present consumption', Math.abs(est.all / (s.voy.fH + s.voy.fD) - 1) < 0.02, `${est.all.toFixed(0)} / ${(s.voy.fH + s.voy.fD).toFixed(0)} kg/h`);
-  sim.set('mec.fine', Math.round(p.rpm) - 112, 'Speed fine setting'); sim.run(2400);
+  sim.set('mec.fine', Math.round(p.rpm) - 115, 'Speed fine setting'); sim.run(2400);
   const p2 = passagePlan(s), f2 = s.voy.fH + s.voy.fD;
   T('at the revolutions proposed the ship arrives within 10 minutes of the booked time', s.voy.steady === 1 && Math.abs(p2.late) * 60 < 10, `${(p2.late * 60).toFixed(0)} min`);
   T('consumption at the required speed was predicted within 3 %', Math.abs((p.fuelReq * 1000) / ((s.voy.eta - s.t) / 3600 + 2410 / 3600) / f2 - 1) < 0.03, `${((p.fuelReq * 1000) / 10).toFixed(0)} kg/h predicted, ${f2.toFixed(0)} kg/h measured`);

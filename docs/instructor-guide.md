@@ -160,6 +160,7 @@
 - Acknowledge each telegraph order by moving the ECR lever to the same position.
 - Watch starting air pressure during repeated starts.
 - At sea: PMS minimum generators 1, one steering pump, check EGE and boiler.
+- The fuel loop still holds diesel oil from the start in port. The pilot wants full away at once: watch the fuel temperature on the way up – with time in hand, sea speed would wait at FULL until the heavy fuel has come through (guided procedure "Manoeuvring and full away").
 
 ### 5. Sea watch: fresh water generator and fuel change-over
 
@@ -951,16 +952,18 @@ From the initial condition *In port - plant warm*. One hour before departure the
 
 ### Manoeuvring and full away
 
-From the initial condition *Stand-by for departure*. The bridge rings its orders on the telegraph (free play: page Navigation bridge). Answer each order at once. After the last manoeuvre the bridge rings NAV. FULL: the load programme takes the engine up slowly, and the plant is changed to its sea condition.
+From the initial condition *Stand-by for departure*. The bridge rings its orders on the telegraph (free play: page Navigation bridge). Answer each order at once. After a start from cold the fuel loop still holds diesel oil: heavy fuel replaces it as the engine consumes, and its temperature must not change by more than 2 °C a minute, so sea speed waits at FULL until the heavy fuel has come through. Then the bridge rings NAV. FULL: the load programme takes the engine up slowly, and the plant is changed to its sea condition.
 
 1. Answer the telegraph: engine started and running on the first order
 2. Every order answered within 30 seconds *(to hold throughout)*
-3. NAV. FULL ordered and answered: the load programme is running the engine up
-4. Sea speed reached: above 105 r/min
-5. One steering gear pump stopped and selected as stand-by
-6. Power management back to a minimum of one set: the second generator is unloaded and stopped
-7. Sewage plant: overboard discharge valve open (allowed at sea, more than 12 miles from land)
-8. No slow-down, no shut-down *(to hold throughout)*
+3. At FULL: wait for the heavy fuel. The engine was started on the diesel oil in the fuel loop; ask the bridge to hold FULL until less than 30 % diesel oil is left at the engine and the viscosity controller holds its set point
+4. NAV. FULL ordered and answered: the load programme is running the engine up
+5. Sea speed reached: above 105 r/min
+6. No fuel temperature gradient alarm (heavy fuel taken in too fast at high power) *(to hold throughout)*
+7. One steering gear pump stopped and selected as stand-by
+8. Power management back to a minimum of one set: the second generator is unloaded and stopped
+9. Sewage plant: overboard discharge valve open (allowed at sea, more than 12 miles from land)
+10. No slow-down, no shut-down *(to hold throughout)*
 
 ### Arrival and finished with engines
 

@@ -85,12 +85,14 @@ export const GUIDES = [
   },
   {
     id: 'departure', ic: 'standby', title: 'Manoeuvring and full away',
-    intro: 'The bridge rings its orders on the telegraph (free play: page Navigation bridge). Answer each order at once. After the last manoeuvre the bridge rings NAV. FULL: the load programme takes the engine up slowly, and the plant is changed to its sea condition.',
+    intro: 'The bridge rings its orders on the telegraph (free play: page Navigation bridge). Answer each order at once. After a start from cold the fuel loop still holds diesel oil: heavy fuel replaces it as the engine consumes, and its temperature must not change by more than 2 °C a minute, so sea speed waits at FULL until the heavy fuel has come through. Then the bridge rings NAV. FULL: the load programme takes the engine up slowly, and the plant is changed to its sea condition.',
     steps: [
       { text: 'Answer the telegraph: engine started and running on the first order', page: 'ecr', done: (s) => running(s) && Math.abs(s.me.rpm) > 20 },
       { text: 'Every order answered within 30 seconds', page: 'ecr', keep: true, done: (s) => !(al(s, 'ME-TELEG') && s.al.st['ME-TELEG'].c > 30) },
+      { text: 'At FULL: wait for the heavy fuel. The engine was started on the diesel oil in the fuel loop; ask the bridge to hold FULL until less than 30 % diesel oil is left at the engine and the viscosity controller holds its set point', page: 'fuel', done: (s) => s.fo.eng.x < 0.3 && Math.abs(s.fo.viscMeas - s.ctl.visc.sp) < 2 },
       { text: 'NAV. FULL ordered and answered: the load programme is running the engine up', page: 'ecr', done: (s) => s.mec.bridgeOrder === 9 && s.me.rpm > 88 },
       { text: 'Sea speed reached: above 105 r/min', page: 'ecr', done: (s) => s.me.rpm > 105 },
+      { text: 'No fuel temperature gradient alarm (heavy fuel taken in too fast at high power)', page: 'fuel', keep: true, done: (s) => !al(s, 'ME-FO-DT') },
       { text: 'One steering gear pump stopped and selected as stand-by', page: 'steering', done: (s) => s.me.rpm > 88 && stby(s, 'sgp1', 'sgp2') },
       { text: 'Power management back to a minimum of one set: the second generator is unloaded and stopped', page: 'msb', done: (s) => s.me.rpm > 88 && s.el.pms.minGens === 1 && nGen(s) === 1 },
       { text: 'Sewage plant: overboard discharge valve open (allowed at sea, more than 12 miles from land)', page: 'waste', done: (s) => s.me.rpm > 88 && !!s.v.sewOvbV },

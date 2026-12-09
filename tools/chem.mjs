@@ -94,8 +94,8 @@ const test = (sim, id) => { sim.set('chem.req', 'test:' + id, 'Sample'); sim.run
   T('permit for the condenser: refused with the steam dump open, issued with the dump shut', refused && started, `dump shut after ${n} s`);
   T('condenser shut for the work: no more sea water, draining and make-up dilute the hotwell', s.chem.hw.cl < c1 && c1 < 200 && lvl < 0.45, `hotwell level ${f2(lvl)} after draining, condensate ${f0(c1)} → ${f0(s.chem.hw.cl)} ppm`);
   n = 0; while (s.mt.jobs.length && n++ < 2400) sim.run(1);
-  sim.run(1800);
-  T('tube plugged: malfunction removed, condensate clean again, alarm clears', !s.f.cond_leak && s.chem.hw.cl < 15 && !alarm(s, 'BLR-SAL'), `condensate ${f1(s.chem.hw.cl)} ppm 30 min after the work`);
+  sim.run(2700);
+  T('tube plugged: malfunction removed, condensate clean again, alarm clears', !s.f.cond_leak && s.chem.hw.cl < 13 && !alarm(s, 'BLR-SAL'), `condensate ${f1(s.chem.hw.cl)} ppm 45 min after the work`);
 }
 
 // ---------------- oxygen ----------------

@@ -73,7 +73,13 @@ export const STAGES = {
   sea(sim, tg = 9) {
     const s = sim.s;
     for (const i of [5, 6, 7, 8]) { sim.bridge(i); sim.telegraph(i); until(sim, (x) => Math.abs(x.me.rpm - TELEGRAPH[i].rpm) < 2, 300); sim.run(60); }
-    if (tg > 8) { sim.bridge(9); sim.telegraph(9); until(sim, (x) => x.me.rpm > TELEGRAPH[9].rpm - 1, 3600, 5); }
+    if (tg > 8) {
+      // The engine was started on the diesel oil that filled the fuel loop; heavy fuel comes in as fast as
+      // the engine consumes. At full power that is too fast for the fuel pumps (more than 2 °C a minute):
+      // FULL is held until three quarters of the loop is heavy fuel and the viscosity controller has it.
+      until(sim, (x) => x.fo.eng.x < 0.25 && Math.abs(x.fo.viscMeas - x.ctl.visc.sp) < 1.5, 12000, 5);
+      sim.bridge(9); sim.telegraph(9); until(sim, (x) => x.me.rpm > TELEGRAPH[9].rpm - 1, 3600, 5);
+    }
     s.env.deckLoad = 0.2;
     sim.motor('sgp2', 'stop'); sim.motor('sgp2', 'stby');
     sim.set('el.pms.minGens', 1, 'PMS minimum generators');

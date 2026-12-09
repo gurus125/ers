@@ -78,7 +78,7 @@ export const SCENARIOS = [
   {
     id: 'manoeuvre', title: '4. Departure manoeuvring', level: 'Operational', ic: 'standby', minutes: 30, stcw: 'A-III/1 · IMO 2.07 ex. 11-12',
     brief: 'Stand-by engines. Answer the bridge telegraph promptly from the engine control room, monitor starting air, scavenge and exhaust parameters during manoeuvres. After full away, set the plant for sea passage.',
-    hints: ['Acknowledge each telegraph order by moving the ECR lever to the same position.', 'Watch starting air pressure during repeated starts.', 'At sea: PMS minimum generators 1, one steering pump, check EGE and boiler.'],
+    hints: ['Acknowledge each telegraph order by moving the ECR lever to the same position.', 'Watch starting air pressure during repeated starts.', 'At sea: PMS minimum generators 1, one steering pump, check EGE and boiler.', 'The fuel loop still holds diesel oil from the start in port. The pilot wants full away at once: watch the fuel temperature on the way up – with time in hand, sea speed would wait at FULL until the heavy fuel has come through (guided procedure "Manoeuvring and full away").'],
     events: [
       { at: 60, run: order(5) }, { at: 180, run: order(6) }, { at: 330, run: order(4) }, { at: 420, run: order(3) }, { at: 540, run: order(4) },
       { at: 600, run: order(6) }, { at: 720, run: order(7) }, { at: 900, run: order(8) }, { at: 1080, run: order(9) }, { at: 1080, run: msg('Pilot away. Full away on sea passage.') },

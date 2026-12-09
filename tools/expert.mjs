@@ -292,7 +292,7 @@ const PLAYS = {
     const step = () => { sim.run(60); const p = passagePlan(sim.s); if (p && sim.s.voy.steady && Math.abs(p.late) * 60 > 4) sim.set('mec.fine', Math.max(-15, Math.min(10, sim.s.mec.fine + (p.late > 0 ? 1 : -1))), 'Speed fine setting'); };
     const tune = (end) => { while (T() < end) step(); };
     at(150); sim.set('voy.req', 'noon', 'Voyage report: Noon');
-    at(160); sim.set('mec.fine', Math.round((sim.s.me.rpm * passagePlan(sim.s).req) / sim.s.ship.kn) - 112, 'Speed fine setting');
+    at(160); sim.set('mec.fine', Math.round((sim.s.me.rpm * passagePlan(sim.s).req) / sim.s.ship.kn) - 115, 'Speed fine setting');
     at(200); sim.sgen('on'); sim.sgen('close'); wait((s) => s.el.sg.cb && s.el.sg.p > 250, 300);
     for (let i = 0; i < 3; i++) if (sim.s.el.gen[i].cb) sim.gen(i, 'stop');
     // trim: the fore peak is pumped out through the treatment plant with one pump (shaft generator alone on the board)

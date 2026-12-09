@@ -43,16 +43,16 @@ screens is about 5 % higher).
 <!-- table:iso -->
 | Load | 25 % | 50 % | 75 % | 100 % | Tolerance stated by the maker |
 |---|---|---|---|---|---|
-| Fuel consumption g/kWh | 183.8 / 178.9 (+2.7 %) | 174.2 / 169.7 (+2.7 %) | 170.5 / 168.5 (+1.2 %) | 176.6 / 175.1 (+0.9 %) | 5 to 7 %; below 50 % load 8 %, for guidance |
-| Exhaust gas amount kg/s | 6.9 / 6.8 (+1 %) | 11.6 / 11.7 (0 %) | 15.9 / 17.0 (−6 %) | 19.3 / 20.0 (−3 %) | ±5 % |
+| Fuel consumption g/kWh | 183.8 / 178.9 (+2.7 %) | 174.2 / 169.7 (+2.7 %) | 170.5 / 168.5 (+1.2 %) | 176.6 / 175.1 (+0.8 %) | 5 to 7 %; below 50 % load 8 %, for guidance |
+| Exhaust gas amount kg/s | 6.9 / 6.8 (+1 %) | 11.6 / 11.7 (−1 %) | 15.9 / 17.0 (−6 %) | 19.3 / 20.0 (−3 %) | ±5 % |
 | Exhaust temperature after turbocharger °C | 235 / 242 (−7) | 218 / 229 (−11) | 208 / 212 (−4) | 257 / 259 (−2) | ±15 °C |
 | Air consumption kg/s | 6.7 / 6.7 (+1 %) | 11.4 / 11.5 (−1 %) | 15.6 / 16.6 (−6 %) | 18.8 / 19.5 (−3 %) | ±5 % |
 | Scavenge air pressure bar abs | 1.43 / 1.47 (−3 %) | 2.28 / 2.25 (+1 %) | 3.19 / 3.26 (−2 %) | 3.84 / 3.91 (−2 %) | none stated |
 | Scavenge air temperature °C | 32 / 33 | 30 / 29 | 34 / 33 | 37 / 37 | none stated |
-| Scavenge air cooler heat, sensible kW | 207 / 270 (−23 %) | 996 / 1 060 (−6 %) | 2 000 / 2 280 (−12 %) | 2 856 / 3 190 (−10 %) | none stated |
-| Jacket water heat kW | 553 / 580 (−5 %) | 808 / 820 (−1 %) | 1 029 / 1 070 (−4 %) | 1 297 / 1 310 (−1 %) | +10 / −15 % |
+| Scavenge air cooler heat, sensible kW | 207 / 270 (−23 %) | 995 / 1 060 (−6 %) | 1 999 / 2 280 (−12 %) | 2 852 / 3 190 (−11 %) | none stated |
+| Jacket water heat kW | 553 / 580 (−5 %) | 808 / 820 (−1 %) | 1 029 / 1 070 (−4 %) | 1 296 / 1 310 (−1 %) | +10 / −15 % |
 | Lubricating oil heat kW | 288 / 310 (−7 %) | 434 / 440 (−1 %) | 571 / 560 (+2 %) | 661 / 690 (−4 %) | ±10 % |
-| Steam from the exhaust gas boiler kg/h | 512 / 710 (−28 %) | 651 / 930 (−30 %) | 684 / 900 (−24 %) | 1 906 / 2 100 (−9 %) | guidance figure |
+| Steam from the exhaust gas boiler kg/h | 504 / 710 (−29 %) | 683 / 930 (−27 %) | 685 / 900 (−24 %) | 1 903 / 2 100 (−9 %) | guidance figure |
 <!-- /table:iso -->
 
 **Tropical conditions** – air 45 °C, 60 % relative humidity, scavenge air coolant 36 °C
@@ -60,17 +60,17 @@ screens is about 5 % higher).
 <!-- table:trop -->
 | Load | 25 % | 50 % | 75 % | 100 % |
 |---|---|---|---|---|
-| Fuel consumption g/kWh | 185.7 / 180.8 (+2.7 %) | 177.2 / 171.5 (+3.3 %) | 173.3 / 170.3 (+1.8 %) | 177.7 / 176.9 (+0.4 %) |
-| Exhaust gas amount kg/s | 6.3 / 6.1 (+3 %) | 10.5 / 10.5 (0 %) | 14.4 / 15.2 (−5 %) | 17.4 / 18.0 (−3 %) |
+| Fuel consumption g/kWh | 185.7 / 180.8 (+2.7 %) | 177.2 / 171.5 (+3.3 %) | 173.4 / 170.3 (+1.8 %) | 177.7 / 176.9 (+0.4 %) |
+| Exhaust gas amount kg/s | 6.3 / 6.1 (+3 %) | 10.5 / 10.5 (0 %) | 14.4 / 15.2 (−5 %) | 17.4 / 18.0 (−4 %) |
 | Exhaust temperature after turbocharger °C | 275 / 280 (−5) | 273 / 277 (−4) | 258 / 260 (−2) | 308 / 311 (−3) |
 | Air consumption kg/s | 6.2 / 6.1 (+2 %) | 10.4 / 10.4 (0 %) | 14.3 / 15.2 (−6 %) | 17.2 / 17.9 (−4 %) |
 | Scavenge air pressure bar abs | 1.39 / 1.41 (−2 %) | 2.14 / 2.11 (+1 %) | 3.02 / 3.02 (0 %) | 3.59 / 3.65 (−2 %) |
 | Scavenge air temperature °C | 43 / 43 | 41 / 39 | 44 / 43 | 48 / 46 |
-| Scavenge air cooler heat, sensible kW | 241 / 280 (−14 %) | 1 000 / 1 030 (−3 %) | 2 035 / 2 190 (−7 %) | 2 847 / 3 080 (−8 %) |
-| Jacket water heat kW | 572 / 590 (−3 %) | 831 / 830 (0 %) | 1 054 / 1 080 (−2 %) | 1 323 / 1 320 (0 %) |
+| Scavenge air cooler heat, sensible kW | 240 / 280 (−14 %) | 999 / 1 030 (−3 %) | 2 034 / 2 190 (−7 %) | 2 845 / 3 080 (−8 %) |
+| Jacket water heat kW | 572 / 590 (−3 %) | 831 / 830 (0 %) | 1 054 / 1 080 (−2 %) | 1 322 / 1 320 (0 %) |
 | Lubricating oil heat kW | 287 / 310 (−7 %) | 429 / 440 (−2 %) | 565 / 560 (+1 %) | 662 / 700 (−5 %) |
-| Condensate from the air cooler t/24 h | 2.9 / 5.2 | 12.5 / 15.4 | 21.1 / 26.7 | 25.4 / 32.6 |
-| Steam from the exhaust gas boiler kg/h | 810 / 980 (−17 %) | 1 247 / 1 510 (−17 %) | 1 434 / 1 720 (−17 %) | 2 877 / 2 940 (−2 %) |
+| Condensate from the air cooler t/24 h | 2.9 / 5.2 | 12.5 / 15.4 | 21.0 / 26.7 | 25.4 / 32.6 |
+| Steam from the exhaust gas boiler kg/h | 762 / 980 (−22 %) | 1 245 / 1 510 (−18 %) | 1 431 / 1 720 (−17 %) | 2 869 / 2 940 (−2 %) |
 <!-- /table:trop -->
 
 **Cold conditions** – air 10 °C, 60 % relative humidity, scavenge air coolant 10 °C. These figures
@@ -82,14 +82,14 @@ were not used to set the model: they are a check of it.
 | Fuel consumption g/kWh | 182.6 / 176.8 (+3.3 %) | 172.9 / 167.7 (+3.1 %) | 169.2 / 166.5 (+1.6 %) | 175.4 / 173.0 (+1.4 %) |
 | Exhaust gas amount kg/s | 7.0 / 7.0 (+1 %) | 12.0 / 12.0 (0 %) | 16.4 / 17.5 (−7 %) | 19.9 / 20.6 (−3 %) |
 | Exhaust temperature after turbocharger °C | 211 / 214 (−3) | 194 / 204 (−10) | 185 / 188 (−3) | 232 / 233 (−1) |
-| Air consumption kg/s | 6.9 / 6.9 (0 %) | 11.8 / 11.8 (0 %) | 16.0 / 17.2 (−7 %) | 19.5 / 20.1 (−3 %) |
-| Scavenge air pressure bar abs | 1.43 / 1.48 (−3 %) | 2.29 / 2.25 (+2 %) | 3.20 / 3.27 (−2 %) | 3.87 / 3.94 (−2 %) |
+| Air consumption kg/s | 6.9 / 6.9 (0 %) | 11.7 / 11.8 (0 %) | 16.0 / 17.2 (−7 %) | 19.4 / 20.1 (−3 %) |
+| Scavenge air pressure bar abs | 1.43 / 1.48 (−3 %) | 2.29 / 2.25 (+2 %) | 3.20 / 3.27 (−2 %) | 3.86 / 3.94 (−2 %) |
 | Scavenge air temperature °C | 17 / 18 | 14 / 14 | 18 / 19 | 22 / 23 |
-| Scavenge air cooler heat, sensible kW | 203 / 270 (−25 %) | 978 / 1 040 (−6 %) | 1 957 / 2 230 (−12 %) | 2 806 / 3 130 (−10 %) |
+| Scavenge air cooler heat, sensible kW | 203 / 270 (−25 %) | 977 / 1 040 (−6 %) | 1 955 / 2 230 (−12 %) | 2 803 / 3 130 (−10 %) |
 | Jacket water heat kW | 538 / 570 (−6 %) | 793 / 810 (−2 %) | 1 013 / 1 050 (−4 %) | 1 274 / 1 290 (−1 %) |
 | Lubricating oil heat kW | 288 / 310 (−7 %) | 434 / 430 (+1 %) | 571 / 550 (+4 %) | 660 / 690 (−4 %) |
 | Condensate from the air cooler t/24 h | 0.0 / 0.0 | 0.1 / 0.5 | 0.6 / 1.3 | 0.0 / 1.7 |
-| Steam from the exhaust gas boiler kg/h | 307 / 440 (−30 %) | 241 / 560 (−57 %) | 124 / 400 (−69 %) | 1 311 / 1 540 (−15 %) |
+| Steam from the exhaust gas boiler kg/h | 311 / 440 (−29 %) | 242 / 560 (−57 %) | 83 / 400 (−79 %) | 1 310 / 1 540 (−15 %) |
 <!-- /table:cold -->
 
 First figure: simulator; second: maker. The present figures are printed by `node tools/reference.mjs`;
@@ -129,8 +129,6 @@ simulator's own limits. Steam is checked at full load only (±20 %).
 - **Firing pressure.** The simulator limits the maximum pressure to 150 bar; this value is the
   simulator's own (typical of earlier engines of this bore). The maker does not publish the firing
   pressure of the reference engine in the sources used.
-- **Propeller.** With a clean hull at the loaded draught the simulator's propeller absorbs 93 % of
-  the rated power at 120 r/min: it runs 2.4 % "light". The maker recommends 4 to 7 % for a new design.
 - **Speed range.** The maker allows 105 % of the rated speed (126 r/min) and an overload of 110 % for
   one hour in twelve. The simulator's remote control limits the order to 122 r/min; its overspeed
   trip is set at 131 r/min (the simulator's own, typical value).
@@ -328,4 +326,34 @@ Simulator at sea speed on fuel with 2.7 % sulphur (`node tools/cyloil.mjs`):
 | BN 100 oil at the high-sulphur setting on distillate fuel (0.08 % S) | 0.81 | 98: deposits build | about 55 |
 | BN 40 oil, sulphur of the distillate fuel entered | 0.60 | 38 | about 75 |
 | Lubricators delivering 40 % of the order (malfunction), settings right | 0.32 | 2 | above 1 000 |
+
+## 8. Propeller light-running margin (1.17.0)
+
+The maker's project guide recommends that a new propeller is designed to run "light": with a clean
+hull in calm weather it should reach the rated power only at 4 to 7 % above the rated speed, so that
+the engine is not heavily loaded at its rated speed once the hull has fouled and the weather has
+worsened (project guide, engine layout and load diagrams).
+
+| | Published | Simulator before 1.17.0 | Simulator from 1.17.0 |
+|---|---|---|---|
+| Light-running margin, clean hull, loaded, calm sea | 4 to 7 % | 2.4 % | 5.0 % |
+| Power at the rated 120 r/min | – | 8 393 kW (93 % of rated) | 7 775 kW (86 %) |
+| Speed for NAV. FULL | – | 112 r/min | 115 r/min |
+| At NAV. FULL: power, ship speed | – | 6 824 kW (76 %), 14.7 kn | 6 843 kW (76 %), 14.7 kn |
+
+What was changed is the pitch of the propeller only: its thrust and torque lines were moved so that
+the same thrust and the same power are found at 2.6 % more revolutions. Hull resistance, propeller
+efficiency and with them the power needed for a ship speed are as before; every speed of the ship
+now belongs to 2.6 % more revolutions. The order NAV. FULL was moved from 112 to 115 r/min, which
+keeps the service point of the engine (76 % of the rated power) and the sea speed where they were.
+The manoeuvring orders keep their revolutions (35, 50, 65, 85 r/min) and so give 2.5 % less ship
+speed and 7 % less power than before. The pitch ratio shown for the apparent slip is 0.76 (0.78).
+
+The reference curves of the performance page (`js/models/shoptrial.js`) and the initial conditions
+were made again. The comparison with the maker's figures in section 2 is not touched by this: there
+the propeller is made 15.7 % heavier for the test, so that the engine runs on the propeller curve
+through the rated point, as the maker's figures assume.
+
+These values are the simulator's own, chosen inside the maker's recommended band; the propeller
+and the hull are not those of a particular ship.
 

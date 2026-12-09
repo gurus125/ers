@@ -17,13 +17,18 @@ export const SHIP = {
   rho: 1025,
   w: 0.30,                // wake fraction
   t: 0.20,                // thrust deduction
-  a0: 0.38, a1: 0.40,     // KT = a0 - a1 J
-  b0: 0.044, b1: 0.0392,  // KQ = b0 - b1 J
+  // Open-water lines of the propeller. The pitch is chosen so that the propeller runs "light": with a
+  // clean hull at the loaded draught in calm water it absorbs 86 % of the rated power at the rated
+  // 120 r/min and would reach the rated power only at 126 r/min - a light running margin of 5 %, inside
+  // the 4 to 7 % the engine maker recommends. The margin is what is left for fouling and weather before
+  // the engine becomes heavily loaded at its rated speed.
+  a0: 0.3611, a1: 0.3899,   // KT = a0 - a1 J
+  b0: 0.04076, b1: 0.03725, // KQ = b0 - b1 J
   kR: 10400,              // hull resistance coefficient, clean hull calm water [N/(m/s)^2]
   etaShaft: 0.99,
   nomotoK: 0.065, nomotoT: 28,
   trimK: 0.02, trimMax: 0.15,   // added resistance per m2 of trim away from the best trim, and its upper limit
-  pitch: 0.78,            // pitch ratio used for the apparent slip
+  pitch: 0.76,            // pitch ratio used for the apparent slip
 };
 const KN = 0.514444;
 
@@ -120,6 +125,6 @@ export function stepShip(s, dt) {
   sh.dist += (Math.abs(sh.v) * dt) / 1852;
   const va = sh.v * (1 - P.w);
   sh.J = Math.abs(n) > 0.05 ? va / (Math.abs(n) * P.D) : 0;
-  // apparent slip relative to a pitch ratio of 0.78
+  // apparent slip relative to the pitch ratio
   sh.slip = Math.abs(n) > 0.05 ? (1 - sh.v / (Math.abs(n) * P.pitch * P.D)) * 100 : 0;
 }

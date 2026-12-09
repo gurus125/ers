@@ -9,7 +9,7 @@ const sim = new Sim(); sim.restore(readFileSync(new URL('../ics/sea.json', impor
 const rows = [];
 const write = process.argv.includes('--write');            // store the reference curves used by the performance page
 const args = process.argv.slice(2).filter((a) => a !== '--write');
-const targets = args.length ? args.map(Number) : write ? [120, 116, 112, 106, 100, 92, 85, 75, 65, 50, 35] : [120, 112, 100, 85, 65, 50, 35];
+const targets = args.length ? args.map(Number) : write ? [120, 118, 115, 109, 103, 95, 85, 75, 65, 50, 35] : [120, 115, 103, 85, 65, 50, 35];
 sim.s.mec.cancelLim = 0;
 for (const rpm of targets) {
   // use fine adjustment on the nearest telegraph step

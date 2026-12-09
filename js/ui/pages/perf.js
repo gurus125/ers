@@ -35,7 +35,7 @@ export function perf(host, ui) {
   m.text(X(56), gy + gh - 10, 'barred', { cls: 'gnum', anchor: 'middle' });
   // 1: propeller curve through the maximum continuous rating (heavy running, fouled hull / bad weather)
   line((n) => MCR * (n / N) ** 3, 40, N, { stroke: '#9fb0c0', 'stroke-width': 1.5, 'stroke-dasharray': '6 4' });
-  // 2: light running propeller curve = shop / sea trial (clean hull, calm sea, loaded)
+  // 2: light running propeller curve = sea trial (clean hull, calm sea, loaded): reaches the rated power at 105 % speed
   { let d = ''; SHOP.rpm.forEach((n, i) => { d += (i ? 'L' : 'M') + X(n).toFixed(1) + ' ' + Y(SHOP.kW[i]).toFixed(1); }); m.el('path', { d, fill: 'none', stroke: '#35b8ff', 'stroke-width': 2 }); }
   // 3: limits for continuous operation: torque / speed limit (n^2), mean effective pressure (n^1), power, speed
   const nT = 0.967 * N;
@@ -44,7 +44,7 @@ export function perf(host, ui) {
   m.el('path', { d: `M${X(N)} ${Y(MCR)} L${X(1.05 * N)} ${Y(MCR)} L${X(1.05 * N)} ${Y(0)}`, fill: 'none', stroke: '#ff5a4d', 'stroke-width': 2 });
   m.el('circle', { cx: X(N), cy: Y(MCR), r: 5, fill: '#ff5a4d' }); m.text(X(N) + 8, Y(MCR) - 8, 'MCR', { cls: 'gnum' });
   // legend
-  [['#35b8ff', '', 'Propeller curve at trial (clean hull, calm sea)'], ['#9fb0c0', '6 4', 'Propeller curve through MCR (heavy running)'], ['#ff5a4d', '', 'Limits for continuous operation: torque, mean pressure, power, speed']].forEach(([c, dash, t], i) => {
+  [['#35b8ff', '', 'Propeller curve at trial (clean hull, calm sea): 5 % light running'], ['#9fb0c0', '6 4', 'Propeller curve through MCR (heavy running)'], ['#ff5a4d', '', 'Limits for continuous operation: torque, mean pressure, power, speed']].forEach(([c, dash, t], i) => {
     m.el('line', { x1: gx + 14, x2: gx + 48, y1: gy + 36 + i * 18, y2: gy + 36 + i * 18, stroke: c, 'stroke-width': 2, 'stroke-dasharray': dash });
     m.text(gx + 56, gy + 40 + i * 18, t, { cls: 'note' });
   });
