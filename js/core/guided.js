@@ -11,6 +11,7 @@
 // off again). A step marked `once` is an action that a later step rightly undoes (a pump started and
 // stopped again): it stays ticked. Steps marked `keep` are conditions to hold through the whole procedure.
 import { levelAtCutOut } from '../models/domestic.js';
+import { SEP, discFor, discOf } from '../models/separator.js';
 const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
 const stby = (s, a, b) => (s.m[a].on && s.m[b].stby) || (s.m[b].on && s.m[a].stby);
 const al = (s, tag) => !!(s.al.st[tag] && s.al.st[tag].a);
@@ -307,6 +308,25 @@ export const GUIDES = [
       { text: 'Control left in AUTO', page: 'provision', keep: true, done: (s) => !!s.ref.auto },
       { text: 'Defrosting by the clock left on', page: 'provision', keep: true, done: (s) => !!s.ref.defAuto },
       { text: 'No high pressure trip', page: 'provision', keep: true, done: (s) => !s.ref.hpTrip },
+    ],
+  },
+  {
+    id: 'sepstart', ic: 'sea', title: 'Fuel separator: putting the stand-by purifier in service',
+    situation: 'At sea. No.1 heavy fuel purifier is in service, No.2 is stopped and has been overhauled. It is to be started and proven, then No.1 is taken out and left as the stand-by.',
+    prepare: (sim) => { const p = sim.s.fo.pur[1]; p.foul = 0.02; p.sl = 0; },
+    intro: 'A purifier is a bowl turning at several thousand revolutions with a stack of conical discs. The oil rises between the discs; water and solids, being heavier, are thrown outwards. Water leaves over the gravity disc, solids collect at the bowl wall and are thrown out when the control unit opens the bowl for a moment. Before any oil is let in the bowl must be at full speed, closed and filled with water up to the edge of the top disc: this water seal keeps the oil from leaving through the water outlet. The control unit does the sequence; what you do is watch that every step really happens.',
+    steps: [
+      { text: 'Before the start: operating water from the hydrophore above 3 bar', page: 'separator', done: (s) => s.fw.p > 3 },
+      { text: 'Steam to the feed heaters, settling tank outlet open', page: 'separator', done: (s) => !!s.v.stmPur && !!s.v.qcSett },
+      { text: 'Gravity disc of No.2 is the one for the fuel in the settling tank', page: 'separator', done: (s) => discOf(s, 1) === SEP.discs[discFor(s.fo.sett.rho)] },
+      { text: 'Start No.2 purifier: the bowl runs up for five minutes, the motor current is high until it is at speed', page: 'separator', once: true, done: (s) => !!s.m.hpur2.on && s.fo.pur[1].n > 0.3 },
+      { text: 'Bowl at full speed, vibration normal after the critical speed', page: 'separator', once: true, done: (s) => s.fo.pur[1].n >= 0.97 && s.fo.pur[1].vib < 5 },
+      { text: 'Open the feed valve: the bowl closes, the water seal is made, then the oil is let in', page: 'separator', once: true, done: (s) => !!s.v.hpur2Feed && s.fo.pur[1].ok === 1 },
+      { text: 'Proven: clean oil pressure about 1.8 bar, feed at 95 °C or more, the boundary under the green band', page: 'separator', once: true, done: (s) => { const p = s.fo.pur[1]; return p.ok === 1 && p.pOut > 1.6 && p.tFeed >= 95 && p.ri > SEP.rStack && p.ri < SEP.rTop; } },
+      { text: 'DISCHARGE NOW on No.2: watch the sequence and the dip of the bowl speed, then separating again', page: 'separator', once: true, done: (s) => s.fo.pur[1].shots >= 1 && s.fo.pur[1].ok === 1 },
+      { text: 'Take No.1 out: shut its feed valve, stop the purifier', page: 'separator', done: (s) => !s.v.hpur1Feed && !s.m.hpur1.on },
+      { text: 'No.2 holds the service alone: separating without an alarm', page: 'separator', done: (s) => !s.m.hpur1.on && s.fo.pur[1].ok === 1 && !s.fo.pur[1].al },
+      { text: 'No water seal lost', page: 'separator', keep: true, done: (s) => !s.fo.pur.some((p) => p.al) },
     ],
   },
 ];

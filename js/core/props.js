@@ -59,7 +59,7 @@ export function fuelTempForVisc(v, x = 0) {
 export const loVisc = (T) => Math.min(wEval(W_LO, T), 5000);
 
 /** Density [kg/m3] with thermal expansion. */
-export const rhoHFO = (T) => 991 - 0.64 * (T - 15);
+export const rhoHFO = (T, rho15 = 991) => rho15 - 0.64 * (T - 15);
 export const rhoMDO = (T) => 860 - 0.68 * (T - 15);
 export const fuelRho = (T, x) => rhoHFO(T) * (1 - x) + rhoMDO(T) * x;
 /** Lower heating value [J/kg]. */

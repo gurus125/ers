@@ -64,6 +64,14 @@ add('fcp_wear', 'Fuel', 'FO circulating pump pressure reduced');
 add('fo_catfines', 'Fuel', 'Cat fines stirred up in the settling tank (heavy weather, fuel at the limit)', true, 'Fuel analysis; reduce the purifier throughput, run both purifiers, drain the tanks');
 add('pur_seal1', 'Fuel', 'No.1 HFO purifier water seal broken', false);
 add('pur_seal2', 'Fuel', 'No.2 HFO purifier water seal broken', false);
+add('pur_shoot1', 'Fuel', 'No.1 HFO purifier: sludge discharge incomplete (operating water nozzles choked)', true, 'No drop of the bowl speed at the discharge, sludge space filling, vibration rising, more cat fines after the purifier; clean the bowl');
+add('pur_clutch1', 'Fuel', 'No.1 HFO purifier: friction clutch slipping (worn pads)', true, 'Long run-up, bowl speed low, motor current high; renew the friction pads');
+add('pur_heat1', 'Fuel', 'No.1 HFO purifier: feed heater fouled', true, 'Feed temperature low with the steam valve open; reduce the throughput, clean the heater');
+add('pur_disc1', 'Fuel', 'No.1 HFO purifier: gravity disc one size too large fitted', false, 'Water seal lost as soon as the oil is let in; compare the disc fitted with the one for the density of the fuel');
+add('pur_shoot2', 'Fuel', 'No.2 HFO purifier: sludge discharge incomplete (operating water nozzles choked)', true, 'No drop of the bowl speed at the discharge, sludge space filling, vibration rising, more cat fines after the purifier; clean the bowl');
+add('pur_clutch2', 'Fuel', 'No.2 HFO purifier: friction clutch slipping (worn pads)', true, 'Long run-up, bowl speed low, motor current high; renew the friction pads');
+add('pur_heat2', 'Fuel', 'No.2 HFO purifier: feed heater fouled', true, 'Feed temperature low with the steam valve open; reduce the throughput, clean the heater');
+add('pur_disc2', 'Fuel', 'No.2 HFO purifier: gravity disc one size too large fitted', false, 'Water seal lost as soon as the oil is let in; compare the disc fitted with the one for the density of the fuel');
 // air
 add('air_leak', 'Compressed air', 'Starting air system leakage');
 add('ctl_air_leak', 'Compressed air', 'Control air leakage');

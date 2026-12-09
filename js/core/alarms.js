@@ -11,6 +11,7 @@ import { MEC } from '../models/mecontrol.js';
 import { AC } from '../models/hvac.js';
 import { DW } from '../models/domestic.js';
 import { PRV } from '../models/provision.js';
+import { SEP } from '../models/separator.js';
 const A = [];
 const def = (tag, text, grp, fn, type, lim, dly = 2, inh = null, act = '') => A.push({ tag, text, grp, fn, type, lim, dly, inh, act });
 
@@ -93,6 +94,12 @@ def('FO-FILT', 'FO automatic filter differential pressure high', 'FUEL', (s) => 
 def('FO-WATER', 'Water in fuel oil detected', 'FUEL', (s) => s.fo.eng.water * 100, 'hi', 1.0, 10);
 def('FO-PUR1', 'No.1 HFO purifier abnormal (oil leaking / no seal)', 'FUEL', (s) => (s.fo.pur[0].ok === 2 ? 1 : 0), 'on', 1, 10);
 def('FO-PUR2', 'No.2 HFO purifier abnormal (oil leaking / no seal)', 'FUEL', (s) => (s.fo.pur[1].ok === 2 ? 1 : 0), 'on', 1, 10);
+def('FO-PUR1-TL', 'No.1 HFO purifier feed temperature low', 'FUEL', (s) => (s.fo.pur[0].ph === 'sep' ? s.fo.pur[0].tFeed : 99), 'lo', SEP.tLo, 120);
+def('FO-PUR1-VIB', 'No.1 HFO purifier vibration high', 'FUEL', (s) => s.fo.pur[0].vib, 'hi', SEP.vibAl, 30);
+def('FO-PUR1-N', 'No.1 HFO purifier bowl speed low', 'FUEL', (s) => (s.m.hpur1.on && s.fo.pur[0].t > 2 * SEP.tUp && s.fo.pur[0].n < 0.95 ? 1 : 0), 'on', 1, 30);
+def('FO-PUR2-TL', 'No.2 HFO purifier feed temperature low', 'FUEL', (s) => (s.fo.pur[1].ph === 'sep' ? s.fo.pur[1].tFeed : 99), 'lo', SEP.tLo, 120);
+def('FO-PUR2-VIB', 'No.2 HFO purifier vibration high', 'FUEL', (s) => s.fo.pur[1].vib, 'hi', SEP.vibAl, 30);
+def('FO-PUR2-N', 'No.2 HFO purifier bowl speed low', 'FUEL', (s) => (s.m.hpur2.on && s.fo.pur[1].t > 2 * SEP.tUp && s.fo.pur[1].n < 0.95 ? 1 : 0), 'on', 1, 30);
 // ---- air ----
 def('AIR-ST-L', 'Starting air pressure low', 'AIR', (s) => s.air.pMain, 'lo', 15, 3);
 def('AIR-CTL-L', 'Control air pressure low', 'AIR', (s) => s.air.pCtl, 'lo', 5.5, 3);

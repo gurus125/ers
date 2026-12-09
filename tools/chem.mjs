@@ -146,7 +146,7 @@ const test = (sim, id) => { sim.set('chem.req', 'test:' + id, 'Sample'); sim.run
   const full = run(2.3), half = run(1.15), low = run(0.6), cold = run(0.6, 0);
   T('purifier at full throughput lets about 30 % of the cat fines through', Math.abs(full.out - 0.3) < 0.02 && Math.abs(full.flow - 2.3) < 0.01, `${f0(100 * full.out)} % at ${f1(full.flow)} m³/h`);
   T('lower throughput, more time in the bowl: 16 % at half, 11 % at the lowest setting', half.out < 0.18 && low.out < 0.12 && low.out < half.out, `${f0(100 * half.out)} % / ${f0(100 * low.out)} %`);
-  T('feed heater off: cold oil is not cleaned', cold.out > low.out + 0.3 && cold.t < 85, `${f0(100 * cold.out)} % passes at ${f0(cold.t)} °C`);
+  T('feed heater off: the cold oil is three times as thick, more than twice as much passes', cold.out > 2 * low.out && cold.t < 85, `${f0(100 * cold.out)} % passes at ${f0(cold.t)} °C`);
   const out = (() => { const sim = fresh(); sim.run(5); sim.set('fo.purSet', 9, 'x'); sim.run(60); const a = sim.s.fo.pur[0].flow; sim.set('fo.purSet', 0.1, 'x'); sim.run(60); return [a, sim.s.fo.pur[0].flow]; })();
   T('throughput setting limited to the range of the feed pump', Math.abs(out[0] - 2.3) < 0.01 && Math.abs(out[1] - 0.6) < 0.01, `${f1(out[0])} / ${f1(out[1])} m³/h`);
 
@@ -179,7 +179,7 @@ const test = (sim, id) => { sim.set('chem.req', 'test:' + id, 'Sample'); sim.run
   let ok = true, grid = true;
   for (const id of Object.keys(SAMPLES)) {
     const r = test(sim, id);
-    const tr = id === 'blr' ? { ...s.chem.blr, cond: blrCond(s.chem.blr) } : id === 'hw' ? { cl: s.chem.hw.cl, o2: s.chem.hw.o2, oil: s.stm.oilCont, t: s.stm.hw.t } : id === 'ht' || id === 'lt' ? { ...s.chem[id], ph: coolPh(s.chem[id]) } : id === 'lo' ? { water: s.lo.water, insol: s.lo.insol, visc: loVisc40(s) } : id === 'pur' ? { water: 0, cat: s.fo.pur[0].cat } : id === 'drain' ? { bn: s.lo.drBn, fe: s.lo.drFe } : { water: s.fo[id].water * 100, cat: s.fo[id].cat };
+    const tr = id === 'blr' ? { ...s.chem.blr, cond: blrCond(s.chem.blr) } : id === 'hw' ? { cl: s.chem.hw.cl, o2: s.chem.hw.o2, oil: s.stm.oilCont, t: s.stm.hw.t } : id === 'ht' || id === 'lt' ? { ...s.chem[id], ph: coolPh(s.chem[id]) } : id === 'lo' ? { water: s.lo.water, insol: s.lo.insol, visc: loVisc40(s) } : id === 'pur' ? { water: 0, cat: s.fo.pur[0].cat } : id === 'drain' ? { bn: s.lo.drBn, fe: s.lo.drFe } : { water: s.fo[id].water * 100, cat: s.fo[id].cat, rho: s.fo[id].rho };
     for (const [k, , , , res] of SAMPLES[id][1]) {
       if (id === 'pur' && k === 'water') continue;
       if (Math.abs(r.v[k] - tr[k]) > 0.025 * Math.abs(tr[k]) + 0.51 * res + 0.02) { ok = false; console.log('     ', id, k, r.v[k], tr[k]); }

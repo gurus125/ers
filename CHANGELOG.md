@@ -7,6 +7,68 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.22.0 – 2026-12-09
+
+Fuel separators in detail: bowl, water seal, gravity disc, sludge discharge, separation after Stokes.
+
+The heavy fuel purifiers were a motor, a feed valve and an efficiency that depended on the
+temperature. They are now machines with a bowl.
+
+- **Bowl and drive** (`js/models/separator.js`). The bowl runs up through a friction clutch in
+  about five minutes with the motor above its rated load, and runs down for more than ten. The
+  control unit closes the bowl with operating water, makes the water seal and only then lets the
+  oil in; until then the feed pump circulates the oil through the heater back to the settling
+  tank. Clean oil leaves against a back pressure of 1.8 bar.
+- **Interface and gravity disc.** The boundary between oil and water in the bowl is computed from
+  the balance of the two liquid columns in the centrifugal field,
+  ρw(ri² − rw²) = ρo(ri² − ro²) + 2Δp/ω², with the gravity disc fitted, the densities of oil and
+  water at the feed temperature and the pressure drop of the oil through the disc stack. Colder
+  (thicker) oil and a higher throughput push the boundary outwards, a lighter fuel pulls it
+  inwards. Beyond the edge of the top disc the water seal is lost: the oil leaves with the water,
+  the alarm comes and the control unit shuts the feed after half a minute. Inside the disc stack
+  nothing is alarmed, but water is carried over with the oil. Seven gravity discs are on board;
+  the page names the one for the fuel in the settling tank (the largest that keeps the seal) and
+  the disc selected is fitted by a job under a permit, with the bowl at rest.
+- **Density of the fuel.** The density at 15 °C is now a property of the fuel that is carried
+  from the bunker delivery note (bunkering page) through bunker, settling and service tank, and
+  is used for the masses on board, the fuel to the engine and the purifiers. All tanks start with
+  991 kg/m³ as before. The laboratory samples of the settling and the service tank now also
+  give the density (read to 1 kg/m³), which is what the gravity disc is chosen by when the
+  delivery note is in doubt.
+- **Separation after Stokes' law.** The smallest particle certain to be caught grows with the
+  square root of throughput and viscosity and falls with the bowl speed; for a mix of sizes the
+  part caught follows from it. About 70 % of the cat fines are caught at the rated throughput and
+  84 % at half of it, as before; cold oil is now cleaned as badly as its viscosity says, which is
+  better than the earlier model assumed. Water is separated with the same law and the small
+  difference in density between water and a heavy fuel.
+- **Sludge.** Solids collect in the sludge space; the control unit empties the bowl every hour
+  (interval adjustable): feed off, displacement water, bowl open for three seconds (seen as a
+  dip of the speed), closed, sealed, feed on. A dirty fuel fills the space faster; an overfilled
+  bowl packs sludge into the disc stack, cleans badly, vibrates and in the end trips.
+- New page *Fuel separators*: for each purifier the control unit, a picture of the bowl along
+  its radius with oil, water, sludge, interface and gravity disc, readings, DISCHARGE NOW and
+  RESET ALARM; a chart of the interface against the feed temperature for both purifiers. The
+  page *Fuel transfer & purifiers* keeps the purifiers in the flow sheet.
+- Six new alarms (feed temperature low, vibration high, bowl speed low for each purifier), eight
+  new malfunctions (sludge discharge incomplete, friction clutch slipping, feed heater fouled,
+  gravity disc one size too large, for each purifier), six new maintenance jobs (clutch pads,
+  feed heater, gravity disc); the bowl cleaning now also clears the disc stack.
+- Exercise 31 (a lighter fuel, the gravity discs and a fouled feed heater), a nineteenth guided
+  procedure (putting the stand-by purifier in service), check-list 42, three conditions for the
+  exercise editor.
+- Functional test B-13 (36 tests): discharges, cat fines at full and half throughput, run-up and
+  start sequence, interface against the balance of the liquid columns, the lighter fuel on the old
+  and on the right disc, cold oil and the lost seal. `tools/separator.mjs` in `npm test`; browser
+  check of the page.
+- A purifier whose seal is lost no longer pumps the settling tank into the sludge tank: the
+  control unit shuts its feed, and the alarm stays until it is reset.
+- States saved by earlier releases are taken over with a running purifier separating and all
+  fuel at 991 kg/m³.
+
+Geometry of the bowl, its speed, the gravity discs and the particle sizes are the simulator's
+own, chosen to give the behaviour of a separator of 2 to 3 m³/h; they are not the data of a
+particular make. The MDO and lubricating oil purifiers are unchanged.
+
 ## 1.21.0 – 2026-12-09
 
 Provision refrigeration plant: three rooms, pump-down control, defrosting, delivery of stores.

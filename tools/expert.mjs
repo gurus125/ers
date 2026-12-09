@@ -320,6 +320,18 @@ const PLAYS = {
     }
     sim.run(900);
   },
+  separator({ sim, at, wait, report }) {
+    const done = (id) => (s) => s.mt.hist.some((r) => r.id === id && r.res === 'done'), permit = (id) => { sim.set('mt.req', 'start:' + id, 'Permit to work signed'); wait(done(id), 3000, 5); };
+    // the stand-by purifier first: disc for the new fuel, then into service
+    at(120); sim.set('fo.pur.1.discSel', 4, 'No.2 HFO purifier: gravity disc selected'); sim.set('m.hpur2.iso', 1, 'Isolator locked off'); permit('disc_hpur2');
+    sim.set('m.hpur2.iso', 0, 'Isolator closed'); sim.motor('hpur2', 'start'); sim.valve('hpur2Feed', 1); wait((s) => s.fo.pur[1].ok === 1, 900, 2); sim.run(120);
+    // No.1 out: disc and heater
+    sim.valve('hpur1Feed', 0); sim.motor('hpur1', 'stop'); sim.set('m.hpur1.iso', 1, 'Isolator locked off'); wait((s) => s.fo.pur[0].n < 0.02, 1500, 5);
+    sim.set('fo.pur.0.discSel', 4, 'No.1 HFO purifier: gravity disc selected'); permit('disc_hpur1'); report('pur_heat1'); permit('heat_hpur1');
+    sim.set('m.hpur1.iso', 0, 'Isolator closed'); sim.motor('hpur1', 'start'); sim.valve('hpur1Feed', 1); wait((s) => s.fo.pur[0].ok === 1 && s.fo.pur[0].tFeed >= 95, 1200, 2); sim.run(300);
+    // back to one purifier, the other one stand-by
+    sim.valve('hpur2Feed', 0); sim.motor('hpur2', 'stop'); sim.run(120);
+  },
   provision({ sim, at, wait, report }) {
     at(500); sim.set('ref.n', 2, 'Provision plant: both compressors (pull-down)');
     at(900); report('ref_sol'); sim.set('mt.req', 'start:refsol', 'Permit to work signed');

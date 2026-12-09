@@ -9,6 +9,7 @@ import { initEL, stepEL, genStart, genStop, genEstop, genClose, genOpen, genRese
 import { initCooling, stepCooling } from '../models/cooling.js';
 import { initLube, stepLube, upgradeLube } from '../models/lube.js';
 import { initFuel, stepFuel, upgradeFuel } from '../models/fuel.js';
+import { upgradeSeparators } from '../models/separator.js';
 import { initAir, stepAir } from '../models/air.js';
 import { initSteam, stepSteam, burnerReset } from '../models/steam.js';
 import { initAux, initWaste, stepAux } from '../models/aux.js';
@@ -248,6 +249,7 @@ export class Sim {
     }
     if (!s.orb) initOrb(s);
     if (s.fo.sett.cat === undefined) upgradeFuel(s.fo);
+    if (s.fo.pur[0].n === undefined || s.fo.sett.rho === undefined) upgradeSeparators(s);
     if (s.lo.frf === undefined) upgradeLube(s.lo, s.v);             // states saved before the cylinder oil feed rate control
     if (s.env.rh === undefined) s.env.rh = 60;                      // states saved before air humidity was modelled
     if (s.v.blrBlow === undefined) { s.v.blrBlow = 0; s.v.hwDrain = 0; }

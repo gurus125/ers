@@ -34,8 +34,8 @@ export const LIMITS = {
   lt: { no2: [1000, 2400], cl: [0, 50], ph: [8.3, 10] },
   lo: { water: [0, 0.2], insol: [0, 1.0], visc: [90, 125] },
   pur: { water: [0, 0.2], cat: [0, 15] },
-  serv: { water: [0, 0.2], cat: [0, 15] },
-  sett: { water: [0, 0.5], cat: [0, 60] },
+  serv: { water: [0, 0.2], cat: [0, 15], rho: [0, 991] },
+  sett: { water: [0, 0.5], cat: [0, 60], rho: [0, 991] },
   drain: { bn: [15, 70], fe: [0, 200] },             // at sea load; typical guidance values, the engine maker's instructions for the engine apply
 };
 /** Sample points with the determinands of the test kit: [key, name, unit, decimals, resolution]. */
@@ -46,8 +46,8 @@ export const SAMPLES = {
   lt: ['LT cooling water', [['no2', 'Nitrite', 'ppm NO2', 0, 50], ['cl', 'Chlorides', 'ppm', 0, 5], ['ph', 'pH', '', 1, 0.1]]],
   lo: ['Main engine system oil', [['water', 'Water', '%', 2, 0.05], ['insol', 'Insolubles', '%', 2, 0.05], ['visc', 'Viscosity at 40 °C', 'cSt', 0, 1]]],
   pur: ['Fuel: after the HFO purifiers', [['water', 'Water', '%', 2, 0.05], ['cat', 'Cat fines (Al + Si)', 'mg/kg', 0, 2]]],
-  serv: ['Fuel: HFO service tank', [['water', 'Water', '%', 2, 0.05], ['cat', 'Cat fines (Al + Si)', 'mg/kg', 0, 2]]],
-  sett: ['Fuel: HFO settling tank', [['water', 'Water', '%', 2, 0.05], ['cat', 'Cat fines (Al + Si)', 'mg/kg', 0, 2]]],
+  serv: ['Fuel: HFO service tank', [['water', 'Water', '%', 2, 0.05], ['cat', 'Cat fines (Al + Si)', 'mg/kg', 0, 2], ['rho', 'Density at 15 °C', 'kg/m³', 0, 1]]],
+  sett: ['Fuel: HFO settling tank', [['water', 'Water', '%', 2, 0.05], ['cat', 'Cat fines (Al + Si)', 'mg/kg', 0, 2], ['rho', 'Density at 15 °C', 'kg/m³', 0, 1]]],
   drain: ['Scavenge drain oil (cylinder condition)', [['bn', 'Residual base number', 'mg KOH/g', 0, 1], ['fe', 'Iron', 'mg/kg', 0, 5]]],
 };
 
@@ -86,10 +86,10 @@ function sample(s, id) {
   if (id === 'lo') return { water: s.lo.water, insol: s.lo.insol, visc: loVisc40(s) };
   if (id === 'drain') return { bn: s.lo.drBn, fe: s.lo.drFe };
   if (id === 'pur') {                                   // sample cock after the purifiers in service
-    const on = s.fo.pur.filter((p) => p.ok === 1), eff = (p) => sat01((p.tFeed - 60) / 35);
-    return { water: (100 * s.fo.sett.water * on.reduce((a, p) => a + 1 - 0.97 * eff(p), 0)) / on.length, cat: on.reduce((a, p) => a + (p.cat ?? s.fo.sett.cat), 0) / on.length };
+    const on = s.fo.pur.filter((p) => p.ok === 1);
+    return { water: (100 * on.reduce((a, p) => a + (p.wat ?? s.fo.sett.water), 0)) / on.length, cat: on.reduce((a, p) => a + (p.cat ?? s.fo.sett.cat), 0) / on.length };
   }
-  const tk = s.fo[id]; return { water: tk.water * 100, cat: tk.cat };
+  const tk = s.fo[id]; return { water: tk.water * 100, cat: tk.cat, rho: tk.rho ?? 991 };
 }
 
 function lab(s, dt, log) {
@@ -108,7 +108,7 @@ function lab(s, dt, log) {
   T.t += dt;
   if (T.t < CHEM.testTime) return;
   const [name, dets] = SAMPLES[T.id], tr = sample(s, T.id), v = {};
-  for (const [k, , , , res] of dets) v[k] = k === 't' ? Math.round(tr[k]) : Math.max(0, Math.round((tr[k] * (1 + 0.04 * (rnd(s) - 0.5))) / res) * res);   // reading error of the kit, then its resolution
+  for (const [k, , , , res] of dets) v[k] = k === 't' ? Math.round(tr[k]) : k === 'rho' ? Math.round(tr[k] + 2 * (rnd(s) - 0.5)) : Math.max(0, Math.round((tr[k] * (1 + 0.04 * (rnd(s) - 0.5))) / res) * res);   // reading error of the kit, then its resolution
   c.res.push({ t: s.t, c: s.clock, id: T.id, v });
   if (c.res.length > 120) c.res.splice(0, 30);
   log(`LAB    Result ${name}: ${dets.map(([k, n, u, d]) => `${n} ${v[k].toFixed(d)}${u ? ' ' + u : ''}`).join(', ')}`, 'event');

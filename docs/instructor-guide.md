@@ -1023,7 +1023,42 @@
 - Leave the set points and the defrosting alone: a lower set point does not make a room cool any faster, and a coil that is not defrosted loses its capacity within a day or two.
 - With two compressors the condenser carries twice the heat: watch the discharge pressure, it trips at 15 bar.
 
-## Guided procedures (18)
+### 31. Fuel separators: a new fuel, the gravity disc and a cold feed
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · operate fuel, lubrication, ballast and other pumping systems and associated control systems · A-III/2 |
+| Initial condition | Full away at sea |
+| Time allowed | 150 min (simulated) |
+
+**Briefing.** At sea. The fuel bunkered in the last port is lighter than the old one: the bunker delivery note gives 962 kg/m³ at 15 °C, and it has now reached the settling tank. The purifiers still carry the gravity discs for the old fuel of 991 kg/m³. No.1 is in service, No.2 is the stand-by. Bring both purifiers to the new fuel without letting the service tank run down, and deal with whatever else you find. Everything is on the page Fuel separators.
+
+**Programmed events** at 1:00, 10:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| No.2 purifier fitted with the gravity disc for the new fuel | 15 | action |
+| No.1 purifier fitted with the gravity disc for the new fuel | 15 | action |
+| Feed heater of No.1 purifier cleaned under a permit | 15 | action |
+| No.2 proven in service: separating with the boundary between disc stack and top disc, feed at 95 °C or more | 10 | action |
+| No.1 proven in service after the work | 15 | action |
+| Water after the purifier in service below 0.05 % | 10 | after 10:00 |
+| Service tank never below 60 % | 10 | maintain |
+| No water seal lost | 10 | maintain |
+
+**Malfunctions to be diagnosed (5 points each):** Fuel – No.1 HFO purifier: feed heater fouled.
+
+**Guidance for the trainee (shown on request):**
+
+- The gravity disc sets where the boundary between oil and water lies in the bowl. With a lighter fuel on the old disc the boundary moves inwards into the disc stack: the purifier keeps running without any alarm, but water is carried over with the oil. The bowl picture and the reading "Water after" show it.
+- The page names the disc for the fuel in the settling tank: the largest one that still keeps the water seal. A disc that is too large loses the seal at once, and the oil goes to the sludge tank.
+- A disc is changed with the purifier stopped, the bowl at rest (it runs down for about ten minutes), locked off and its feed valve shut: select the disc with the arrows, then sign the permit for the job on the page Maintenance & running hours.
+- Do the stand-by purifier first and put it in service; then take the other one out. The run-up takes five minutes.
+- Feed temperature low with the steam valve open: the heater of that purifier. Colder oil is thicker: fewer cat fines are caught and the boundary moves outwards. Reduce the throughput or change over, and have the heater cleaned.
+- Prove a purifier after the work: separating, boundary under the green band, feed at 95 °C or more.
+
+## Guided procedures (19)
 
 For the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. Procedures that begin from a situation (water in the bilges, a bunker barge alongside, a black-out, a scavenge fire) set it when the initial condition is loaded with the button on their page; the two emergencies can so be practised by a trainee alone, as often as needed, before they are met in a scored exercise. A procedure followed is noted in the event log (`GUIDE`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.
 
@@ -1285,7 +1320,23 @@ From the initial condition *In port - plant warm*, with this situation set when 
 9. Defrosting by the clock left on *(to hold throughout)*
 10. No high pressure trip *(to hold throughout)*
 
-## Malfunction library (275)
+### Fuel separator: putting the stand-by purifier in service
+
+From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: At sea. No.1 heavy fuel purifier is in service, No.2 is stopped and has been overhauled. It is to be started and proven, then No.1 is taken out and left as the stand-by. A purifier is a bowl turning at several thousand revolutions with a stack of conical discs. The oil rises between the discs; water and solids, being heavier, are thrown outwards. Water leaves over the gravity disc, solids collect at the bowl wall and are thrown out when the control unit opens the bowl for a moment. Before any oil is let in the bowl must be at full speed, closed and filled with water up to the edge of the top disc: this water seal keeps the oil from leaving through the water outlet. The control unit does the sequence; what you do is watch that every step really happens.
+
+1. Before the start: operating water from the hydrophore above 3 bar
+2. Steam to the feed heaters, settling tank outlet open
+3. Gravity disc of No.2 is the one for the fuel in the settling tank
+4. Start No.2 purifier: the bowl runs up for five minutes, the motor current is high until it is at speed
+5. Bowl at full speed, vibration normal after the critical speed
+6. Open the feed valve: the bowl closes, the water seal is made, then the oil is let in
+7. Proven: clean oil pressure about 1.8 bar, feed at 95 °C or more, the boundary under the green band
+8. DISCHARGE NOW on No.2: watch the sequence and the dip of the bowl speed, then separating again
+9. Take No.1 out: shut its feed valve, stop the purifier
+10. No.2 holds the service alone: separating without an alarm
+11. No water seal lost *(to hold throughout)*
+
+## Malfunction library (283)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -1413,6 +1464,14 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Cat fines stirred up in the settling tank (heavy weather, fuel at the limit) | variable | Fuel analysis; reduce the purifier throughput, run both purifiers, drain the tanks |
 | No.1 HFO purifier water seal broken | on/off |  |
 | No.2 HFO purifier water seal broken | on/off |  |
+| No.1 HFO purifier: sludge discharge incomplete (operating water nozzles choked) | variable | No drop of the bowl speed at the discharge, sludge space filling, vibration rising, more cat fines after the purifier; clean the bowl |
+| No.1 HFO purifier: friction clutch slipping (worn pads) | variable | Long run-up, bowl speed low, motor current high; renew the friction pads |
+| No.1 HFO purifier: feed heater fouled | variable | Feed temperature low with the steam valve open; reduce the throughput, clean the heater |
+| No.1 HFO purifier: gravity disc one size too large fitted | on/off | Water seal lost as soon as the oil is let in; compare the disc fitted with the one for the density of the fuel |
+| No.2 HFO purifier: sludge discharge incomplete (operating water nozzles choked) | variable | No drop of the bowl speed at the discharge, sludge space filling, vibration rising, more cat fines after the purifier; clean the bowl |
+| No.2 HFO purifier: friction clutch slipping (worn pads) | variable | Long run-up, bowl speed low, motor current high; renew the friction pads |
+| No.2 HFO purifier: feed heater fouled | variable | Feed temperature low with the steam valve open; reduce the throughput, clean the heater |
+| No.2 HFO purifier: gravity disc one size too large fitted | on/off | Water seal lost as soon as the oil is let in; compare the disc fitted with the one for the density of the fuel |
 
 ### Compressed air
 
@@ -1634,7 +1693,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 | Provision Rooms Defrost Heaters: overload trip | on/off |  |
 
-## Alarm list (279)
+## Alarm list (285)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -1714,6 +1773,12 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | FO-WATER | Water in fuel oil detected | > 1 | 10 |
 | FO-PUR1 | No.1 HFO purifier abnormal (oil leaking / no seal) | status | 10 |
 | FO-PUR2 | No.2 HFO purifier abnormal (oil leaking / no seal) | status | 10 |
+| FO-PUR1-TL | No.1 HFO purifier feed temperature low | < 85 | 120 |
+| FO-PUR1-VIB | No.1 HFO purifier vibration high | > 7 | 30 |
+| FO-PUR1-N | No.1 HFO purifier bowl speed low | status | 30 |
+| FO-PUR2-TL | No.2 HFO purifier feed temperature low | < 85 | 120 |
+| FO-PUR2-VIB | No.2 HFO purifier vibration high | > 7 | 30 |
+| FO-PUR2-N | No.2 HFO purifier bowl speed low | status | 30 |
 | AIR-ST-L | Starting air pressure low | < 15 | 3 |
 | AIR-CTL-L | Control air pressure low | < 5.5 | 3 |
 | AIR-SV | Air receiver safety valve lifting | status | 1 |

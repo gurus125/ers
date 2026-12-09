@@ -11,6 +11,7 @@ import { ratioLimit } from '../models/emission.js';
 import { passagePlan, ciiRequired } from '../models/voyage.js';
 import { trimOpt } from '../models/ship.js';
 import { levelAtCutOut } from '../models/domestic.js';
+import { SEP, discFor, discOf } from '../models/separator.js';
 import { MAINT_JOBS, JOB_BY_ID, jobState } from '../models/maint.js';
 import { SAMPLES, LIMITS, coolPh } from '../models/chem.js';
 import { orbAudit } from '../models/orb.js';
@@ -62,6 +63,9 @@ export const CONDITIONS = [
   { id: 'dw_air', grp: 'Auxiliaries', text: 'Air cushion of the hydrophore correct: vessel 62 to 78 % full at the cut-out pressure, charging valve shut', check: (s) => !s.v.dwAir && levelAtCutOut(s.dw.pV) >= 0.62 && levelAtCutOut(s.dw.pV) <= 0.78 },
   { id: 'dw_hot', grp: 'Auxiliaries', text: 'Hot water in the calorifier at least 58 °C and not above', p: 'num', unit: '°C', def: 70, check: (s, v) => s.dw.tCal >= 58 && s.dw.tCal <= v },
   { id: 'dw_uv', grp: 'Auxiliaries', text: 'Fresh water steriliser in service with sufficient intensity', check: (s) => s.dw.uvI >= 60 },
+  { id: 'sep_run', grp: 'Fuel', text: 'An HFO purifier separating with the boundary between disc stack and top disc and the feed at 95 °C or more', check: (s) => s.fo.pur.some((p) => p.ok === 1 && p.ri > SEP.rStack && p.ri < SEP.rTop && p.tFeed >= 95) },
+  { id: 'sep_disc', grp: 'Fuel', text: 'Both HFO purifiers fitted with the gravity disc for the fuel in the settling tank', check: (s) => [0, 1].every((i) => discOf(s, i) === SEP.discs[discFor(s.fo.sett.rho)]) },
+  { id: 'sep_seal', grp: 'Fuel', text: 'No HFO purifier with its feed shut off by a lost water seal', check: (s) => !s.fo.pur.some((p) => p.al) },
   { id: 'ref_cold', grp: 'Auxiliaries', text: 'Meat and fish room not above', p: 'num', unit: '°C', def: -16, check: (s, v) => s.ref.tMeat <= v && s.ref.tFish <= v },
   { id: 'ref_veg', grp: 'Auxiliaries', text: 'Vegetable room at least 1 °C and not above', p: 'num', unit: '°C', def: 7, check: (s, v) => s.ref.tVeg >= 1 && s.ref.tVeg <= v },
   { id: 'ref_auto', grp: 'Auxiliaries', text: 'Provision plant in AUTO on one compressor, defrosting by the clock on, no trip', check: (s) => !!s.ref.auto && s.ref.n === 1 && !!s.ref.defAuto && !s.ref.hpTrip },

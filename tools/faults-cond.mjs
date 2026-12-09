@@ -53,8 +53,8 @@ for (const i of [0, 1, 2]) {
 { const fill = (f) => { const sim = load('sea'); if (f) sim.fault(f, 1); sim.s.air.m1 *= 0.6; sim.s.air.m2 *= 0.6; sim.run(240); return sim.s.air.p1; };
   const a = fill(null), b = fill('mac1_wear'), c = fill('mac2_wear');
   T('mac1_wear: slower charging', b < a - 0.3, `${a.toFixed(1)} vs ${b.toFixed(1)} bar`); T('mac2_wear: slower charging', c < a - 0.3, `${c.toFixed(1)} bar`); }
-{ const sim = load('sea'); sim.fault('pur_seal2', 1); sim.valve('hpur1Feed', 0); sim.motor('hpur2', 'start'); sim.run(60); sim.valve('hpur2Feed', 1); const sl = sim.s.fo.sludge; sim.run(600);
-  T('pur_seal2: oil lost to sludge tank, abnormal alarm', sim.s.fo.sludge > sl + 0.2 && sim.s.fo.pur[1].ok === 2, `sludge +${(sim.s.fo.sludge - sl).toFixed(2)} m3 in 10 min`); }
+{ const sim = load('sea'); sim.fault('pur_seal2', 1); sim.motor('hpur2', 'start'); sim.valve('hpur2Feed', 1); const sl = sim.s.fo.sludge; sim.run(900);
+  T('pur_seal2: no water seal, abnormal alarm, feed shut by the control unit', sim.s.fo.sludge > sl + 0.01 && sim.s.fo.sludge < sl + 0.06 && sim.s.fo.pur[1].ok === 2 && sim.s.fo.pur[1].al === 1 && sim.s.fo.pur[1].flow === 0, `sludge +${((sim.s.fo.sludge - sl) * 1000).toFixed(0)} l, then feed shut`); }
 { const sim = load('sea'); sim.fault('sw_str_high', 1); sim.valve('swHigh', 1); sim.valve('swLow', 0); sim.run(60);
   T('sw_str_high: SW pressure low on high suction', sim.s.sw.p < 1.2, `${sim.s.sw.p.toFixed(2)} bar`); }
 { const sim = load('sea'); sim.fault('fo_bunker_water', 1); sim.s.fo.sett.vol -= 12; const w0 = sim.s.fo.sett.water; sim.run(1800);

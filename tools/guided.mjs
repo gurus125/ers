@@ -179,6 +179,16 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   }); report(r);
   T('rooms pulled down with both compressors in less than four hours, plant back on one compressor without an alarm', s.t - t0 < 4 * 3600 && s.ref.n === 1 && !Object.keys(s.al.st).some((k) => k.startsWith('REF-') && s.al.st[k].a), `${((s.t - t0) / 3600).toFixed(1)} h`);
 }
+{
+  const g = GUIDE_BY_ID.sepstart, sim = start(g), s = sim.s;
+  T('stand-by purifier: No.1 in service, No.2 at rest with the disc for the fuel', s.fo.pur[0].ok === 1 && !s.m.hpur2.on && s.fo.pur[1].n === 0);
+  const r = follow(sim, 'sepstart', (x) => {
+    x.motor('hpur2', 'start'); until(x, (q) => q.fo.pur[1].n >= 0.97, 600, 1); x.run(20); x.valve('hpur2Feed', 1); until(x, (q) => q.fo.pur[1].ok === 1, 120, 1); x.run(120);
+    x.set('fo.pur.1.req', 'shoot', 'No.2 HFO purifier: sludge discharge started by hand'); x.run(5); until(x, (q) => q.fo.pur[1].ok === 1 && q.fo.pur[1].shots >= 1, 200, 1); x.run(30);
+    x.valve('hpur1Feed', 0); x.motor('hpur1', 'stop'); x.run(120);
+  }); report(r);
+  T('No.2 in service alone, No.1 running down, no alarm of the purifiers', s.fo.pur[1].ok === 1 && !s.m.hpur1.on && !Object.keys(s.al.st).some((k) => k.startsWith('FO-PUR') && s.al.st[k].a), `interface ${(s.fo.pur[1].ri * 1000).toFixed(1)} mm`);
+}
 
 // ---------------- emergencies ----------------
 {

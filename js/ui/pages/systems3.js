@@ -216,6 +216,7 @@ export function bunker(host, ui) {
   m.lamp(70, 590, { label: 'Tank level high-high 95 %', fn: (s) => s.al.st['BK-TKHH'] && s.al.st['BK-TKHH'].a, color: 'red' });
   m.lamp(70, 620, { label: 'OIL SPILL ON DECK', fn: (s) => bk(s).spill > 0.001, color: 'red' });
   m.val(60, 670, { label: 'Spilled', fn: (s) => bk(s).spill, unit: 'm³', dec: 2, w: 125, alarm: 'BK-SPILL' });
+  m.val(200, 670, { label: 'HFO density (delivery note)', fn: (s) => bk(s).rho ?? 991, unit: 'kg/m³', dec: 0, w: 125, set: () => ui.numPopup('Density at 15 °C of the heavy fuel to be delivered (bunker delivery note)', 'bk.rho', { min: 920, max: 991, step: 1, unit: 'kg/m³' }) });
   ['Agree the quantity and the rates with the barge, line up the', 'filling valves BEFORE the delivery starts, begin at a low rate,', 'check for leaks, then go to full rate. Top off at a low rate and',
     'stop at 90 %. A closed line against the barge pump lifts the', 'relief valve into the overflow tank; when that is full, oil', 'comes out on deck. The barge pump follows an order with', 'about half a minute delay – order STOP in good time.'].forEach((t, i) => m.text(60, 730 + i * 18, t, { cls: 'note' }));
 

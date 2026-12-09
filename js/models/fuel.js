@@ -7,17 +7,18 @@
 //  settling tank, the purifiers take out the more the hotter the feed and the lower the throughput.
 import { clamp, lag, pid, newCtl, sat01 } from '../core/util.js';
 import { CP_FO, fuelVisc, fuelLHV, fuelRho, rhoHFO, rhoMDO, tSat, hfg } from '../core/props.js';
+import { newSep, stepSeparators, upgradeSeparators } from './separator.js';
 
 export const FO = { capBunk: 400, capSett: 60, capServ: 40, capDoStor: 120, capDoServ: 20, capOvf: 20, capSludge: 10, mLoop: 300 };
 
 export function initFuel(s) {
   s.fo = {
-    bunkP: { vol: 310, t: 38, cat: 28 }, bunkS: { vol: 290, t: 38, cat: 28 },
-    sett: { vol: 42, t: 55, water: 0.004, cat: 26 }, serv: { vol: 30, t: 70, water: 0.001, cat: 7 },
+    bunkP: { vol: 310, t: 38, cat: 28, rho: 991 }, bunkS: { vol: 290, t: 38, cat: 28, rho: 991 },
+    sett: { vol: 42, t: 55, water: 0.004, cat: 26, rho: 991 }, serv: { vol: 30, t: 70, water: 0.001, cat: 7, rho: 991 },
     doStor: { vol: 85 }, doServ: { vol: 15, t: 30 },
     ovf: 1.5, sludge: 2.0,
     spBunk: 45, spSett: 72, spServ: 92, ftpAuto: 0,
-    pur: [{ t: 0, ok: 0, tFeed: 40, flow: 0 }, { t: 0, ok: 0, tFeed: 40, flow: 0 }], dpurOk: 0, purSet: 2.3,
+    pur: [newSep(), newSep()], dpurOk: 0, purSet: 2.3, purInt: 60, purT: 98,
     sel: 1,                          // three-way change-over valve position: 0 = HFO, 1 = MDO
     loop: { t: 30, x: 1, w: 0, c: 0 },   // circulation loop: temperature, MDO mass fraction, water fraction, cat fines
     pSup: 0, filt: 0.05, dpFilt: 0, mCons: 0, flowME: 0, heatQ: 0, dTdt: 0, viscMeas: 3,
@@ -41,9 +42,9 @@ function heatTank(tk, volCap, sp, valve, uaCoil, tStm, pStm, env, dt, rho) {
   const mass = Math.max(tk.vol, 1) * rho;
   let q = 0;
   if (valve && pStm > 1 && tk.t < sp) q = Math.min(uaCoil * (tStm - tk.t), 40e3 * (sp - tk.t + 0.5));
-  const r0 = rhoHFO(tk.t);
+  const r0 = rhoHFO(tk.t, tk.rho);
   tk.t += ((q - (60 + 1.6 * volCap) * (tk.t - env.tER)) / (mass * CP_FO)) * dt;
-  tk.vol *= r0 / rhoHFO(tk.t);                                       // the oil expands as it warms: the sounding rises, the mass stays
+  tk.vol *= r0 / rhoHFO(tk.t, tk.rho);                                       // the oil expands as it warms: the sounding rises, the mass stays
   return Math.max(q, 0);
 }
 
@@ -52,6 +53,7 @@ export function stepFuel(s, dt) {
   const pStm = s.stm.pHdr, tStm = tSat(pStm + 1.013);
   const dem = s.stm.dem;
   if (fo.sett.cat === undefined) upgradeFuel(fo);
+  if (fo.pur[0].n === undefined || fo.sett.rho === undefined) upgradeSeparators(s);
 
   // ---------------- tank heating ----------------
   dem.bunk = heatTank(fo.bunkP, 200, fo.spBunk, v.stmBunk, 2500, tStm, pStm, env, dt, 960)
@@ -71,48 +73,18 @@ export function stepFuel(s, dt) {
       fo.sett.t = (fo.sett.t * fo.sett.vol + tk.t * dv) / (fo.sett.vol + dv);
       fo.sett.water = (fo.sett.water * fo.sett.vol + (0.006 + 0.05 * (f.fo_bunker_water || 0)) * dv) / (fo.sett.vol + dv);
       fo.sett.cat = (fo.sett.cat * fo.sett.vol + tk.cat * dv) / (fo.sett.vol + dv);
+      fo.sett.rho = (fo.sett.rho * fo.sett.vol + tk.rho * dv) / (fo.sett.vol + dv);
       fo.sett.vol += dv;
     }
     m.ftp.lf = src.length ? 1 : 0.3;
   }
-  // ---------------- HFO purifiers: settling -> service ----------------
-  dem.pur = 0;
-  for (let i = 0; i < 2; i++) {
-    const p = fo.pur[i], mot = m['hpur' + (i + 1)], feed = v['hpur' + (i + 1) + 'Feed'];
-    p.t = mot.on ? p.t + dt : 0;
-    const bowlUp = p.t > 25;
-    const seal = !(f['pur_seal' + (i + 1)]) && s.fw.p > 2;                 // operating / sealing water needed
-    p.ok = bowlUp && feed && v.qcSett && fo.sett.vol > 1 ? 1 : 0;
-    let flow = 0;
-    if (p.ok) {
-      // feed heater (steam, thermostat 98 degC)
-      const q = v.stmPur && pStm > 1 ? clamp(0.6 * CP_FO * (98 - fo.sett.t), 0, 900 * (tStm - fo.sett.t)) : 0;
-      dem.pur += q;
-      p.tFeed = lag(p.tFeed, fo.sett.t + q / (0.6 * CP_FO), 40, dt);
-      flow = clamp(fo.purSet, 0.6, 2.3) * sat01((2000 - fuelVisc(fo.sett.t, 0)) / 1000);          // m3/h, throughput set at the feed pump
-      const dv = (flow / 3600) * dt;
-      fo.sett.vol -= dv;
-      if (seal) {
-        const eff = sat01((p.tFeed - 60) / 35);                            // separation efficiency rises with temperature
-        const wOut = fo.sett.water * (1 - 0.97 * eff);
-        const dvw = dv * (fo.sett.water - wOut);
-        fo.sludge += dvw + dv * 0.004;
-        const add = ((dv - dvw - dv * 0.004) * rhoHFO(fo.sett.t)) / rhoHFO(p.tFeed);   // clean oil, expanded in the feed heater
-        fo.serv.t = (fo.serv.t * fo.serv.vol + p.tFeed * add) / (fo.serv.vol + add);
-        fo.serv.water = (fo.serv.water * fo.serv.vol + wOut * add) / (fo.serv.vol + add);
-        const cOut = fo.sett.cat * (1 - eff * clamp(0.92 - 0.22 * Math.pow(flow / 2.3, 1.5), 0.3, 0.92));   // small particles need time in the bowl
-        fo.serv.cat = (fo.serv.cat * fo.serv.vol + cOut * add) / (fo.serv.vol + add);
-        p.cat = cOut;
-        fo.serv.vol += add;
-      } else { fo.sludge += dv; p.ok = 2; }                                // broken seal: oil lost to sludge tank
-    } else p.tFeed = lag(p.tFeed, fo.sett.t, 120, dt);
-    p.flow = flow;
-  }
+  // ---------------- HFO separators: settling -> service (separator.js) ----------------
+  dem.pur = stepSeparators(s, dt, pStm, tStm);
   // service tank overflows back to settling tank
   if (fo.serv.vol > 0.985 * FO.capServ) {
     const dv = fo.serv.vol - 0.985 * FO.capServ; fo.serv.vol -= dv;
     fo.sett.t = (fo.sett.t * fo.sett.vol + fo.serv.t * dv) / (fo.sett.vol + dv);                       // the hot overflow warms the settling tank
-    fo.sett.cat = (fo.sett.cat * fo.sett.vol + fo.serv.cat * dv) / (fo.sett.vol + dv); fo.sett.vol += dv;   // and returns cleaned oil to it
+    fo.sett.cat = (fo.sett.cat * fo.sett.vol + fo.serv.cat * dv) / (fo.sett.vol + dv); fo.sett.rho = (fo.sett.rho * fo.sett.vol + fo.serv.rho * dv) / (fo.sett.vol + dv); fo.sett.vol += dv;   // and returns cleaned oil to it
   }
   if (fo.sett.vol > FO.capSett) { fo.ovf += fo.sett.vol - FO.capSett; fo.sett.vol = FO.capSett; }
   // water settles out and can be drained
@@ -179,7 +151,7 @@ export function stepFuel(s, dt) {
   e.p = lag(e.p, pEng, 1, dt); e.temp = L.t; e.x = L.x; e.water = L.w; e.cat = L.c; e.visc = visc; e.lhv = fuelLHV(L.x);
 
   // draw from the tanks
-  const rhoS = rhoHFO(fo.serv.t), rhoD = rhoMDO(fo.doServ.t);
+  const rhoS = rhoHFO(fo.serv.t, fo.serv.rho), rhoD = rhoMDO(fo.doServ.t);
   const kgHfo = mIn * (1 - xSrc) + (fo.blrSel === 1 ? mBlr : 0);
   const kgDo = mIn * xSrc + (dgOnLoop ? 0 : mDg) + (fo.blrSel === 0 ? mBlr : 0);
   fo.serv.vol = Math.max(0, fo.serv.vol - (kgHfo / rhoS) * dt);

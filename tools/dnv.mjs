@@ -21,6 +21,7 @@ import { ocTripTime } from '../js/models/electrical.js';
 import { AC } from '../js/models/hvac.js';
 import { DW, levelAtCutOut } from '../js/models/domestic.js';
 import { PRV } from '../js/models/provision.js';
+import { SEP, interfaceR, discFor, discOf } from '../js/models/separator.js';
 import { fuelSums, fuelOnBoard, ciiRating } from '../js/models/voyage.js';
 import { hullFactors, trimOpt } from '../js/models/ship.js';
 
@@ -375,6 +376,31 @@ test('B-12', 'Table 4-4 item 2.1.1 (provided in addition: provision refrigeratio
       && lowStop > PRV.lpOut - 0.1 && hiStop < PRV.lpOut + 0.05 && Math.abs(qE - qC) < 0.03 * qC && Math.abs(qCd - (qC + pw)) < 0.03 * qCd && defs >= 2 && quiet
       && two.h > 0.5 && two.h < 0.67 * one.h && two.h < 4 && !one.hp && !two.hp && tT >= 0 && pd > PRV.hp - 0.5 && held && tF >= 0 && meat < -16;
     return { pass: !!pass, obs: `twelve hours: meat ${f1(lim[0][0])} to ${f1(lim[0][1])} °C, fish ${f1(lim[1][0])} to ${f1(lim[1][1])} °C, vegetables ${f1(lim[2][0])} to ${f1(lim[2][1])} °C, coil of the vegetable room not below ${f1(coil)} °C; compressor running ${(duty * 100).toFixed(0)} % of the time, ${f1(sph)} starts/h, stopped at ${f2(lowStop)} to ${f2(hiStop)} bar abs; rooms ${f1(kWh(qE))} kWh, capacity ${f1(kWh(qC))} kWh, power ${f1(kWh(pw))} kWh, condenser ${f1(kWh(qCd))} kWh; ${defs} defrostings, ${quiet ? 'no alarm' : 'ALARM'}; stores: ${f1(one.h)} h with one compressor, ${f1(two.h)} h with both; fouled condenser: trip at ${f1(pd)} bar abs, ${held ? 'stays stopped with the alarm' : 'NOT held'}; fish room valve shut: alarm with the fish room at ${f1(fish)} °C and the meat room at ${f1(meat)} °C` };
+  });
+
+test('B-13', 'Table 4-4 item 2.1.1 (two heavy fuel oil separators; provided in addition: bowl, gravity disc, control unit and separation after Stokes)', 'Fuel separators: start sequence, sludge discharge, throughput, gravity disc and water seal',
+  'At sea follow No.1 purifier for three hours at the rated throughput: sludge discharges, sludge space, cat fines before and after. Halve the throughput and read again. Start No.2 from rest and time the run-up and the sequence. Put a lighter fuel (960 kg/m³) into the settling tank, read the interface and the water after the purifier; fit the disc for this fuel under a permit and read again. Finally let the oil come cold (64 °C) at the rated throughput.',
+  'One discharge an hour, each seen as a dip of the bowl speed; sludge space not more than two thirds full. About 70 % of the cat fines caught at the rated throughput, about 84 % at half of it (what passes is roughly halved). Run-up about five minutes with the motor above its rated load; oil is let in only after the bowl is closed and sealed. The interface computed by the model satisfies the balance of the liquid columns. With the lighter fuel on the old disc the interface lies inside the disc stack and several times more water passes, without an alarm; with the disc named for the fuel it lies between disc stack and top disc again. With cold oil the interface passes the edge of the top disc: seal lost, alarm, feed shut by the control unit within a minute with less than 40 litres lost.',
+  'The separators are the main defence of the engine against water and cat fines. Throughput, temperature and the gravity disc are what the engineer can set; the model must give the right direction and size to each of them, and the consequences of a wrong disc (none visible, or a lost seal) are the classic faults of this machine.',
+  () => {
+    const sim = ic('sea'), s = sim.s, p = s.fo.pur[0]; const sh0 = p.shots; let slMax = 0, cin = 0, cout = 0, n = 0, dip = 1;
+    for (let t = 0; t < 3 * 3600; t += 2) { sim.run(2); slMax = Math.max(slMax, p.sl); if (p.ok === 1) { cin += s.fo.sett.cat; cout += p.cat; n++; } if (p.ph === 'shoot') dip = Math.min(dip, p.n); }
+    const shots = p.shots - sh0, full = 1 - cout / cin; sim.set('fo.purSet', SEP.qMax / 2, 'Purifier throughput'); sim.run(120); until(sim, (x) => x.fo.pur[0].ok === 1, 200, 1); const half = p.eC;
+    const ri = p.ri, w = (SEP.rpm * Math.PI) / 30, bal = Math.abs(interfaceR(991, p.tFeed, discOf(s, 0), p.flow, p.n) - ri);
+    sim.set('fo.purSet', SEP.qMax, 'Purifier throughput');
+    const q = s.fo.pur[1]; let lf = 0, early = 0, tUp = -1, tSep = -1; sim.motor('hpur2', 'start'); sim.valve('hpur2Feed', 1);
+    for (let t = 0; t < 700 && tSep < 0; t++) { sim.run(1); lf = Math.max(lf, s.m.hpur2.lf); if (q.flow > 0 && !q.seal) early++; if (tUp < 0 && q.n >= 0.97) tUp = t; if (q.ok === 1) tSep = t; }
+    sim.valve('hpur2Feed', 0); sim.motor('hpur2', 'stop'); until(sim, (x) => x.fo.pur[0].ok === 1, 200, 1); sim.run(60);
+    const w0 = p.wat / s.fo.sett.water; s.fo.sett.rho = 960; sim.run(300); until(sim, (x) => x.fo.pur[0].ok === 1, 200, 1); const riL = p.ri, wL = p.wat / s.fo.sett.water, quiet = !Object.keys(s.al.st).some((k) => k.startsWith('FO-PUR') && s.al.st[k].a);
+    const want = discFor(960); sim.set('fo.pur.0.discSel', want, 'Gravity disc selected'); sim.valve('hpur1Feed', 0); sim.motor('hpur1', 'stop'); sim.set('m.hpur1.iso', 1, 'Isolator locked off'); until(sim, (x) => x.fo.pur[0].n < 0.02, 1500, 5);
+    sim.set('mt.req', 'start:disc_hpur1', 'Permit to work signed'); const tJ = until(sim, (x) => x.mt.hist.some((r) => r.id === 'disc_hpur1' && r.res === 'done'), 3600, 5);
+    sim.set('m.hpur1.iso', 0, 'Isolator closed'); sim.motor('hpur1', 'start'); sim.valve('hpur1Feed', 1); until(sim, (x) => x.fo.pur[0].ok === 1, 900, 2); sim.run(120); const riN = p.ri, wN = p.wat / s.fo.sett.water, dN = discOf(s, 0);
+    const c = ic('sea'), cs = c.s, cp = cs.fo.pur[0]; c.valve('stmPur', 0); c.valve('stmSett', 0); cs.fo.sett.t = 64; const sl = cs.fo.sludge; const tB = until(c, (x) => x.fo.pur[0].al === 1, 1200, 1); c.run(300); const lost = (cs.fo.sludge - sl) * 1000;
+    void w;
+    const pass = shots === 3 && dip < 0.975 && slMax < 0.67 * SEP.vSl && Math.abs(full - 0.7) < 0.04 && Math.abs(half - 0.84) < 0.03 && bal < 1e-9 && ri > SEP.rStack && ri < SEP.rTop
+      && tUp > 260 && tUp < 320 && lf > 1.2 && early === 0 && tSep - tUp >= SEP.tClose + SEP.tSeal - 2 && riL < SEP.rStack && wL > 4 * w0 && quiet && tJ >= 0 && dN === SEP.discs[want] && riN > SEP.rStack && riN < SEP.rTop && wN < 2 * w0
+      && tB >= 0 && alarm(cs, 'FO-PUR1') && cp.flow === 0 && lost < 40;
+    return { pass: !!pass, obs: `three hours: ${shots} discharges, speed down to ${(dip * SEP.rpm).toFixed(0)} r/min, sludge space up to ${((slMax / SEP.vSl) * 100).toFixed(0)} % full, ${(full * 100).toFixed(0)} % of the cat fines caught at ${f1(SEP.qMax)} m³/h and ${(half * 100).toFixed(0)} % at ${f2(SEP.qMax / 2)} m³/h; interface ${f1(ri * 1000)} mm (model against the balance: ${bal.toExponential(1)} m); No.2: full speed after ${tUp} s with up to ${(lf * 100).toFixed(0)} % motor load, oil let in ${tSep - tUp} s later, ${early ? 'BEFORE the seal' : 'never before the seal'}; fuel of 960 kg/m³ on the Ø ${SEP.discs[1]} mm disc: interface ${f1(riL * 1000)} mm, ${f1(wL * 100)} % of the water passes (before ${f1(w0 * 100)} %), ${quiet ? 'no alarm' : 'ALARM'}; Ø ${dN} mm fitted: ${f1(riN * 1000)} mm, ${f1(wN * 100)} %; oil at 64 °C: ${tB >= 0 ? 'seal lost, feed shut' : 'seal NOT lost'}, ${lost.toFixed(0)} l to the sludge tank` };
   });
 
 // ------------------------------------------------------------------ Table 4-5 operating environment

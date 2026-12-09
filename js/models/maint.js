@@ -12,6 +12,7 @@ const N = (id) => MOTORS[id].name;
 const locked = (id) => [`${N(id)}: stopped, isolated and locked off`, (s) => !s.m[id].on && !!s.m[id].iso, id];
 const idle = (text, ...ids) => [text, (s) => ids.every((id) => !s.m[id].on && !s.m[id].cmd && !s.m[id].stby)];
 const shut = (v, name) => [`${name} shut`, (s) => !(s.v[v] > 0)];
+const AT_REST = (k) => [`Bowl of No.${k} HFO purifier at rest`, (s) => s.fo.pur[k - 1].n < 0.02];
 const meStopped = (s) => Math.abs(s.me.rpm) < 0.5 && s.mec.state === 'stop';
 const ME_STOP = ['Main engine stopped', meStopped];
 const ME_SAFE = [ME_STOP, shut('meStartV', 'Main starting air valve'), ['Turning gear engaged', (s) => !!s.mec.tgEngaged]];
@@ -80,8 +81,14 @@ J('bowl_lopur', 'Lubrication', 'LO purifier: clean the bowl, renew the seal ring
 J('fofilt', 'Fuel', 'FO automatic filter: clean the filter candles', 1, [], ['fo_filter'], { int: 2000, key: 'me', done: (s) => { s.fo.filt = 0.03; } });
 J('foheat', 'Fuel', 'FO heater: overhaul the steam control valve', 1.5, [shut('stmFoH', 'Steam to the FO heater')], ['fo_heater_fail']);
 J('visco', 'Fuel', 'Viscosimeter: clean and calibrate', 1, [['Viscosity controller in MANUAL', (s) => !s.ctl.visc.auto]], ['fo_visc_sensor'], { int: 4000 });
-J('bowl_hpur1', 'Fuel', 'No.1 HFO purifier: clean the bowl, renew the seal rings', 2, [locked('hpur1'), shut('hpur1Feed', 'Feed valve of No.1 HFO purifier')], ['pur_seal1'], { int: 1500, key: 'hpur1' });
-J('bowl_hpur2', 'Fuel', 'No.2 HFO purifier: clean the bowl, renew the seal rings', 2, [locked('hpur2'), shut('hpur2Feed', 'Feed valve of No.2 HFO purifier')], ['pur_seal2'], { int: 1500, key: 'hpur2' });
+J('bowl_hpur1', 'Fuel', 'No.1 HFO purifier: clean the bowl and the disc stack, renew the seal rings', 2, [locked('hpur1'), shut('hpur1Feed', 'Feed valve of No.1 HFO purifier'), AT_REST(1)], ['pur_seal1', 'pur_shoot1'], { int: 1500, key: 'hpur1', done: (s) => { const p = s.fo.pur[0]; p.foul = 0.02; p.sl = 0; } });
+J('bowl_hpur2', 'Fuel', 'No.2 HFO purifier: clean the bowl and the disc stack, renew the seal rings', 2, [locked('hpur2'), shut('hpur2Feed', 'Feed valve of No.2 HFO purifier'), AT_REST(2)], ['pur_seal2', 'pur_shoot2'], { int: 1500, key: 'hpur2', done: (s) => { const p = s.fo.pur[1]; p.foul = 0.02; p.sl = 0; } });
+J('clutch_hpur1', 'Fuel', 'No.1 HFO purifier: renew the friction pads of the clutch', 1.5, [locked('hpur1'), AT_REST(1)], ['pur_clutch1']);
+J('heat_hpur1', 'Fuel', 'No.1 HFO purifier: clean the feed heater', 2, [locked('hpur1'), shut('hpur1Feed', 'Feed valve of No.1 HFO purifier')], ['pur_heat1']);
+J('disc_hpur1', 'Fuel', 'No.1 HFO purifier: fit the gravity disc selected on the page', 1, [locked('hpur1'), shut('hpur1Feed', 'Feed valve of No.1 HFO purifier'), AT_REST(1)], ['pur_disc1'], { done: (s) => { const p = s.fo.pur[0]; p.disc = p.discSel; } });
+J('clutch_hpur2', 'Fuel', 'No.2 HFO purifier: renew the friction pads of the clutch', 1.5, [locked('hpur2'), AT_REST(2)], ['pur_clutch2']);
+J('heat_hpur2', 'Fuel', 'No.2 HFO purifier: clean the feed heater', 2, [locked('hpur2'), shut('hpur2Feed', 'Feed valve of No.2 HFO purifier')], ['pur_heat2']);
+J('disc_hpur2', 'Fuel', 'No.2 HFO purifier: fit the gravity disc selected on the page', 1, [locked('hpur2'), shut('hpur2Feed', 'Feed valve of No.2 HFO purifier'), AT_REST(2)], ['pur_disc2'], { done: (s) => { const p = s.fo.pur[1]; p.disc = p.discSel; } });
 J('bowl_dpur', 'Fuel', 'MDO purifier: clean the bowl, renew the seal rings', 2, [locked('dpur')], [], { int: 3000, key: 'dpur' });
 
 J('airleak', 'Compressed air', 'Starting air system: find and repair the leak', 1.5, [], ['air_leak']);

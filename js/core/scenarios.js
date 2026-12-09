@@ -8,6 +8,8 @@ import { passagePlan } from '../models/voyage.js';
 import { trimOpt, settle } from '../models/ship.js';
 import { stepHull } from '../models/hull.js';
 import { levelAtCutOut } from '../models/domestic.js';
+import { SEP, discFor, discOf } from '../models/separator.js';
+import { FO } from '../models/fuel.js';
 
 const run = (s) => s.mec.state === 'run';
 const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
@@ -699,7 +701,35 @@ export const SCENARIOS = [
       { text: 'Fish room never above −12 °C', pts: 5, maintain: true, check: (s) => s.ref.tFish < -12 },
     ],
   },
+  {
+    id: 'separator', title: '31. Fuel separators: a new fuel, the gravity disc and a cold feed', level: 'Operational', ic: 'sea', minutes: 150,
+    stcw: 'A-III/1 · operate fuel, lubrication, ballast and other pumping systems and associated control systems · A-III/2',
+    brief: 'At sea. The fuel bunkered in the last port is lighter than the old one: the bunker delivery note gives 962 kg/m³ at 15 °C, and it has now reached the settling tank. The purifiers still carry the gravity discs for the old fuel of 991 kg/m³. No.1 is in service, No.2 is the stand-by. Bring both purifiers to the new fuel without letting the service tank run down, and deal with whatever else you find. Everything is on the page Fuel separators.',
+    hints: [
+      'The gravity disc sets where the boundary between oil and water lies in the bowl. With a lighter fuel on the old disc the boundary moves inwards into the disc stack: the purifier keeps running without any alarm, but water is carried over with the oil. The bowl picture and the reading "Water after" show it.',
+      'The page names the disc for the fuel in the settling tank: the largest one that still keeps the water seal. A disc that is too large loses the seal at once, and the oil goes to the sludge tank.',
+      'A disc is changed with the purifier stopped, the bowl at rest (it runs down for about ten minutes), locked off and its feed valve shut: select the disc with the arrows, then sign the permit for the job on the page Maintenance & running hours.',
+      'Do the stand-by purifier first and put it in service; then take the other one out. The run-up takes five minutes.',
+      'Feed temperature low with the steam valve open: the heater of that purifier. Colder oil is thicker: fewer cat fines are caught and the boundary moves outwards. Reduce the throughput or change over, and have the heater cleaned.',
+      'Prove a purifier after the work: separating, boundary under the green band, feed at 95 °C or more.',
+    ],
+    setup: (sim) => { const s = sim.s, fo = s.fo; fo.sett.rho = 962; fo.bunkP.rho = 962; fo.bunkS.rho = 962; fo.serv.rho = 978; fo.sett.water = 0.008; },
+    events: [{ at: 60, run: msg('From the chief engineer: the new bunker, 962 kg/m3 on the delivery note, is in the settling tank now. The sample after the purifier shows more water than before. Check the gravity discs of both purifiers.') }, { at: 600, run: fault('pur_heat1', 1) }],
+    diag: ['pur_heat1'],
+    tasks: [
+      { text: 'No.2 purifier fitted with the gravity disc for the new fuel', pts: 15, check: (s) => discOf(s, 1) === SEP.discs[discFor(962)] },
+      { text: 'No.1 purifier fitted with the gravity disc for the new fuel', pts: 15, check: (s) => discOf(s, 0) === SEP.discs[discFor(962)] },
+      { text: 'Feed heater of No.1 purifier cleaned under a permit', pts: 15, check: jobDone('heat_hpur1') },
+      { text: 'No.2 proven in service: separating with the boundary between disc stack and top disc, feed at 95 °C or more', pts: 10, check: (s) => sepGood(s, 1) },
+      { text: 'No.1 proven in service after the work', pts: 15, check: (s) => jobDone('heat_hpur1')(s) && sepGood(s, 0) },
+      { text: 'Water after the purifier in service below 0.05 %', pts: 10, from: 600, check: (s) => s.fo.pur.some((p, i) => sepGood(s, i) && p.wat < 0.0005) },
+      { text: 'Service tank never below 60 %', pts: 10, maintain: true, check: (s) => s.fo.serv.vol > 0.6 * FO.capServ },
+      { text: 'No water seal lost', pts: 10, maintain: true, check: (s) => !s.fo.pur.some((p) => p.al) },
+    ],
+  },
 ];
+
+const sepGood = (s, i) => { const p = s.fo.pur[i]; return p.ok === 1 && p.ri > SEP.rStack && p.ri < SEP.rTop && p.tFeed >= 95 && discOf(s, i) === SEP.discs[discFor(s.fo.sett.rho)]; };
 
 export class ScenarioEngine {
   constructor(sim) { this.sim = sim; this.active = null; this.acc = 0; sim.hooks.push((sm, dt) => this.hook(dt)); }

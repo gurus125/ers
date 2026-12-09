@@ -32,7 +32,7 @@ export function initHull(s) {
     uv: 0, uvi: 0, dpF: 0.08, bw: 0, treated: 0, untreated: 0, ovbBad: 0,
     draft: 11, trim: 0, heel: 0, dF: 11, dA: 11,
   };
-  s.bk = { conn: 0, grade: 'hfo', req: 0, rate: 0, pLine: 0, recv: 0, spill: 0, tSup: 45, done: 0 };
+  s.bk = { conn: 0, grade: 'hfo', req: 0, rate: 0, pLine: 0, recv: 0, spill: 0, tSup: 45, done: 0, rho: 991 };
   s.deck = { p: 0, op: 'idle', tOil: 30, tank: 0.85, low: 0 };
   for (const id of ['bap1', 'bap2', 'bwts', 'dhp1', 'dhp2', 'wmp']) if (MOTORS[id] && !s.m[id]) s.m[id] = newMotor();
   const v = { balSea: 0, balSuc: 0, balDis: 0, balOvb: 0, balByp: 0, bkMan: 0, bkP: 0, bkS: 0, bkDo: 0 };
@@ -112,7 +112,7 @@ export function stepHull(s, dt) {
       for (const [tk, cap] of dest) {
         const d = dv / dest.length;
         if (tk.t !== undefined) tk.t = (tk.t * tk.vol + bk.tSup * d) / (tk.vol + d);
-        if (tk.cat !== undefined) tk.cat = (tk.cat * tk.vol + (bk.cat ?? 35) * d) / (tk.vol + d);       // cat fines of the delivery (bunker delivery note)
+        if (tk.cat !== undefined) tk.cat = (tk.cat * tk.vol + (bk.cat ?? 35) * d) / (tk.vol + d); if (tk.rho !== undefined) tk.rho = (tk.rho * tk.vol + (bk.rho ?? 991) * d) / (tk.vol + d);       // cat fines of the delivery (bunker delivery note)
         tk.vol += d;
         if (tk.vol > cap * 0.98) { fo.ovf += tk.vol - cap * 0.98; tk.vol = cap * 0.98; }   // overflow line to the overflow tank
       }

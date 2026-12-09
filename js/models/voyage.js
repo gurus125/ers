@@ -68,7 +68,7 @@ export const cargoMass = (s) => s.bal.cargo * BAL.cargo;
 export function fuelOnBoard(s) {
   const fo = s.fo;
   return {
-    hfo: ((fo.bunkP.vol * rhoHFO(fo.bunkP.t) + fo.bunkS.vol * rhoHFO(fo.bunkS.t) + fo.sett.vol * rhoHFO(fo.sett.t) + fo.serv.vol * rhoHFO(fo.serv.t)) / 1000),
+    hfo: ((fo.bunkP.vol * rhoHFO(fo.bunkP.t, fo.bunkP.rho) + fo.bunkS.vol * rhoHFO(fo.bunkS.t, fo.bunkS.rho) + fo.sett.vol * rhoHFO(fo.sett.t, fo.sett.rho) + fo.serv.vol * rhoHFO(fo.serv.t, fo.serv.rho)) / 1000),
     mdo: ((fo.doStor.vol + fo.doServ.vol) * rhoMDO(30)) / 1000,          // unheated tanks at engine room temperature
   };
 }
