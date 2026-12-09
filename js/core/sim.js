@@ -20,6 +20,7 @@ import { initInsul, stepInsul } from '../models/insul.js';
 import { initVoyage, stepVoyage } from '../models/voyage.js';
 import { initMaint, stepMaint } from '../models/maint.js';
 import { initChem, stepChem } from '../models/chem.js';
+import { initHvac, stepHvac } from '../models/hvac.js';
 import { initOrb, stepOrb } from '../models/orb.js';
 
 export const VERSION = 3;
@@ -41,7 +42,7 @@ export function coldState() {
   for (const id in MOTORS) s.m[id] = newMotor();
   s.al = initAlarms(); initWatch(s);
   s.me = initME(); s.mec = initMEC(); s.ship = initShip(); s.el = initEL(); s.el.edg.auto = 0;
-  initSteam(s); initAux(s); initWaste(s); initCooling(s); initLube(s); initFuel(s); initAir(s); initPTO(s); initHull(s); initEmission(s); initInertGas(s); initInsul(s); initVoyage(s); initMaint(s); initChem(s); initOrb(s);
+  initSteam(s); initAux(s); initWaste(s); initCooling(s); initLube(s); initFuel(s); initAir(s); initPTO(s); initHull(s); initEmission(s); initInertGas(s); initInsul(s); initHvac(s); initVoyage(s); initMaint(s); initChem(s); initOrb(s);
   return s;
 }
 
@@ -72,6 +73,7 @@ export class Sim {
     stepFuel(s, dt);
     stepSteam(s, dt);
     stepAux(s, dt);
+    stepHvac(s, dt);
     stepHull(s, dt);
     stepEmission(s, dt);
     stepInertGas(s, dt);
@@ -234,6 +236,7 @@ export class Sim {
     if (!s.voy) initVoyage(s);
     if (!s.mt) initMaint(s);
     if (!s.chem) initChem(s);
+    if (!s.ac) { initHvac(s); if (s.el.bus.live) { s.m.acf.cmd = 1; s.m.acf.on = 1; s.ac.sw = 1; s.ac.tRoom = 23.5; s.ac.xRoom = 0.0075; } }   // plant in service
     if (!s.orb) initOrb(s);
     if (s.fo.sett.cat === undefined) upgradeFuel(s.fo);
     if (s.lo.frf === undefined) upgradeLube(s.lo, s.v);             // states saved before the cylinder oil feed rate control

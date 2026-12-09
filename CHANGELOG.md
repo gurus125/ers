@@ -7,6 +7,47 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.19.0 – 2026-12-09
+
+Air conditioning plant of the accommodation, with humid air.
+
+- **Model** (`js/models/hvac.js`). Until now the air conditioning was a motor on the switchboard.
+  It is now a plant: fresh and return air mixed by a damper, filter, direct-expansion cooling coil,
+  steam heating coil, steam humidifier and supply fan; an R134a refrigerating plant with a
+  compressor on four capacity steps, condenser on the LT cooling water, receiver and thermostatic
+  expansion valve; the accommodation with heat through its boundaries, internal heat and moisture.
+  Humid air is followed by temperature and water content; the coil condenses water when its surface
+  is below the dew point. Evaporating and condensing temperature follow from the heat balances, the
+  compressor capacity and power from both. Sizes are the simulator's own, typical of the
+  accommodation of a tanker: 10 800 m³/h of air, 150 kW of cooling at +5 / +40 °C. On a day of
+  35 °C with 70 % humidity the plant holds 27 °C on full capacity.
+- **Control and protection.** Capacity control in AUTO (one step every 45 s by the return air
+  temperature, unloading against a freezing coil) or MANUAL; restart delay of three minutes; air
+  flow interlock with the supply fan; low pressure cut-out with automatic cut-in; high pressure trip
+  with manual reset. Heating coil and humidifier take over in cold weather and take their steam
+  from the plant.
+- **Page *Air conditioning*** (43 pages): air handling unit, refrigerating plant with pressures,
+  superheat, capacity, power and COP, and a chart of the states of the air (outside, mixed, after
+  the coil, supply, accommodation) with temperature, humidity, water content and enthalpy.
+- **Connections to the plant.** Compressor and fan are consumers of the switchboard (the fan comes
+  back by the sequential restart, the compressor is shed with the first non-essential group); the
+  condenser heat goes to the LT cooling water; heating and humidifier add to the steam demand. The
+  lumped feeder *Lighting & Accommodation* was reduced from 70 to 34 kW, so that the load at sea in
+  temperate weather is as before (about 540 kW); it now rises in hot weather.
+- **Seven alarms of the plant** (261 with the trip alarm of the fan): accommodation temperature
+  high and low, humidity high, high pressure trip, low pressure cut-out, air flow, filter pressure
+  drop. **Six malfunctions** (260 with the trip of the fan motor): refrigerant leak, condenser
+  fouled, air filter choked, expansion valve not feeding, thermostat reading low, steam valve of the
+  heating coil stuck open. **Six maintenance jobs**; the filter mats have a running-hour interval.
+- **Exercise 28** *Air conditioning in hot weather*; **guided procedure** *Air conditioning plant:
+  start on a hot day* with its situation set (16 procedures, 149 steps); **check-list 39**; three
+  conditions in the exercise editor.
+- Functional test **B-10** (33 tests); `tools/hvac.mjs` in `npm test` (humid air relations, heat and
+  moisture balances, design day, tropics, winter, protection, malfunctions and repairs); browser
+  test of the page.
+- Snapshots and recordings of earlier releases load with the plant in service. Initial conditions
+  were made again.
+
 ## 1.18.0 – 2026-12-09
 
 Generator engines operated at the engine: local panels, start interlocks, exhaust temperature of

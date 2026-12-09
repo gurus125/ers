@@ -298,6 +298,13 @@ const PLAYS = {
     wait((s) => s.mt.hist.some((r) => r.id === 'dginj1' && r.res === 'done'), 9000, 5);
     sim.set('el.gen.0.iso', 0, 'DG1 isolation removed'); sim.run(30);
   },
+  hvac({ sim, at, wait, report }) {
+    at(60); sim.set('ac.fresh', 0.2, 'Fresh air damper');
+    wait((s) => s.m.accp.on && s.ac.gas < 0.85, 3000, 5); sim.run(120); report('ac_leak');
+    sim.set('ac.sw', 0, 'Air conditioning plant OFF'); sim.run(10); sim.set('mt.req', 'start:acleak', 'Permit to work signed');
+    wait((s) => s.mt.hist.some((r) => r.id === 'acleak' && r.res === 'done'), 12000, 5);
+    sim.set('ac.sw', 1, 'Air conditioning plant ON'); wait((s) => s.m.accp.on && s.ac.tRoom < 27.3, 9000, 10); sim.run(30);
+  },
   economy({ sim, at, wait, T, report }) {
     // once the ship has settled, one revolution at a time until she is on the booked time
     const step = () => { sim.run(60); const p = passagePlan(sim.s); if (p && sim.s.voy.steady && Math.abs(p.late) * 60 > 4) sim.set('mec.fine', Math.max(-15, Math.min(10, sim.s.mec.fine + (p.late > 0 ? 1 : -1))), 'Speed fine setting'); };

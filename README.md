@@ -97,13 +97,13 @@ network or over the internet.
 | Compressed air | Starting air compressors and receivers, control air, emergency compressor |
 | Steam | Oil-fired boiler with burner management, exhaust gas economiser, feed water, steam consumers, blow-down, hotwell with salinometer, drain and make-up |
 | Water treatment and laboratory | Boiler water chemistry by mass balance (chlorides, P-alkalinity, phosphate, oxygen scavenger), sea water contamination from a leaking condenser tube, scale and carry-over; nitrite inhibitor and pH of the cooling circuits; insolubles of the system oil; shipboard laboratory with eight sample points, three-minute tests with the resolution of a test kit, dosing, test log with CSV export |
-| Auxiliaries | Fresh water generator, bilge and 15 ppm separator, sewage treatment plant, sludge incinerator, steering gear, provision refrigeration, fire detection, water mist, CO₂, quick-closing valves |
+| Auxiliaries | Fresh water generator, bilge and 15 ppm separator, sewage treatment plant, sludge incinerator, steering gear, provision refrigeration, air conditioning plant of the accommodation (air handling unit with cooling and heating coil, humidifier, R134a plant with capacity steps, chart of the states of the air), fire detection, water mist, CO₂, quick-closing valves |
 | Oil Record Book | Part I kept by the trainee: the plant finds every operation that has to be entered (bilge transfers and discharges, sludge incinerated or landed, bunkering, separator failure, spill) with times, quantities and positions and compares the entries with it; wrong entries are struck through and written again |
 | Hull and deck | Ballast system with six tanks and UV treatment plant, draught / trim / heel, deck hydraulic power pack for mooring and anchoring |
 | Inert gas and cargo | Oil-fired inert gas generator with scrubbing tower, oxygen control, automatic venting, deck water seal and pressure control; test switches for its alarms and shut-downs, oxygen analyser calibration; cargo tank pressure and oxygen; cargo discharge by hydraulic power packs and its load on the power plant |
 | Emissions | Continuous emission monitoring (CO₂, SO₂/CO₂ ratio, NOx), wet SOx scrubber in open or closed loop with wash water monitoring, SCR reactor with urea dosing, sea areas with sulphur and NOx limits |
-| Monitoring | 253 alarms (process limits and motor trips) with delays and inhibits, alarm channel test, dead-man alarm and unattended-machinery (UMS) mode, trend recorder, event log, engine log book and voyage reports with CSV export |
-| Training | 5 initial conditions, 15 guided procedures whose steps are verified against the live plant (the next step stays in view on every page) – eleven routine sequences and operations, bunkering, the first start of a generator engine after work and two emergencies, the last three with their situation set, 27 scored exercises plus an exercise editor for instructor-defined ones, 253 instructor malfunctions (immediate or armed for a later time), snapshots, exercise replay at ¼× to 30× with restart from any moment, printable debriefing report, classroom network with messages and collected results, several screens per station, watch teams on one plant with a bridge station, live instructor access, trainee kiosk mode, engine-room sound |
+| Monitoring | 261 alarms (process limits and motor trips) with delays and inhibits, alarm channel test, dead-man alarm and unattended-machinery (UMS) mode, trend recorder, event log, engine log book and voyage reports with CSV export |
+| Training | 5 initial conditions, 16 guided procedures whose steps are verified against the live plant (the next step stays in view on every page) – eleven routine sequences and operations, bunkering, the first start of a generator engine after work, the start of the air conditioning plant and two emergencies, the last four with their situation set, 28 scored exercises plus an exercise editor for instructor-defined ones, 260 instructor malfunctions (immediate or armed for a later time), snapshots, exercise replay at ¼× to 30× with restart from any moment, printable debriefing report, classroom network with messages and collected results, several screens per station, watch teams on one plant with a bridge station, live instructor access, trainee kiosk mode, engine-room sound |
 
 ## Exercises
 
@@ -186,6 +186,12 @@ All models are first-principles or standard engineering correlations, integrated
   leakage and pressure / vacuum valves; tank oxygen from the mixing balance.
 - **Auxiliaries** – ideal-gas air receivers, vacuum evaporator, R134a refrigeration cycle,
   electro-hydraulic steering gear.
+- **Air conditioning** – humid air by temperature and water content (enthalpy, dew point,
+  saturation); mixing of fresh and return air; cooling coil with surface temperature and bypass
+  factor, condensing water below the dew point; evaporating and condensing temperature from the
+  heat balances of evaporator and condenser, compressor capacity and power from both; the
+  accommodation with heat through its boundaries, internal heat and moisture. Sizes are the
+  simulator's own, typical of a tanker's accommodation.
 
 The Procedures & model page inside the simulator gives the equations and the operating check-lists.
 
@@ -240,7 +246,7 @@ full sea speed using only normal operator commands, so they are always consisten
 - the malfunctions that only show in a particular plant state,
 - insulation monitoring and tester, protection relay settings and tests, 24 V DC supply, alarm
   channel test, inert gas alarm tests,
-- all 27 exercises twice: with an idle trainee (must fail) and with a scripted expert (must pass),
+- all 28 exercises twice: with an idle trainee (must fail) and with a scripted expert (must pass),
 - manual synchronising and local control of the main engine,
 - design requirements: steering gear 35°–30° in 28 s on one pump, emergency generator on load within
   45 s, twelve consecutive main engine starts from the receivers, receivers charged within one hour,
@@ -264,7 +270,9 @@ full sea speed using only normal operator commands, so they are always consisten
   engines against the published consumption, operating values and protection set points,
 - the generator engines at their local panels: control position, start interlocks, pre-lubrication,
   emergency stop, exhaust temperature deviation of a cylinder and the repair of its fuel valve,
-- the 32 functional tests of the certification test programme.
+- the air conditioning plant: humid air relations, heat and moisture balances, design day, tropics
+  and winter, capacity control, pressure switches, malfunctions and their repair,
+- the 33 functional tests of the certification test programme.
 
 ## Simulator standard (DNV-ST-0033)
 

@@ -24,6 +24,7 @@ export const STAGES = {
     for (const id of ['fwhp', 'swp1', 'ltp1', 'erf1', 'erf2']) sim.motor(id, 'start');
     sim.motor('sewb', 'start'); sim.set('wst.sewAuto', 1, 'Sewage discharge pump AUTO');
     sim.motor('dsp', 'start');                            // the deck water seal is supplied at all times
+    sim.motor('acf', 'start'); sim.set('ac.sw', 1, 'Air conditioning plant ON');
     sim.motor('swp2', 'stby'); sim.motor('ltp2', 'stby');
     sim.set('air.auto1', 1, 'No.1 air compressor AUTO'); sim.set('air.auto2', 1, 'No.2 air compressor AUTO');
     sim.valve('airRec2Out', 1); sim.valve('airDg', 1); sim.valve('airEmOut', 0);

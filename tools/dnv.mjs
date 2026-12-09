@@ -18,6 +18,7 @@ import { ALARMS } from '../js/core/alarms.js';
 import { FAULTS } from '../js/core/faults.js';
 import { RELEASE } from '../js/core/version.js';
 import { ocTripTime } from '../js/models/electrical.js';
+import { AC } from '../js/models/hvac.js';
 import { fuelSums, fuelOnBoard, ciiRating } from '../js/models/voyage.js';
 import { hullFactors, trimOpt } from '../js/models/ship.js';
 
@@ -306,6 +307,26 @@ test('B-03', 'Table 4-4 item 2.1.5; [2.2.1.2 g]', 'Injection and resetting of ma
     sim.fault('inj3', 0); sim.run(400); const d2 = Math.abs(s.me.cyl[2].texh - mean());
     sim.schedule('dg_trip1', 1, 120); sim.run(110); const before = !s.f.dg_trip1; sim.run(15); const after = !!s.f.dg_trip1;
     return { pass: d1 > 12 && d2 < 10 && before && after, obs: `cylinder 3 exhaust +${f1(d1)} °C${al ? ' with deviation alarm' : ' (below the 50 °C deviation alarm limit)'}; ${f1(d2)} °C after removal; armed malfunction ${before && after ? 'activated on time' : 'timing wrong'}; library of ${FAULTS.length} malfunctions` };
+  });
+
+test('B-10', 'Table 4-3 item 1.1.1 (ventilation); Table 4-4 item 2.1.1 (provided in addition: air conditioning plant of the accommodation with humid air)', 'Air conditioning: heat and moisture balance, capacity control, protection',
+  'At sea in temperate weather put the capacity control in MANUAL on two steps, let the plant settle and compare the heat flows. Return to AUTO, change the weather to 35 °C with 70 % humidity, later reduce the fresh air to the minimum. Stop both LT cooling water pumps. On a second plant let the refrigerant leak away.',
+  'Heat rejected in the condenser = cooling capacity + compressor power within 1 %; heat carried off by the supply air = heat gains of the accommodation within 3 %; coefficient of performance between 2.5 and 4.5. On the hot day the plant runs on full capacity and holds the accommodation at 28.5 °C or below without an alarm; with the fresh air at its minimum the mean load on the coil falls by a tenth or more and the accommodation is at least 0.5 K cooler. Without cooling water the high pressure switch trips the compressor and it stays stopped until reset. With a leak the sight glass shows bubbles before any alarm; later the superheat is above 15 K and the low pressure cut-out gives an alarm.',
+  'Air conditioning is named among the auxiliary machinery of STCW table A-III/1. The plant must obey the heat and moisture balances of humid air and of the refrigerant circuit so that readings, capacity and the effect of the fresh air can be reasoned about, and its protection must act as on board.',
+  () => {
+    const sim = ic('sea'), s = sim.s, a = s.ac;
+    sim.set('ac.auto', 0, 'Capacity control MANUAL'); sim.set('ac.step', 2, 'Capacity step'); sim.run(3 * 3600);
+    const bal = Math.abs(a.qCd - (a.qC + a.pw)) / a.qCd, sens = a.mAir * (1006 + 1860 * a.xSup) * (a.tRoom - a.tSup), gain = AC.ua * (s.env.tAir + AC.sol - a.tRoom) + AC.qInt, cop = a.q / a.pw, q0 = a.q, p0 = a.pw, c0 = a.qCd;
+    sim.set('ac.auto', 1, 'Capacity control AUTO'); sim.set('env.tAir', 35, 'Outside air temperature'); sim.set('env.rh', 70, 'Outside air humidity'); sim.set('ac.sp', 24, 'Set point'); sim.run(5 * 3600);
+    const avg = (sec, fn) => { let x = 0, n = 0; for (let i = 0; i < sec; i += 5) { sim.run(5); x += fn(s); n++; } return x / n; };
+    const hot = { step: a.step, q: avg(900, (x) => x.ac.q), t: a.tRoom, al: Object.keys(s.al.st).filter((k) => k.startsWith('AC-') && s.al.st[k].a).length };
+    sim.set('ac.fresh', AC.freshMin, 'Fresh air damper'); sim.run(3 * 3600); const less = { q: avg(900, (x) => x.ac.q), t: a.tRoom };
+    sim.motor('ltp1', 'stop'); sim.motor('ltp2', 'stop'); until(sim, (x) => x.ac.hpTrip, 1500, 1); const pd = a.pDis; sim.motor('ltp1', 'start'); sim.run(400); const held = !!a.hpTrip && !s.m.accp.on && alarm(s, 'AC-HP');
+    const b = ic('sea'), q = b.s; b.run(600); b.fault('ac_leak', 0.8); until(b, (x) => x.ac.gas < 0.84, 3000, 5); b.run(30);
+    const glass = q.ac.gas < 0.85 && !Object.keys(q.al.st).some((k) => k.startsWith('AC-') && q.al.st[k].a); let sh = 0; const tl = until(b, (x) => { sh = Math.max(sh, x.ac.sh); return alarm(x, 'AC-LP'); }, 7000, 5);
+    const pass = bal < 0.01 && Math.abs(sens - gain) < 0.03 * gain && cop > 2.5 && cop < 4.5 && hot.step === 4 && hot.t <= 28.5 && hot.al === 0 && less.q < 0.9 * hot.q && less.t < hot.t - 0.5 && pd > AC.hp - 0.3 && held && glass && sh > 15 && alarm(q, 'AC-LP');
+    void tl;
+    return { pass: !!pass, obs: `two steps: condenser ${f1(c0 / 1000)} kW = ${f1(q0 / 1000)} + ${f1(p0 / 1000)} kW (difference ${f2(bal * 100)} %), supply air carries off ${f1(sens / 1000)} kW against gains of ${f1(gain / 1000)} kW, COP ${f2(cop)}; 35 °C / 70 %: ${hot.step} steps, ${f1(hot.q / 1000)} kW, accommodation ${f1(hot.t)} °C, ${hot.al} alarms; fresh air at the minimum: ${f1(less.q / 1000)} kW, ${f1(less.t)} °C; no cooling water: trip at ${f1(pd - 1.013)} bar, ${held ? 'stays stopped with the alarm' : 'NOT held'}; leak: ${glass ? 'bubbles before any alarm' : 'NOT as expected'}, superheat up to ${f1(sh)} K, low pressure cut-out alarm ${alarm(q, 'AC-LP') ? 'given' : 'MISSING'}` };
   });
 
 // ------------------------------------------------------------------ Table 4-5 operating environment

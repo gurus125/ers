@@ -617,6 +617,31 @@ export const SCENARIOS = [
       { text: 'No black-out', pts: 10, maintain: true, check: (s) => !!s.el.bus.live },
     ],
   },
+  {
+    id: 'hvac', title: '28. Air conditioning in hot weather: load, fresh air and a plant that loses its charge', level: 'Operational', ic: 'sea', minutes: 120,
+    stcw: 'A-III/1 · operate main and auxiliary machinery and associated control systems (refrigeration, air-conditioning and ventilation systems) · A-III/4',
+    brief: 'Sea passage in hot, humid weather: 34 °C with 80 % humidity. The air conditioning plant of the accommodation is on full capacity. Look at the plant on its page: where the cooling load comes from, what the fresh air costs, how the refrigerating plant is running. Keep the accommodation habitable and the plant healthy; if something is wrong with it, find it by its signs before the protection has to act, and have it put right. Use time acceleration for the repair and the pull-down afterwards.',
+    hints: [
+      'Page Air conditioning, chart of the states of the air: the fresh air (O) is far hotter and wetter than the return air (R). Every kilogram of fresh air has to be cooled and dried; on a hot day reduce the fresh air damper towards its minimum.',
+      'A healthy plant: suction 1.5 to 3.5 bar, discharge 8 to 12 bar, superheat about 6 K, sight glass clear, air after the coil 8 to 14 °C.',
+      'Bubbles in the sight glass with the compressor running: the plant is short of refrigerant. Later the suction pressure falls, the superheat rises and the low pressure switch cuts the compressor out again and again. Do not let it come to that: switch the plant OFF and have the leak found.',
+      'Leak test, repair and recharging are a job under a permit with the plant switched OFF (page Maintenance & running hours). Keep the supply fan running meanwhile: the accommodation needs its air.',
+      'Leave the set point where it is: a lower set point does not make a plant on full capacity cool any faster.',
+    ],
+    setup: (sim) => { const e = sim.s.env; e.tAir = 34; e.rh = 80; e.tSea = 29; e.tER += 5; },
+    events: [{ at: 480, run: fault('ac_leak', 0.8) }],
+    diag: ['ac_leak'],
+    tasks: [
+      { text: 'Fresh air reduced to 25 % or less in the hot weather', pts: 10, check: (s) => s.ac.fresh <= 0.25 },
+      { text: 'Plant not run into the low pressure cut-out', pts: 15, maintain: true, check: (s) => !(s.al.st['AC-LP'] && s.al.st['AC-LP'].a) },
+      { text: 'Leak repaired and plant recharged under a permit', pts: 20, check: jobDone('acleak') },
+      { text: 'Supply fan kept running: accommodation ventilated while the plant is off', pts: 10, maintain: true, check: (s) => !s.el.bus.live || !!s.m.acf.on },
+      { text: 'Plant back in service: ON, capacity control in AUTO, charge complete', pts: 15, check: (s) => jobDone('acleak')(s) && !!s.ac.sw && !!s.ac.auto && s.ac.gas > 0.98 && !!s.m.accp.on },
+      { text: 'Accommodation back below 27.5 °C after the repair', pts: 15, check: (s) => jobDone('acleak')(s) && !!s.m.accp.on && s.ac.tRoom < 27.5 },
+      { text: 'No high pressure trip', pts: 5, maintain: true, check: (s) => !s.ac.hpTrip },
+      { text: 'Set point left between 22 and 26 °C', pts: 10, maintain: true, check: (s) => s.ac.sp >= 22 && s.ac.sp <= 26 },
+    ],
+  },
 ];
 
 export class ScenarioEngine {

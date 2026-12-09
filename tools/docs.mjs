@@ -42,6 +42,7 @@ const ABOUT = {
   sgtg: 'Shaft generator section (converter, breaker, load mode and set-point, capacity against shaft speed) and turbo generator section (vacuum pump, LO pump, steam stop valve, drains, roll-up, breaker, pressure or load control).',
   eltest: 'Insulation monitors of the 450 V, 220 V and 24 V DC systems with earth lamps, feeder and lighting panel breakers for tracing an earth fault; portable insulation tester with isolation and lock-off of the circuit under test (motors, feeders, generator stator and rotor, AVR disconnection); generator protection relays with their settings (overcurrent, short-circuit, reverse power, under-voltage, under-frequency, preferential trip) and secondary injection test with the breaker in the TEST position; 24 V DC supply with charger and battery, supply test; four-quadrant power factor meter.',
   dglocal: 'Local panels of the three generator engines: control position LOCAL / REMOTE, START, STOP, EMERGENCY STOP and RESET at the engine, starting air stop valve, pre-lubricating pump, status line that names what blocks a start, engine readings and the exhaust temperature of each cylinder against the mean with the deviation alarm limit.',
+  hvac: 'Air conditioning of the accommodation: air handling unit (fresh air damper, filter, cooling coil, steam heating coil, humidifier, supply fan), accommodation temperature and humidity with set point, R134a refrigerating plant (compressor with four capacity steps in AUTO or MANUAL, condenser on the LT cooling water, pressure switches, sight glass), cooling capacity, power and COP, and the states of the air on a psychrometric chart with a table of temperature, humidity, water content and enthalpy.',
   cooling: 'Sea water pumps, sea chests, central coolers, LT fresh water circuit with three-way valve controller, consumers.',
   jacket: 'Jacket (HT) cooling water circuit with preheater and controller, fresh water generator with ejector, salinity and distillate pump.',
   lube: 'Main LO pumps, cooler and filter with controller, bearing and piston cooling temperatures, cylinder lubrication, stern tube system, LO purifier.',
@@ -205,7 +206,7 @@ eq.push(`\n### Feeders\n\n| Feeder | Load kW | Supplied from | Preferential trip
 for (const f of Object.values(FEEDERS)) eq.push(`| ${f.name} | ${f.kW} | ${bus[f.bus] || f.bus} | ${f.ne || '–'} |`);
 const ag = {};
 for (const a of ALARMS) (ag[a.grp] = ag[a.grp] || []).push(a);
-const GN = { ME: 'Main engine and remote control', ELEC: 'Electrical power plant', COOL: 'Cooling water', FUEL: 'Fuel oil', AIR: 'Compressed air', STEAM: 'Steam plant', AUX: 'Auxiliary systems, hull and deck', FIRE: 'Fire and safety' };
+const GN = { ME: 'Main engine and remote control', ELEC: 'Electrical power plant', COOL: 'Cooling water', FUEL: 'Fuel oil', AIR: 'Compressed air', STEAM: 'Steam plant', AUX: 'Auxiliary systems, hull and deck', FIRE: 'Fire and safety', AC: 'Air conditioning' };
 eq.push(`\n### Alarm and monitoring system (${ALARMS.length} alarm points)\n\n| Group | Points | With automatic action (slow-down, shut-down, trip) |\n|---|---|---|`);
 for (const [k, v] of Object.entries(ag)) eq.push(`| ${GN[k] || k} | ${v.length} | ${v.filter((a) => a.act).length} |`);
 eq.push(`\nThe complete alarm list with limits and delays is printed in the instructor guide (\`docs/instructor-guide.md\`).\n`);
@@ -229,7 +230,7 @@ const COMP = {
 const MAP = {
   deadship: ['1.6', '1.4'], steam: ['4.2', '1.5', '1.4'], prepare: ['1.4', '1.5'], manoeuvre: ['1.4'], seawatch: ['1.4', '1.5', '2.4'],
   anomalies: ['1.4', '1.5'], blackout: ['1.6', '1.4'], steering: ['1.4', '1.6'], scavfire: ['1.4'], flooding: ['1.5'], erfire: ['1.4', '1.6'],
-  arrival: ['1.4', '4.2'], marpol: ['1.5'], bunker: ['1.5', '2.4'], ballast: ['1.5', '2.4'], sgops: ['1.6', '1.4'], eca: ['1.4', '1.5'], cargo: ['1.5', '1.6', '1.4'], eltest: ['1.6'], localctl: ['1.4'], economy: ['2.4', '1.4', '1.5'], repair: ['1.4', '1.5'], boilerwater: ['4.2', '1.4'], catfines: ['1.5', '1.4'], tropics: ['1.4', '1.5'], cyloil: ['2.4', '1.4', '1.5'], dglocal: ['1.4', '1.6'],
+  arrival: ['1.4', '4.2'], marpol: ['1.5'], bunker: ['1.5', '2.4'], ballast: ['1.5', '2.4'], sgops: ['1.6', '1.4'], eca: ['1.4', '1.5'], cargo: ['1.5', '1.6', '1.4'], eltest: ['1.6'], localctl: ['1.4'], economy: ['2.4', '1.4', '1.5'], repair: ['1.4', '1.5'], boilerwater: ['4.2', '1.4'], catfines: ['1.5', '1.4'], tropics: ['1.4', '1.5'], cyloil: ['2.4', '1.4', '1.5'], dglocal: ['1.4', '1.6'], hvac: ['1.4', '1.5'],
 };
 const missing = SCENARIOS.filter((s) => !MAP[s.id]).map((s) => s.id);
 if (missing.length) { console.error('docs.mjs: no competence mapping for exercise(s) ' + missing.join(', ')); process.exit(1); }

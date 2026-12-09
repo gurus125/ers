@@ -8,6 +8,7 @@ import { FO } from '../models/fuel.js';
 import { IGG } from '../models/inertgas.js';
 import { INS } from '../models/insul.js';
 import { MEC } from '../models/mecontrol.js';
+import { AC } from '../models/hvac.js';
 const A = [];
 const def = (tag, text, grp, fn, type, lim, dly = 2, inh = null, act = '') => A.push({ tag, text, grp, fn, type, lim, dly, inh, act });
 
@@ -146,6 +147,13 @@ def('SG-FAIL', 'Steering gear - no pump running', 'AUX', (s) => (s.m.sgp1.on || 
 def('SG-OIL', 'Steering gear hydraulic oil tank level low', 'AUX', (s) => s.sg.tank, 'lo', 0.4, 3);
 def('SG-DEV', 'Rudder angle deviation - steering failure', 'AUX', (s) => s.sg.devT, 'hi', 10, 0);
 def('REF-TH', 'Provision meat room temperature high', 'AUX', (s) => s.ref.tMeat, 'hi', -12, 60);
+def('AC-ROOM-TH', 'Accommodation temperature high', 'AC', (s) => s.ac.tRoom, 'hi', AC.tHi, 300, (s) => !s.el.bus.live);
+def('AC-ROOM-TL', 'Accommodation temperature low', 'AC', (s) => s.ac.tRoom, 'lo', AC.tLo, 300, (s) => !s.el.bus.live);
+def('AC-RH', 'Accommodation humidity high', 'AC', (s) => s.ac.rh, 'hi', AC.rhHi, 600, (s) => !s.el.bus.live);
+def('AC-HP', 'Air conditioning compressor high pressure trip', 'AC', (s) => (s.ac.hpTrip ? 1 : 0), 'on', 1, 0);
+def('AC-LP', 'Air conditioning compressor low pressure cut-out', 'AC', (s) => (s.ac.lp ? 1 : 0), 'on', 1, 20, (s) => !s.ac.sw);
+def('AC-FLOW', 'Air conditioning supply air flow low', 'AC', (s) => s.ac.mAir, 'lo', 0.5 * AC.mAir, 30, (s) => !s.ac.sw || !s.el.bus.live);
+def('AC-FILT', 'Air conditioning air filter pressure drop high', 'AC', (s) => s.ac.dpF, 'hi', AC.dpFAl, 30);
 def('FIRE-ER', 'FIRE ALARM - ENGINE ROOM', 'FIRE', (s) => s.fire.detect, 'on', 1, 0);
 def('ER-TH', 'Engine room temperature high', 'AUX', (s) => s.env.tER, 'hi', 50, 30);
 // ---- shaft and turbo generator ----

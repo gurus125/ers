@@ -1,6 +1,6 @@
 # Instrument and Equipment List
 
-*Engine Room Simulator 1.18.0 (2026-12-09) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.19.0 (2026-12-09) · MT TRAINING STAR · two-stroke diesel product tanker*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.2.4]. Part A lists what the training centre installs; part B lists the
@@ -17,7 +17,7 @@ simulated machinery, which is identical on every station because it is part of t
 | Server | Any PC with Node.js 18 or later running `tools/serve.mjs` (static files and classroom relay); or any static web host for stand-alone stations | |
 | Network | Local network or internet between stations and server; about 5 kbit/s per station, about 150 kbit/s to each station of a watch team | |
 | Printer (optional) | Any printer of the instructor PC for the alarm and event log and the debriefing report | |
-| Software release | Engine Room Simulator 1.18.0 of 2026-12-09 | |
+| Software release | Engine Room Simulator 1.19.0 of 2026-12-09 | |
 
 The simulator needs no licence dongle, no database and no connection to the internet. For remote (cloud) delivery
 the same folder is placed on a web server reachable by the students; see the operation manual.
@@ -41,7 +41,7 @@ the same folder is placed on a web server reachable by the students; see the ope
 | 24 V DC control supply | Battery for 30 minutes of the control load (38 A) with charger from the emergency switchboard; low voltage alarm 23.5 V |
 | Telegraph | F.AST · H.AST · S.AST · D.S.AST · STOP · D.SLOW · SLOW · HALF · FULL · NAV.F |
 
-### Electric motors with starters (70)
+### Electric motors with starters (71)
 
 | Motor | Rating kW | Supplied from | Restart sequence step | Preferential trip stage |
 |---|---|---|---|---|
@@ -113,6 +113,7 @@ the same folder is placed on a web server reachable by the students; see the ope
 | No.1 Cargo Hydraulic Power Pack | 280 | Main switchboard 450 V | – | 2 |
 | No.2 Cargo Hydraulic Power Pack | 280 | Main switchboard 450 V | – | 2 |
 | Air Conditioning Compressor | 60 | Main switchboard 450 V | – | 1 |
+| Air Conditioning Supply Fan | 5.5 | Main switchboard 450 V | 22 | – |
 | No.1 Provision Ref. Compressor | 11 | Main switchboard 450 V | 25 | 2 |
 | No.2 Provision Ref. Compressor | 11 | Main switchboard 450 V | 25 | 2 |
 
@@ -120,13 +121,13 @@ the same folder is placed on a web server reachable by the students; see the ope
 
 | Feeder | Load kW | Supplied from | Preferential trip stage |
 |---|---|---|---|
-| Lighting & Accommodation 220 V | 70 | Main switchboard 450 V | – |
+| Lighting & Accommodation 220 V | 34 | Main switchboard 450 V | – |
 | Navigation & Control (via ESB) | 18 | Emergency switchboard 450 V | – |
 | Emergency Lighting | 12 | Emergency switchboard 450 V | – |
 | Galley & Laundry | 55 | Main switchboard 450 V | 1 |
 | Deck Machinery / Workshop | 40 | Main switchboard 450 V | 2 |
 
-### Alarm and monitoring system (253 alarm points)
+### Alarm and monitoring system (261 alarm points)
 
 | Group | Points | With automatic action (slow-down, shut-down, trip) |
 |---|---|---|
@@ -135,13 +136,14 @@ the same folder is placed on a web server reachable by the students; see the ope
 | Fuel oil | 16 | 0 |
 | Auxiliary systems, hull and deck | 48 | 0 |
 | Compressed air | 3 | 0 |
-| Electrical power plant | 113 | 0 |
+| Electrical power plant | 114 | 0 |
 | Steam plant | 11 | 0 |
+| Air conditioning | 7 | 0 |
 | Fire and safety | 1 | 0 |
 
 The complete alarm list with limits and delays is printed in the instructor guide (`docs/instructor-guide.md`).
 
-### Malfunction library (253)
+### Malfunction library (260)
 
 | System | Malfunctions | Of which with variable severity |
 |---|---|---|
@@ -154,11 +156,11 @@ The complete alarm list with limits and delays is printed in the instructor guid
 | Compressed air | 4 | 4 |
 | Electrical | 46 | 34 |
 | Steam | 10 | 9 |
-| Auxiliaries | 15 | 12 |
+| Auxiliaries | 21 | 18 |
 | Emissions | 6 | 6 |
 | Fire | 1 | 0 |
 | Cargo | 6 | 5 |
-| Motor trips | 70 | 0 |
+| Motor trips | 71 | 0 |
 
 ### Initial conditions
 

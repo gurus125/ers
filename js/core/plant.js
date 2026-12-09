@@ -100,13 +100,14 @@ export const MOTORS = {
   chp1: { name: 'No.1 Cargo Hydraulic Power Pack', kW: 280, bus: 'msb', seq: 0, ne: 2 },
   chp2: { name: 'No.2 Cargo Hydraulic Power Pack', kW: 280, bus: 'msb', seq: 0, ne: 2 },
   accp: { name: 'Air Conditioning Compressor', kW: 60, bus: 'msb', seq: 0, ne: 1 },
+  acf: { name: 'Air Conditioning Supply Fan', kW: 5.5, bus: 'msb', seq: 22 },
   refc1: { name: 'No.1 Provision Ref. Compressor', kW: 11, bus: 'msb', seq: 25, ne: 2 },
   refc2: { name: 'No.2 Provision Ref. Compressor', kW: 11, bus: 'msb', seq: 25, ne: 2 },
 };
 
 /** Non-motor feeders [kW]. */
 export const FEEDERS = {
-  light: { name: 'Lighting & Accommodation 220 V', kW: 70, bus: 'msb', ne: 0 },
+  light: { name: 'Lighting & Accommodation 220 V', kW: 34, bus: 'msb', ne: 0 },      // without the air conditioning, which has its own consumers
   nav: { name: 'Navigation & Control (via ESB)', kW: 18, bus: 'esb', ne: 0 },
   emlt: { name: 'Emergency Lighting', kW: 12, bus: 'esb', ne: 0 },
   galley: { name: 'Galley & Laundry', kW: 55, bus: 'msb', ne: 1 },

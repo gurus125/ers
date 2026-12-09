@@ -255,7 +255,7 @@ export function safety(host, ui) {
   m.val(1330, 300, { label: 'Suction pressure', fn: (s) => s.ref.pSuc - 1.013, unit: 'bar', dec: 2, w: 110 }); m.val(1450, 300, { label: 'Discharge pressure', fn: (s) => s.ref.pDis - 1.013, unit: 'bar', dec: 2, w: 110 });
   m.val(1330, 360, { label: 'Refrigerant charge', fn: (s) => s.ref.gas * 100, unit: '%', dec: 0, w: 110 }); m.val(1450, 360, { label: 'Condenser heat', fn: (s) => s.ref.qCond / 1000, unit: 'kW', w: 110 });
   m.val(870, 430, { label: 'Meat room set-point', fn: (s) => s.ref.spMeat, unit: '°C', dec: 0, w: 120, set: () => ui.numPopup('Meat room set-point', 'ref.spMeat', { min: -24, max: -10, unit: '°C' }) });
-  m.pump(1400, 480, 'accp', { sym: 'M', symText: 'AC', r: 22, label: 'Air-conditioning compressor', ly: 40 });
+  m.text(1250, 500, 'Air conditioning: see its own page.', { cls: 'note' });
   m.text(870, 500, 'Condensers are cooled by the LT fresh water system.', { cls: 'note' }); m.text(870, 518, 'High discharge pressure trips the compressors.', { cls: 'note' });
   return m;
 }

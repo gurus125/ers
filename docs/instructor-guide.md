@@ -915,7 +915,41 @@
 - Exhaust temperatures of the cylinders: all near the mean is healthy. One cylinder 50 °C or more above the mean with the others normal points to that cylinder – fuel valve, fuel pump or exhaust valve. Do not run the set on: change over, stop it and have it repaired.
 - Repair under a permit (page Maintenance & running hours): the set stopped, isolated and locked off (page Insulation & protection). Afterwards remove the lock and leave the set as stand-by: REMOTE, AUTO.
 
-## Guided procedures (15)
+### 28. Air conditioning in hot weather: load, fresh air and a plant that loses its charge
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · operate main and auxiliary machinery and associated control systems (refrigeration, air-conditioning and ventilation systems) · A-III/4 |
+| Initial condition | Full away at sea |
+| Time allowed | 120 min (simulated) |
+
+**Briefing.** Sea passage in hot, humid weather: 34 °C with 80 % humidity. The air conditioning plant of the accommodation is on full capacity. Look at the plant on its page: where the cooling load comes from, what the fresh air costs, how the refrigerating plant is running. Keep the accommodation habitable and the plant healthy; if something is wrong with it, find it by its signs before the protection has to act, and have it put right. Use time acceleration for the repair and the pull-down afterwards.
+
+**Programmed events** at 8:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Fresh air reduced to 25 % or less in the hot weather | 10 | action |
+| Plant not run into the low pressure cut-out | 15 | maintain |
+| Leak repaired and plant recharged under a permit | 20 | action |
+| Supply fan kept running: accommodation ventilated while the plant is off | 10 | maintain |
+| Plant back in service: ON, capacity control in AUTO, charge complete | 15 | action |
+| Accommodation back below 27.5 °C after the repair | 15 | action |
+| No high pressure trip | 5 | maintain |
+| Set point left between 22 and 26 °C | 10 | maintain |
+
+**Malfunctions to be diagnosed (5 points each):** Auxiliaries – Air conditioning: refrigerant leak.
+
+**Guidance for the trainee (shown on request):**
+
+- Page Air conditioning, chart of the states of the air: the fresh air (O) is far hotter and wetter than the return air (R). Every kilogram of fresh air has to be cooled and dried; on a hot day reduce the fresh air damper towards its minimum.
+- A healthy plant: suction 1.5 to 3.5 bar, discharge 8 to 12 bar, superheat about 6 K, sight glass clear, air after the coil 8 to 14 °C.
+- Bubbles in the sight glass with the compressor running: the plant is short of refrigerant. Later the suction pressure falls, the superheat rises and the low pressure switch cuts the compressor out again and again. Do not let it come to that: switch the plant OFF and have the leak found.
+- Leak test, repair and recharging are a job under a permit with the plant switched OFF (page Maintenance & running hours). Keep the supply fan running meanwhile: the accommodation needs its air.
+- Leave the set point where it is: a lower set point does not make a plant on full capacity cool any faster.
+
+## Guided procedures (16)
 
 For the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. Procedures that begin from a situation (water in the bilges, a bunker barge alongside, a black-out, a scavenge fire) set it when the initial condition is loaded with the button on their page; the two emergencies can so be practised by a trainee alone, as often as needed, before they are met in a scored exercise. A procedure followed is noted in the event log (`GUIDE`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.
 
@@ -1133,7 +1167,22 @@ From the initial condition *Full away at sea*, with this situation set when it i
 9. No engine started without pre-lubrication pressure *(to hold throughout)*
 10. No black-out *(to hold throughout)*
 
-## Malfunction library (253)
+### Air conditioning plant: start on a hot day
+
+From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: Hot, humid day (33 °C, 75 %). The air conditioning plant was stopped for work: compressor off, supply fan stopped, fresh air damper wide open, set point left at 19 °C. The accommodation is at 30 °C. The compressor of an air conditioning plant is started against a warm evaporator and must not be loaded at once: air first, then the compressor on its lowest capacity step, a look at the pressures, and only then the automatic capacity control. The fresh air is kept small while the accommodation is pulled down: on the chart of the states of the air every kilogram of outside air has to come all the way down to the coil.
+
+1. LT cooling water circulating: the condenser needs it
+2. Supply fan started: air flow proved
+3. Fresh air damper reduced to 40 % or less for the pull-down
+4. Set point to a sensible value: 23 to 25 °C
+5. Capacity control to MANUAL on 25 %, then plant ON: the compressor starts on one step
+6. Readings with the compressor running: discharge below 12 bar, superheat 4 to 9 K, sight glass clear
+7. Capacity control to AUTO: the plant adds a step every 45 seconds as long as the accommodation is warm
+8. Accommodation pulled down below 27 °C (use time acceleration)
+9. No high pressure trip *(to hold throughout)*
+10. No low pressure cut-out *(to hold throughout)*
+
+## Malfunction library (260)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -1350,6 +1399,12 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Steering gear slow response | variable |  |
 | Steering follow-up control failure (bridge control lost) | on/off |  |
 | Refrigerant leak, provision plant | variable |  |
+| Air conditioning: refrigerant leak | variable | Bubbles in the sight glass, suction pressure falling, superheat rising, later the low pressure cut-out |
+| Air conditioning: condenser fouled on the water side | variable | Condensing temperature far above the cooling water, compressor power up, high pressure trip on a hot day |
+| Air conditioning: air filter choked | variable | Pressure drop over the filter high, little air, cold coil with frost, low pressure cut-out |
+| Air conditioning: expansion valve not feeding (strainer blocked, bulb charge lost) | variable | Suction pressure low with high superheat but a clear sight glass |
+| Air conditioning: room thermostat reads too low | variable | Accommodation warm while the plant sees its set point; up to 4 K |
+| Air conditioning: steam valve of the heating coil stuck open | variable | Supply air hot, compressor on full capacity against the heating |
 | Sewage discharge line blocked | on/off | Pump runs, level keeps rising |
 | Incinerator burner flame failure | on/off | Trip during firing |
 | Water in the sludge fed to the incinerator | variable | Furnace temperature falls, unstable |
@@ -1457,10 +1512,11 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.1 Cargo Hydraulic Power Pack: overload trip | on/off |  |
 | No.2 Cargo Hydraulic Power Pack: overload trip | on/off |  |
 | Air Conditioning Compressor: overload trip | on/off |  |
+| Air Conditioning Supply Fan: overload trip | on/off |  |
 | No.1 Provision Ref. Compressor: overload trip | on/off |  |
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 
-## Alarm list (253)
+## Alarm list (261)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -1603,6 +1659,13 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | SG-OIL | Steering gear hydraulic oil tank level low | < 0.4 | 3 |
 | SG-DEV | Rudder angle deviation - steering failure | > 10 | 0 |
 | REF-TH | Provision meat room temperature high | > -12 | 60 |
+| AC-ROOM-TH | Accommodation temperature high | > 29 | 300 |
+| AC-ROOM-TL | Accommodation temperature low | < 17 | 300 |
+| AC-RH | Accommodation humidity high | > 75 | 600 |
+| AC-HP | Air conditioning compressor high pressure trip | status | 0 |
+| AC-LP | Air conditioning compressor low pressure cut-out | status | 20 |
+| AC-FLOW | Air conditioning supply air flow low | < 1.8 | 30 |
+| AC-FILT | Air conditioning air filter pressure drop high | > 300 | 30 |
 | FIRE-ER | FIRE ALARM - ENGINE ROOM | status | 0 |
 | ER-TH | Engine room temperature high | > 50 | 30 |
 | SG-TRIP | Shaft generator tripped | status | 0 |
@@ -1715,5 +1778,6 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | TRIP-CHP1 | No.1 Cargo Hydraulic Power Pack tripped | status | 0 |
 | TRIP-CHP2 | No.2 Cargo Hydraulic Power Pack tripped | status | 0 |
 | TRIP-ACCP | Air Conditioning Compressor tripped | status | 0 |
+| TRIP-ACF | Air Conditioning Supply Fan tripped | status | 0 |
 | TRIP-REFC1 | No.1 Provision Ref. Compressor tripped | status | 0 |
 | TRIP-REFC2 | No.2 Provision Ref. Compressor tripped | status | 0 |

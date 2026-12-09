@@ -89,7 +89,7 @@ were not used to set the model: they are a check of it.
 | Jacket water heat kW | 538 / 570 (−6 %) | 793 / 810 (−2 %) | 1 013 / 1 050 (−4 %) | 1 274 / 1 290 (−1 %) |
 | Lubricating oil heat kW | 288 / 310 (−7 %) | 434 / 430 (+1 %) | 571 / 550 (+4 %) | 660 / 690 (−4 %) |
 | Condensate from the air cooler t/24 h | 0.0 / 0.0 | 0.1 / 0.5 | 0.6 / 1.3 | 0.0 / 1.7 |
-| Steam from the exhaust gas boiler kg/h | 311 / 440 (−29 %) | 242 / 560 (−57 %) | 83 / 400 (−79 %) | 1 310 / 1 540 (−15 %) |
+| Steam from the exhaust gas boiler kg/h | 343 / 440 (−22 %) | 242 / 560 (−57 %) | 132 / 400 (−67 %) | 1 313 / 1 540 (−15 %) |
 <!-- /table:cold -->
 
 First figure: simulator; second: maker. The present figures are printed by `node tools/reference.mjs`;
@@ -255,16 +255,16 @@ Simulator at five loads (`node tools/reference.mjs`; the sets share the load equ
 <!-- table:gen -->
 | Engine load | 25 % | 50 % | 75 % | 85 % | 100 % | Published, full load |
 |---|---|---|---|---|---|---|
-| Electrical output kW | 236 | 472 | 708 | 803 | 945 |  |
-| Fuel consumption g/kWh (simulator / published) | 224.1 / 219.6 (+2 %) | 198.5 / 194.5 (+2 %) | 192.0 / 188.2 (+2 %) | 192.1 / 188.3 (+2 %) | 192.1 / 188.3 (+2 %) | tolerance +5 % |
+| Electrical output kW | 236 | 472 | 708 | 802 | 945 |  |
+| Fuel consumption g/kWh (simulator / published) | 224.1 / 219.6 (+2.1 %) | 198.5 / 194.5 (+2 %) | 192.0 / 188.2 (+2 %) | 192.1 / 188.3 (+2 %) | 192.1 / 188.3 (+2 %) | tolerance +5 % |
 | Lubricating oil pressure bar | 4.2 | 4.1 | 4.1 | 4.1 | 4.1 | 3.1 to 4.5 |
 | Lubricating oil at the engine inlet °C | 62 | 64 | 66 | 67 | 68 | 50 to 72 |
 | Cooling water at the engine outlet °C | 79 | 81 | 82 | 82 | 83 | 70 to 85 |
-| Exhaust gas after the cylinders °C | 236 | 293 | 349 | 371 | 405 | 315 to 430 |
+| Exhaust gas after the cylinders °C | 236 | 292 | 349 | 371 | 405 | 315 to 430 |
 | Exhaust gas after the turbocharger °C | 220 | 250 | 280 | 292 | 310 | 305 to 385 |
 | Charge air pressure bar | 0.51 | 1.12 | 1.79 | 2.05 | 2.44 | 2.2 to 2.7 |
 | Charge air temperature °C | 44 | 47 | 49 | 50 | 52 | 35 to 55 |
-| Heat to the cooling water kW | 178 | 309 | 430 | 490 | 574 | coolers 901 kW at 100 % |
+| Heat to the cooling water kW | 178 | 309 | 429 | 490 | 574 | coolers 901 kW at 100 % |
 <!-- /table:gen -->
 
 - **Heat to the cooling water.** The publication gives the capacities of the coolers (cylinder

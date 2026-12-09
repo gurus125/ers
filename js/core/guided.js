@@ -255,6 +255,24 @@ export const GUIDES = [
       { text: 'No black-out', page: 'msb', keep: true, done: (s) => !!s.el.bus.live },
     ],
   },
+  {
+    id: 'acstart', ic: 'sea', title: 'Air conditioning plant: start on a hot day',
+    situation: 'Hot, humid day (33 °C, 75 %). The air conditioning plant was stopped for work: compressor off, supply fan stopped, fresh air damper wide open, set point left at 19 °C. The accommodation is at 30 °C.',
+    prepare: (sim) => { const s = sim.s; s.env.tAir = 33; s.env.rh = 75; sim.motor('acf', 'stop'); Object.assign(s.ac, { sw: 0, step: 0, fresh: 1, sp: 19, tRoom: 30, xRoom: 0.019 }); sim.run(20); },
+    intro: 'The compressor of an air conditioning plant is started against a warm evaporator and must not be loaded at once: air first, then the compressor on its lowest capacity step, a look at the pressures, and only then the automatic capacity control. The fresh air is kept small while the accommodation is pulled down: on the chart of the states of the air every kilogram of outside air has to come all the way down to the coil.',
+    steps: [
+      { text: 'LT cooling water circulating: the condenser needs it', page: 'cooling', done: (s) => s.lt.flow > 20 },
+      { text: 'Supply fan started: air flow proved', page: 'hvac', done: (s) => !!s.m.acf.on && s.ac.mAir > 2 },
+      { text: 'Fresh air damper reduced to 40 % or less for the pull-down', page: 'hvac', done: (s) => s.ac.fresh <= 0.4 },
+      { text: 'Set point to a sensible value: 23 to 25 °C', page: 'hvac', done: (s) => s.ac.sp >= 23 && s.ac.sp <= 25 },
+      { text: 'Capacity control to MANUAL on 25 %, then plant ON: the compressor starts on one step', page: 'hvac', once: true, done: (s) => !!s.m.accp.on && !s.ac.auto && s.ac.step === 1 },
+      { text: 'Readings with the compressor running: discharge below 12 bar, superheat 4 to 9 K, sight glass clear', page: 'hvac', once: true, done: (s) => !!s.m.accp.on && s.ac.pDis - 1.013 < 12 && s.ac.pDis > s.ac.pSuc + 2 && s.ac.sh > 4 && s.ac.sh < 9 && s.ac.gas > 0.85 },
+      { text: 'Capacity control to AUTO: the plant adds a step every 45 seconds as long as the accommodation is warm', page: 'hvac', done: (s) => !!s.ac.sw && !!s.ac.auto },
+      { text: 'Accommodation pulled down below 27 °C (use time acceleration)', page: 'hvac', done: (s) => !!s.ac.sw && s.ac.tRoom < 27 },
+      { text: 'No high pressure trip', page: 'hvac', keep: true, done: (s) => !s.ac.hpTrip },
+      { text: 'No low pressure cut-out', page: 'hvac', keep: true, done: (s) => !s.ac.lp },
+    ],
+  },
 ];
 export const GUIDE_BY_ID = Object.fromEntries(GUIDES.map((g) => [g.id, g]));
 

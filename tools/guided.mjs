@@ -18,7 +18,7 @@ const pages = [...readFileSync(new URL('../js/ui/pages.js', import.meta.url), 'u
 // ---------------- definitions ----------------
 {
   const steps = GUIDES.flatMap((g) => g.steps.map((x) => [g, x]));
-  T(`${GUIDES.length} procedures with ${steps.length} steps; identifiers unique`, GUIDES.length >= 15 && new Set(GUIDES.map((g) => g.id)).size === GUIDES.length, GUIDES.map((g) => `${g.id} ${g.steps.length}`).join(', '));
+  T(`${GUIDES.length} procedures with ${steps.length} steps; identifiers unique`, GUIDES.length >= 16 && new Set(GUIDES.map((g) => g.id)).size === GUIDES.length, GUIDES.map((g) => `${g.id} ${g.steps.length}`).join(', '));
   T('every step names a page of the simulator', steps.every(([, x]) => pages.includes(x.page)), steps.filter(([, x]) => !pages.includes(x.page)).map(([g, x]) => g.id + ':' + x.page).join(' '));
   T('a procedure that sets a situation says which', GUIDES.every((g) => !g.prepare === !g.situation) && GUIDES.filter((g) => g.prepare).length >= 4, GUIDES.filter((g) => g.prepare).map((g) => g.id).join(' '));
   T('every procedure has an introduction and at least five steps to carry out', GUIDES.every((g) => g.intro.length > 80 && g.steps.filter((x) => !x.keep).length >= 5));
@@ -148,6 +148,16 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   const bad = start(g); bad.set('el.gen.1.airV', 1, 'DG2 starting air valve at the engine open'); bad.gen(1, 'lstart'); bad.run(30);
   const pb = guideProgress(g, bad.s, []);
   T('started dry at the engine: the engine runs, the procedure shows the condition as broken', bad.s.el.gen[1].phase === 'run' && pb.st.includes('viol'), `last start: ${bad.s.el.gen[1].lst === 2 ? 'without pre-lubrication' : 'pre-lubricated'}`);
+}
+{
+  const g = GUIDE_BY_ID.acstart, sim = start(g), s = sim.s;
+  T('air conditioning stopped on a hot day: accommodation warm and humid, compressor and fan off', !s.m.acf.on && !s.m.accp.on && s.ac.tRoom > 29 && s.ac.rh > 55, `${s.ac.tRoom.toFixed(1)} °C, ${s.ac.rh.toFixed(0)} %`);
+  const r = follow(sim, 'acstart', (x) => {
+    x.motor('acf', 'start'); x.run(20); x.set('ac.fresh', 0.3, 'Fresh air damper'); x.set('ac.sp', 24, 'Set point');
+    x.set('ac.auto', 0, 'Capacity control MANUAL'); x.set('ac.step', 1, 'Capacity step'); x.set('ac.sw', 1, 'Air conditioning plant ON');
+    until(x, (q) => q.m.accp.on, 300, 1); x.run(120); x.set('ac.auto', 1, 'Capacity control AUTO'); until(x, (q) => q.ac.tRoom < 26.8, 6 * 3600, 10);
+  }); report(r);
+  T('accommodation pulled down, plant in automatic operation without a trip', s.ac.tRoom < 27 && !!s.ac.auto && !s.ac.hpTrip && !s.ac.lp, `${s.ac.tRoom.toFixed(1)} °C, ${s.ac.rh.toFixed(0)} %, ${s.ac.step} of 4 steps`);
 }
 
 // ---------------- emergencies ----------------

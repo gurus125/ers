@@ -117,7 +117,8 @@ for (const key of ['iso', 'trop', 'cold']) {
   // maker's own tolerance of 15 C on the exhaust temperature is 30 % of steam or more: only the full load figure is checked
   ok(`${amb.name}: steam from the exhaust gas boiler at full load within 20 % of the maker's guidance figure`, Math.abs(rows[3].steam / amb.steam[3] - 1) < 0.2, `${rows[3].steam.toFixed(0)} / ${amb.steam[3]} kg/h at ${rows[3].pStm.toFixed(1)} bar; part load ${rows.slice(0, 3).map((r, i) => (100 * (r.steam / amb.steam[i] - 1)).toFixed(0)).join(' / ')} %`);
   ok(`${amb.name}: scavenge air coolant held at the reference temperature`, rows.every((r) => Math.abs(r.ltSup - amb.cw) < 0.5), rows.map((r) => r.ltSup.toFixed(1)).join(' / ') + ' °C');
-  ok(`${amb.name}: the engine runs at all four load points without an alarm`, rows.every((r) => r.alarms.length === 0), rows.map((r) => r.alarms.join('+') || '-').join(' '));
+  // the accommodation is not counted: tropical air is hotter than the design day of its air conditioning
+  ok(`${amb.name}: the engine runs at all four load points without an alarm of the machinery`, rows.every((r) => r.alarms.filter((x) => !x.startsWith('AC-')).length === 0), rows.map((r) => r.alarms.join('+') || '-').join(' '));
   if (key === 'trop') {
     // the rated power is available in tropical conditions (maker: power figures valid for 45 C air, 32 C sea water)
     ok('Tropical: rated power at 120 r/min with the fuel index below 100 %', Math.abs(rows[3].load - 100) < 0.6 && rows[3].idx < 99, `${rows[3].load.toFixed(1)} %, index ${rows[3].idx.toFixed(0)} %`);
