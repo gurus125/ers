@@ -7,6 +7,52 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.20.0 – 2026-12-09
+
+Domestic fresh water system: hydrophore with air cushion, steriliser and hot water.
+
+The fresh water service was one pump that gave a fixed pressure. It is now a system of its own.
+
+- **Hydrophore** (`js/models/domestic.js`). A 1 m³ pressure vessel with an air cushion that follows
+  Boyle's law: the air is kept as the product of absolute pressure and volume, the pressure follows
+  from the water in the vessel. Two centrifugal pumps with their own pressure switches (cut-in
+  4.0 bar, cut-out 5.5 bar), duty selection, stand-by start at 3.2 bar with an alarm, safety valve
+  at 7.5 bar. The cushion delivers about 90 litres between two pump starts; the pump runs a minute
+  and a half about three times an hour.
+- **Air cushion.** The air goes slowly into solution; a leaking fitting loses it quickly. With the
+  cushion gone the pump starts every few seconds until the thermal overload trips its motor. An
+  air charging valve (working air reduced to 6 bar, above the cut-out pressure) restores the
+  cushion in service while the consumers draw the water off; a vent valve releases a surplus.
+- **Consumption** follows the ship's time (peaks in the morning, at noon and in the evening) and
+  the pressure at the taps; the machinery takes its water (hot-well make-up) from the same main.
+  A counter gives the consumption since midnight.
+- **Hot water.** Calorifier of 600 litres with a steam coil behind a thermostatic valve, a steam
+  shut-off valve, a 12 kW electric heater that cuts in below the steam valve, and a circulating
+  pump for the hot water main. The steam for it is taken from the steam plant, the heater from
+  the switchboard.
+- **Steriliser and mineraliser.** Ultraviolet steriliser in the cold water main whose intensity
+  falls with the lamp hours; distillate of the fresh water generator passes a mineraliser whose
+  filling is used up, the pH of the tank water is followed.
+- New page *Domestic fresh water* with a chart of the air cushion: pressure against water content
+  for the air in the vessel now and for the correct charge, the switch points, the water delivered
+  per cycle and the time between two pump starts.
+- Ten alarms (group *Domestic fresh water*), six malfunctions (air cushion leaking, pressure switch,
+  worn pump, burst pipe, thermostatic steam valve, UV lamp), seven maintenance jobs; three new
+  electric drives (second hydrophore pump, circulating pump, electric heater) with their trips.
+- Exercise 29 (a hydrophore that loses its air, and hot water that runs too hot), a seventeenth
+  guided procedure (restoring the air cushion) with its situation set, check-list 40, four
+  conditions for the exercise editor.
+- Functional test B-11 (34 tests): pressure between the switch points, p·V constant, water per
+  cycle against Boyle's law within 3 %, water balance within 1 %, loss and recharging of the
+  cushion, hot water alarm. `tools/domestic.mjs` in `npm test`; browser check of the page.
+- The dead-ship procedure selects the duty pump on the new page; the initial condition *In port –
+  one generator running* is saved with the hydrophore filled. States saved by earlier releases are taken over
+  with the hydrophore in automatic service.
+- The software description lists the air conditioning and domestic fresh water models.
+
+All sizes of the system are the simulator's own, typical of a ship with about 25 persons; they are
+not taken from a particular installation.
+
 ## 1.19.0 – 2026-12-09
 
 Air conditioning plant of the accommodation, with humid air.

@@ -142,5 +142,5 @@ export function stepHull(s, dt) {
   const fi = s.fire;
   if (fi.mist && !m.wmp.cmd && !m.wmp.trip) m.wmp.cmd = 1;                // release starts the high-pressure pump
   fi.mistOn = fi.mist && m.wmp.on && s.fw.tank > 1 ? 1 : 0;
-  if (fi.mistOn) s.fw.use += 0.55 * dt;                                   // about 2 m3/h of fresh water
+  if (fi.mistOn) s.fw.tank = Math.max(0, s.fw.tank - (0.55 * dt) / 1000);                                   // about 2 m3/h of fresh water
 }

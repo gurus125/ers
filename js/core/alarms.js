@@ -9,6 +9,7 @@ import { IGG } from '../models/inertgas.js';
 import { INS } from '../models/insul.js';
 import { MEC } from '../models/mecontrol.js';
 import { AC } from '../models/hvac.js';
+import { DW } from '../models/domestic.js';
 const A = [];
 const def = (tag, text, grp, fn, type, lim, dly = 2, inh = null, act = '') => A.push({ tag, text, grp, fn, type, lim, dly, inh, act });
 
@@ -154,6 +155,16 @@ def('AC-HP', 'Air conditioning compressor high pressure trip', 'AC', (s) => (s.a
 def('AC-LP', 'Air conditioning compressor low pressure cut-out', 'AC', (s) => (s.ac.lp ? 1 : 0), 'on', 1, 20, (s) => !s.ac.sw);
 def('AC-FLOW', 'Air conditioning supply air flow low', 'AC', (s) => s.ac.mAir, 'lo', 0.5 * AC.mAir, 30, (s) => !s.ac.sw || !s.el.bus.live);
 def('AC-FILT', 'Air conditioning air filter pressure drop high', 'AC', (s) => s.ac.dpF, 'hi', AC.dpFAl, 30);
+def('FW-HYD-PL', 'Hydrophore pressure low', 'DW', (s) => s.fw.p, 'lo', 3.0, 10, (s) => !s.el.bus.live);
+def('FW-HYD-PH', 'Hydrophore pressure high', 'DW', (s) => s.fw.p, 'hi', 6.3, 10);
+def('FW-HYD-CYC', 'Hydrophore pump starting too often', 'DW', (s) => s.dw.sph, 'hi', DW.cycAl, 0);
+def('FW-HYD-RUN', 'Hydrophore pump running without reaching the cut-out pressure', 'DW', (s) => s.dw.tRun, 'hi', DW.runAl, 0);
+def('FW-HYD-SB', 'Stand-by hydrophore pump started', 'DW', (s) => (s.dw.sel && s.dw.sb ? 1 : 0), 'on', 1, 0);
+def('FW-TANK-L', 'Fresh water tank level low', 'DW', (s) => s.fw.tank, 'lo', DW.tankLo, 30);
+def('FW-UV', 'Fresh water steriliser: UV intensity low', 'DW', (s) => s.dw.uvI, 'lo', DW.uvMin, 30, (s) => !s.el.bus.live || s.fw.p < 1);
+def('HW-TL', 'Hot water calorifier temperature low', 'DW', (s) => s.dw.tCal, 'lo', DW.hwLo, 600, (s) => !s.el.bus.live);
+def('HW-TH', 'Hot water calorifier temperature high', 'DW', (s) => s.dw.tCal, 'hi', DW.hwHi, 30);
+def('HW-RET-TL', 'Hot water return temperature low', 'DW', (s) => s.dw.tLoop, 'lo', DW.retLo, 600, (s) => !s.el.bus.live);
 def('FIRE-ER', 'FIRE ALARM - ENGINE ROOM', 'FIRE', (s) => s.fire.detect, 'on', 1, 0);
 def('ER-TH', 'Engine room temperature high', 'AUX', (s) => s.env.tER, 'hi', 50, 30);
 // ---- shaft and turbo generator ----

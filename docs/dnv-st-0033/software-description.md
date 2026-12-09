@@ -1,6 +1,6 @@
 # Description of Functions Covered by Software
 
-*Engine Room Simulator 1.19.0. Document required by DNV-ST-0033 [1.8.2.5].*
+*Engine Room Simulator 1.20.0. Document required by DNV-ST-0033 [1.8.2.5].*
 
 ## 1. Software modules and versions
 
@@ -11,9 +11,9 @@ separately versioned modules: every station loads the same files from the server
 | Hardware unit | Software | Version |
 |---|---|---|
 | Trainee and instructor station | Web browser (Chrome, Edge or Firefox, current release) | as installed – record in the equipment list |
-| | Engine Room Simulator application (`index.html`, `css/`, `js/`, `ics/`) | 1.19.0 |
+| | Engine Room Simulator application (`index.html`, `css/`, `js/`, `ics/`) | 1.20.0 |
 | Server | Node.js runtime | 18 or later |
-| | `tools/serve.mjs` – file server, classroom relay, results store | 1.19.0 |
+| | `tools/serve.mjs` – file server, classroom relay, results store | 1.20.0 |
 
 The application uses no third-party libraries. Its parts:
 
@@ -27,7 +27,7 @@ The application uses no third-party libraries. Its parts:
 | Exercises | `js/core/scenarios.js` | Exercise definitions, programmed events, scoring |
 | Instructor exercises | `js/core/custom.js` | Library of plant conditions, validation and compilation of instructor-defined exercises |
 | Recorder | `js/core/recorder.js` | Key frames, action journal, replay, recording files |
-| User interface | `js/ui/*.js`, `js/ui/pages/*.js` | Mimic toolkit, 43 pages, pop-up panels, trends, sound |
+| User interface | `js/ui/*.js`, `js/ui/pages/*.js` | Mimic toolkit, 44 pages, pop-up panels, trends, sound |
 | Classroom client | `js/ui/net.js` | Station status, instructor commands, messages, results |
 | Plant link | `js/ui/link.js` | One plant on several windows and stations: publication of the plant, panels that show and operate it, rights of the roles |
 | Initial conditions | `ics/*.json` | Five complete plant states |
@@ -121,6 +121,8 @@ J moment of inertia, V volume, c specific heat. Units are SI with bar, °C, kW, 
 | Compressed air (`air.js`) | Receivers as ideal-gas volumes: dp/dt = ṁRT/V; compressors with pressure-switch automation (lead / lag) and high-temperature trip; consumption by engine starts, control air and leakage |
 | Steam (`steam.js`) | Drum mass and energy balance at saturation; burner management sequence (purge, ignition, flame supervision, trips); firing rate under PI pressure control; feed under PI level control with shrink and swell; exhaust gas economiser with soot fouling; consumers as heat demands; dump condenser; continuous blow-down as a mass flow from the drum; hotwell with make-up and drain; heat transfer of the boiler reduced by scale |
 | Auxiliaries (`aux.js`) | Bilge wells and 15 ppm separator with oil content monitor; sewage plant; incinerator; electro-hydraulic steering gear (rudder rate from the number of running pumps, hydraulic pressure from rudder torque, follow-up and local non-follow-up control); provision refrigeration cycle; fire detection, fire main, water mist, CO₂ |
+| Air conditioning (`hvac.js`) | Humid air by temperature and water content; mixing of fresh and return air; cooling coil with surface temperature and bypass factor, condensation below the dew point; steam heating coil and humidifier; R134a plant with evaporating and condensing temperature from the heat balances of evaporator and condenser, capacity steps, pressure switches; accommodation with heat through its boundaries, internal heat and moisture |
+| Domestic fresh water (`domestic.js`) | Hydrophore: air cushion as pressure × volume (Boyle), water volume balance, pressure switches for duty and stand-by pump, pump curves, safety valve, air charging and venting; consumption over the day; calorifier heat balance with thermostatic steam valve, electric heater and circulating main; UV intensity over the lamp hours; pH of the tank water from the mineraliser |
 | Hull, ballast, bunkers, deck (`hull.js`) | Tank volume balances; ballast pump flow divided between open tanks; treatment plant with filter loading, back-flush and UV intensity; draught from tonnes per centimetre, trim from longitudinal moment and MCT, heel from transverse moment and GM; bunker delivery with line pressure, overflow and spill; deck hydraulic power pack: pressure against the demand of mooring or anchoring, oil temperature and tank level |
 | Voyage and energy efficiency (`voyage.js`) | Fuel counted at every consumer by grade (main engine blend, diesel generators, boiler, inert gas generator, incinerator, emergency generator); CO2 = 3.114 t/t heavy fuel oil, 3.206 t/t diesel oil. EEOI = CO2 / (cargo × distance); AER = CO2 / (deadweight × distance) against the required value (1 − Z)·5247·DWT^−0.610 of the year, rating at 0.82 / 0.93 / 1.08 / 1.28 of it. Clean-ship reference: steady state of the hull and propeller equations at the present draught and best trim, in closed form (advance ratio from a quadratic, power ∝ n³); speed loss and power excess from 30 s means at steady speed. Passage plan: required speed from distance and time, fuel from the reference curve raised by the measured power excess and the shop-trial consumption curve corrected by the present deviation. Voyage reports hold the differences of the passage counters between two reports |
 | Maintenance (`maint.js`) | Running hours integrated for every machine in service. A job is a quantity of work [h] done by a working party at the work rate set by the instructor. Its permit is a list of logical conditions on the plant state, tested before the start and every second during the work. A finished job multiplies the severity of the malfunctions it covers by (1 − effectiveness): 1 for an overhaul, 0.3 to 0.6 for cleaning in service, one half for each of two units sharing a defect. The physical effect follows from the plant models, which read the same severities |

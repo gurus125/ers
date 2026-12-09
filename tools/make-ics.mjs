@@ -1,7 +1,7 @@
 // Generates the initial-condition files in ics/ by running the scripted watch-keeper from dead ship.
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { Sim } from '../js/core/sim.js';
-import { STAGES } from '../js/core/procedures.js';
+import { STAGES, until } from '../js/core/procedures.js';
 import { resetVoyage } from '../js/models/voyage.js';
 import { initMaint } from '../js/models/maint.js';
 import { initOrb } from '../js/models/orb.js';
@@ -24,7 +24,8 @@ const save = (file, name, clock) => {
   console.log(file.padEnd(8), name, `alarms=${s.al.n} bus=${s.el.bus.p.toFixed(0)}kW rpm=${s.me.rpm.toFixed(0)} steam=${s.stm.p.toFixed(1)}bar`);
 };
 sim.s.name = 'Dead ship (cold)'; sim.run(5); save('cold', 'Dead ship (cold)', 6 * 3600);
-STAGES.power(sim); save('power', 'In port - one generator running', 7 * 3600);
+STAGES.power(sim); until(sim, (x) => x.fw.p > 4.5 && !x.dw.run && !x.dw.sb, 600);   // hydrophore filled, both pumps stopped again
+save('power', 'In port - one generator running', 7 * 3600);
 STAGES.steam(sim); STAGES.auxiliaries(sim); save('inport', 'In port - plant warm', 9 * 3600);
 STAGES.standby(sim); save('standby', 'Stand-by for departure', 10 * 3600);
 STAGES.sea(sim); sim.run(2400); save('sea', 'Full away at sea', 14 * 3600);

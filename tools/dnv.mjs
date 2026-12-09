@@ -19,6 +19,7 @@ import { FAULTS } from '../js/core/faults.js';
 import { RELEASE } from '../js/core/version.js';
 import { ocTripTime } from '../js/models/electrical.js';
 import { AC } from '../js/models/hvac.js';
+import { DW, levelAtCutOut } from '../js/models/domestic.js';
 import { fuelSums, fuelOnBoard, ciiRating } from '../js/models/voyage.js';
 import { hullFactors, trimOpt } from '../js/models/ship.js';
 
@@ -327,6 +328,29 @@ test('B-10', 'Table 4-3 item 1.1.1 (ventilation); Table 4-4 item 2.1.1 (provided
     const pass = bal < 0.01 && Math.abs(sens - gain) < 0.03 * gain && cop > 2.5 && cop < 4.5 && hot.step === 4 && hot.t <= 28.5 && hot.al === 0 && less.q < 0.9 * hot.q && less.t < hot.t - 0.5 && pd > AC.hp - 0.3 && held && glass && sh > 15 && alarm(q, 'AC-LP');
     void tl;
     return { pass: !!pass, obs: `two steps: condenser ${f1(c0 / 1000)} kW = ${f1(q0 / 1000)} + ${f1(p0 / 1000)} kW (difference ${f2(bal * 100)} %), supply air carries off ${f1(sens / 1000)} kW against gains of ${f1(gain / 1000)} kW, COP ${f2(cop)}; 35 °C / 70 %: ${hot.step} steps, ${f1(hot.q / 1000)} kW, accommodation ${f1(hot.t)} °C, ${hot.al} alarms; fresh air at the minimum: ${f1(less.q / 1000)} kW, ${f1(less.t)} °C; no cooling water: trip at ${f1(pd - 1.013)} bar, ${held ? 'stays stopped with the alarm' : 'NOT held'}; leak: ${glass ? 'bubbles before any alarm' : 'NOT as expected'}, superheat up to ${f1(sh)} K, low pressure cut-out alarm ${alarm(q, 'AC-LP') ? 'given' : 'MISSING'}` };
+  });
+
+test('B-11', 'Table 4-4 item 2.1.1 (provided in addition: domestic fresh water with hydrophore, steriliser and hot water)', 'Domestic fresh water: air cushion of the hydrophore, pressure switches, water balance, hot water',
+  'At sea follow the hydrophore for three hours: pressure, pump starts, water drawn between a pump stop and the next start, tank content. Then set a leak of the air cushion and wait for the alarm. Have the fitting renewed, recharge the cushion with working air and follow two more hours. Finally stick the thermostatic steam valve of the calorifier open, wait for the alarm and shut the steam.',
+  'Pressure stays between the cut-in (4.0 bar) and the cut-out (5.5 bar); pressure × air volume is constant; the water delivered between a stop and the next start equals pV·(1/p_in − 1/p_out) within 3 % (about 90 l); what leaves the tank is in the vessel or consumed within 1 %; 2 to 6 pump starts an hour. With the leak the starts become more frequent and the alarm comes with less than 60 % of the air left. After repair and recharging the level at the cut-out is 62 to 78 % and the plant cycles normally without an alarm. The calorifier passes 80 °C with an alarm; with the steam shut its temperature falls.',
+  'A hydrophore is the application of Boyle\'s law that every engineer meets on board, and a lost air cushion is among the most frequent small defects. The simulated vessel must obey the law so that the relation between air charge, level, pressure and pump starts can be shown and measured.',
+  () => {
+    const sim = ic('sea'), s = sim.s, d = s.dw;
+    const tank0 = s.fw.tank, vw0 = d.vw, st0 = d.starts; let mn = 99, mx = 0, used = 0, boyle = 0, was = s.m.fwhp.on, vStop = -1; const cyc = [];
+    for (let t = 0; t < 3 * 3600; t += 1) {
+      sim.run(1); mn = Math.min(mn, s.fw.p); mx = Math.max(mx, s.fw.p); used += d.q; boyle = Math.max(boyle, Math.abs((s.fw.p + 1.013) * (DW.V - d.vw) - d.pV));
+      if (was && !s.m.fwhp.on) vStop = d.vw; if (!was && s.m.fwhp.on && vStop >= 0) cyc.push((vStop - d.vw) * 1000); was = s.m.fwhp.on;
+    }
+    const starts = (d.starts - st0) / 3, bal = Math.abs((tank0 - s.fw.tank) * 1000 - (d.vw - vw0) * 1000 - used) / used;
+    const exp = DW.pV * (1 / (DW.pIn + 1.013) - 1 / (DW.pOut + 1.013)) * 1000, del = cyc.reduce((a, b) => a + b, 0) / Math.max(1, cyc.length);
+    sim.fault('dw_air', 0.5); const tA = until(sim, (x) => alarm(x, 'FW-HYD-CYC'), 3 * 3600, 5), pvA = d.pV / DW.pV, sphA = d.sph;
+    sim.set('mt.req', 'start:dwair', 'Permit to work signed'); const tJ = until(sim, (x) => x.mt.hist.some((r) => r.id === 'dwair' && r.res === 'done'), 3600, 5);
+    sim.valve('dwAir', 1, 'Hydrophore air charging valve'); const tC = until(sim, (x) => levelAtCutOut(x.dw.pV) <= 0.70, 5 * 3600, 2); sim.valve('dwAir', 0, 'Hydrophore air charging valve'); sim.run(3600);
+    const st1 = d.starts; sim.run(2 * 3600); const after = (d.starts - st1) / 2, lv = levelAtCutOut(d.pV), quiet = !Object.keys(s.al.st).some((k) => /^(FW|HW)-/.test(k) && s.al.st[k].a);
+    sim.fault('dw_stm', 1); const tH = until(sim, (x) => alarm(x, 'HW-TH'), 2 * 3600, 5), hot = d.tCal; sim.valve('dwStm', 0, 'Steam to the calorifier'); sim.run(1800); const cooler = d.tCal;
+    const pass = mn > DW.pIn - 0.08 && mx < DW.pOut + 0.08 && boyle < 1e-6 && cyc.length >= 4 && Math.abs(del - exp) < 0.03 * exp && bal < 0.01 && starts >= 2 && starts <= 6
+      && tA >= 0 && pvA < 0.6 && tJ >= 0 && tC >= 0 && lv >= 0.62 && lv <= 0.78 && after >= 1.5 && after <= 6 && quiet && tH >= 0 && hot > DW.hwHi && cooler < hot - 2;
+    return { pass: !!pass, obs: `three hours: ${f2(mn)} to ${f2(mx)} bar, ${f1(starts)} starts/h, ${f1(del)} l per cycle against ${f1(exp)} l from Boyle's law (${cyc.length} cycles), p·V constant within ${boyle.toExponential(1)} bar m³, water balance within ${f2(bal * 100)} %; leak: alarm with ${(pvA * 100).toFixed(0)} % of the air left at ${sphA.toFixed(0)} starts/h; recharged to a level of ${(lv * 100).toFixed(0)} % at the cut-out, ${f1(after)} starts/h, ${quiet ? 'no alarm' : 'ALARM'}; calorifier ${f1(hot)} °C with alarm, ${f1(cooler)} °C half an hour after the steam was shut` };
   });
 
 // ------------------------------------------------------------------ Table 4-5 operating environment

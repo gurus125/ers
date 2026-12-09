@@ -7,6 +7,7 @@ import { compile } from './custom.js';
 import { passagePlan } from '../models/voyage.js';
 import { trimOpt, settle } from '../models/ship.js';
 import { stepHull } from '../models/hull.js';
+import { levelAtCutOut } from '../models/domestic.js';
 
 const run = (s) => s.mec.state === 'run';
 const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
@@ -640,6 +641,34 @@ export const SCENARIOS = [
       { text: 'Accommodation back below 27.5 °C after the repair', pts: 15, check: (s) => jobDone('acleak')(s) && !!s.m.accp.on && s.ac.tRoom < 27.5 },
       { text: 'No high pressure trip', pts: 5, maintain: true, check: (s) => !s.ac.hpTrip },
       { text: 'Set point left between 22 and 26 °C', pts: 10, maintain: true, check: (s) => s.ac.sp >= 22 && s.ac.sp <= 26 },
+    ],
+  },
+  {
+    id: 'domestic', title: '29. Domestic fresh water: a hydrophore that loses its air, and hot water that runs too hot', level: 'Operational', ic: 'inport', minutes: 120,
+    stcw: 'A-III/1 · operate main and auxiliary machinery and associated control systems · operation of pumping systems · A-III/4',
+    brief: 'Six in the morning in port; the crew is getting up and the galley starts work. On your round you hear the hydrophore pump start much more often than it should. Find out why on the page Domestic fresh water, put it right and bring the air cushion back to its correct size - without leaving the ship without water. Keep an eye on the rest of the system as well: hot water is stored at 60 to 65 °C, and it scalds above that.',
+    hints: [
+      'Page Domestic fresh water, chart of the air cushion: the blue curve is the air in the vessel now, the dashed one the correct charge. The level at the cut-out pressure tells the size of the cushion: 65 to 75 % is right, a nearly full vessel has almost no air left.',
+      'A cushion that keeps shrinking is leaking: report the fault and have the fitting renewed under a permit (page Maintenance & running hours). Recharging before the repair is filling a leaking vessel.',
+      'Recharge with the plant in service: open the air charging valve. The working air (6 bar) is above the cut-out pressure, so the pump rests while the consumers draw the water off and the level falls. Shut the valve when the level at the cut-out is about 70 %.',
+      'Too much air is as wrong as too little: the vessel runs empty before the pump is called and air blows out of the taps. Release the surplus through the vent valve.',
+      'Calorifier above its set point with the steam valve wide open: the thermostatic valve is stuck. Shut the steam to the calorifier; the electric heater in AUTO keeps the water at about 60 °C while the valve is overhauled.',
+      'Pump motor tripped by too many starts: find and remove the cause first, then reset the starter.',
+    ],
+    setup: (sim) => { const s = sim.s; s.clock = 6 * 3600; s.dw.pV = 0.9; s.dw.vw = 1 - 0.9 / 5.9; },
+    events: [{ at: 5, run: fault('dw_air', 0.25) }, { at: 1500, run: fault('dw_stm', 1) }],
+    diag: ['dw_air', 'dw_stm'],
+    tasks: [
+      { text: 'Leaking fitting of the air cushion renewed under a permit', pts: 15, check: jobDone('dwair') },
+      { text: 'Air cushion restored: vessel 62 to 78 % full at the cut-out pressure, charging valve shut again', pts: 20, check: (s) => jobDone('dwair')(s) && !s.v.dwAir && levelAtCutOut(s.dw.pV) >= 0.62 && levelAtCutOut(s.dw.pV) <= 0.78 },
+      { text: 'No hydrophore pump motor tripped by starting too often', pts: 10, maintain: true, check: (s) => !s.m.fwhp.trip && !s.m.fwhp2.trip },
+      { text: 'Water pressure for the ship never lost (above 2.5 bar)', pts: 10, maintain: true, check: (s) => !s.el.bus.live || s.fw.p > 2.5 },
+      { text: 'Hot water never above 82 °C: steam to the calorifier shut in time', pts: 10, maintain: true, check: (s) => s.dw.tCal < 82 },
+      { text: 'Thermostatic steam valve of the calorifier overhauled under a permit', pts: 10, check: jobDone('dwstm') },
+      { text: 'Hot water back in normal service: steam open, 58 to 70 °C', pts: 10, check: (s) => jobDone('dwstm')(s) && !!s.v.dwStm && s.dw.tCal >= 58 && s.dw.tCal <= 70 },
+      { text: 'Hot water never below 50 °C: electric heater in AUTO while the steam is shut', pts: 5, maintain: true, check: (s) => s.dw.tCal >= 50 },
+      { text: 'Steriliser kept in service', pts: 5, maintain: true, check: (s) => !s.el.bus.live || !!s.dw.uv },
+      { text: 'Hydrophore left in automatic service: duty pump selected, vent shut', pts: 5, check: (s) => s.dw.sel > 0 && !s.v.dwVent },
     ],
   },
 ];

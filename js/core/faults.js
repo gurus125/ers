@@ -131,6 +131,12 @@ add('ac_cond', 'Auxiliaries', 'Air conditioning: condenser fouled on the water s
 add('ac_filter', 'Auxiliaries', 'Air conditioning: air filter choked', true, 'Pressure drop over the filter high, little air, cold coil with frost, low pressure cut-out');
 add('ac_txv', 'Auxiliaries', 'Air conditioning: expansion valve not feeding (strainer blocked, bulb charge lost)', true, 'Suction pressure low with high superheat but a clear sight glass');
 add('ac_stat', 'Auxiliaries', 'Air conditioning: room thermostat reads too low', true, 'Accommodation warm while the plant sees its set point; up to 4 K');
+add('dw_air', 'Auxiliaries', 'Hydrophore: air cushion escaping through a leaking fitting', true, 'Pump starts more and more often and each time shorter; level in the vessel high at the cut-out pressure');
+add('dw_psw', 'Auxiliaries', 'Hydrophore: pressure switch of pump No.1 does not cut out', true, 'Pump No.1 keeps running as duty pump, pressure up to the safety valve');
+add('dw_pump', 'Auxiliaries', 'Hydrophore pump No.1 worn (impeller, wear rings)', true, 'Pump takes long to reach the cut-out pressure or never reaches it');
+add('dw_leak', 'Auxiliaries', 'Fresh water main: burst pipe', true, 'Pump runs much more often, pressure sagging, tank level falling, bilge filling');
+add('dw_stm', 'Auxiliaries', 'Calorifier: thermostatic steam valve stuck open', true, 'Hot water far above its set point');
+add('dw_uv', 'Auxiliaries', 'Fresh water steriliser: UV lamp failed', false, 'Intensity zero with the unit switched on');
 add('ac_stm', 'Auxiliaries', 'Air conditioning: steam valve of the heating coil stuck open', true, 'Supply air hot, compressor on full capacity against the heating');
 add('sew_block', 'Auxiliaries', 'Sewage discharge line blocked', false, 'Pump runs, level keeps rising');
 add('inc_flame', 'Auxiliaries', 'Incinerator burner flame failure', false, 'Trip during firing');

@@ -21,7 +21,8 @@ export const STAGES = {
     sim.gen(0, 'start'); until(sim, (x) => x.el.gen[0].phase === 'run' && x.el.gen[0].v > 0.95, 40);
     sim.gen(0, 'close'); sim.run(3);
     sim.edg('auto'); sim.run(20);
-    for (const id of ['fwhp', 'swp1', 'ltp1', 'erf1', 'erf2']) sim.motor(id, 'start');
+    for (const id of ['swp1', 'ltp1', 'erf1', 'erf2', 'hwcp']) sim.motor(id, 'start');
+    sim.set('dw.sel', 1, 'Hydrophore: pump 1 duty, pump 2 stand-by'); sim.set('dw.uv', 1, 'Fresh water steriliser ON'); sim.set('dw.elh', 1, 'Calorifier electric heater AUTO');
     sim.motor('sewb', 'start'); sim.set('wst.sewAuto', 1, 'Sewage discharge pump AUTO');
     sim.motor('dsp', 'start');                            // the deck water seal is supplied at all times
     sim.motor('acf', 'start'); sim.set('ac.sw', 1, 'Air conditioning plant ON');

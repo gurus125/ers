@@ -10,6 +10,7 @@ import { READINGS } from './readings.js';
 import { ratioLimit } from '../models/emission.js';
 import { passagePlan, ciiRequired } from '../models/voyage.js';
 import { trimOpt } from '../models/ship.js';
+import { levelAtCutOut } from '../models/domestic.js';
 import { MAINT_JOBS, JOB_BY_ID, jobState } from '../models/maint.js';
 import { SAMPLES, LIMITS, coolPh } from '../models/chem.js';
 import { orbAudit } from '../models/orb.js';
@@ -57,6 +58,10 @@ export const CONDITIONS = [
   { id: 'ac_on', grp: 'Auxiliaries', text: 'Air conditioning plant in service: fan running, plant ON in AUTO, no trip', check: (s) => !!s.m.acf.on && !!s.ac.sw && !!s.ac.auto && !s.ac.hpTrip && !s.ac.lp },
   { id: 'ac_room', grp: 'Auxiliaries', text: 'Accommodation temperature not above', p: 'num', unit: '°C', def: 27, check: (s, v) => s.ac.tRoom <= v },
   { id: 'ac_fresh', grp: 'Auxiliaries', text: 'Fresh air damper of the air conditioning not above', p: 'num', unit: '%', def: 25, check: (s, v) => s.ac.fresh * 100 <= v + 0.5 },
+  { id: 'dw_press', grp: 'Auxiliaries', text: 'Hydrophore in automatic service, pressure at least', p: 'num', unit: 'bar', def: 3.5, check: (s, v) => s.dw.sel > 0 && s.fw.p >= v },
+  { id: 'dw_air', grp: 'Auxiliaries', text: 'Air cushion of the hydrophore correct: vessel 62 to 78 % full at the cut-out pressure, charging valve shut', check: (s) => !s.v.dwAir && levelAtCutOut(s.dw.pV) >= 0.62 && levelAtCutOut(s.dw.pV) <= 0.78 },
+  { id: 'dw_hot', grp: 'Auxiliaries', text: 'Hot water in the calorifier at least 58 °C and not above', p: 'num', unit: '°C', def: 70, check: (s, v) => s.dw.tCal >= 58 && s.dw.tCal <= v },
+  { id: 'dw_uv', grp: 'Auxiliaries', text: 'Fresh water steriliser in service with sufficient intensity', check: (s) => s.dw.uvI >= 60 },
   { id: 'motor_on', grp: 'Auxiliaries', text: 'Running:', p: 'motor', def: 'firep', check: (s, v) => !!s.m[v].on },
   { id: 'motor_off', grp: 'Auxiliaries', text: 'Stopped:', p: 'motor', def: 'firep', check: (s, v) => !s.m[v].on },
   { id: 'motor_stby', grp: 'Auxiliaries', text: 'Selected stand-by:', p: 'motor', def: 'lop2', check: (s, v) => !!s.m[v].stby },

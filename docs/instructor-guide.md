@@ -949,7 +949,44 @@
 - Leak test, repair and recharging are a job under a permit with the plant switched OFF (page Maintenance & running hours). Keep the supply fan running meanwhile: the accommodation needs its air.
 - Leave the set point where it is: a lower set point does not make a plant on full capacity cool any faster.
 
-## Guided procedures (16)
+### 29. Domestic fresh water: a hydrophore that loses its air, and hot water that runs too hot
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · operate main and auxiliary machinery and associated control systems · operation of pumping systems · A-III/4 |
+| Initial condition | In port - plant warm |
+| Time allowed | 120 min (simulated) |
+
+**Briefing.** Six in the morning in port; the crew is getting up and the galley starts work. On your round you hear the hydrophore pump start much more often than it should. Find out why on the page Domestic fresh water, put it right and bring the air cushion back to its correct size - without leaving the ship without water. Keep an eye on the rest of the system as well: hot water is stored at 60 to 65 °C, and it scalds above that.
+
+**Programmed events** at 0:05, 25:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Leaking fitting of the air cushion renewed under a permit | 15 | action |
+| Air cushion restored: vessel 62 to 78 % full at the cut-out pressure, charging valve shut again | 20 | action |
+| No hydrophore pump motor tripped by starting too often | 10 | maintain |
+| Water pressure for the ship never lost (above 2.5 bar) | 10 | maintain |
+| Hot water never above 82 °C: steam to the calorifier shut in time | 10 | maintain |
+| Thermostatic steam valve of the calorifier overhauled under a permit | 10 | action |
+| Hot water back in normal service: steam open, 58 to 70 °C | 10 | action |
+| Hot water never below 50 °C: electric heater in AUTO while the steam is shut | 5 | maintain |
+| Steriliser kept in service | 5 | maintain |
+| Hydrophore left in automatic service: duty pump selected, vent shut | 5 | action |
+
+**Malfunctions to be diagnosed (5 points each):** Auxiliaries – Hydrophore: air cushion escaping through a leaking fitting; Auxiliaries – Calorifier: thermostatic steam valve stuck open.
+
+**Guidance for the trainee (shown on request):**
+
+- Page Domestic fresh water, chart of the air cushion: the blue curve is the air in the vessel now, the dashed one the correct charge. The level at the cut-out pressure tells the size of the cushion: 65 to 75 % is right, a nearly full vessel has almost no air left.
+- A cushion that keeps shrinking is leaking: report the fault and have the fitting renewed under a permit (page Maintenance & running hours). Recharging before the repair is filling a leaking vessel.
+- Recharge with the plant in service: open the air charging valve. The working air (6 bar) is above the cut-out pressure, so the pump rests while the consumers draw the water off and the level falls. Shut the valve when the level at the cut-out is about 70 %.
+- Too much air is as wrong as too little: the vessel runs empty before the pump is called and air blows out of the taps. Release the surplus through the vent valve.
+- Calorifier above its set point with the steam valve wide open: the thermostatic valve is stuck. Shut the steam to the calorifier; the electric heater in AUTO keeps the water at about 60 °C while the valve is overhauled.
+- Pump motor tripped by too many starts: find and remove the cause first, then reset the starter.
+
+## Guided procedures (17)
 
 For the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. Procedures that begin from a situation (water in the bilges, a bunker barge alongside, a black-out, a scavenge fire) set it when the initial condition is loaded with the button on their page; the two emergencies can so be practised by a trainee alone, as often as needed, before they are met in a scored exercise. A procedure followed is noted in the event log (`GUIDE`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.
 
@@ -963,7 +1000,7 @@ From the initial condition *Dead ship (cold)*. No generator is running and the s
 4. Emergency generator to AUTO: it opens its breaker, stops and stands by
 5. Start one sea water pump and one LT fresh water pump; select the second pumps as stand-by
 6. Engine room fans running
-7. Fresh water hydrophore pump running
+7. Fresh water hydrophore in service: select pump No.1 as duty pump
 8. Main air compressors in AUTO, outlet of receiver 2 open, generator starting air from the main receivers again
 9. Emergency compressor stopped, emergency receiver outlet shut: the receiver is kept full for the next dead ship
 10. Sewage plant blower running, discharge pump in AUTO
@@ -1182,7 +1219,21 @@ From the initial condition *Full away at sea*, with this situation set when it i
 9. No high pressure trip *(to hold throughout)*
 10. No low pressure cut-out *(to hold throughout)*
 
-## Malfunction library (260)
+### Hydrophore: restoring the air cushion
+
+From the initial condition *In port - plant warm*, with this situation set when it is loaded from the page of the procedure: Early morning in port. The duty pump of the hydrophore starts every minute or two: over the last weeks the air cushion has gone into solution and nobody has topped it up. The vessel is almost full of water. A hydrophore delivers water between two pump starts only as far as its air cushion can expand: with the correct charge about 90 litres, with the cushion gone a few litres. The pump then starts every few seconds until its motor overheats. The cushion is restored with working air while the plant stays in service: the air pushes the water level down as the consumers draw the water off. Look at the chart on the page: the blue curve is the air in the vessel now, the dashed curve the correct charge.
+
+1. Working air available: main air receivers above 20 bar
+2. Duty pump left selected: the ship keeps its water during the work
+3. Air charging valve opened: the pressure rises to 6 bar, above the cut-out, and the pump rests
+4. The consumers draw the water off and the level falls: wait for a level at the cut-out of 75 % or less (use time acceleration)
+5. Charging valve shut with the level at the cut-out between 62 and 78 %
+6. One working cycle watched: the pump is called at 4.0 bar ...
+7. ... and stops at 5.5 bar with the vessel about 70 % full
+8. Vent valve shut *(to hold throughout)*
+9. Pressure for the ship kept above 3 bar throughout *(to hold throughout)*
+
+## Malfunction library (269)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -1404,6 +1455,12 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Air conditioning: air filter choked | variable | Pressure drop over the filter high, little air, cold coil with frost, low pressure cut-out |
 | Air conditioning: expansion valve not feeding (strainer blocked, bulb charge lost) | variable | Suction pressure low with high superheat but a clear sight glass |
 | Air conditioning: room thermostat reads too low | variable | Accommodation warm while the plant sees its set point; up to 4 K |
+| Hydrophore: air cushion escaping through a leaking fitting | variable | Pump starts more and more often and each time shorter; level in the vessel high at the cut-out pressure |
+| Hydrophore: pressure switch of pump No.1 does not cut out | variable | Pump No.1 keeps running as duty pump, pressure up to the safety valve |
+| Hydrophore pump No.1 worn (impeller, wear rings) | variable | Pump takes long to reach the cut-out pressure or never reaches it |
+| Fresh water main: burst pipe | variable | Pump runs much more often, pressure sagging, tank level falling, bilge filling |
+| Calorifier: thermostatic steam valve stuck open | variable | Hot water far above its set point |
+| Fresh water steriliser: UV lamp failed | on/off | Intensity zero with the unit switched on |
 | Air conditioning: steam valve of the heating coil stuck open | variable | Supply air hot, compressor on full capacity against the heating |
 | Sewage discharge line blocked | on/off | Pump runs, level keeps rising |
 | Incinerator burner flame failure | on/off | Trip during firing |
@@ -1480,7 +1537,10 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.2 EGE Circulating Pump: overload trip | on/off |  |
 | FWG Ejector Pump: overload trip | on/off |  |
 | FWG Distillate Pump: overload trip | on/off |  |
-| FW Hydrophore Pump: overload trip | on/off |  |
+| FW Hydrophore Pump No.1: overload trip | on/off |  |
+| FW Hydrophore Pump No.2: overload trip | on/off |  |
+| Hot Water Circulating Pump: overload trip | on/off |  |
+| Calorifier Electric Heater: overload trip | on/off |  |
 | Bilge Pump: overload trip | on/off |  |
 | Oily Water Separator Pump: overload trip | on/off |  |
 | Sludge Pump: overload trip | on/off |  |
@@ -1516,7 +1576,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.1 Provision Ref. Compressor: overload trip | on/off |  |
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 
-## Alarm list (261)
+## Alarm list (274)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -1666,6 +1726,16 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | AC-LP | Air conditioning compressor low pressure cut-out | status | 20 |
 | AC-FLOW | Air conditioning supply air flow low | < 1.8 | 30 |
 | AC-FILT | Air conditioning air filter pressure drop high | > 300 | 30 |
+| FW-HYD-PL | Hydrophore pressure low | < 3 | 10 |
+| FW-HYD-PH | Hydrophore pressure high | > 6.3 | 10 |
+| FW-HYD-CYC | Hydrophore pump starting too often | > 15 | 0 |
+| FW-HYD-RUN | Hydrophore pump running without reaching the cut-out pressure | > 600 | 0 |
+| FW-HYD-SB | Stand-by hydrophore pump started | status | 0 |
+| FW-TANK-L | Fresh water tank level low | < 15 | 30 |
+| FW-UV | Fresh water steriliser: UV intensity low | < 60 | 30 |
+| HW-TL | Hot water calorifier temperature low | < 55 | 600 |
+| HW-TH | Hot water calorifier temperature high | > 80 | 30 |
+| HW-RET-TL | Hot water return temperature low | < 45 | 600 |
 | FIRE-ER | FIRE ALARM - ENGINE ROOM | status | 0 |
 | ER-TH | Engine room temperature high | > 50 | 30 |
 | SG-TRIP | Shaft generator tripped | status | 0 |
@@ -1746,7 +1816,10 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | TRIP-EGC2 | No.2 EGE Circulating Pump tripped | status | 0 |
 | TRIP-FWEJ | FWG Ejector Pump tripped | status | 0 |
 | TRIP-FWDP | FWG Distillate Pump tripped | status | 0 |
-| TRIP-FWHP | FW Hydrophore Pump tripped | status | 0 |
+| TRIP-FWHP | FW Hydrophore Pump No.1 tripped | status | 0 |
+| TRIP-FWHP2 | FW Hydrophore Pump No.2 tripped | status | 0 |
+| TRIP-HWCP | Hot Water Circulating Pump tripped | status | 0 |
+| TRIP-HWH | Calorifier Electric Heater tripped | status | 0 |
 | TRIP-BLGP | Bilge Pump tripped | status | 0 |
 | TRIP-OWSP | Oily Water Separator Pump tripped | status | 0 |
 | TRIP-SLP | Sludge Pump tripped | status | 0 |

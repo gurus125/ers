@@ -10,6 +10,7 @@
 // condition is no longer met is shown as `lost` (for example a stand-by selection that was taken
 // off again). A step marked `once` is an action that a later step rightly undoes (a pump started and
 // stopped again): it stays ticked. Steps marked `keep` are conditions to hold through the whole procedure.
+import { levelAtCutOut } from '../models/domestic.js';
 const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
 const stby = (s, a, b) => (s.m[a].on && s.m[b].stby) || (s.m[b].on && s.m[a].stby);
 const al = (s, tag) => !!(s.al.st[tag] && s.al.st[tag].a);
@@ -26,7 +27,7 @@ export const GUIDES = [
       { text: 'Emergency generator to AUTO: it opens its breaker, stops and stands by', page: 'esb', done: (s) => s.el.bus.live && !!s.el.edg.auto },
       { text: 'Start one sea water pump and one LT fresh water pump; select the second pumps as stand-by', page: 'cooling', done: (s) => stby(s, 'swp1', 'swp2') && stby(s, 'ltp1', 'ltp2') },
       { text: 'Engine room fans running', page: 'safety', done: (s) => s.m.erf1.on && s.m.erf2.on },
-      { text: 'Fresh water hydrophore pump running', page: 'jacket', done: (s) => s.m.fwhp.on },
+      { text: 'Fresh water hydrophore in service: select pump No.1 as duty pump', page: 'domestic', done: (s) => s.dw.sel > 0 && s.fw.p > 3 },
       { text: 'Main air compressors in AUTO, outlet of receiver 2 open, generator starting air from the main receivers again', page: 'air', done: (s) => !!s.air.auto1 && !!s.air.auto2 && !!s.v.airRec2Out && !!s.v.airDg },
       { text: 'Emergency compressor stopped, emergency receiver outlet shut: the receiver is kept full for the next dead ship', page: 'air', done: (s) => s.el.bus.live && !s.m.eac.on && !s.v.airEmOut && s.air.pEm > 14 },
       { text: 'Sewage plant blower running, discharge pump in AUTO', page: 'waste', done: (s) => s.m.sewb.on && !!s.wst.sewAuto },
@@ -273,7 +274,25 @@ export const GUIDES = [
       { text: 'No low pressure cut-out', page: 'hvac', keep: true, done: (s) => !s.ac.lp },
     ],
   },
+  {
+    id: 'hydro', ic: 'inport', title: 'Hydrophore: restoring the air cushion',
+    situation: 'Early morning in port. The duty pump of the hydrophore starts every minute or two: over the last weeks the air cushion has gone into solution and nobody has topped it up. The vessel is almost full of water.',
+    prepare: (sim) => { const s = sim.s; s.clock = 6.25 * 3600; s.dw.pV = 0.3; s.dw.vw = 0.95; sim.run(120); },
+    intro: 'A hydrophore delivers water between two pump starts only as far as its air cushion can expand: with the correct charge about 90 litres, with the cushion gone a few litres. The pump then starts every few seconds until its motor overheats. The cushion is restored with working air while the plant stays in service: the air pushes the water level down as the consumers draw the water off. Look at the chart on the page: the blue curve is the air in the vessel now, the dashed curve the correct charge.',
+    steps: [
+      { text: 'Working air available: main air receivers above 20 bar', page: 'air', done: (s) => s.air.pMain > 20 },
+      { text: 'Duty pump left selected: the ship keeps its water during the work', page: 'domestic', done: (s) => s.dw.sel > 0 },
+      { text: 'Air charging valve opened: the pressure rises to 6 bar, above the cut-out, and the pump rests', page: 'domestic', once: true, done: (s) => !!s.v.dwAir && s.fw.p > 5.6 },
+      { text: 'The consumers draw the water off and the level falls: wait for a level at the cut-out of 75 % or less (use time acceleration)', page: 'domestic', once: true, done: (s) => levelAtCutOut(s.dw.pV) <= 0.75 },
+      { text: 'Charging valve shut with the level at the cut-out between 62 and 78 %', page: 'domestic', done: (s) => !s.v.dwAir && cushionOk(s) },
+      { text: 'One working cycle watched: the pump is called at 4.0 bar ...', page: 'domestic', once: true, done: (s) => !s.v.dwAir && (!!s.m.fwhp.on || !!s.m.fwhp2.on) && cushionOk(s) },
+      { text: '... and stops at 5.5 bar with the vessel about 70 % full', page: 'domestic', once: true, done: (s) => !s.v.dwAir && !s.m.fwhp.on && !s.m.fwhp2.on && s.fw.p > 5.2 && s.dw.level > 0.6 && s.dw.level < 0.8 && s.dw.starts > 0 && cushionOk(s) },
+      { text: 'Vent valve shut', page: 'domestic', keep: true, done: (s) => !s.v.dwVent },
+      { text: 'Pressure for the ship kept above 3 bar throughout', page: 'domestic', keep: true, done: (s) => s.fw.p > 3 },
+    ],
+  },
 ];
+const cushionOk = (s) => levelAtCutOut(s.dw.pV) >= 0.62 && levelAtCutOut(s.dw.pV) <= 0.78;
 export const GUIDE_BY_ID = Object.fromEntries(GUIDES.map((g) => [g.id, g]));
 
 /**

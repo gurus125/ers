@@ -132,7 +132,7 @@ export function jacket(host, ui) {
   m.valve(1480, 770, 'fwgToTank', { rot: 90, label: 'To FW tank', lx: -52, ly: 4 });
   m.tank(1420, 800, 120, 70, { label: 'FW TANK', level: (s) => s.fw.tank / 200, text: (s) => fmt(s.fw.tank, 1) + ' m³', kind: 'fw' });
   m.lamp(1265, 800, { label: 'Salinity dump', fn: (s) => s.fwg.dumping, color: 'red' });
-  m.pump(1290, 850, 'fwhp', { label: 'FW hydrophore', lx: 74, ly: 4, r: 14 });
+  m.text(1260, 846, 'Hydrophore pumps: page', { cls: 'note' }); m.text(1260, 862, 'Domestic fresh water', { cls: 'note' });
   m.val(1260, 745, { label: 'Hydrophore', fn: (s) => s.fw.p, unit: 'bar', w: 85 });
   m.text(40, 850, 'FWG start: ejector pump → close vacuum breaker → feed valve → wait for vacuum → admit jacket water gradually → distillate pump → to tank when salinity < 10 ppm.', { cls: 'note' });
   return m;

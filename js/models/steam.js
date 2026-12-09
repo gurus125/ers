@@ -87,7 +87,8 @@ export function stepSteam(s, dt) {
   // ---------------- steam consumption ----------------
   let qDem = 0;
   for (const k in st.dem) qDem += st.dem[k];
-  qDem += v.stmMain && st.pHdr > 1 ? 45e3 * s.env.accHeat : 0;        // calorifier, heating of spaces outside the air conditioning
+  qDem += v.stmMain && st.pHdr > 1 ? 30e3 * s.env.accHeat : 0;        // heating of spaces outside the air conditioning
+  qDem += s.dw ? s.dw.qStm : 0;                                       // hot water calorifier
   qDem += s.ac ? s.ac.qHeat : 0;                                      // heating coil and humidifier of the air conditioning
   const h = hfg(T);
   let ms = st.p > 0.05 ? qDem / h : 0;

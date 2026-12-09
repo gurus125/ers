@@ -13,6 +13,7 @@ import { inertgas } from './pages/cargo.js';
 import { eltest } from './pages/eltest.js';
 import { dglocal } from './pages/dglocal.js';
 import { hvac } from './pages/hvac.js';
+import { domestic } from './pages/domestic.js';
 import { bridge } from './pages/bridge.js';
 import { voyage, reports } from './pages/voyage.js';
 import { maintenance } from './pages/maint.js';
@@ -59,6 +60,7 @@ export const PAGES = [
   P('emis', 'Systems', 'Exhaust gas cleaning', emission),
   P('safety', 'Systems', 'Fire & refrigeration', safety, ['FIRE']),
   P('hvac', 'Systems', 'Air conditioning', hvac, ['AC']),
+  P('domestic', 'Systems', 'Domestic fresh water', domestic, ['DW']),
   P('alarms', 'Monitoring', 'Alarm list', alarms),
   P('trends', 'Monitoring', 'Trends', trends),
   P('log', 'Monitoring', 'Event log', eventLog),

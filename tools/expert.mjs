@@ -1,6 +1,7 @@
 // Scripted "competent trainee": plays every exercise with normal operator commands only.
 // Each play-through must reach a pass mark, which proves that every objective is achievable
 // within the time allowed and that the scoring logic recognises correct actions.
+import { levelAtCutOut } from '../js/models/domestic.js';
 import { readFileSync } from 'node:fs';
 import { Sim } from '../js/core/sim.js';
 import { SCENARIOS, ScenarioEngine } from '../js/core/scenarios.js';
@@ -304,6 +305,20 @@ const PLAYS = {
     sim.set('ac.sw', 0, 'Air conditioning plant OFF'); sim.run(10); sim.set('mt.req', 'start:acleak', 'Permit to work signed');
     wait((s) => s.mt.hist.some((r) => r.id === 'acleak' && r.res === 'done'), 12000, 5);
     sim.set('ac.sw', 1, 'Air conditioning plant ON'); wait((s) => s.m.accp.on && s.ac.tRoom < 27.3, 9000, 10); sim.run(30);
+  },
+  domestic({ sim, at, T, report }) {
+    const done = (id) => sim.s.mt.hist.some((r) => r.id === id && r.res === 'done');
+    at(240); report('dw_air'); sim.set('mt.req', 'start:dwair', 'Permit to work signed');
+    let air = 0, stm = 0;
+    while (T() < 6900 && !(air === 2 && stm === 3)) {
+      sim.run(5); const s = sim.s;
+      if (air === 0 && done('dwair')) { sim.valve('dwAir', 1, 'Hydrophore air charging valve'); air = 1; }
+      if (air === 1 && levelAtCutOut(s.dw.pV) <= 0.71) { sim.valve('dwAir', 0, 'Hydrophore air charging valve'); air = 2; }
+      if (stm === 0 && s.dw.tCal > 68 && s.dw.vStm > 0.9) { report('dw_stm'); sim.valve('dwStm', 0, 'Steam to the calorifier'); stm = 1; }
+      if (stm === 1 && air !== 0) { sim.set('mt.req', 'start:dwstm', 'Permit to work signed'); stm = 2; }
+      if (stm === 2 && done('dwstm')) { sim.valve('dwStm', 1, 'Steam to the calorifier'); stm = 3; }
+    }
+    sim.run(900);
   },
   economy({ sim, at, wait, T, report }) {
     // once the ship has settled, one revolution at a time until she is on the booked time

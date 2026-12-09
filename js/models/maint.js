@@ -132,6 +132,13 @@ J('acfilt', 'Auxiliaries', 'Air conditioning: change the air filter mats', 0.5, 
 J('actxv', 'Auxiliaries', 'Air conditioning: change the expansion valve, clean its strainer', 1.5, [AC_OFF], ['ac_txv']);
 J('acstat', 'Auxiliaries', 'Air conditioning: calibrate the room thermostat', 0.5, [], ['ac_stat']);
 J('acstm', 'Auxiliaries', 'Air conditioning: overhaul the steam valve of the heating coil', 1, [['Heating of the air conditioning switched OFF', (s) => !s.ac.htg]], ['ac_stm']);
+J('dwair', 'Auxiliaries', 'Hydrophore: renew the leaking fitting of the air cushion', 0.3, [], ['dw_air']);
+J('dwpsw', 'Auxiliaries', 'Hydrophore: change the pressure switch of pump No.1', 0.5, [locked('fwhp')], ['dw_psw']);
+J('dwpump', 'Auxiliaries', 'Hydrophore pump No.1: overhaul (impeller, wear rings, shaft seal)', 3, [locked('fwhp')], ['dw_pump'], { int: 8000, key: 'fwhp' });
+J('dwleak', 'Auxiliaries', 'Fresh water main: repair the burst pipe', 1, [], ['dw_leak']);
+J('dwstm', 'Auxiliaries', 'Calorifier: overhaul the thermostatic steam valve', 1, [['Steam to the calorifier shut', (s) => !s.v.dwStm]], ['dw_stm']);
+J('dwuv', 'Auxiliaries', 'Fresh water steriliser: change the UV lamp, clean the quartz sleeve', 0.5, [['Steriliser switched OFF', (s) => !s.dw.uv]], ['dw_uv'], { done: (s) => { s.dw.uvH = 0; } });
+J('dwmin', 'Auxiliaries', 'Mineraliser: refill with dolomite', 1, [['Distillate valve to the fresh water tank closed', (s) => !s.v.fwgToTank]], [], { done: (s) => { s.dw.min = 1; } });
 J('sewline', 'Auxiliaries', 'Sewage discharge line: clear the blockage', 1, [locked('sewp')], ['sew_block']);
 J('incb', 'Auxiliaries', 'Incinerator burner: clean, check the flame eye', 0.7, [['Incinerator off', (s) => s.wst.inc.ph === 'off']], ['inc_flame']);
 J('uv', 'Auxiliaries', 'Ballast water treatment plant: change the UV lamps', 2, [locked('bwts')], ['bwts_uv'], { int: 3000, key: 'bwts' });
@@ -177,7 +184,7 @@ export const MACHINES = {
 const AGE = 43800;
 const hash = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 10000) / 10000; };
 const DUTY = { me: 0.63, dg1: 0.45, dg2: 0.42, dg3: 0.38, edg: 0.004, sgen: 0.3, tgen: 0.25, blr: 0.3, igg: 0.03, inc: 0.05, cal: 1, lopur: 0.85, hpur1: 0.5, hpur2: 0.45, dpur: 0.1, mac1: 0.06, mac2: 0.06, eac: 0.002, blw1: 0.08, blw2: 0.08,
-  erf1: 0.9, erf2: 0.85, tg: 0.01, firep: 0.02, efp: 0.003, wmp: 0.001, stlo: 0.95, fwhp: 0.3, sewb: 0.95, dsp: 0.95, accp: 0.5, acf: 0.97, refc1: 0.35, refc2: 0.33, bfd: 0.3, bfp: 0.3, fwej: 0.55, fwdp: 0.5, sgp1: 0.4, sgp2: 0.35 };
+  erf1: 0.9, erf2: 0.85, tg: 0.01, firep: 0.02, efp: 0.003, wmp: 0.001, stlo: 0.95, fwhp: 0.08, fwhp2: 0.01, hwcp: 0.97, hwh: 0.05, sewb: 0.95, dsp: 0.95, accp: 0.5, acf: 0.97, refc1: 0.35, refc2: 0.33, bfd: 0.3, bfp: 0.3, fwej: 0.55, fwdp: 0.5, sgp1: 0.4, sgp2: 0.35 };
 const dutyOf = (k) => DUTY[k] ?? (MOTORS[k] && MOTORS[k].seq ? 0.48 : MOTORS[k] && MOTORS[k].ne ? 0.04 : 0.12);
 const DUE = { bowl_lopur: 1.06, valv_mac2: 1.14, tcwc: 1.3, ccflush: 1.03, burner: 0.96, tcfilter: 0.93 };   // work that is due in every initial condition
 

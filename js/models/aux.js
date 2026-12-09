@@ -92,11 +92,7 @@ export function stepAux(s, dt) {
   const heat = 4 + 10 * sat01(s.me.load / 100) + 2 * s.el.gen.filter((g) => g.n > 0.3).length + 60 * s.fire.er;
   env.tER = lag(env.tER, env.tAir + heat * (fans === 2 ? 0.55 : fans === 1 ? 0.9 : 1.6), 600, dt);
 
-  // ======================= fresh water service (hydrophore) =======================
-  const fw = s.fw;
-  fw.p = lag(fw.p, m.fwhp.on && fw.tank > 1 ? 4.5 : 0, 5, dt);
-  fw.use += (0.09 * env.accHeat * 0 + 0.085) * dt * (fw.p > 2 ? 1 : 0);      // domestic consumption ~7 t/day
-  if (fw.use > 10) { fw.tank = Math.max(0, fw.tank - fw.use / 1000); fw.use = 0; }
+  // fresh water service (hydrophore, hot water): see domestic.js
 
   // ======================= fresh water generator (single-stage vacuum evaporator) =======================
   const g = s.fwg, ht = s.ht;
@@ -120,7 +116,14 @@ export function stepAux(s, dt) {
   const out = m.fwdp.on && g.level > 0.02 ? Math.max(md, 0.4) : 0;
   g.level = clamp(g.level + ((md - out) / 60) * dt, 0, 1);
   if (g.level >= 1) ht.qFwg = g.q = 0;                                   // flooded condenser: no production
-  if (out > 0 && !g.dumping && v.fwgToTank) { s.fw.tank = Math.min(200, s.fw.tank + (Math.min(out, md + 0.05) * dt) / 1000); g.total += (md * dt) / 1000; }
+  if (out > 0 && !g.dumping && v.fwgToTank) {
+    // through the mineraliser (dolomite filter): the acid distillate is hardened as long as the filling lasts
+    const dm = (Math.min(out, md + 0.05) * dt) / 1000, d = s.dw;
+    const ph = 6.3 + 1.7 * sat01(d.min / 0.1);
+    s.fw.ph = (s.fw.ph * s.fw.tank + ph * dm) / (s.fw.tank + dm);
+    d.min = Math.max(0, d.min - dm / 4000);
+    s.fw.tank = Math.min(200, s.fw.tank + dm); g.total += (md * dt) / 1000;
+  }
   g.tSwOut = lag(g.tSwOut, env.tSea + (ej ? g.q / (17 * 3990) : 0), 20, dt);
 
   // ======================= bilge system and oily water separator =======================

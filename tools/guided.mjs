@@ -1,6 +1,7 @@
 // Guided procedures: every step can be evaluated on every initial condition, names an existing page,
 // is not met before the procedure starts where it should not be, and is met when the procedure has
 // been carried out by the scripted watch-keeper with the normal operator commands.
+import { DW, levelAtCutOut } from '../js/models/domestic.js';
 import { readFileSync } from 'node:fs';
 import { Sim } from '../js/core/sim.js';
 import { STAGES, until } from '../js/core/procedures.js';
@@ -49,7 +50,7 @@ function follow(sim, id, script) {
 const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions held`, r.p.complete && r.viol.length === 0 && !r.p.st.includes('lost'), r.p.complete ? `order ${r.order.join(' ')}` : `open: ${r.p.st.map((x, i) => (x === 'next' || x === 'todo' || x === 'lost' ? i + 1 : '')).filter(Boolean).join(' ')}${r.viol.length ? ' violated: ' + r.viol.join(' ') : ''}`);
 {
   const sim = new Sim(); sim.run(5);
-  report(follow(sim, 'power', (x) => STAGES.power(x)));
+  report(follow(sim, 'power', (x) => { STAGES.power(x); until(x, (s) => s.fw.p > 3, 600, 1); }));   // the hydrophore takes some minutes to fill
   // the two procedures after power are followed one after the other, as the watch-keeper does them
   const a = follow(sim, 'steam', (x) => { STAGES.steam(x); until(x, (s) => s.stm.p > 6.05 && s.fo.pur.some((p) => p.ok === 1 && p.tFeed > 90), 7200, 5); }); report(a);
   report(follow(sim, 'aux', (x) => STAGES.auxiliaries(x)));
@@ -158,6 +159,15 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
     until(x, (q) => q.m.accp.on, 300, 1); x.run(120); x.set('ac.auto', 1, 'Capacity control AUTO'); until(x, (q) => q.ac.tRoom < 26.8, 6 * 3600, 10);
   }); report(r);
   T('accommodation pulled down, plant in automatic operation without a trip', s.ac.tRoom < 27 && !!s.ac.auto && !s.ac.hpTrip && !s.ac.lp, `${s.ac.tRoom.toFixed(1)} °C, ${s.ac.rh.toFixed(0)} %, ${s.ac.step} of 4 steps`);
+}
+{
+  const g = GUIDE_BY_ID.hydro, sim = start(g), s = sim.s;
+  T('hydrophore without its air cushion: vessel nearly full of water, a few litres between two pump starts', levelAtCutOut(s.dw.pV) > 0.9 && s.dw.level > 0.9 && s.fw.p > 3, `level ${(s.dw.level * 100).toFixed(0)} %, ${(s.dw.pV / DW.pV * 100).toFixed(0)} % of the air charge, ${s.fw.p.toFixed(1)} bar`);
+  const r = follow(sim, 'hydro', (x) => {
+    x.valve('dwAir', 1, 'Hydrophore air charging valve'); until(x, (q) => levelAtCutOut(q.dw.pV) <= 0.70, 4 * 3600, 2); x.valve('dwAir', 0, 'Hydrophore air charging valve');
+    until(x, (q) => q.m.fwhp.on, 3600, 1); until(x, (q) => !q.m.fwhp.on && q.fw.p > 5.2, 900, 1); x.run(30);
+  }); report(r);
+  T('air cushion restored in service: correct charge, pump rests for minutes between two starts, no alarm', levelAtCutOut(s.dw.pV) > 0.62 && levelAtCutOut(s.dw.pV) < 0.78 && !s.v.dwAir && !Object.keys(s.al.st).some((k) => /^(FW|HW)-/.test(k) && s.al.st[k].a), `level at the cut-out ${(levelAtCutOut(s.dw.pV) * 100).toFixed(0)} %, ${(s.dw.pV / DW.pV * 100).toFixed(0)} % of the air charge`);
 }
 
 // ---------------- emergencies ----------------
