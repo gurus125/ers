@@ -255,16 +255,16 @@ Simulator at five loads (`node tools/reference.mjs`; the sets share the load equ
 <!-- table:gen -->
 | Engine load | 25 % | 50 % | 75 % | 85 % | 100 % | Published, full load |
 |---|---|---|---|---|---|---|
-| Electrical output kW | 236 | 472 | 707 | 801 | 944 |  |
+| Electrical output kW | 236 | 472 | 707 | 801 | 945 |  |
 | Fuel consumption g/kWh (simulator / published) | 224.2 / 219.6 (+2.1 %) | 198.5 / 194.5 (+2.1 %) | 192.0 / 188.2 (+2 %) | 192.1 / 188.3 (+2 %) | 192.1 / 188.3 (+2 %) | tolerance +5 % |
 | Lubricating oil pressure bar | 4.2 | 4.1 | 4.1 | 4.1 | 4.0 | 3.1 to 4.5 |
 | Lubricating oil at the engine inlet °C | 62 | 64 | 66 | 67 | 68 | 50 to 72 |
 | Cooling water at the engine outlet °C | 79 | 81 | 82 | 82 | 83 | 70 to 85 |
 | Exhaust gas after the cylinders °C | 237 | 293 | 350 | 373 | 405 | 315 to 430 |
 | Exhaust gas after the turbocharger °C | 220 | 250 | 281 | 293 | 310 | 305 to 385 |
-| Charge air pressure bar | 0.52 | 1.12 | 1.80 | 2.06 | 2.43 | 2.2 to 2.7 |
+| Charge air pressure bar | 0.51 | 1.12 | 1.79 | 2.05 | 2.43 | 2.2 to 2.7 |
 | Charge air temperature °C | 44 | 47 | 49 | 50 | 52 | 35 to 55 |
-| Heat to the cooling water kW | 177 | 308 | 427 | 488 | 574 | coolers 901 kW at 100 % |
+| Heat to the cooling water kW | 177 | 308 | 428 | 488 | 574 | coolers 901 kW at 100 % |
 <!-- /table:gen -->
 
 - **Heat to the cooling water.** The publication gives the capacities of the coolers (cylinder

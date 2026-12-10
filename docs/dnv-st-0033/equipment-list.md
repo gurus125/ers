@@ -1,6 +1,6 @@
 # Instrument and Equipment List
 
-*Engine Room Simulator 1.32.0 (2026-12-09) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.33.0 (2026-12-10) · MT TRAINING STAR · two-stroke diesel product tanker*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.2.4]. Part A lists what the training centre installs; part B lists the
@@ -17,7 +17,7 @@ simulated machinery, which is identical on every station because it is part of t
 | Server | Any PC with Node.js 18 or later running `tools/serve.mjs` (static files and classroom relay); or any static web host for stand-alone stations | |
 | Network | Local network or internet between stations and server; about 5 kbit/s per station, about 150 kbit/s to each station of a watch team | |
 | Printer (optional) | Any printer of the instructor PC for the alarm and event log and the debriefing report | |
-| Software release | Engine Room Simulator 1.32.0 of 2026-12-09 | |
+| Software release | Engine Room Simulator 1.33.0 of 2026-12-10 | |
 
 The simulator needs no licence dongle, no database and no connection to the internet. For remote (cloud) delivery
 the same folder is placed on a web server reachable by the students; see the operation manual.
@@ -133,11 +133,11 @@ the same folder is placed on a web server reachable by the students; see the ope
 | Galley & Laundry | 55 | Main switchboard 450 V | 1 |
 | Deck Machinery / Workshop | 40 | Main switchboard 450 V | 2 |
 
-### Alarm and monitoring system (331 alarm points)
+### Alarm and monitoring system (335 alarm points)
 
 | Group | Points | With automatic action (slow-down, shut-down, trip) |
 |---|---|---|
-| Main engine and remote control | 75 | 22 |
+| Main engine and remote control | 79 | 23 |
 | Cooling water | 7 | 0 |
 | Fuel oil | 22 | 0 |
 | Auxiliary systems, hull and deck | 52 | 0 |
@@ -151,15 +151,15 @@ the same folder is placed on a web server reachable by the students; see the ope
 
 The complete alarm list with limits and delays is printed in the instructor guide (`docs/instructor-guide.md`).
 
-### Malfunction library (334)
+### Malfunction library (342)
 
 | System | Malfunctions | Of which with variable severity |
 |---|---|---|
-| Main engine | 63 | 60 |
+| Main engine | 70 | 66 |
 | Turbocharger | 10 | 10 |
 | Hull & propeller | 2 | 2 |
 | Cooling | 13 | 11 |
-| Lubrication | 10 | 10 |
+| Lubrication | 11 | 10 |
 | Fuel | 17 | 12 |
 | Compressed air | 19 | 14 |
 | Electrical | 46 | 34 |

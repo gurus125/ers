@@ -125,7 +125,7 @@ export const SCENARIOS = [
   {
     id: 'anomalies', title: '6. Equipment anomalies at sea (fault finding)', level: 'Operational / Management', ic: 'sea', minutes: 45, stcw: 'A-III/1, A-III/2 · IMO 2.07 fault detection',
     brief: 'Sea passage at full ahead. Several machinery anomalies will develop. Read the alarms, identify the faulty equipment, take corrective action and report each diagnosed fault on the Assessment page.',
-    hints: ['Compare cylinder exhaust temperatures, Pmax and Pcomp on the Cylinders page.', 'Check differential pressures across strainers and filters.', 'Report your diagnosis: correct reports score, wrong ones are penalised.'],
+    hints: ['Compare cylinder exhaust temperatures, Pmax and Pcomp on the Cylinders page.', 'Check differential pressures across strainers and filters.', 'An automatic filter that back-flushes again and again and keeps its differential pressure needs its candles cleaned by hand: by-pass filter in service first, then the work order (page "LO filter, pumps & crankcase").', 'Report your diagnosis: correct reports score, wrong ones are penalised.'],
     events: [
       { at: 120, run: fault('sw_str_low', 0.75) }, { at: 600, run: fault('lo_filter', 0.6) }, { at: 1080, run: fault('inj3', 0.8) },
       { at: 1500, run: fault('tc_filter', 0.9) }, { at: 1920, run: fault('jwc_foul', 0.85) },
@@ -134,7 +134,7 @@ export const SCENARIOS = [
     tasks: [
       { text: 'Sea suction changed to the high sea chest, SW pressure restored', pts: 12, from: 120, check: (s) => s.v.swHigh && s.sw.p > 1.3 },
       { text: 'LT cooling water temperature kept below 42 °C', pts: 8, maintain: true, check: (s) => s.lt.tSup < 42 },
-      { text: 'LO filter back-flushed, differential pressure below 0.5 bar', pts: 12, from: 600, check: (s) => s.lo.filt < 0.15 && s.lo.dpFilt < 0.5 },
+      { text: 'LO automatic filter: candles cleaned with the by-pass filter in service, automatic filter back in service, differential pressure below 0.5 bar', pts: 12, from: 600, check: (s) => !s.f.lo_filter && !s.lo.af.byp && s.lo.dpFilt < 0.5 },
       { text: 'Main LO pressure never below 1.8 bar', pts: 8, maintain: true, check: (s) => s.lo.pIn > 1.8 || !run(s) },
       { text: 'Engine load reduced below 70 % while cylinder 3 runs with a faulty injector', pts: 10, from: 1080, check: (s) => (s.me.load < 70 && !s.mec.sld && s.mec.ecrTg < 9) || !s.f.inj3 },
       { text: 'Jacket water outlet kept below 92 °C', pts: 10, maintain: true, check: (s) => s.ht.tOut < 92 },
@@ -1036,6 +1036,36 @@ export const SCENARIOS = [
       { text: 'Level transmitter put right', pts: 20, from: 60, check: (s) => !!s.scn.fx && !s.f.blr_lvl_tx },
       { text: 'Level control back in AUTO: glass and remote level agree, water level between 40 and 60 %', pts: 15, from: 60, check: (s) => !!s.scn.fx && !s.f.blr_lvl_tx && !!s.ctl.blrLvl.auto && Math.abs(s.stm.gg.lvl - s.stm.level) < 3 && s.stm.lvl > 40 && s.stm.lvl < 60 },
       { text: 'Steam pressure never below 5 bar', pts: 10, maintain: true, check: (s) => s.stm.p > 5 },
+    ],
+  },
+  {
+    id: 'oilmist', title: '42. At sea: oil mist rising in one crankcase compartment', level: 'Operational / Management', ic: 'sea', minutes: 50,
+    stcw: 'A-III/1 · maintain a safe engineering watch · respond to emergencies · A-III/2 · detect and identify the cause of machinery malfunctions',
+    brief: 'Sea passage at full ahead. Nothing is in alarm. On the round of the screens the oil mist detector shows one crankcase compartment a little above the others. Follow it, act before the safety system has to, bring the engine to a safe stop together with the bridge and prepare the crankcase inspection.',
+    hints: [
+      'Page "LO filter, pumps & crankcase": oil mist of the six compartments beside the main bearing temperatures. One compartment above the others is a hot spot in that unit; a crosshead or crankpin bearing has no temperature sensor, the mist is all there is to see.',
+      'The hot spot gets worse as long as the engine turns fast. Reduce speed by telegraph with the bridge before the detector slows the engine down at 0.8 mg/l, then ask for STOP. With way on the ship the propeller goes on turning the engine for some minutes.',
+      'Report what you have found on the Assessment page.',
+      'After the stop: keep a main LO pump running (the bearing needs the oil to cool), shut the main starting air valve, engage the turning gear. Keep away from the crankcase relief valves.',
+      'No crankcase door is opened before the engine has stood for 20 minutes: fresh air on a hot spot in oil mist is how crankcase explosions happen. The permit to work will not be given earlier.',
+      'For the inspection the LO pumps are stopped and taken out of stand-by. Work order "Crankcase inspection" on the Maintenance page.',
+    ],
+    events: [{ at: 60, run: fault('xhd3', 0.12) },
+      { at: 90, run: (sim) => sim.log('MOTORMAN Round of the engine finished. Unit 3 crankcase door feels a little warmer than the others, chief.', 'msg') }],
+    tick: (sim, st) => {
+      const s = sim.s;
+      if (s.mec.sld && /mist/i.test(s.mec.sldReason || '')) s.scn.omd = 1;                  // the detector had to act
+      if (!st.ph && Math.abs(s.me.rpm) < 0.5 && s.t - s.scn.t0 > 120) { st.ph = 1; sim.log('BRIDGE Engine stopped, understood. We are drifting clear of traffic. Tell us how long you need.', 'msg'); }
+    },
+    diag: ['xhd3'],
+    tasks: [
+      { text: 'Speed reduced by telegraph together with the bridge (below 80 rpm, order and lever agree) while the oil mist was still below the slow-down limit', pts: 15, from: 60, check: (s) => Math.abs(s.me.rpm) < 80 && !s.mec.tgMismatch && s.mec.bridgeOrder <= 6 && !s.scn.omd },
+      { text: 'Engine not slowed down by the oil mist detector', pts: 10, maintain: true, check: (s) => !s.scn.omd },
+      { text: 'Main engine stopped with the bridge within 25 minutes (telegraph STOP; the propeller trails for some minutes)', pts: 20, from: 60, within: 1500, check: (s) => Math.abs(s.me.rpm) < 0.5 && s.mec.state === 'stop' && s.mec.bridgeOrder === 4 },
+      { text: 'A main LO pump kept running until the engine had stood for 20 minutes', pts: 15, maintain: true, check: (s) => s.m.lop1.on || s.m.lop2.on || (Math.abs(s.me.rpm) < 0.5 && s.mec.tStop >= 1200) },
+      { text: 'Engine secured: main starting air valve shut, turning gear engaged', pts: 15, from: 60, check: (s) => Math.abs(s.me.rpm) < 0.5 && !(s.v.meStartV > 0) && !!s.mec.tgEngaged },
+      { text: 'Crankcase inspection started under a permit to work after the 20 minutes', pts: 15, from: 60, check: (s) => s.mt.jobs.some((j) => j.id === 'crank') || s.mt.hist.some((r) => r.id === 'crank' && r.res === 'done') },
+      { text: 'No crankcase explosion', pts: 10, maintain: true, check: (s) => !s.lo.ccx },
     ],
   },
 ];

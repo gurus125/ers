@@ -211,7 +211,7 @@
 |---|---|---|
 | Sea suction changed to the high sea chest, SW pressure restored | 12 | after 2:00 |
 | LT cooling water temperature kept below 42 °C | 8 | maintain |
-| LO filter back-flushed, differential pressure below 0.5 bar | 12 | after 10:00 |
+| LO automatic filter: candles cleaned with the by-pass filter in service, automatic filter back in service, differential pressure below 0.5 bar | 12 | after 10:00 |
 | Main LO pressure never below 1.8 bar | 8 | maintain |
 | Engine load reduced below 70 % while cylinder 3 runs with a faulty injector | 10 | after 18:00 |
 | Jacket water outlet kept below 92 °C | 10 | maintain |
@@ -223,6 +223,7 @@
 
 - Compare cylinder exhaust temperatures, Pmax and Pcomp on the Cylinders page.
 - Check differential pressures across strainers and filters.
+- An automatic filter that back-flushes again and again and keeps its differential pressure needs its candles cleaned by hand: by-pass filter in service first, then the work order (page "LO filter, pumps & crankcase").
 - Report your diagnosis: correct reports score, wrong ones are penalised.
 
 ### 7. Black-out at sea
@@ -1393,7 +1394,41 @@
 - The transmitter is repaired with the controller in MANUAL (maintenance work order). Back to AUTO when glass and remote agree.
 - When a large consumer comes on the level first rises (swell) although water is being lost. Do not answer a swell by shutting the feed.
 
-## Guided procedures (28)
+### 42. At sea: oil mist rising in one crankcase compartment
+
+| | |
+|---|---|
+| Level | Operational / Management |
+| STCW / model course | A-III/1 · maintain a safe engineering watch · respond to emergencies · A-III/2 · detect and identify the cause of machinery malfunctions |
+| Initial condition | Full away at sea |
+| Time allowed | 50 min (simulated) |
+
+**Briefing.** Sea passage at full ahead. Nothing is in alarm. On the round of the screens the oil mist detector shows one crankcase compartment a little above the others. Follow it, act before the safety system has to, bring the engine to a safe stop together with the bridge and prepare the crankcase inspection.
+
+**Programmed events** at 1:00, 1:30 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Speed reduced by telegraph together with the bridge (below 80 rpm, order and lever agree) while the oil mist was still below the slow-down limit | 15 | after 1:00 |
+| Engine not slowed down by the oil mist detector | 10 | maintain |
+| Main engine stopped with the bridge within 25 minutes (telegraph STOP; the propeller trails for some minutes) | 20 | within 25:00 of 1:00 |
+| A main LO pump kept running until the engine had stood for 20 minutes | 15 | maintain |
+| Engine secured: main starting air valve shut, turning gear engaged | 15 | after 1:00 |
+| Crankcase inspection started under a permit to work after the 20 minutes | 15 | after 1:00 |
+| No crankcase explosion | 10 | maintain |
+
+**Malfunctions to be diagnosed (5 points each):** Main engine – Unit 3: crosshead bearing running hot.
+
+**Guidance for the trainee (shown on request):**
+
+- Page "LO filter, pumps & crankcase": oil mist of the six compartments beside the main bearing temperatures. One compartment above the others is a hot spot in that unit; a crosshead or crankpin bearing has no temperature sensor, the mist is all there is to see.
+- The hot spot gets worse as long as the engine turns fast. Reduce speed by telegraph with the bridge before the detector slows the engine down at 0.8 mg/l, then ask for STOP. With way on the ship the propeller goes on turning the engine for some minutes.
+- Report what you have found on the Assessment page.
+- After the stop: keep a main LO pump running (the bearing needs the oil to cool), shut the main starting air valve, engage the turning gear. Keep away from the crankcase relief valves.
+- No crankcase door is opened before the engine has stood for 20 minutes: fresh air on a hot spot in oil mist is how crankcase explosions happen. The permit to work will not be given earlier.
+- For the inspection the LO pumps are stopped and taken out of stand-by. Work order "Crankcase inspection" on the Maintenance page.
+
+## Guided procedures (29)
 
 For the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. Procedures that begin from a situation (water in the bilges, a bunker barge alongside, a black-out, a scavenge fire) set it when the initial condition is loaded with the button on their page; the two emergencies can so be practised by a trainee alone, as often as needed, before they are met in a scored exercise. A procedure followed is noted in the event log (`GUIDE`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.
 
@@ -1769,6 +1804,19 @@ From the initial condition *In port - plant warm*, with this situation set when 
 7. Glass back in service: drain shut, both cocks open. The water comes back at once and stands within 3 % of the remote level
 8. Remote level between 30 and 80 % throughout *(to hold throughout)*
 
+### LO automatic filter: cycles that follow each other, candles cleaned on the by-pass filter
+
+From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: At sea at full ahead. The automatic filter of the main lubricating oil has started to back-flush again and again; the differential pressure hardly comes down after a cycle. Nothing is in alarm yet. The oil passes the filter candles from the inside to the outside. A cycle connects one group of candles after the other to the sludge outlet, so that filtered oil flows backwards through them and carries the dirt away. The control starts a cycle when the differential pressure reaches its set value or, at the latest, when the timer has run out. In a healthy plant it is the timer that starts them. Cycles started by the differential pressure, one after the other, mean that flushing no longer cleans the candles: deposits that stick. The candles are then cleaned by hand while the oil passes the by-pass filter, which is coarser and small and meant for hours, not for days.
+
+1. Read the filter: cycles are started by the differential pressure, more than three in the last hour
+2. Start a cycle by hand and watch the record: the differential pressure stays above 0.4 bar
+3. By-pass filter in service, automatic filter isolated
+4. Check on the by-pass filter: engine inlet pressure above 2 bar, differential pressure below 0.5 bar
+5. Work order "LO automatic filter: clean the filter candles" (the simulation may be run faster meanwhile)
+6. Automatic filter back in service, control in AUTO
+7. Differential pressure of the clean candles below 0.35 bar
+8. Engine inlet pressure above 1.8 bar throughout *(to hold throughout)*
+
 ### Emergency fire pump: weekly test at a light draught
 
 From the initial condition *In port - plant warm*, with this situation set when it is loaded from the page of the procedure: In port. The cargo has been discharged and ballast taken; the draught aft is less than half of the loaded draught, and the emergency fire pump in the steering gear room now stands above the water line. The fire main is not in use. The emergency fire pump is the pump that is left when the engine room is lost: it stands outside it, has its own sea suction and is fed from the emergency switchboard. It must be able to give two jets at the required pressure at any hydrant with the engine room section shut off, at any draught the ship can have. At a light draught it stands above the water line: the suction pipe has to be primed before it delivers, and the pressure at its suction is below the atmosphere. What is left of the atmosphere there, less the vapour pressure, is the NPSH available; it falls with the lift and with the flow. Where it meets the NPSH the pump requires, the flow ends, however many hoses are opened: the pump cavitates. The test is done on the deck main alone, with the isolating valve shut, because that is how the pump will have to work. A fire pump must not run long against a closed main: its power turns into heat in the casing.
@@ -1801,7 +1849,7 @@ From the initial condition *Full away at sea*, with this situation set when it i
 11. Drain receiver 2 in the same way
 12. Starting air above 25 bar *(to hold throughout)*
 
-## Malfunction library (334)
+## Malfunction library (342)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -1871,6 +1919,13 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Hydraulic accumulators: diaphragms failed, nitrogen lost | variable | The pressure swings with every injection, the cylinders get unequal quantities of fuel; start-up pressure comes and goes quickly |
 | Hydraulic oil automatic filter: back-flushing failed, filter clogging | variable | Differential pressure rises with the minutes; change over to the redundant filter before the pumps lose their suction |
 | Hydraulic safety valve lifts early | variable | Pressure stays below the set point at high load although the pumps are on full stroke; poorer combustion, higher exhaust temperatures |
+| Unit 1: crosshead bearing running hot | variable | No temperature sensor there: only the oil mist of that crankcase compartment rises, and it goes on rising while the engine turns |
+| Unit 2: crosshead bearing running hot | variable | No temperature sensor there: only the oil mist of that crankcase compartment rises, and it goes on rising while the engine turns |
+| Unit 3: crosshead bearing running hot | variable | No temperature sensor there: only the oil mist of that crankcase compartment rises, and it goes on rising while the engine turns |
+| Unit 4: crosshead bearing running hot | variable | No temperature sensor there: only the oil mist of that crankcase compartment rises, and it goes on rising while the engine turns |
+| Unit 5: crosshead bearing running hot | variable | No temperature sensor there: only the oil mist of that crankcase compartment rises, and it goes on rising while the engine turns |
+| Unit 6: crosshead bearing running hot | variable | No temperature sensor there: only the oil mist of that crankcase compartment rises, and it goes on rising while the engine turns |
+| Oil mist detector failure (measuring track dirty) | on/off | The detector reports nothing and the crankcase is not protected: watch the bearing temperatures, clean the measuring track |
 | Shaft earthing device: brushes worn, slip ring dirty | variable | The potential between shaft and hull rises; the current then passes through the oil film of the bearings (spark erosion) |
 
 ### Turbocharger
@@ -1918,7 +1973,8 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Malfunction | Severity | Typical symptoms |
 |---|---|---|
 | No.1 main LO pump worn | variable |  |
-| LO automatic filter clogging | variable |  |
+| LO automatic filter clogging | variable | Deposits that back-flushing does not remove: one cycle follows the other and the differential pressure keeps rising; put the by-pass filter in service and clean the candles by hand |
+| LO automatic filter: flushing arm does not turn | on/off | No back-flushing although the differential pressure is up or the timer has run out; put the by-pass filter in service and overhaul the drive |
 | LO sump leakage (level falling) | variable |  |
 | Water ingress into LO sump | variable |  |
 | LO cooler fouled | variable |  |
@@ -2209,7 +2265,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 | Provision Rooms Defrost Heaters: overload trip | on/off |  |
 
-## Alarm list (331)
+## Alarm list (335)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -2219,12 +2275,16 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | ME-LO-TH | ME LO inlet temperature high | > 55 | 5 |
 | ME-LO-THH | ME LO inlet temperature high-high - SLOW DOWN | > 60 | 5 |
 | ME-LO-FDP | ME LO filter differential pressure high | > 0.8 | 5 |
+| ME-LO-AF | ME LO automatic filter: back-flushing too frequent | > 6 | 5 |
+| ME-LO-AFF | ME LO automatic filter: back-flushing failure | status | 10 |
 | ME-LO-SUMP | ME LO sump tank level low | < 9 | 5 |
 | ME-LO-WAT | ME LO water content high | > 0.5 | 10 |
 | ME-THR-TH | Thrust bearing temperature high - SLOW DOWN | > 75 | 5 |
 | ME-THR-THH | Thrust bearing temperature high-high - SHUT DOWN | > 90 | 3 |
 | ME-BRG-TH | Main bearing temperature high | > 75 | 5 |
 | ME-OMD | Crankcase oil mist concentration high - SLOW DOWN | > 0.8 | 3 |
+| ME-CCX | Crankcase explosion: relief valve lifted - SHUT DOWN | status | 0 |
+| ME-OMD-F | Oil mist detector failure | status | 5 |
 | ME-JW-TH | ME jacket CW outlet temperature high | > 90 | 5 |
 | ME-JW-THH | ME jacket CW outlet temp high-high - SLOW DOWN | > 95 | 5 |
 | ME-JW-PL | ME jacket CW inlet pressure low | < 1.8 | 4 |

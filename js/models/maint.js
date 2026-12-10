@@ -20,6 +20,7 @@ const COOL = ['Engine stopped for at least 20 minutes (crankcase cooled down bef
 const FO_OFF = idle('Fuel oil circulating pumps stopped, not in stand-by (no pressure at the engine)', 'fcp1', 'fcp2');
 const JW_OFF = idle('Jacket cooling water pumps stopped, not in stand-by', 'jwp1', 'jwp2', 'php');
 const LO_OFF = idle('Main LO pumps stopped, not in stand-by', 'lop1', 'lop2');
+const LO_BYP = ['LO automatic filter out of service: by-pass filter in service, or the main LO pumps stopped', (s) => !!s.lo.af.byp || (!s.m.lop1.on && !s.m.lop2.on)];
 const PORT = ['Ship in port or at anchor', (s) => !!s.env.inPort];
 const genOff = (i) => [`DG${i + 1}: stopped, isolated and locked off`, (s) => s.el.gen[i].phase === 'stop' && !!s.el.gen[i].iso, 'g' + i];
 const TG_OFF = ['Turbo generator stopped, steam valve shut', (s) => s.el.tg.phase === 'stop' && !(s.v.tgStm > 0)];
@@ -42,7 +43,7 @@ for (let k = 1; k <= 6; k++) {
   J('exv' + k, 'Main engine', `Cyl ${k}: change the exhaust valve`, 4, [...ME_SAFE, JW_OFF], ['exv' + k], { int: 16000, key: 'me' });
   J('pis' + k, 'Main engine', `Cyl ${k}: piston overhaul, new rings, liner calibration`, 10, [...ME_SAFE, JW_OFF, LO_OFF, COOL], ['ring' + k, 'liner' + k, 'pcool' + k], { int: 16000, key: 'me' });
 }
-J('crank', 'Main engine', 'Crankcase inspection: main bearings and clearances', 6, [...ME_SAFE, LO_OFF, COOL], ['brg1', 'brg2', 'brg3', 'brg4', 'brg5', 'brg6', 'brg7', 'me_brg_wear', 'me_friction'], { int: 4000, key: 'me' });
+J('crank', 'Main engine', 'Crankcase inspection: main, crankpin and crosshead bearings, clearances', 6, [...ME_SAFE, LO_OFF, COOL], ['brg1', 'brg2', 'brg3', 'brg4', 'brg5', 'brg6', 'brg7', 'xhd1', 'xhd2', 'xhd3', 'xhd4', 'xhd5', 'xhd6', 'me_brg_wear', 'me_friction'], { int: 4000, key: 'me', done: (s) => { s.lo.ccx = 0; } });
 J('thrust', 'Main engine', 'Thrust bearing: inspect the pads, check the clearance', 4, [...ME_SAFE, LO_OFF, COOL], ['thrust_brg'], { int: 8000, key: 'me' });
 J('vit', 'Main engine', 'Fuel pump timing: check the lead and adjust', 3, [...ME_SAFE], ['vit_late']);
 J('cyllub', 'Main engine', 'Cylinder lubricator: overhaul', 1.5, [ME_STOP], ['cyl_lub_fail', 'cyl_lub_low'], { int: 8000, key: 'me' });
@@ -80,7 +81,9 @@ J('jwleak', 'Cooling', 'Jacket cooling water system: repair the leak', 2, [ME_ST
 J('htvalve', 'Cooling', 'Jacket water temperature control valve: free the spindle, overhaul the actuator', 1.5, [['Jacket water temperature controller in MANUAL', (s) => !s.ctl.htT.auto]], ['ht_valve_stuck']);
 J('jwgas', 'Cooling', 'Cylinder covers and liners: pressure test, change the cracked part', 8, [...ME_SAFE, JW_OFF], ['jw_gas']);
 
-J('lofilt', 'Lubrication', 'LO automatic filter: clean the filter candles', 1, [], ['lo_filter'], { int: 2000, key: 'me', done: (s) => { s.lo.filt = 0.03; } });
+J('lofilt', 'Lubrication', 'LO automatic filter: clean the filter candles', 1, [LO_BYP], ['lo_filter'], { int: 2000, key: 'me', done: (s) => { s.lo.filt = 0.02; s.lo.af.perm = 0; } });
+J('loaf', 'Lubrication', 'LO automatic filter: overhaul the flushing drive', 1.5, [LO_BYP], ['lo_af_fail']);
+J('omd', 'Main engine', 'Oil mist detector: clean the measuring track and the suction pipes, test with smoke', 0.5, [], ['omd_fail']);
 J('loleak', 'Lubrication', 'LO system: find and repair the leak', 2, [ME_STOP], ['lo_leak']);
 J('staftseal', 'Lubrication', 'Stern tube aft seal: renew the lip rings (ship trimmed by the head or in dock)', 12, [...ME_SAFE, PORT], ['st_seal']);
 J('stbrg', 'Lubrication', 'Stern tube aft bearing: measure the wear-down, dress the bearing surface (in dock)', 16, [...ME_SAFE, PORT], ['st_brg']);

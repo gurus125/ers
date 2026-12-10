@@ -453,6 +453,22 @@ export const GUIDES = [
     ],
   },
   {
+    id: 'lofilter', ic: 'sea', title: 'LO automatic filter: cycles that follow each other, candles cleaned on the by-pass filter',
+    situation: 'At sea at full ahead. The automatic filter of the main lubricating oil has started to back-flush again and again; the differential pressure hardly comes down after a cycle. Nothing is in alarm yet.',
+    prepare: (sim) => { const s = sim.s; s.lo.filt = 0.0905; s.lo.af.perm = 0.08; s.lo.af.ts = [2900, 1900, 1000, 350].map((x) => s.lo.af.clk - x); s.lo.af.tSince = 350; s.lo.af.why = 'differential pressure'; sim.fault('lo_filter', 0.004); },
+    intro: 'The oil passes the filter candles from the inside to the outside. A cycle connects one group of candles after the other to the sludge outlet, so that filtered oil flows backwards through them and carries the dirt away. The control starts a cycle when the differential pressure reaches its set value or, at the latest, when the timer has run out. In a healthy plant it is the timer that starts them. Cycles started by the differential pressure, one after the other, mean that flushing no longer cleans the candles: deposits that stick. The candles are then cleaned by hand while the oil passes the by-pass filter, which is coarser and small and meant for hours, not for days.',
+    steps: [
+      { text: 'Read the filter: cycles are started by the differential pressure, more than three in the last hour', page: 'losys', once: true, done: (s) => s.lo.af.rate > 3 && s.lo.af.why !== 'timer' },
+      { text: 'Start a cycle by hand and watch the record: the differential pressure stays above 0.4 bar', page: 'losys', once: true, done: (s) => s.lo.af.why === 'by hand' && s.lo.af.ph <= 0 && s.lo.dpFilt > 0.4 },
+      { text: 'By-pass filter in service, automatic filter isolated', page: 'losys', once: true, done: (s) => !!s.lo.af.byp },
+      { text: 'Check on the by-pass filter: engine inlet pressure above 2 bar, differential pressure below 0.5 bar', page: 'losys', once: true, done: (s) => !!s.lo.af.byp && s.lo.pIn > 2 && s.lo.dpFilt < 0.5 },
+      { text: 'Work order "LO automatic filter: clean the filter candles" (the simulation may be run faster meanwhile)', page: 'maint', done: (s) => !s.f.lo_filter && s.lo.af.perm < 0.01 },
+      { text: 'Automatic filter back in service, control in AUTO', page: 'losys', done: (s) => !s.f.lo_filter && !s.lo.af.byp && !!s.lo.af.auto },
+      { text: 'Differential pressure of the clean candles below 0.35 bar', page: 'losys', done: (s) => !s.f.lo_filter && !s.lo.af.byp && s.lo.q > 100 && s.lo.dpFilt < 0.35 },
+      { text: 'Engine inlet pressure above 1.8 bar throughout', page: 'losys', keep: true, done: (s) => s.lo.pIn > 1.8 },
+    ],
+  },
+  {
     id: 'efptest', ic: 'inport', title: 'Emergency fire pump: weekly test at a light draught',
     situation: 'In port. The cargo has been discharged and ballast taken; the draught aft is less than half of the loaded draught, and the emergency fire pump in the steering gear room now stands above the water line. The fire main is not in use.',
     prepare: (sim) => { const s = sim.s; s.bal.cargo = 0; Object.assign(s.bal.t, { fpt: 300, w1p: 2400, w1s: 2400, w2p: 2900, w2s: 2900, apt: 780 }); Object.assign(s.fm, { h: [0, 0, 0, 0, 0, 0], noz: 16, anchor: 0, shore: 0, prime: 0, vol: 0 }); Object.assign(s.v, { fmIsoEr: 1, fmIsoMid: 1, efpSuc: 1, efpDis: 1 }); },

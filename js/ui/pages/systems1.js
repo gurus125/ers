@@ -171,7 +171,7 @@ export function lube(host, ui) {
   m.pipe([[330, 220], [330, 150], [400, 150]], 'lo', F); m.pipe([[460, 150], [520, 150]], 'lo', F);
   m.box(400, 125, 60, 50, 'Filter', { labelY: 118 });
   m.val(380, 190, { label: 'Filter Δp', fn: (s) => s.lo.dpFilt, unit: 'bar', dec: 2, w: 90, alarm: 'ME-LO-FDP' });
-  m.button(424, 232, 92, 28, 'BACK-FLUSH', () => { sim.set('lo.filt', 0.04, null); sim.log('ACTION LO automatic filter back-flushed / cleaned', 'action'); });
+  m.button(424, 232, 92, 28, 'BACK-FLUSH', () => sim.set('lo.af.req', 1, 'LO automatic filter: back-flushing cycle started by hand'));
   m.val(180, 100, { label: 'LO INLET PRESS.', fn: (s) => s.lo.pIn, unit: 'bar', dec: 2, w: 110, alarm: ['ME-LO-PL', 'ME-LO-PLL'] });
   m.val(300, 100, { label: 'LO INLET TEMP', fn: (s) => s.lo.tIn, unit: '°C', w: 100, alarm: ['ME-LO-TH', 'ME-LO-THH'] });
   m.val(60, 100, { label: 'Set-point', fn: (s) => s.ctl.loT.sp, unit: '°C', w: 90, set: () => ui.ctlPopup('loT') });

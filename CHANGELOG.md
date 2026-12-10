@@ -7,6 +7,56 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.33.0 – 2026-12-10
+
+Main lubricating oil system in detail.
+
+The "automatic" filter was a fouling value with a button that set it back, the pumps delivered
+a fixed flow, the sump gauge showed the oil charge, and oil mist was one number for the whole
+crankcase.
+
+- **Automatic back-flushing filter** (`js/models/losys.js`). A cycle starts at 0.5 bar
+  differential pressure or, at the latest, when the timer has run an hour; it needs control air
+  and the flushing drive, takes 30 s and 3 % of the oil flow (seen as a small dip of the engine
+  inlet pressure) and leaves a tenth of the removable dirt. Part of the dirt sticks and is only
+  removed when the candles are cleaned by hand. In a healthy plant the timer starts the cycles,
+  about one an hour; cycles started by the differential pressure one after the other, with a
+  pressure that no longer comes down, mean candles that need cleaning. For that the oil is put
+  through the **by-pass filter**, which is small and is not flushed. The dirt arrives in
+  proportion to the insolubles of the oil. The BACK-FLUSH button on the lubricating oil page
+  now starts a cycle instead of making the filter clean; the permit for cleaning the candles
+  needs the by-pass filter in service. Exercise 6 asks for exactly that.
+- **Screw pumps on their curve.** Delivery is the swept flow less the leakage through the
+  clearances, which grows with the discharge pressure, with thin oil and with wear. The worn
+  pump of the malfunction library therefore loses pressure as the oil warms up and recovers
+  some with cold oil, where before it lost a fixed share. The plant values at the rated point
+  are unchanged (210 m³/h, 2.45 bar at the engine).
+- **Oil charge and sump level.** The gauge shows the oil in the tank: the charge, expanded with
+  temperature, less 1.2 m³ that is in the engine and the pipes while a pump runs. The level
+  falls by about a cubic metre within a minute of starting a pump and comes back in some
+  minutes after stopping. At sea the tank therefore shows 13.0 m³ where it showed 14.0.
+- **Oil mist by compartment.** Six values instead of one. A main bearing feeds the two
+  compartments beside it, a **crosshead bearing** (six new malfunctions) only its own; it has
+  no temperature sensor, so the mist is all there is to see, and it gets worse as long as the
+  engine turns. The detector slows the engine down at 0.8 mg/l as before. With the
+  **detector out of order** (new malfunction) the reading is gone and nothing slows the engine
+  down; mist above 1.3 mg/l at a hot spot then lifts the crankcase relief valves and shuts the
+  engine down.
+- 4 alarms (335: back-flushing too frequent, back-flushing failure, oil mist detector failure,
+  crankcase relief valve lifted), 8 malfunctions (342, 317 with a repair), 2 jobs (264), page
+  *LO filter, pumps & crankcase* (56 pages), exercise 42 (oil mist rising in one compartment),
+  guided procedure for the filter (29 procedures, 19 with their situation set), check-list 53,
+  four conditions for the exercise editor.
+- Functional test B-24 (47 tests). `tools/losys.mjs` in `npm test`; browser check of the page.
+
+States saved by earlier releases keep the sump level they were saved with. Every figure of this
+release is the simulator's own, chosen to be plausible for a plant of this size: cycle
+pressure, times and shares of the filter, the leakage of the pumps, the oil in circulation,
+the oil mist values (which are on the simulator's own scale, not that of a particular
+detector), the growth of the bearing damage, which is compressed to minutes for training, and
+the mist at which the relief valves lift. The 20 minutes before a crankcase door is opened are
+the usual practice, to be checked against the instructions of the engine maker.
+
 ## 1.32.0 – 2026-12-09
 
 Boiler water level and feed system.

@@ -279,6 +279,18 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   T('blown down: steam, nothing from the water side, after the work water; the glass back within 1 % of the remote level', seen.join('/') === 'steam/nothing/water' && Math.abs(gg.lvl - st.level) < 1 && s.al.n === 0, `${seen.join(' / ')}; glass ${gg.lvl.toFixed(1)} %, remote ${st.level.toFixed(1)} %`);
 }
 {
+  const g = GUIDE_BY_ID.lofilter, sim = start(g), s = sim.s, lo = s.lo, af = lo.af; sim.run(120);
+  T('LO filter: cycles started by the differential pressure, four in the last hour or more, nothing in alarm', af.rate >= 4 && af.why === 'differential pressure' && lo.dpFilt > 0.42 && s.al.n === 0, `${af.rate} cycles, Δp ${lo.dpFilt.toFixed(2)} bar`);
+  let pMin = 9, dpHand = 0;
+  const r = follow(sim, 'lofilter', (q) => {
+    until(q, (z) => z.lo.af.ph <= 0, 60, 1); q.set('lo.af.req', 1, 'LO automatic filter: cycle by hand'); q.run(2); until(q, (z) => z.lo.af.ph <= 0, 60, 1); q.run(3); dpHand = lo.dpFilt;
+    q.set('lo.af.byp', 1, 'LO by-pass filter in service'); q.run(20); pMin = Math.min(pMin, lo.pIn);
+    q.set('mt.rate', 30, null); q.set('mt.req', 'start:lofilt', 'Permit to work signed'); until(q, (z) => !z.f.lo_filter, 3600, 5); q.set('mt.rate', 1, null); pMin = Math.min(pMin, lo.pIn);
+    q.set('lo.af.byp', 0, 'LO automatic filter in service'); q.run(30);
+  }); report(r);
+  T('a cycle by hand leaves the pressure above 0.4 bar; on the by-pass filter the engine keeps its oil; clean candles below 0.35 bar', dpHand > 0.4 && pMin > 2.2 && lo.dpFilt < 0.35 && !s.f.lo_filter && s.al.n === 0, `${dpHand.toFixed(2)} bar after the cycle, ${lo.dpFilt.toFixed(2)} bar clean, lowest inlet pressure ${pMin.toFixed(2)} bar`);
+}
+{
   const g = GUIDE_BY_ID.efptest, sim = start(g), s = sim.s, x = s.fm; sim.run(600);
   T('emergency fire pump test: ballast draught, the pump stands above the water line and is not primed', suctionLift(s.bal.dA) > 2.5 && x.prime < 0.05 && !s.m.efp.on && x.pDeck < 0.05 && s.al.n === 0, `draught aft ${s.bal.dA.toFixed(1)} m, lift ${suctionLift(s.bal.dA).toFixed(1)} m`);
   let top = 0, lim = null;

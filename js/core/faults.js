@@ -57,7 +57,10 @@ add('jw_gas', 'Cooling', 'Combustion gas leaking into jacket water (cracked line
 add('jwp_wear', 'Cooling', 'Jacket CW pump capacity reduced');
 // lubrication
 add('lop1_wear', 'Lubrication', 'No.1 main LO pump worn');
-add('lo_filter', 'Lubrication', 'LO automatic filter clogging');
+add('lo_filter', 'Lubrication', 'LO automatic filter clogging', true, 'Deposits that back-flushing does not remove: one cycle follows the other and the differential pressure keeps rising; put the by-pass filter in service and clean the candles by hand');
+add('lo_af_fail', 'Lubrication', 'LO automatic filter: flushing arm does not turn', false, 'No back-flushing although the differential pressure is up or the timer has run out; put the by-pass filter in service and overhaul the drive');
+for (let k = 1; k <= 6; k++) add('xhd' + k, 'Main engine', `Unit ${k}: crosshead bearing running hot`, true, 'No temperature sensor there: only the oil mist of that crankcase compartment rises, and it goes on rising while the engine turns');
+add('omd_fail', 'Main engine', 'Oil mist detector failure (measuring track dirty)', false, 'The detector reports nothing and the crankcase is not protected: watch the bearing temperatures, clean the measuring track');
 add('lo_leak', 'Lubrication', 'LO sump leakage (level falling)');
 add('lo_water', 'Lubrication', 'Water ingress into LO sump');
 add('loc_foul', 'Lubrication', 'LO cooler fouled');

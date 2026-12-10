@@ -79,8 +79,9 @@ const PLAYS = {
   },
   anomalies({ sim, wait, at, report }) {
     at(170); sim.valve('swHigh', 1); sim.valve('swLow', 0); report('sw_str_low');
-    at(700); sim.set('lo.filt', 0.04, 'LO filter back-flush'); report('lo_filter');
+    at(700); sim.set('lo.af.byp', 1, 'LO by-pass filter in service'); sim.set('mt.req', 'start:lofilt', 'Permit to work signed'); report('lo_filter');
     at(1150); sim.telegraph(7); sim.bridge(7); report('inj3');
+    wait((s) => !s.f.lo_filter, 600); sim.set('lo.af.byp', 0, 'LO automatic filter in service');
     at(1600); report('tc_filter'); at(2000); report('jwc_foul'); sim.set('ctl.htT.sp', 78, 'JCW set-point');
   },
   blackout({ sim, wait, at, report }) {
@@ -419,6 +420,16 @@ const PLAYS = {
     wait(done('strlow'), 3600, 5);
     // deep water and a rising sea: the high chest has less than a metre of water above it. Back to the low one.
     at(1000); sim.valve('swLow', 1, 'Low sea suction'); sim.run(5); sim.valve('swHigh', 0, 'High sea suction');
+  },
+  oilmist({ sim, at, wait, report }) {
+    at(240); report('xhd3'); sim.bridge(6); sim.telegraph(6);
+    wait((s) => Math.abs(s.me.rpm) < 80, 600); sim.run(30);
+    sim.bridge(4); sim.telegraph(4);
+    wait((s) => Math.abs(s.me.rpm) < 0.5 && s.mec.state === 'stop', 900);                // the propeller trails for some minutes
+    sim.valve('meStartV', 0); sim.set('mec.tgEngaged', 1, 'Turning gear engaged');
+    wait((s) => s.mec.tStop >= 1205, 1500, 5);
+    sim.motor('lop1', 'stop'); sim.motor('lop2', 'stop'); sim.run(2);
+    sim.set('mt.req', 'start:crank', 'Permit to work signed'); sim.run(5);
   },
   drumlevel({ sim, at, wait, report }) {
     const done = (id) => (s) => s.mt.hist.some((r) => r.id === id && r.res === 'done');

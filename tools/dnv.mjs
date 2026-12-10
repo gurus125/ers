@@ -30,6 +30,7 @@ import { HPS, hpsDemand, accOil } from '../js/models/hps.js';
 import { ME, TCM, tcPic, tcDesignFlow, tcSurgeX, tcEtaMap } from '../js/models/mainengine.js';
 import { CC } from '../js/models/cooling.js';
 import { FW, rhoF, drumLevel, feedFlow } from '../js/models/feedwater.js';
+import { LS, pumpSlip, sumpVolume } from '../js/models/losys.js';
 import { FM, jetFlow, pumpHead, qCavitation, suctionLift, primeTime, barOf } from '../js/models/firemain.js';
 import { SFT, seaPressure, oilPressure, tankInUse } from '../js/models/shaft.js';
 import { hfg, CP_W } from '../js/core/props.js';
@@ -688,6 +689,43 @@ test('B-23', 'Table 4-4 item 2.1.1 (auxiliary boiler; provided in addition: wate
       && Tr.t > 99 && Tr.al && Tr.a < Tr.r && Tr.cav < 0.9 && Tr.pMax < 11 && Math.abs(Tr.lvl - 50) < 3
       && Rs.l0 > 30 && Rs.l0 < 40 && Rs.l1 > 48 && Rs.l1 < 60 && Rs.lost >= 0 && Rs.lost < 60 && Rs.err < 0.5 && Rs.rho < 1.5;
     return { pass: !!pass, obs: `steady: level ${f1(N.lvl)} %, glass within ${f2(N.gl)} %, water balance within ${f1(N.bal)} kg, pump within ${f2(N.pump)} bar of its curve; load step, two elements: level +${f1(S2.dl)} % in 5 s with ${f1(S2.dw)} kg of water, feed × ${f2(S2.dq)}, level ${f1(S2.lo)}…${f1(S2.hi)} %; single element: +${f1(S1.dl)} %, feed × ${f2(S1.dq)}, level ${f1(S1.lo)}…${f1(S1.hi)} %; burner stop: level ${f1(Bs.dl)} % with the water within ${f1(Bs.dw)} kg; glass: ${b1} / ${b2}, back within ${f1(back)} %; water cock choked: glass ${f1(gap)} % above the remote level, ${b3} / ${b4}; transmitter: burner stopped by the level switch after ${f0(X.t / 60)} min with the glass at ${f1(X.gl)} % and the remote level at ${f1(X.rem)} %, no level alarm before; worn pump: ${f1(W.dp)} bar less, valve +${f0(100 * W.dv)} %, level ${f1(W.lvl)} %; worn out: alarm, pump 2 after ${t2} s, lowest level ${f1(wLow)} %; traps: hotwell ${f1(Tr.t)} °C, suction head ${f1(Tr.a)} m against ${f1(Tr.r)} m, feed pressure at most ${f1(Tr.pMax)} bar; raising steam: ${f1(Rs.l0)} -> ${f1(Rs.l1)} % with ${f0(Rs.lost)} kg lost, ${f2(Rs.rho)} % from the density of the water` };
+  });
+
+test('B-24', 'Table 4-3 item 1.1.1 (lubricating oil system; provided in addition: automatic back-flushing filter with its cycles and by-pass filter, screw pumps with their leakage against the system, oil charge and level in the sump tank, oil mist by crankcase compartment)', 'Main lubricating oil: automatic filter, pumps, sump level and crankcase oil mist',
+  'At sea read flow, pressures and the automatic filter over three hours. Insert the clogging of the candles; when the alarms have come put the by-pass filter in service, have the candles cleaned and put the automatic filter back. On a second plant block the flushing arm and wait for the timer. On a third wear pump 1 lightly, read the inlet pressure, raise the oil temperature by 7 K and read again. Stand-by for departure: stop the pumps for 20 minutes and start one again, reading the sump level. At sea insert a hot crosshead bearing in unit 3 and leave the plant alone; on a last plant do the same in unit 5 with the oil mist detector out of order.',
+  'Steady: 210 m³/h and 2.45 bar at the engine, the pumps on their curve within 1 m³/h, three cycles in three hours, all started by the timer. Clogging: cycles by differential pressure, "too frequent" and differential pressure alarm within ten minutes, most of the fouling not removable; inlet pressure above 2 bar throughout; by-pass filter below 0.4 bar; clean candles below 0.33 bar. Arm blocked: no cycle, failure alarm. Worn pump: more leakage and less pressure with the warmer oil. Sump: level up by 1.0 to 1.35 m³ with the pumps stopped and down again by 0.9 m³ within a minute of starting, the charge unchanged. Crosshead bearing: mist in compartment 3 only, no bearing temperature moves, slow-down by the detector, below the limit at slow-down speed. Without the detector: no alarm, no slow-down, the relief valves lift and the engine shuts down.',
+  'The lubricating oil system looks after itself until it does not: a filter that flushes more and more often, a level that falls when a pump is started, a pressure that goes down as the oil warms up are all read from trends, not from alarms. The oil mist detector is the only watch on the bearings that carry no sensor; the exercise shows what it sees and what happens without it.',
+  () => {
+    // steady
+    const a = ic('sea'), A = a.s.lo, n0 = A.af.n; const why = new Set(); for (let i = 0; i < 10800; i++) { a.run(1); if (A.af.ph > 0) why.add(A.af.why); }
+    const N = { q: A.q, p: A.pIn, curve: Math.abs(A.q - LS.qSwept * (1 - pumpSlip(A.pDis, A.visc))), n: A.af.n - n0, why: [...why].join(), al: a.s.al.n };
+    // clogging
+    const b = ic('sea'), B = b.s.lo; b.fault('lo_filter', 0.6); let tAf = -1, tDp = -1, pLow = 9; const byDp = new Set();
+    for (let i = 0; i < 600; i++) { b.run(1); if (B.af.ph > 0) byDp.add(B.af.why); if (tAf < 0 && alarm(b.s, 'ME-LO-AF')) tAf = i; if (tDp < 0 && alarm(b.s, 'ME-LO-FDP')) tDp = i; pLow = Math.min(pLow, B.pIn); }
+    const C = { tAf, tDp, share: B.af.perm / B.filt, dp: B.dpFilt, why: [...byDp].join() };
+    b.set('lo.af.byp', 1, 'LO by-pass filter in service'); b.run(30); C.byp = B.dpFilt; pLow = Math.min(pLow, B.pIn);
+    b.set('mt.rate', 30, null); b.set('mt.req', 'start:lofilt', 'Permit to work signed'); C.job = until(b, (z) => !z.f.lo_filter, 3600, 5) >= 0; b.set('lo.af.byp', 0, 'LO automatic filter in service'); b.run(60); C.clean = B.dpFilt; pLow = Math.min(pLow, B.pIn);
+    // flushing arm
+    const c = ic('sea'), cn = c.s.lo.af.n; c.fault('lo_af_fail', 1); c.run(3700); const Arm = { n: c.s.lo.af.n - cn, al: alarm(c.s, 'ME-LO-AFF') };
+    // worn pump, warm oil
+    const d = ic('sea'), D = d.s.lo; d.s.m.lop2.stby = 0; d.fault('lop1_wear', 0.1); d.run(120); const W = { s0: D.slip, p0: D.pIn, t0: D.tIn }; d.set('ctl.loT.sp', 52, 'LO temperature set-point'); d.run(1800); W.s1 = D.slip; W.p1 = D.pIn; W.t1 = D.tIn;
+    // sump level
+    const e = ic('standby'), E = e.s.lo, l0 = E.sump, c0 = E.charge; e.s.m.lop1.stby = 0; e.s.m.lop2.stby = 0; e.motor('lop1', 'stop'); e.motor('lop2', 'stop'); e.run(1200); const l1 = E.sump; e.motor('lop1', 'start'); e.run(60);
+    const L = { up: l1 - l0, down: l1 - E.sump, charge: Math.abs(E.charge - c0), err: Math.abs(E.sump - sumpVolume(E.charge, E.circ, E.tSump)), al: alarm(e.s, 'ME-LO-SUMP') };
+    // crosshead bearing
+    const g = ic('sea'), G = g.s.lo; g.fault('xhd3', 0.12); g.run(120); const M = { m3: G.om[2], rest: Math.max(...G.om.filter((_, i) => i !== 2)), brg: Math.max(...G.brg) - Math.min(...G.brg) };
+    M.t = until(g, (z) => z.mec.sld === 1, 3000, 1); M.why = g.s.mec.sldReason; M.omd = alarm(g.s, 'ME-OMD'); g.run(900); M.slow = G.om[2]; M.rpm = g.s.me.rpm; M.ccx = G.ccx;
+    // without the detector
+    const h = ic('sea'), H = h.s.lo; h.fault('omd_fail', 1); h.fault('xhd5', 0.5); let omd = false, sld = false; const tX = until(h, (z) => { omd = omd || alarm(z, 'ME-OMD'); sld = sld || !!z.mec.sld; return z.lo.ccx === 1; }, 3000, 1); h.run(5);
+    const X = { t: tX, omd, sld, sd: h.s.mec.sd, why: h.s.mec.sdReason, fail: alarm(h.s, 'ME-OMD-F') };
+    const pass = Math.abs(N.q - 210) < 2 && Math.abs(N.p - 2.45) < 0.08 && N.curve < 1 && N.n === 3 && N.why === 'timer' && N.al === 0
+      && C.tAf >= 0 && C.tDp >= 0 && C.share > 0.8 && C.why === 'differential pressure' && pLow > 2 && C.byp < 0.4 && C.job && C.clean < 0.33
+      && Arm.n === 0 && Arm.al
+      && W.s0 > 0.1 && W.s1 > W.s0 && W.p1 < W.p0 - 0.05 && W.p1 > 1.8 && W.t1 > W.t0 + 5
+      && L.up > 1.0 && L.up < 1.35 && L.down > 0.9 && L.charge < 1e-6 && L.err < 1e-6 && !L.al
+      && M.m3 > M.rest + 0.1 && M.brg < 0.5 && M.t > 300 && M.omd && /mist/i.test(M.why) && M.slow < 0.8 && M.rpm < 50 && !M.ccx
+      && X.t > 0 && !X.omd && !X.sld && X.sd === 1 && X.fail;
+    return { pass: !!pass, obs: `steady: ${f0(N.q)} m³/h, ${f2(N.p)} bar, pumps within ${f2(N.curve)} m³/h of their curve, ${N.n} cycles in three hours (${N.why}); clogging: "too frequent" after ${f0(C.tAf)} s, differential pressure alarm after ${f0(C.tDp)} s, ${f0(100 * C.share)} % of the fouling not removable, lowest inlet pressure ${f2(pLow)} bar, by-pass filter ${f2(C.byp)} bar, clean candles ${f2(C.clean)} bar; arm blocked: ${Arm.n} cycles in the hour, failure alarm ${Arm.al ? 'on' : 'missing'}; worn pump: leakage ${f1(100 * W.s0)} % and ${f2(W.p0)} bar at ${f1(W.t0)} °C, ${f1(100 * W.s1)} % and ${f2(W.p1)} bar at ${f1(W.t1)} °C; sump: +${f2(L.up)} m³ with the pumps stopped, −${f2(L.down)} m³ a minute after starting, charge unchanged; crosshead bearing: ${f2(M.m3)} mg/l in compartment 3 against ${f2(M.rest)}, bearing temperatures within ${f1(M.brg)} K, slow-down after ${f0(M.t / 60)} min (${M.why}), ${f2(M.slow)} mg/l at ${f0(M.rpm)} rpm; detector out of order: no oil mist alarm, relief valves lift after ${f0(X.t / 60)} min (${X.why})` };
   });
 
 // ------------------------------------------------------------------ Table 4-5 operating environment

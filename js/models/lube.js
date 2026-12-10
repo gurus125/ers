@@ -12,6 +12,7 @@
 import { clamp, lag, pid, newCtl, hxEff, sat01 } from '../core/util.js';
 import { CP_LO, loVisc, hfg, tSat } from '../core/props.js';
 import { ME } from './mainengine.js';
+import { LS, upgradeLoSys, filterDp, pumpPoint, stepFilter, stepMist, stepCharge } from './losys.js';
 
 export const CYL = {
   frfMin: 0.20, frfMax: 0.40, feedMin: 0.6,   // published: g/kWh per % sulphur (BN 100 oil), lowest feed rate [g/kWh]
@@ -39,28 +40,31 @@ export function initLube(s) {
   s.ctl.loT = newCtl(45, 0);
   Object.assign(s.v, { stmLoPur: 0, cylFill: 0, loFill: 0, loPurFeed: 0 });
   upgradeLube(s.lo, s.v);
+  upgradeLoSys(s);
 }
 
 export function stepLube(s, dt) {
   const lo = s.lo, f = s.f, m = s.m, v = s.v, env = s.env, me = s.me;
   const rpmF = Math.abs(me.rpm) / ME.rpmR;
 
-  // ---- hydraulics ----
-  const nP = m.lop1.on * (1 - 0.6 * (f.lop1_wear || 0)) + m.lop2.on;
+  // ---- hydraulics (pumps, automatic filter: see losys.js) ----
+  const on1 = m.lop1.on ? 1 : 0, on2 = m.lop2.on ? 1 : 0;
   const suction = sat01((lo.sump - 2.5) / 2);                       // loss of suction at low sump level
-  let q = 210 * Math.min(nP, 1.6) * suction;                        // m3/h
   lo.visc = loVisc(lo.tIn);
   const vr = Math.pow(lo.visc / 78, 0.55);
   const wear = 1 - 0.45 * (f.me_brg_wear || 0);                     // worn bearings: larger clearances, lower pressure
+  const af = lo.af, fl = af.ph > 0 ? LS.qFlush : 0;                 // part of the flow used for back-flushing
   const rEng = (qq) => 2.45 * wear * (qq / 210) * (0.5 * vr + 0.5 * (qq / 210));
-  lo.dpFilt = 0.22 * (q / 210) ** 2 * Math.sqrt(vr) * (1 + 14 * lo.filt);
-  let pDis = rEng(q) + lo.dpFilt + 0.35 * (q / 210) ** 2;
-  if (pDis > 5.6) { q *= 5.6 / pDis; pDis = 5.6; }                  // relief valve spills back to sump
+  const dpF = (qq) => (af.byp ? LS.dpByp0 * (qq / 210) ** 2 * Math.sqrt(vr) * (1 + LS.kDp * af.ind) : filterDp(qq, vr, lo.filt));
+  const res = (qq) => rEng(qq * (1 - fl)) + dpF(qq) + 0.35 * (qq / 210) ** 2;
+  const pp = pumpPoint(on1, on2, f.lop1_wear || 0, lo.visc, suction, res);   // relief valve spills back to sump
+  const q = pp.q;
+  lo.slip = pp.slip;
   lo.q = lag(lo.q, q, 1.5, dt);
   lo.flow = (lo.q * 900) / 3600;                                    // kg/s
-  lo.pDis = lag(lo.pDis, pDis, 1, dt);
-  lo.pIn = lag(lo.pIn, rEng(q) * (1 - 0.5 * (f.lo_leak_press || 0)), 1, dt);
-  lo.filt = clamp(lo.filt + (0.000004 + 0.004 * (f.lo_filter || 0)) * dt * (q > 10 ? 1 : 0), 0, 1);
+  lo.pDis = lag(lo.pDis, pp.p, 1, dt);
+  lo.pIn = lag(lo.pIn, rEng(q * (1 - fl)) * (1 - 0.5 * (f.lo_leak_press || 0)), 1, dt);
+  stepFilter(lo, f, s.air ? s.air.pCtl : 7, q, vr, dt);
 
   // ---- thermal ----
   const cOil = lo.flow * CP_LO;
@@ -86,19 +90,16 @@ export function stepLube(s, dt) {
 
   // water content: ingress from jacket leak, removal by purifier
   lo.water = clamp(lo.water + ((f.lo_water || 0) * 0.004 - (lo.purOk && lo.purT > 75 ? 0.0012 * lo.water + 0.00002 : 0)) * dt, 0, 5);
-  lo.sump = clamp(lo.sump - ((f.lo_leak || 0) * 6 / 3600) * dt + (v.loFill ? (3 / 3600) * dt : 0), 0, 20);
+  stepCharge(lo, on1 || on2, (f.lo_leak || 0) * 6 / 3600, v.loFill ? 3 / 3600 : 0, dt);   // level in the sump tank from the oil charge
 
   // ---- bearings, thrust block, oil mist, turbocharger ----
   const noOil = lo.pIn < 0.6 && rpmF > 0.05 ? 1 : 0;
-  let mist = 0.05 + 0.1 * rpmF;
   for (let i = 0; i < 7; i++) {
     const fb = f['brg' + (i + 1)] || 0;
     const tT = lo.tIn + (rpmF > 0.02 ? 6 + 13 * rpmF * rpmF + 4 * (me.load / 100) : 0) + 55 * fb * (0.3 + rpmF) + noOil * 60;
     lo.brg[i] = lag(lo.brg[i], tT, 60, dt);
-    mist += 1.6 * fb * rpmF + noOil * 0.08;
   }
-  for (let k = 1; k <= 6; k++) mist += 1.2 * (f['liner' + k] || 0) * rpmF;
-  lo.mist = lag(lo.mist, mist, 20, dt);
+  stepMist(lo, f, rpmF, noOil, dt);                                 // oil mist in the crankcase compartments
   lo.tThrust = lag(lo.tThrust, lo.tIn + (s.sft ? s.sft.dtThr : 0) + 45 * (f.thrust_brg || 0) * (0.3 + rpmF) + noOil * 60, 60, dt);
   lo.pTc = lo.pIn * 0.72;
   lo.tTc = lag(lo.tTc, lo.tIn + 22 * me.ntc * me.ntc + 45 * (f.tc_bearing || 0) * me.ntc, 30, dt);

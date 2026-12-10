@@ -9,6 +9,7 @@ import { initEL, stepEL, genStart, genStop, genEstop, genClose, genOpen, genRese
 import { initCooling, stepCooling, upgradeCooling } from '../models/cooling.js';
 import { FW, upgradeFeed } from '../models/feedwater.js';
 import { initLube, stepLube, upgradeLube } from '../models/lube.js';
+import { upgradeLoSys } from '../models/losys.js';
 import { initFuel, stepFuel, upgradeFuel } from '../models/fuel.js';
 import { upgradeSeparators } from '../models/separator.js';
 import { initAir, stepAir } from '../models/air.js';
@@ -271,6 +272,7 @@ export class Sim {
     upgradeFiremain(s);                                                 // states saved before 1.30.0
     upgradeCooling(s);
     upgradeFeed(s);                                                     // states saved before 1.32.0
+    upgradeLoSys(s);                                                    // states saved before 1.33.0
     if (s.fo.sett.cat === undefined) upgradeFuel(s.fo);
     if (s.fo.pur[0].n === undefined || s.fo.sett.rho === undefined) upgradeSeparators(s);
     if (s.lo.frf === undefined) upgradeLube(s.lo, s.v);             // states saved before the cylinder oil feed rate control

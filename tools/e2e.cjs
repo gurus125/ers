@@ -124,7 +124,7 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
     const g6 = await ins.evaluate(() => ({ fire: !!ers.sim.s.f.scavfire4, follow: ers.ui.guide.follow, bar: document.querySelector('#guidebar').innerText, head: document.querySelector('#ghead').innerText, log: ers.sim.s.log.some((l) => /^GUIDE  Situation set/.test(l.x)), t4: ers.sim.s.me.cyl[3].tScav }));
     await ins.click('#guidebar button[data-x]'); await ins.waitForTimeout(200);
     await ins.evaluate(async () => { ers.sim.restore(await (await fetch('ics/inport.json')).text()); }); await ins.waitForTimeout(300);
-    check('guided procedures: twenty-eight, the emergency ones load their situation with the initial condition', g5.n === 28 && /Situation set with the initial condition/.test(g5.txt) && /AND SET THE SITUATION/.test(g5.btn) && g6.fire && g6.follow === 'scavfire' && /scavenge fire/i.test(g6.bar) && /scavenge fire/i.test(g6.head) && g6.log && g6.t4 > 100, `unit 4 scavenge box ${g6.t4.toFixed(0)} °C; ${g6.bar.replace(/\s+/g, ' ').slice(0, 70)}`);
+    check('guided procedures: twenty-nine, the emergency ones load their situation with the initial condition', g5.n === 29 && /Situation set with the initial condition/.test(g5.txt) && /AND SET THE SITUATION/.test(g5.btn) && g6.fire && g6.follow === 'scavfire' && /scavenge fire/i.test(g6.bar) && /scavenge fire/i.test(g6.head) && g6.log && g6.t4 > 100, `unit 4 scavenge box ${g6.t4.toFixed(0)} °C; ${g6.bar.replace(/\s+/g, ' ').slice(0, 70)}`);
     // generator engines, local panels
     await ins.evaluate(async () => { ers.sim.restore(await (await fetch('ics/sea.json')).text()); ers.ui.go('dglocal'); }); await ins.waitForTimeout(600);
     const d1 = await ins.evaluate(() => ({ txt: document.querySelector('#page').textContent, bars: document.querySelectorAll('#page svg rect').length }));
@@ -176,6 +176,17 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
     const st2 = await ins.evaluate(async () => { const x = ers.sim; x.set('sg.helm', 0, null); x.run(20); x.set('sg.iso', 1, 'Divided'); x.motor('sgp1', 'stop'); x.motor('sgp2', 'start'); x.run(10); x.set('sg.helm', 35, null); x.run(60); await new Promise((r) => setTimeout(r, 500)); const g = x.s.sg, r = { txt: document.querySelector('#page').textContent, a: g.rudder, p: g.pA, pairs: g.pairs, ovl: g.ovl }; x.restore(await (await fetch('ics/inport.json')).text()); return r; });
     await ins.waitForTimeout(300);
     check('steering gear: rams, power units and torque chart; 30° held on four rams, on two rams at sea speed the rudder stops short at the relief pressure', /RAMS, POWER UNITS AND ISOLATING VALVES/.test(st1.txt) && /TORQUE ON THE RUDDER STOCK/.test(st1.txt) && /COMMON: all four rams/.test(st1.txt) && /The gear can put the rudder hard over/.test(st1.txt) && Math.abs(st1.a - 30) < 0.5 && st1.p > 80 && st1.pairs === 2 && /DIVIDED/.test(st2.txt) && /BY-PASSED/.test(st2.txt) && /Reach at this speed: about \d+°/.test(st2.txt) && st2.pairs === 1 && st2.a < 31 && st2.p > 195 && !!st2.ovl, `${st1.a.toFixed(1)}° at ${st1.p.toFixed(0)} bar; two rams: ${st2.a.toFixed(1)}° at ${st2.p.toFixed(0)} bar`);
+    const loA = await ins.evaluate(async () => {
+      const x = ers.sim; x.restore(await (await fetch('ics/sea.json')).text()); x.run(60); ers.ui.go('losys'); await new Promise((r) => setTimeout(r, 600));
+      const a = document.querySelector('#page').textContent, btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.querySelector('text').textContent.trim()));
+      const click = (re) => btn(re)[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      const n0 = x.s.lo.af.n; click(/^BACK-FLUSH NOW$/); x.run(5); await new Promise((r) => setTimeout(r, 500)); const t1 = document.querySelector('#page').textContent, ph = x.s.lo.af.ph, n1 = x.s.lo.af.n;
+      x.run(40); click(/^BY-PASS FILTER$/); x.run(20); await new Promise((r) => setTimeout(r, 500)); const t2 = document.querySelector('#page').textContent, byp = x.s.lo.af.byp, dpB = x.s.lo.dpFilt;
+      click(/^AUTOMATIC FILTER$/); click(/^MANUAL$/); x.run(5); const man = x.s.lo.af.auto; click(/^AUTO$/); x.fault('xhd3', 0.3); x.run(120); await new Promise((r) => setTimeout(r, 500));
+      return { a, t1, t2, ph, dn: n1 - n0, byp, dpB, man, auto: x.s.lo.af.auto, back: x.s.lo.af.byp, om: x.s.lo.om.slice(), lines: document.querySelectorAll('#page polyline').length };
+    });
+    check('main LO system: automatic filter, pump curve, sump and oil mist by compartment; a cycle is started and the by-pass filter put in service from the mimic', /Main LO: Automatic Filter, Pumps & Crankcase/.test(loA.a) && /AUTOMATIC BACK-FLUSHING FILTER/.test(loA.a) && /PUMPS AND OIL CHARGE/.test(loA.a) && /CRANKCASE: OIL MIST AND MAIN BEARINGS/.test(loA.a)
+      && loA.dn === 1 && loA.ph > 0 && /Back-flushing \(by hand\)/.test(loA.t1) && loA.byp === 1 && /By-pass filter in service/.test(loA.t2) && loA.dpB < 0.4 && loA.man === 0 && loA.auto === 1 && loA.back === 0 && loA.om[2] > loA.om[0] + 0.2 && loA.lines >= 4, `by-pass filter ${loA.dpB.toFixed(2)} bar, mist ${loA.om.map((v) => v.toFixed(2)).join(' ')}`);
     const fdA = await ins.evaluate(async () => {
       const x = ers.sim; x.restore(await (await fetch('ics/inport.json')).text()); x.run(300); ers.ui.go('feed'); await new Promise((r) => setTimeout(r, 600));
       const a = document.querySelector('#page').textContent, btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.querySelector('text').textContent.trim()));
@@ -296,7 +307,7 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
     const lead = await sa.evaluate(() => document.querySelector('#page').innerText);
     const [scr] = await Promise.all([ctx.waitForEvent('page'), sa.click('#btnScreen')]); await scr.waitForTimeout(3000);
     const two = await scr.evaluate(() => ({ tag: document.querySelector('#linkTag').innerText, name: window.ers && ers.sim.s.name }));
-    check('standalone file opened from disk: plant runs, initial condition loads from the file, all pages there', !!a.sa && a.name === 'Full away at sea' && a.rpm > 100 && a.t > 0.5 && a.guides === 28 && a.net === false && /standalone file/i.test(lead), `release ${a.sa}, ${(fs.statSync(file).size / 1e6).toFixed(2)} MB, ${a.rpm.toFixed(0)} r/min`);
+    check('standalone file opened from disk: plant runs, initial condition loads from the file, all pages there', !!a.sa && a.name === 'Full away at sea' && a.rpm > 100 && a.t > 0.5 && a.guides === 29 && a.net === false && /standalone file/i.test(lead), `release ${a.sa}, ${(fs.statSync(file).size / 1e6).toFixed(2)} MB, ${a.rpm.toFixed(0)} r/min`);
     check('standalone file: a second screen of the same plant opens', /SCREEN/.test(two.tag) && two.name === 'Full away at sea', two.tag);
     check('standalone file: no script errors, nothing requested from outside the file', serr.length === 0, serr.slice(0, 3).join(' | '));
     fs.rmSync(dir, { recursive: true, force: true });

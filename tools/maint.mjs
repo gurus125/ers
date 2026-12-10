@@ -30,7 +30,7 @@ const logged = (sim, re) => sim.s.log.some((l) => re.test(l.x));
   T('running hours and maintenance history of the ship are the same on every station', JSON.stringify(a) === JSON.stringify(b));
   const s = fresh().s, due = MAINT_JOBS.filter((j) => jobState(s, j) === 'over');
   T('some planned work is overdue at the start, most is not', due.length >= 3 && due.length <= 12, due.map((j) => j.id).join(', '));
-  T('work on the main engine cannot get a permit at sea speed', MAINT_JOBS.filter((j) => j.sys === 'Main engine' && j.id !== 'rcs').every((j) => permit(s, j).length > 0));
+  T('work on the main engine cannot get a permit at sea speed', MAINT_JOBS.filter((j) => j.sys === 'Main engine' && j.id !== 'rcs' && j.id !== 'omd').every((j) => permit(s, j).length > 0));
 }
 
 // ---------------- running hours ----------------
@@ -72,6 +72,7 @@ const logged = (sim, re) => sim.s.log.some((l) => re.test(l.x));
   sim.fault('lo_filter', 0.6); job(sim, 'fofilt'); sim.run(620);
   T('work on the wrong machine finds nothing and leaves the defect', done(s, 'fofilt') && s.mt.hist.at(-1).found.length === 0 && s.f.lo_filter === 0.6);
   // crew
+  sim.set('lo.af.byp', 1, 'LO by-pass filter in service');
   job(sim, 'lofilt'); job(sim, 'ccflush');
   T('a third job is refused while both working parties are occupied', !job(sim, 'tcfilter') && s.mt.jobs.length === 2 && logged(sim, /the crew is occupied/));
   sim.set('mt.req', 'stop:lofilt', 'Work interrupted'); sim.run(1);
