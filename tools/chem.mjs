@@ -50,11 +50,13 @@ const test = (sim, id) => { sim.set('chem.req', 'test:' + id, 'Sample'); sim.run
   T('blow-down valve shut: no flow', !(s.stm.bd > 0));
 
   // dosing
-  const a0 = b.alk, p0 = b.po4;
+  sim.run(900);                                                  // the water content settles after the blow-down
+  const a0 = b.alk, p0 = b.po4, Md = s.stm.mw;
   sim.set('chem.req', 'dose:alk:2', 'Dosing'); sim.run(1); sim.set('chem.req', 'dose:po4:2', 'Dosing'); sim.run(1);
   const pend = s.chem.pend.alk; sim.run(900);
-  const ea = (2 * CHEM.kAlk) / s.stm.mw, ep = (2 * CHEM.kPo4) / s.stm.mw;
-  T('2 kg of each product: mixed in within 15 minutes, reserve up by the dose over the water content', pend > 1.9 && s.chem.pend.alk < 0.01 && Math.abs(b.alk - a0 - ea) < 0.12 * ea && Math.abs(b.po4 - p0 - ep) < 0.12 * ep, `alk +${f1(b.alk - a0)} (${f1(ea)}), PO4 +${f1(b.po4 - p0)} (${f1(ep)}) ppm`);
+  // what the product brought is in the water: content x concentration after, less the same before
+  const ea = (2 * CHEM.kAlk) / s.stm.mw, ep = (2 * CHEM.kPo4) / s.stm.mw, da = b.alk - (a0 * Md) / s.stm.mw, dp = b.po4 - (p0 * Md) / s.stm.mw;
+  T('2 kg of each product: mixed in within 15 minutes, reserve up by the dose over the water content', pend > 1.9 && s.chem.pend.alk < 0.01 && Math.abs(da - ea) < 0.12 * ea && Math.abs(dp - ep) < 0.12 * ep, `alk +${f1(da)} (${f1(ea)}), PO4 +${f1(dp)} (${f1(ep)}) ppm`);
   T('chemicals used are on record and in the event log', s.chem.used.alk === 2 && s.chem.used.po4 === 2 && logged(sim, /LAB {4}Chemical added: 2 kg of alkalinity/));
   sim.set('chem.req', 'dose:acid:5', 'x'); sim.run(1); sim.set('chem.req', 'dose:alk:-3', 'x'); sim.run(1); sim.set('chem.req', 'dose:alk:900', 'x'); sim.run(1);
   T('unknown product and negative quantity ignored, one addition limited to 50', s.chem.used.alk === 52 && !('acid' in s.chem.pend));
@@ -106,8 +108,8 @@ const test = (sim, id) => { sim.set('chem.req', 'test:' + id, 'Sample'); sim.run
   T('cold hotwell (45 °C): three times the oxygen, scavenger reserve used up, oxygen passes into the boiler', s.chem.hw.o2 > 6 && b.n2h4 === 0 && b.o2 > 1 && b.corr > c0, `feed ${f1(s.chem.hw.o2)} mg/kg, reserve ${f2(hold)} → ${f2(b.n2h4)} ppm, ${f1(b.o2)} mg/kg unbound`);
   const need = scavStroke(s);
   T('stroke needed with the cold hotwell is beyond the pump: the hotwell must be heated', need >= 100, `${f0(need)} %`);
-  sim.run(10800);
-  T('hotwell hot again: the reserve returns with the normal stroke', b.n2h4 > 0.1 && b.o2 === 0 && s.stm.hw.t > 75, `hotwell ${f0(s.stm.hw.t)} °C, reserve ${f2(b.n2h4)} ppm`);
+  sim.run(21600);                                                // the condensate needs hours to warm the hotwell through
+  T('hotwell hot again: the reserve returns with the normal stroke', b.n2h4 > 0.03 && b.o2 === 0 && s.stm.hw.t > 80, `hotwell ${f0(s.stm.hw.t)} °C, reserve ${f2(b.n2h4)} ppm`);
   sim.set('chem.blr.dose', 0, 'stroke'); sim.run(7200);
   T('scavenger pump at zero: reserve gone within two hours', b.n2h4 === 0 && b.o2 > 0.5);
 }

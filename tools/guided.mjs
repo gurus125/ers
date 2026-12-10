@@ -267,6 +267,18 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   T('back-flushed: both coolers the same again, the valve has closed again, never an alarm', Math.abs(c[0].q - c[1].q) < 1 && s.lt.x < x0 - 0.05 && Math.abs(s.lt.tSup - 36) < 0.3 && s.al.n === 0, `valve ${(100 * x0).toFixed(0)} -> ${(100 * s.lt.x).toFixed(0)} %`);
 }
 {
+  const g = GUIDE_BY_ID.gglass, sim = start(g), s = sim.s, st = s.stm, gg = st.gg; sim.run(300);
+  T('gauge glass: the water cock choked, the glass creeps above the remote level, nothing in alarm', gg.lvl > st.level + 8 && Math.abs(st.level - 50) < 2 && s.al.n === 0, `glass ${gg.lvl.toFixed(0)} %, remote ${st.level.toFixed(0)} %`);
+  const seen = [];
+  const r = follow(sim, 'gglass', (q) => {
+    const c = (k, v) => q.set(`stm.gg.${k}`, v, 'Boiler gauge glass cock');
+    c('w', 0); c('d', 1); q.run(6); seen.push(gg.blow); c('s', 0); c('w', 1); q.run(6); seen.push(gg.blow);
+    c('w', 0); q.run(3); q.set('mt.rate', 30, null); q.set('mt.req', 'start:ggcocks', 'Permit to work signed'); until(q, (z) => !z.f.gg_water_blocked, 3600, 5); q.set('mt.rate', 1, null);
+    c('w', 1); q.run(6); seen.push(gg.blow); c('d', 0); c('s', 1); q.run(20);
+  }); report(r);
+  T('blown down: steam, nothing from the water side, after the work water; the glass back within 1 % of the remote level', seen.join('/') === 'steam/nothing/water' && Math.abs(gg.lvl - st.level) < 1 && s.al.n === 0, `${seen.join(' / ')}; glass ${gg.lvl.toFixed(1)} %, remote ${st.level.toFixed(1)} %`);
+}
+{
   const g = GUIDE_BY_ID.efptest, sim = start(g), s = sim.s, x = s.fm; sim.run(600);
   T('emergency fire pump test: ballast draught, the pump stands above the water line and is not primed', suctionLift(s.bal.dA) > 2.5 && x.prime < 0.05 && !s.m.efp.on && x.pDeck < 0.05 && s.al.n === 0, `draught aft ${s.bal.dA.toFixed(1)} m, lift ${suctionLift(s.bal.dA).toFixed(1)} m`);
   let top = 0, lim = null;

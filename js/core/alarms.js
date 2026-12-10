@@ -4,6 +4,7 @@ const run = (s) => Math.abs(s.me.rpm) > 20;
 const bus = (s) => s.el.bus.live;
 import { FM } from '../models/firemain.js';
 import { CC } from '../models/cooling.js';
+import { FW } from '../models/feedwater.js';
 import { DGE, dgExhDev } from '../models/electrical.js';
 import { BAL } from '../models/hull.js';
 import { FO } from '../models/fuel.js';
@@ -173,7 +174,7 @@ for (let i = 0; i < 3; i++) {
 }
 // ---- steam ----
 def('BLR-LL', 'Boiler water level low', 'STEAM', (s) => s.stm.level, 'lo', 30, 5, (s) => s.stm.p < 0.5 && s.stm.brn.state === 'off');
-def('BLR-LLL', 'Boiler water level low-low - burner trip', 'STEAM', (s) => s.stm.level, 'lo', 15, 2, (s) => s.stm.p < 0.5 && s.stm.brn.state === 'off');
+def('BLR-LLL', 'Boiler water level low-low - burner trip', 'STEAM', (s) => s.stm.lvl, 'lo', FW.llTrip, 2, (s) => s.stm.p < 0.5 && s.stm.brn.state === 'off');
 def('BLR-LH', 'Boiler water level high', 'STEAM', (s) => s.stm.level, 'hi', 82, 5);
 def('BLR-PL', 'Steam pressure low', 'STEAM', (s) => s.stm.p, 'lo', 4.5, 20, (s) => !s.v.stmMain);
 def('BLR-PH', 'Steam pressure high', 'STEAM', (s) => s.stm.p, 'hi', 8.2, 3);
@@ -183,6 +184,8 @@ def('BLR-UPT-TH', 'Boiler uptake temperature high', 'STEAM', (s) => s.stm.cmb.tS
 def('BLR-FO-TL', 'Boiler fuel temperature at the burner low (residual fuel)', 'STEAM', (s) => (s.fo.blrSel && s.stm.cmb.x < 0.3 && s.stm.brn.state === 'fire' ? s.stm.cmb.tFuel : 999), 'lo', BLR.tFoLo, 30);
 def('BLR-TRIP', 'Boiler burner lock-out', 'STEAM', (s) => (s.stm.brn.state === 'lockout' ? 1 : 0), 'on', 1, 0);
 def('BLR-HW-L', 'Hotwell level low', 'STEAM', (s) => s.stm.hw.level, 'lo', 0.2, 5);
+def('BLR-HW-TH', 'Hotwell temperature high', 'STEAM', (s) => s.stm.hw.t, 'hi', FW.hwTH, 60);
+def('BFW-PL', 'Boiler feed water pressure low', 'STEAM', (s) => (s.m.bfw1.on || s.m.bfw2.on ? s.stm.pFw : 99), 'lo', FW.pLow, 3);
 def('BLR-SAL', 'Condensate salinity high (salinometer of the hotwell)', 'STEAM', (s) => (s.chem ? s.chem.hw.cl : 0), 'hi', 15, 30);
 def('BLR-OIL', 'Oil content in condensate high', 'STEAM', (s) => s.stm.oilCont, 'hi', 10, 5);
 def('EGE-TH', 'Exhaust gas economiser outlet temperature high (soot fire)', 'STEAM', (s) => s.stm.tEgeOut, 'hi', 360, 5);

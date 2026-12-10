@@ -1360,7 +1360,40 @@
 - A strainer that has taken mud is cleaned with its suction valve shut (maintenance job) before that chest is needed again.
 - At sea in ballast the high chest lies under less than a metre of water: in a seaway the pumps draw air. The page shows the water above the chest and what the weather needs. Back to the low suction once the water is deep.
 
-## Guided procedures (27)
+### 41. Boiler in port: a water level that lies
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · operate main and auxiliary machinery and associated control systems · maintain a safe engineering watch · A-III/2 · detect and identify the cause of machinery malfunctions |
+| Initial condition | In port - plant warm |
+| Time allowed | 40 min (simulated) |
+
+**Briefing.** In port, the auxiliary boiler carries the fuel heating and will soon get the steam for tank cleaning on deck as well. The chief engineer wants the gauge glass blown down before the load comes on. Keep water in the boiler and steam on the line. The remote level is what the controller sees; the gauge glass is what is in the drum.
+
+**Programmed events** at 0:20, 1:00, 3:20, 6:20, 9:20, 12:20, 5:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Gauge glass blown down: steam side and water side each proved, then drain shut and both cocks open | 15 | action |
+| Water level in the drum never below 25 % | 25 | maintain |
+| No burner trip | 15 | maintain |
+| Level transmitter put right | 20 | after 1:00 |
+| Level control back in AUTO: glass and remote level agree, water level between 40 and 60 % | 15 | after 1:00 |
+| Steam pressure never below 5 bar | 10 | maintain |
+
+**Malfunctions to be diagnosed (5 points each):** Steam – Boiler level transmitter reads high (reference leg losing its water).
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Boiler water level & feed". Blowing the glass down: water cock shut and drain open, steam must blow; steam cock shut and water cock open, water must blow; drain shut, both cocks open, the water comes back at once.
+- Compare the glass with the remote level every few minutes. They belong within a few per cent of each other.
+- If the remote level reads high, the controller shuts the feed valve while the water goes down. No level alarm will come: the alarms hang on the same transmitter. Only the low-low level switch is separate, and it stops the burner.
+- Take the level controller in MANUAL and feed on the glass: open the valve until the feed flow is a little above the steam flow, then match the two.
+- The transmitter is repaired with the controller in MANUAL (maintenance work order). Back to AUTO when glass and remote agree.
+- When a large consumer comes on the level first rises (swell) although water is being lost. Do not answer a swell by shutting the feed.
+
+## Guided procedures (28)
 
 For the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. Procedures that begin from a situation (water in the bilges, a bunker barge alongside, a black-out, a scavenge fire) set it when the initial condition is loaded with the button on their page; the two emergencies can so be practised by a trainee alone, as often as needed, before they are met in a scored exercise. A procedure followed is noted in the event log (`GUIDE`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.
 
@@ -1384,19 +1417,21 @@ From the initial condition *Dead ship (cold)*. No generator is running and the s
 
 From the initial condition *In port - one generator running*. The auxiliary boiler is cold. Raise steam slowly with the vent open, then put the heating of the fuel tanks and the purifier in service. Heavy fuel oil cannot be pumped or cleaned cold.
 
-1. Start one boiler feed water pump, select the other as stand-by; check the water level
-2. Burner in AUTO and switched ON: purge, ignition, firing
-3. Shut the drum vent when the pressure has passed 1 bar
-4. Open the main stop valve when the pressure has passed 4 bar
-5. Steam to the heating coils of the settling, service and bunker tanks
-6. Steam to the heater of the HFO purifiers
-7. Steam to the trace heating of the fuel lines and to the fuel heaters of the engine
-8. Steam to the heater of the lubricating oil purifier
-9. Start an HFO purifier; open its feed when the bowl is up to speed
-10. Purifier separating with the oil above 90 °C
-11. HFO transfer pump in AUTO: it keeps the settling tank filled
-12. Steam pressure above 6 bar
-13. Boiler water level between 30 and 80 % throughout *(to hold throughout)*
+1. Water level in the lower part of the glass: the water swells by a tenth while it heats. Level controller to MANUAL with the feed valve shut
+2. Start one boiler feed water pump, select the other as stand-by
+3. Burner in AUTO and switched ON: purge, ignition, firing
+4. Shut the drum vent when the pressure has passed 1 bar
+5. Open the main stop valve when the pressure has passed 4 bar
+6. Level controller to AUTO: steam leaves the boiler from now on and the feed has to follow
+7. Steam to the heating coils of the settling, service and bunker tanks
+8. Steam to the heater of the HFO purifiers
+9. Steam to the trace heating of the fuel lines and to the fuel heaters of the engine
+10. Steam to the heater of the lubricating oil purifier
+11. Start an HFO purifier; open its feed when the bowl is up to speed
+12. Purifier separating with the oil above 90 °C
+13. HFO transfer pump in AUTO: it keeps the settling tank filled
+14. Steam pressure above 6 bar
+15. Boiler water level between 30 and 80 % throughout *(to hold throughout)*
 
 ### Main engine auxiliaries and preheating
 
@@ -1721,6 +1756,19 @@ From the initial condition *Full away at sea*, with this situation set when it i
 7. Temperature control valve back where it belongs at this load and sea temperature, LT supply at its set point
 8. LT supply temperature never above 40 °C *(to hold throughout)*
 
+### Boiler gauge glass: blowing it down, finding a false level
+
+From the initial condition *In port - plant warm*, with this situation set when it is loaded from the page of the procedure: In port, boiler firing on automatic. On the round the water in the gauge glass stands a little higher than the remote level shows, and it does not move with it. Nothing is in alarm. The gauge glass is the only direct view of the water in the boiler; the remote level, the level control and the level alarms all hang on one transmitter. The glass is joined to the drum by a steam cock at the top and a water cock at the bottom and has a drain cock below. A choked passage gives a false level: with the water side choked the glass stands still and creeps up with the condensate, with the steam side choked it fills to the top. Blowing down proves each passage by itself. The glass is blown down every watch and whenever the two indications disagree.
+
+1. Compare the two indications for some minutes: the glass creeps up while the remote level stays, the difference is more than 5 %
+2. Steam side: shut the water cock, open the drain cock. Steam blows from the drain: the steam cock and its passage are clear
+3. Water side: shut the steam cock, open the water cock. Nothing blows: the water cock is choked
+4. Isolate the glass for the work: steam cock and water cock shut, drain open. Until it is back the remote level is the only indication
+5. Work order "Boiler gauge glass: clear the cocks and their passages" (the simulation may be run faster meanwhile)
+6. Prove the water side again: steam cock shut, water cock open, drain open. Water blows
+7. Glass back in service: drain shut, both cocks open. The water comes back at once and stands within 3 % of the remote level
+8. Remote level between 30 and 80 % throughout *(to hold throughout)*
+
 ### Emergency fire pump: weekly test at a light draught
 
 From the initial condition *In port - plant warm*, with this situation set when it is loaded from the page of the procedure: In port. The cargo has been discharged and ballast taken; the draught aft is less than half of the loaded draught, and the emergency fire pump in the steering gear room now stands above the water line. The fire main is not in use. The emergency fire pump is the pump that is left when the engine room is lost: it stands outside it, has its own sea suction and is fed from the emergency switchboard. It must be able to give two jets at the required pressure at any hydrant with the engine room section shut off, at any draught the ship can have. At a light draught it stands above the water line: the suction pipe has to be primed before it delivers, and the pressure at its suction is below the atmosphere. What is left of the atmosphere there, less the vapour pressure, is the NPSH available; it falls with the lift and with the flow. Where it meets the NPSH the pump requires, the flow ends, however many hoses are opened: the pump cavitates. The test is done on the deck main alone, with the isolating valve shut, because that is how the pump will have to work. A fire pump must not run long against a closed main: its power turns into heat in the casing.
@@ -1753,7 +1801,7 @@ From the initial condition *Full away at sea*, with this situation set when it i
 11. Drain receiver 2 in the same way
 12. Starting air above 25 bar *(to hold throughout)*
 
-## Malfunction library (329)
+## Malfunction library (334)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -1989,6 +2037,11 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Boiler heating surfaces fouled | variable | Uptake temperature well above the clean value at the same firing rate, oxygen normal, more fuel for the same steam; water washing |
 | Boiler feed control valve sticking | variable |  |
 | Boiler tube leakage | variable |  |
+| Boiler level transmitter reads high (reference leg losing its water) | variable | Remote level and gauge glass disagree: the controller shuts the feed valve although the water is going down; feed by hand on the glass, then refill the reference leg |
+| Boiler gauge glass: water cock choked | on/off | The level in the glass stands still or creeps up while the remote indication moves; no water blows from the drain with the steam cock shut |
+| Boiler gauge glass: steam cock choked | on/off | The glass fills to the top; no steam blows from the drain with the water cock shut |
+| Boiler feed pump 1 worn (wear rings) | variable | Feed pressure low and the feed valve wider open than usual for the same flow, at worst no feed at working pressure; change to pump 2 |
+| Steam traps blowing through | variable | Hotwell temperature high, vapour from its vent, more steam for the same heating; the hot feed water makes the feed pump cavitate |
 | Dump condenser tube leaking: sea water in the condensate | variable | Chlorides in the hotwell and in the boiler water rise |
 | Steam line leakage | variable |  |
 | Heating coil leak - oil in condensate | variable |  |
@@ -2156,7 +2209,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 | Provision Rooms Defrost Heaters: overload trip | on/off |  |
 
-## Alarm list (329)
+## Alarm list (331)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -2324,6 +2377,8 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | BLR-FO-TL | Boiler fuel temperature at the burner low (residual fuel) | < 105 | 30 |
 | BLR-TRIP | Boiler burner lock-out | status | 0 |
 | BLR-HW-L | Hotwell level low | < 0.2 | 5 |
+| BLR-HW-TH | Hotwell temperature high | > 95 | 60 |
+| BFW-PL | Boiler feed water pressure low | < 8 | 3 |
 | BLR-SAL | Condensate salinity high (salinometer of the hotwell) | > 15 | 30 |
 | BLR-OIL | Oil content in condensate high | > 10 | 5 |
 | EGE-TH | Exhaust gas economiser outlet temperature high (soot fire) | > 360 | 5 |

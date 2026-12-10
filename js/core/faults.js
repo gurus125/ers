@@ -150,6 +150,11 @@ add('blr_fo_htr', 'Steam', 'Boiler fuel heater failed', false, 'Residual fuel re
 add('blr_tube_foul', 'Steam', 'Boiler heating surfaces fouled', true, 'Uptake temperature well above the clean value at the same firing rate, oxygen normal, more fuel for the same steam; water washing');
 add('blr_feed_valve', 'Steam', 'Boiler feed control valve sticking');
 add('blr_tube_leak', 'Steam', 'Boiler tube leakage');
+add('blr_lvl_tx', 'Steam', 'Boiler level transmitter reads high (reference leg losing its water)', true, 'Remote level and gauge glass disagree: the controller shuts the feed valve although the water is going down; feed by hand on the glass, then refill the reference leg');
+add('gg_water_blocked', 'Steam', 'Boiler gauge glass: water cock choked', false, 'The level in the glass stands still or creeps up while the remote indication moves; no water blows from the drain with the steam cock shut');
+add('gg_steam_blocked', 'Steam', 'Boiler gauge glass: steam cock choked', false, 'The glass fills to the top; no steam blows from the drain with the water cock shut');
+add('bfw1_worn', 'Steam', 'Boiler feed pump 1 worn (wear rings)', true, 'Feed pressure low and the feed valve wider open than usual for the same flow, at worst no feed at working pressure; change to pump 2');
+add('stm_traps', 'Steam', 'Steam traps blowing through', true, 'Hotwell temperature high, vapour from its vent, more steam for the same heating; the hot feed water makes the feed pump cavitate');
 add('cond_leak', 'Steam', 'Dump condenser tube leaking: sea water in the condensate', true, 'Chlorides in the hotwell and in the boiler water rise');
 add('stm_leak', 'Steam', 'Steam line leakage');
 add('stm_coil_leak', 'Steam', 'Heating coil leak - oil in condensate');

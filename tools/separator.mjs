@@ -121,7 +121,7 @@ const backOn = (sim, k) => { sim.set(`m.hpur${k}.iso`, 0, 'Isolator closed'); si
   T('  ... never reaches its speed: alarm, no oil let into the bowl', a && p.ok === 0 && p.flow === 0 && p.n < 0.9, `${f0(p.n * SEP.rpm)} r/min`);
   const rest = lockOff(sim, 2), okJ = job(sim, 'clutch_hpur2'); sim.set('m.hpur2.iso', 0, 'Isolator closed'); sim.motor('hpur2', 'start'); sim.valve('hpur2Feed', 1); const t0 = s.t; const up = until(sim, (x) => x.fo.pur[1].ok === 1, 600, 1);
   T('  ... friction pads renewed: at speed and separating in the normal time', rest && okJ && up && s.t - t0 < SEP.tUp + 40, `${f0(s.t - t0)} s`);
-  const b = load('sea'), q = b.s; b.run(300); const e0 = q.fo.pur[0].eC; b.fault('pur_clutch1', 0.5); b.run(300);
+  const b = load('sea'), q = b.s; q.fo.pur[0].tc = 600; /* well away from the next discharge */ b.run(300); const e0 = q.fo.pur[0].eC; b.fault('pur_clutch1', 0.5); b.run(300);
   T('partly slipping clutch in service: bowl speed low alarm, still separating, fewer cat fines caught', q.fo.pur[0].n < 0.95 && q.fo.pur[0].n > 0.9 && q.fo.pur[0].eC < e0 - 0.015 && q.fo.pur[0].ok === 1 && al(q, 'FO-PUR1-N'), `${f0(q.fo.pur[0].n * SEP.rpm)} r/min, ${f0(e0 * 100)} → ${f0(q.fo.pur[0].eC * 100)} %`);
   const out = until(b, (x) => x.fo.pur[0].shots > 0 && x.fo.pur[0].ph === 'up', 4000, 2); b.run(900);
   T('  ... at the next discharge the bowl loses speed it cannot regain: the control unit lets no more oil in', out && q.fo.pur[0].ok === 0 && q.fo.pur[0].flow === 0 && q.fo.pur[0].n < 0.95, `${f0(q.fo.pur[0].n * SEP.rpm)} r/min`);

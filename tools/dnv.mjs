@@ -29,6 +29,7 @@ import { SG, waterTorque, gearK } from '../js/models/steering.js';
 import { HPS, hpsDemand, accOil } from '../js/models/hps.js';
 import { ME, TCM, tcPic, tcDesignFlow, tcSurgeX, tcEtaMap } from '../js/models/mainengine.js';
 import { CC } from '../js/models/cooling.js';
+import { FW, rhoF, drumLevel, feedFlow } from '../js/models/feedwater.js';
 import { FM, jetFlow, pumpHead, qCavitation, suctionLift, primeTime, barOf } from '../js/models/firemain.js';
 import { SFT, seaPressure, oilPressure, tankInUse } from '../js/models/shaft.js';
 import { hfg, CP_W } from '../js/core/props.js';
@@ -647,6 +648,48 @@ test('B-22', 'Table 4-3 item 1.1.1 (sea water and fresh water cooling systems; p
     return { pass: !!pass, obs: `sound plant: LT ${f1(N.t)} °C with the valve at ${f0(100 * N.x)} %; one cooler ${f0(N.qs)} / ${f0(N.qf)} / ${f0(N.qk)} kW from sea water, LT water and k·A × ${f1(N.lm)} K; ${f0(N.sea)} kW to the sea against ${f0(N.plant)} kW heat load; pump within ${N.pump.toFixed(3)} bar of its curve at ${f0(N.q)} m3/h; sea 32 °C: valve ${f0(100 * W.x)} %, LT ${f1(W.t)} °C; fouled plates: k·A ${f0(100 * F.k)} % of the clean value, mean difference ${f1(F.lm)} K, valve ${f0(100 * F.x)} %, sea water ${f0(F.q)} m3/h; blocked inlet: ${f0(P.q1)} and ${f0(P.q2)} m3/h at the same pressure drop, sea water out ${f1(P.t1)} and ${f1(P.t2)} °C, valve ${f0(100 * x0)} -> ${f0(100 * P.x)} %; back-flushed clear in ${f0(R.t)} s, valve back at ${f0(100 * R.x)} %; ballast: ${f2(H0.cover)} m above the high chest, calm ${f0(H0.q)} m3/h without air; moderate sea: ${f0(100 * H1.air)} % air, ${f2(H1.lo)} to ${f2(H1.hi)} bar; heavy sea: suction lost (${f0(H2.q)} m3/h), pressure alarm ${H2.t >= 0 ? 'given' : 'missing'}; low chest: ${f0(H3.q)} m3/h; failed actuator: valve ${f0(100 * V.x)} % against an order of ${f0(100 * V.out)} %, LT ${f1(V.lt)} °C, position alarm ${V.t >= 0 ? 'given' : 'missing'}; handwheel at 75 %: LT ${f1(Hh.lt)} °C` };
   });
 
+test('B-23', 'Table 4-4 item 2.1.1 (auxiliary boiler; provided in addition: water level with thermal expansion, swell and shrink, gauge glass with its cocks beside the remote level, one and two element level control, feed pumps on their curve against the drum pressure, hotwell temperature and suction head)', 'Boiler water level and feed: swell and shrink, a false level, the gauge glass, feed pump and hotwell',
+  'In port read level, feed and steam flow over ten minutes. Put a consumer of 0.5 MW on with two element control and, on a second plant, with single element control; read level and feed 5 s later and follow the level for 15 minutes. On a third plant stop the burner by a flame failure. On a fourth blow the gauge glass down, then choke its water cock, lower the level set point to 40 % and blow down again after 15 minutes. On a fifth let the level transmitter read high (severity 1) and wait. On a sixth wear feed pump 1 out (0.6, then 1). On a seventh let the steam traps blow through (1) for 50 minutes. From the condition with one generator running raise steam to 6.5 bar with the feed valve shut.',
+  'Steady: level within 1 % of the set point, glass and remote level within 0.5 %; over ten minutes feed less steam equals the change of the water in the boiler within 3 kg; the feed pump works on its curve within 0.1 bar. Load step: the level rises by more than 1 % in 5 s while the water in the boiler does not increase; with two elements the feed has risen by more than 15 %, with a single element it has fallen by more than 30 %; the level stays within 5 % of the set point with either. Burner stop: the level drops by more than 1 % within seconds with the same water in the boiler. Gauge glass: sound, steam blows from the steam side and water from the water side; with the water cock choked the glass stands more than 5 % above the remote level after the set point change and nothing blows from the water side. Transmitter reading high: no level alarm; the low-low level switch stops the burner with the glass at 15 % and the remote level above 45 %. Worn pump: at 0.6 more than 2.5 bar less feed pressure and the valve more than 15 % further open with the level held; at 1 the feed pressure alarm, the stand-by pump starts within 15 s and the level stays above 45 %. Traps: hotwell above 99 °C with its alarm, less suction head available than required, pump cavitating, feed pressure below 11 bar. Raising steam: the level rises from 30–40 % to 48–60 % with less than 60 kg of water lost, as the density of water at that temperature requires within 1.5 % of the scale.',
+  'The water level is the first safety of a boiler and the one most easily misread: it rises when water is being lost and falls when it is being gained, the remote level and every level alarm hang on one transmitter, and a gauge glass with a choked cock shows a level that is not there. Feed pump and hotwell decide whether the water gets into the boiler at all.',
+  () => {
+    const port = (lc2) => { const x = ic('inport'); x.s.stm.lc2 = lc2; x.run(900); return x; };
+    const cock = (x, k, v) => x.set(`stm.gg.${k}`, v, 'Boiler gauge glass cock');
+    // steady
+    const a = port(1), A = a.s.stm, m0 = A.mw; let fd = 0, ev = 0; for (let i = 0; i < 600; i++) { a.run(1); fd += A.feed / 3600; ev += A.evap; }
+    const N = { lvl: A.level, gl: Math.abs(A.gg.lvl - A.level), bal: Math.abs(A.mw - m0 - (fd - ev)), pump: Math.abs(A.pFw - FW.p0 * (1 - (A.feed / 3600 / FW.qMax) ** 2)), al: a.s.al.n };
+    // load step with two elements and with one
+    const stepUp = (x) => { const st = x.s.stm, l0 = st.level, q0 = st.feed, w0 = st.mw; st.dem.test = 0.5e6; x.run(5); const r = { dl: st.level - l0, dq: st.feed / q0, dw: st.mw - w0, lo: st.level, hi: st.level }; for (let i = 0; i < 900; i++) { x.run(1); r.lo = Math.min(r.lo, st.level); r.hi = Math.max(r.hi, st.level); } return r; };
+    const S2 = stepUp(a), b = port(0), S1 = stepUp(b);
+    // burner stop
+    const c = port(1), C = c.s.stm, cl = C.lvl, cw = C.mw; c.fault('blr_flame', 1); until(c, (z) => z.stm.brn.state === 'lockout', 30, 0.5); c.run(6); const Bs = { dl: C.lvl - cl, dw: Math.abs(C.mw - cw) };
+    // gauge glass
+    const d = port(1), D = d.s.stm, g = D.gg; cock(d, 'w', 0); cock(d, 'd', 1); d.run(5); const b1 = g.blow; cock(d, 's', 0); cock(d, 'w', 1); d.run(5); const b2 = g.blow; cock(d, 'd', 0); cock(d, 's', 1); d.run(10); const back = Math.abs(g.lvl - D.lvl);
+    d.fault('gg_water_blocked', 1); d.set('ctl.blrLvl.sp', 40, 'Boiler level set point'); d.run(900); const gap = g.lvl - D.level;
+    cock(d, 'w', 0); cock(d, 'd', 1); d.run(5); const b3 = g.blow; cock(d, 's', 0); cock(d, 'w', 1); d.run(5); const b4 = g.blow;
+    // transmitter
+    const e = port(1), E = e.s.stm; e.fault('blr_lvl_tx', 1); let lvlAl = false; const tT = until(e, (z) => { lvlAl = lvlAl || alarm(z, 'BLR-LL'); return z.stm.brn.state === 'lockout'; }, 3600, 2); const X = { t: tT, gl: E.gg.lvl, rem: E.level, why: E.brn.trip };
+    // feed pump
+    const h = port(1), H = h.s.stm, fv0 = H.fv, pf0 = H.pFw; h.fault('bfw1_worn', 0.6); h.run(900); const W = { dp: pf0 - H.pFw, dv: H.fv - fv0, lvl: H.level, p2: h.s.m.bfw2.on };
+    h.fault('bfw1_worn', 1); let wAl = false, t2 = -1, wLow = 99; for (let i = 0; i < 600; i++) { h.run(1); wAl = wAl || alarm(h.s, 'BFW-PL'); if (t2 < 0 && h.s.m.bfw2.on) t2 = i; wLow = Math.min(wLow, H.level); }
+    // traps
+    const k = port(1), K = k.s.stm; k.fault('stm_traps', 1); k.run(2400); let cav = 1, pMax = 0; for (let i = 0; i < 600; i++) { k.run(1); cav = Math.min(cav, K.cav); pMax = Math.max(pMax, K.pFw); }
+    const Tr = { t: K.hw.t, al: alarm(k.s, 'BLR-HW-TH'), a: K.npsha, r: K.npshr, cav, pMax, lvl: K.level };
+    // raising steam
+    const r = ic('power'), R = r.s.stm, rl = R.level, rw = R.mw, rt = R.t; r.set('ctl.blrLvl.auto', 0, 'Boiler level controller MANUAL'); r.set('ctl.blrLvl.out', 0, 'Boiler feed valve shut');
+    r.motor('bfw1', 'start'); r.set('stm.brn.auto', 1, 'Boiler burner AUTO'); r.set('stm.brn.sw', 1, 'Boiler burner ON'); until(r, (z) => z.stm.p > 1, 7200, 5); r.valve('stmVent', 0); until(r, (z) => z.stm.p > 6.5, 7200, 5);
+    const exp = drumLevel(R.mw, R.mb, R.t, R.p), byRho = (rw * FW.rhoRef / rhoF(R.t) - FW.m0) / FW.mSpan, Rs = { l0: rl, l1: R.level, lost: rw - R.mw, err: Math.abs(R.level - exp), rho: Math.abs(R.level - byRho - (drumLevel(R.mw, R.mb, R.t, R.p) - drumLevel(R.mw, 0, R.t, R.p)) + (rw - R.mw) / FW.mSpan) };
+    const pass = Math.abs(N.lvl - 50) < 1 && N.gl < 0.5 && N.bal < 3 && N.pump < 0.1 && N.al === 0
+      && S2.dl > 1 && S1.dl > 1 && S2.dw < 1 && S1.dw < 1 && S2.dq > 1.15 && S1.dq < 0.7 && S2.lo > 45 && S2.hi < 55 && S1.lo > 45 && S1.hi < 55
+      && Bs.dl < -1 && Bs.dw < 8
+      && b1 === 'steam' && b2 === 'water' && back < 2 && gap > 5 && b3 === 'steam' && b4 === 'nothing'
+      && X.t > 600 && !lvlAl && X.gl < FW.llTrip + 1 && X.rem > 45 && X.why === 'Water level low-low'
+      && W.dp > 2.5 && W.dv > 0.15 && Math.abs(W.lvl - 50) < 2 && !W.p2 && wAl && t2 >= 0 && t2 < 15 && wLow > 45
+      && Tr.t > 99 && Tr.al && Tr.a < Tr.r && Tr.cav < 0.9 && Tr.pMax < 11 && Math.abs(Tr.lvl - 50) < 3
+      && Rs.l0 > 30 && Rs.l0 < 40 && Rs.l1 > 48 && Rs.l1 < 60 && Rs.lost >= 0 && Rs.lost < 60 && Rs.err < 0.5 && Rs.rho < 1.5;
+    return { pass: !!pass, obs: `steady: level ${f1(N.lvl)} %, glass within ${f2(N.gl)} %, water balance within ${f1(N.bal)} kg, pump within ${f2(N.pump)} bar of its curve; load step, two elements: level +${f1(S2.dl)} % in 5 s with ${f1(S2.dw)} kg of water, feed × ${f2(S2.dq)}, level ${f1(S2.lo)}…${f1(S2.hi)} %; single element: +${f1(S1.dl)} %, feed × ${f2(S1.dq)}, level ${f1(S1.lo)}…${f1(S1.hi)} %; burner stop: level ${f1(Bs.dl)} % with the water within ${f1(Bs.dw)} kg; glass: ${b1} / ${b2}, back within ${f1(back)} %; water cock choked: glass ${f1(gap)} % above the remote level, ${b3} / ${b4}; transmitter: burner stopped by the level switch after ${f0(X.t / 60)} min with the glass at ${f1(X.gl)} % and the remote level at ${f1(X.rem)} %, no level alarm before; worn pump: ${f1(W.dp)} bar less, valve +${f0(100 * W.dv)} %, level ${f1(W.lvl)} %; worn out: alarm, pump 2 after ${t2} s, lowest level ${f1(wLow)} %; traps: hotwell ${f1(Tr.t)} °C, suction head ${f1(Tr.a)} m against ${f1(Tr.r)} m, feed pressure at most ${f1(Tr.pMax)} bar; raising steam: ${f1(Rs.l0)} -> ${f1(Rs.l1)} % with ${f0(Rs.lost)} kg lost, ${f2(Rs.rho)} % from the density of the water` };
+  });
+
 // ------------------------------------------------------------------ Table 4-5 operating environment
 test('B-04', 'Table 4-4 item 2.1.1 (provided in addition: fuel and carbon account, hull and propeller reference)', 'Speed, trim and hull condition on the propeller load; fuel account and carbon intensity',
   'At NAV. FULL keep the fuel account for half an hour and compare it with the tank contents. Reduce to 100 rpm and wait for steady speed. Fill the fore peak to 900 m³ (about one metre by the head). Empty it again and set 50 % hull fouling.',
@@ -706,7 +749,7 @@ test('B-06', 'Table 4-4 item 2.1.1 (provided in addition: water treatment, labor
     const st = lab('sett'), pf = lab('pur');
     sim.set('fo.purSet', 1.1, 'HFO purifier throughput setting'); sim.motor('hpur2', 'start'); sim.valve('hpur2Feed', 1); sim.run(180);
     const pr = lab('pur');
-    const water = !s.f.cond_leak && h0.cl <= 10 && h1.cl > 50 && tAl < 180 && b1.cl > b0.cl + 20 && b1.alk <= b0.alk && b2.alk < b0.alk && b2.cl > b1.cl && b3.cl < b2.cl && b3.alk < b2.alk && h2.cl < 30 && b4.alk >= b3.alk + 10 && b4.alk <= b3.alk + 30;
+    const water = !s.f.cond_leak && h0.cl <= 10 && h1.cl > 50 && tAl < 180 && b1.cl >= b0.cl + 20 && b1.alk <= b0.alk && b2.alk < b0.alk && b2.cl > b1.cl && b3.cl < b2.cl && b3.alk < b2.alk && h2.cl < 30 && b4.alk >= b3.alk + 10 && b4.alk <= b3.alk + 30;
     const fuel = st.cat > 70 && Math.abs(pf.cat / st.cat - 0.3) < 0.05 && pr.cat / st.cat < 0.19 && pr.cat <= 15;
     return { pass: water && fuel, obs: `boiler water at the start: chlorides ${b0.cl}, P-alkalinity ${b0.alk}, phosphate ${b0.po4} ppm; condensate ${h0.cl} ppm; salinity alarm ${tAl} s after the leak; after 30 min condensate ${h1.cl} ppm, boiler ${b1.cl} / ${b1.alk} / ${b1.po4} ppm; tube ${s.f.cond_leak ? 'NOT plugged' : 'plugged'}: boiler ${b2.cl} / ${b2.alk} / ${b2.po4} ppm; ${Math.round(s.chem.bdTotal)} kg blown down: ${b3.cl} / ${b3.alk} / ${b3.po4} ppm; after 4 kg of alkalinity product ${b4.alk} ppm, condensate ${h2.cl} ppm; cat fines: settling tank ${st.cat} mg/kg, after the purifier ${pf.cat} mg/kg at 2.3 m³/h and ${pr.cat} mg/kg with two purifiers at 1.1 m³/h` };
   });

@@ -43,10 +43,12 @@ const PLAYS = {
     wait((s) => s.el.edg.phase === 'stop', 300);
   },
   steam({ sim, wait }) {
+    sim.set('ctl.blrLvl.auto', 0, 'Boiler level controller MANUAL'); sim.set('ctl.blrLvl.out', 0, 'Boiler feed valve shut');
     sim.motor('bfw1', 'start'); sim.motor('bfw2', 'stby');
     sim.set('stm.brn.auto', 1, 'Burner AUTO'); sim.set('stm.brn.sw', 1, 'Burner ON');
     wait((s) => s.stm.p > 1, 3000, 5); sim.valve('stmVent', 0);
     wait((s) => s.stm.p > 4, 3000, 5); sim.valve('stmMain', 1);
+    sim.set('ctl.blrLvl.auto', 1, 'Boiler level controller AUTO');
     for (const v of ['stmSett', 'stmServ', 'stmTrace', 'stmPur']) sim.valve(v, 1);
     sim.motor('hpur1', 'start'); sim.run(40); sim.valve('hpur1Feed', 1);
   },
@@ -417,6 +419,20 @@ const PLAYS = {
     wait(done('strlow'), 3600, 5);
     // deep water and a rising sea: the high chest has less than a metre of water above it. Back to the low one.
     at(1000); sim.valve('swLow', 1, 'Low sea suction'); sim.run(5); sim.valve('swHigh', 0, 'High sea suction');
+  },
+  drumlevel({ sim, at, wait, report }) {
+    const done = (id) => (s) => s.mt.hist.some((r) => r.id === id && r.res === 'done');
+    const cock = (k, v) => sim.set(`stm.gg.${k}`, v, 'Boiler gauge glass cock');
+    // blow the glass down: steam side, water side, back in service
+    at(40); cock('w', 0); cock('d', 1); sim.run(8); cock('s', 0); cock('w', 1); sim.run(8); cock('d', 0); cock('s', 1); sim.run(20);
+    // glass and remote level drift apart: the remote reads high. Feed by hand on the glass.
+    wait((s) => s.stm.level - s.stm.gg.lvl > 6, 900, 5); report('blr_lvl_tx');
+    sim.set('ctl.blrLvl.auto', 0, 'Boiler level controller MANUAL');
+    const feed = () => { const s = sim.s, u = Math.min(1, Math.max(0, s.stm.steam / 3600 / 1.5 + 0.03 * (50 - s.stm.gg.lvl))); sim.set('ctl.blrLvl.out', Math.round(u * 50) / 50, 'Boiler feed valve by hand'); };
+    feed(); sim.set('mt.req', 'start:blrlvltx', 'Permit to work signed');
+    for (let i = 0; i < 400 && !done('blrlvltx')(sim.s); i++) { sim.run(10); feed(); }
+    for (let i = 0; i < 12; i++) { sim.run(10); feed(); }
+    sim.set('ctl.blrLvl.auto', 1, 'Boiler level controller AUTO');
   },
   combustion({ sim, at, wait, report }) {
     const done = (id) => (s) => s.mt.hist.some((r) => r.id === id && r.res === 'done'), permit = (id) => { sim.set('mt.req', 'start:' + id, 'Permit to work signed'); sim.run(2); };

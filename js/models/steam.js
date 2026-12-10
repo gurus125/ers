@@ -3,18 +3,21 @@
 //  Drum energy balance on saturated water + metal:
 //    (M_w c_w + C_metal) dT/dt = Q_burner + Q_ege - m_steam h_fg(T) - m_feed c_w (T - T_feed) - Q_loss
 //  with drum pressure p = p_sat(T) (Antoine equation) and latent heat from the Watson relation.
+//  Water level, feed pumps, feed regulating valve, gauge glass and hotwell temperature: feedwater.js.
 import { clamp, lag, pid, newCtl, sat01 } from '../core/util.js';
 import { pSat, tSat, hfg, CP_W, CP_GAS } from '../core/props.js';
 import { newCmb, stepCombustion } from './boiler.js';
+import { FW, drumLevel, feedFlow, feedPumps, npshAvail, npshReq, newFeed, stepGlass } from './feedwater.js';
 
 export const STM = { qBurner: 2.2e6, eff: 0.85, mwNom: 4000, cMetal: 2.5e6, pSet: 7.0, pCutIn: 6.0, pCutOut: 7.5, pDump: 7.7, pSv: 8.6, tServo: 30 };
 
 export function initSteam(s) {
   s.stm = {
-    t: 30, p: 0, pHdr: 0, mw: 3900, level: 45, steam: 0, demand: 0, feed: 0, dem: {},
+    t: 30, p: 0, pHdr: 0, mw: FW.mFill, level: 35, steam: 0, demand: 0, feed: 0, dem: {},
     brn: { state: 'off', t: 0, load: 0, auto: 0, sw: 0, trip: '', manLoad: 0.3 }, cmb: newCmb(),
-    hw: { level: 0.6, t: 40 }, egeQ: 0, egeSoot: 0.05, tEgeOut: 30, dump: 0, sv: 0, mFuel: 0, qDump: 0, sootBlow: 0, oilCont: 0,
+    hw: { level: 0.6, t: 40, vap: 0 }, egeQ: 0, egeSoot: 0.05, tEgeOut: 30, dump: 0, sv: 0, mFuel: 0, qDump: 0, sootBlow: 0, oilCont: 0,
   };
+  Object.assign(s.stm, newFeed());
   s.ctl.blrLvl = newCtl(50, 0);
   s.ctl.blrP = newCtl(STM.pSet, 0.3);
   Object.assign(s.v, { stmMain: 0, stmVent: 1, hwMake: 1, blrFeedV: 1, blrBlow: 0, hwDrain: 0 });
@@ -30,7 +33,7 @@ export function stepSteam(s, dt) {
   st.pHdr = lag(st.pHdr, v.stmMain ? st.p : 0, 4, dt);
 
   // ---------------- burner management ----------------
-  const lvlLL = st.level < 15;
+  const lvlLL = st.lvl < FW.llTrip;                                    // level switch of its own, not the transmitter
   const fuelOk = s.fo.blrOk && m.bfp.on;
   const lock = (why) => { b.state = 'lockout'; b.trip = why; b.load = 0; m.bfp.cmd = 0; };
   if (b.state !== 'off' && b.state !== 'lockout') {
@@ -97,6 +100,8 @@ export function stepSteam(s, dt) {
   const h = hfg(T);
   let ms = st.p > 0.05 ? qDem / h : 0;
   st.demand = ms * 3600;
+  const trap = (f.stm_traps || 0) * FW.trap * sat01(st.pHdr / 3);       // live steam through leaking traps into the condensate
+  ms += trap;
   if (st.sootBlow > 0 && st.pHdr > 4) ms += 0.15;
   // atmospheric vent while raising steam
   if (v.stmVent && st.p > 0) ms += 0.02 * Math.sqrt(st.p);
@@ -108,24 +113,46 @@ export function stepSteam(s, dt) {
   const msTot = ms + dump + sv + leak;
   st.steam = lag(st.steam, msTot * 3600, 3, dt);
 
-  // ---------------- feed water ----------------
-  const hw = st.hw;
-  st.level = (st.mw - 3000) / 20 + 5 * sat01(msTot / 0.5)            // % with swell
+  // ---------------- water level in the drum ----------------
+  const hw = st.hw, c = s.ctl.blrLvl;
+  const mFw0 = st.feed / 3600;
+  const gCond = (mFw0 * CP_W * Math.max(T - hw.t, 0)) / h;             // steam the colder feed condenses [kg/s]
+  const gFlash = clamp((-st.dTdt * st.cDrum) / h, 0, msTot + gCond);    // steam from the heat stored in the water while the pressure falls
+  const gen = st.p > 0.02 ? Math.max(msTot - gFlash - FW.sigma * gCond, 0) + FW.wFlash * gFlash : 0;
+  st.mb = lag(st.mb, FW.tauB * gen, FW.tauB, dt);
+  st.lvl = drumLevel(st.mw, st.mb, T, st.p)
     + 9 * cw.carry * sat01(msTot / 0.3) * Math.sin(s.t * 0.9) * Math.sin(s.t * 0.23);   // foaming water: the level cannot be read steadily
-  const nFw = m.bfw1.on + m.bfw2.on;
-  const uf = pid(s.ctl.blrLvl, st.level, dt, { kp: 0.04, ti: 60, rev: false });
-  const mFw = nFw && hw.level > 0.04 && v.blrFeedV ? uf * 1.3 * (1 - 0.7 * (f.blr_feed_valve || 0)) : 0;
+  st.level = clamp(lag(st.level, st.lvl + FW.txDrift * (f.blr_lvl_tx || 0), FW.tauTx, dt), 0, 100);   // remote indication
+  stepGlass(st, f, dt);
+
+  // ---------------- feed water ----------------
+  let uf = pid(c, st.level, dt, { kp: FW.kp, ti: FW.ti, rev: false });
+  st.msSlow = lag(st.msSlow, st.steam / 3600, FW.tauFf, dt);
+  // two-element control: a change of the steam flow moves the feed valve at once, the level controller trims
+  if (c.auto && st.lc2) uf = clamp(uf + (st.steam / 3600 - st.msSlow) / FW.qNom, 0, 1);
+  st.fv = uf;
+  const fp = feedPumps(s), nFw = fp.n;
+  st.npsha = npshAvail(hw.t, hw.level, mFw0); st.npshr = npshReq(mFw0 / Math.max(nFw, 1));
+  st.cav = lag(st.cav, nFw ? sat01((st.npsha - 0.7 * st.npshr) / (0.3 * st.npshr)) : 1, 2, dt);
+  const p0 = fp.p0 * (0.3 + 0.7 * st.cav * (st.cav < 0.98 ? 1 + 0.06 * Math.sin(s.t * 7.3) : 1));   // a cavitating pump loses its pressure
+  const kv = FW.kv * uf * (1 - 0.7 * (f.blr_feed_valve || 0)) * (v.blrFeedV ? 1 : 0);
+  const mFw = nFw && hw.level > 0.04 ? feedFlow(p0, fp.qm, kv, st.p) : 0;
+  st.pFw = lag(st.pFw, nFw ? p0 * (1 - (mFw / fp.qm) ** 2) : 0, 1, dt);
   st.feed = mFw * 3600;
   const tubeLeak = (f.blr_tube_leak || 0) * 0.15;
   const bd = (v.blrBlow || 0) * 0.3 * Math.sqrt(sat01(st.p / 7));      // blow-down to the bilge well / overboard [kg/s]
   st.mw = clamp(st.mw + (mFw - msTot - tubeLeak - bd) * dt, 0, 5600);
   st.bd = bd; st.evap = msTot;
-  // hotwell: condensate returns, make-up from fresh water
-  const ret = 0.92 * ms + dump;
+  // hotwell: condensate returns, make-up from fresh water; its temperature from the heat of what comes in
+  const cond = 0.92 * (ms - trap), ret = cond + dump + trap;
   const mk = v.hwMake && hw.level < 0.5 && s.fw.p > 2 ? 0.5 : 0;
   const dr = v.hwDrain && hw.level > 0.02 ? 2.0 : 0;                    // drain to the bilge well: to get rid of contaminated condensate
-  hw.level = clamp(hw.level + ((ret + mk - mFw - dr) / 3000) * dt, 0, 1);
-  hw.t = lag(hw.t, ret > 0.01 ? 88 : Math.max(env.tER, hw.t - 0.001), 600, dt);
+  const Mh = Math.max(FW.mHw * hw.level, 150);
+  hw.t += ((CP_W * (cond * (FW.tCond - hw.t) + dump * (FW.tDump - hw.t) + mk * (env.tER - 4 - hw.t)) + trap * (2.257e6 + CP_W * (100 - hw.t))
+    - FW.hwUA * (hw.t - env.tER)) / (Mh * CP_W)) * dt;
+  hw.vap = 0;
+  if (hw.t > FW.tBoil) { hw.vap = ((hw.t - FW.tBoil) * Mh * CP_W) / 2.257e6 / dt; hw.t = FW.tBoil; }   // boiling: the surplus leaves by the vent
+  hw.level = clamp(hw.level + ((ret + mk - mFw - dr - hw.vap) / FW.mHw) * dt, 0, 1);
   s.fw.use += mk * dt;
   st.ret = ret; st.mk = mk;
   st.oilCont = lag(st.oilCont, (f.stm_coil_leak || 0) * 30, 120, dt);     // ppm oil in condensate
@@ -135,4 +162,5 @@ export function stepSteam(s, dt) {
   const qLoss = 900 * (T - env.tER);
   const dT = (qB + qE - msTot * h - mFw * CP_W * (T - hw.t) - qLoss) / C;
   st.t = clamp(T + dT * dt, 5, 215);
+  st.dTdt = dT; st.cDrum = C;
 }

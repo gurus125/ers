@@ -1006,6 +1006,38 @@ export const SCENARIOS = [
       { text: 'LT cooling water never above 40 °C', pts: 15, maintain: true, check: (s) => s.lt.tSup < 40 },
     ],
   },
+  {
+    id: 'drumlevel', title: '41. Boiler in port: a water level that lies', level: 'Operational', ic: 'inport', minutes: 40,
+    stcw: 'A-III/1 · operate main and auxiliary machinery and associated control systems · maintain a safe engineering watch · A-III/2 · detect and identify the cause of machinery malfunctions',
+    brief: 'In port, the auxiliary boiler carries the fuel heating and will soon get the steam for tank cleaning on deck as well. The chief engineer wants the gauge glass blown down before the load comes on. Keep water in the boiler and steam on the line. The remote level is what the controller sees; the gauge glass is what is in the drum.',
+    hints: [
+      'Page "Boiler water level & feed". Blowing the glass down: water cock shut and drain open, steam must blow; steam cock shut and water cock open, water must blow; drain shut, both cocks open, the water comes back at once.',
+      'Compare the glass with the remote level every few minutes. They belong within a few per cent of each other.',
+      'If the remote level reads high, the controller shuts the feed valve while the water goes down. No level alarm will come: the alarms hang on the same transmitter. Only the low-low level switch is separate, and it stops the burner.',
+      'Take the level controller in MANUAL and feed on the glass: open the valve until the feed flow is a little above the steam flow, then match the two.',
+      'The transmitter is repaired with the controller in MANUAL (maintenance work order). Back to AUTO when glass and remote agree.',
+      'When a large consumer comes on the level first rises (swell) although water is being lost. Do not answer a swell by shutting the feed.',
+    ],
+    setup: (sim) => { const s = sim.s; s.stm.gg = { s: 1, w: 1, d: 0, lvl: s.stm.lvl, blow: '', seen: 0 }; s.stm.lc2 = 1; delete s.stm.dem.deck; },
+    events: [{ at: 20, run: (sim) => sim.log('CHIEF ENGINEER Blow the gauge glass down now and compare it with the remote level. Deck wants steam for tank cleaning in five minutes.', 'msg') },
+      // the reference leg of the transmitter goes on losing water until it is refilled
+      { at: 60, run: fault('blr_lvl_tx', 0.2) }, ...[[200, 0.4], [380, 0.6], [560, 0.8], [740, 1]].map(([at, sev]) => ({ at, run: (sim) => { if (sim.s.f.blr_lvl_tx) sim.fault('blr_lvl_tx', sev); } })),
+      { at: 300, run: (sim) => { sim.s.stm.dem.deck = 0.3e6; sim.log('DECK Tank cleaning heater on steam.', 'msg'); } }],
+    tick: (sim, st) => {
+      const s = sim.s;
+      if (s.f.blr_lvl_tx && !s.scn.fx) s.scn.fx = 1;                                   // the fault has been there
+      if (!st.ph && st.reports.some((r) => r.id === 'blr_lvl_tx' && r.ok)) { st.ph = 1; sim.log('CHIEF ENGINEER Transmitter reading high, understood. Feed her by hand on the glass and get the reference leg refilled.', 'msg'); }
+    },
+    diag: ['blr_lvl_tx'],
+    tasks: [
+      { text: 'Gauge glass blown down: steam side and water side each proved, then drain shut and both cocks open', pts: 15, check: (s) => (s.stm.gg.seen & 3) === 3 && !!s.stm.gg.s && !!s.stm.gg.w && !s.stm.gg.d },
+      { text: 'Water level in the drum never below 25 %', pts: 25, maintain: true, check: (s) => s.stm.lvl > 25 },
+      { text: 'No burner trip', pts: 15, maintain: true, check: (s) => s.stm.brn.state !== 'lockout' },
+      { text: 'Level transmitter put right', pts: 20, from: 60, check: (s) => !!s.scn.fx && !s.f.blr_lvl_tx },
+      { text: 'Level control back in AUTO: glass and remote level agree, water level between 40 and 60 %', pts: 15, from: 60, check: (s) => !!s.scn.fx && !s.f.blr_lvl_tx && !!s.ctl.blrLvl.auto && Math.abs(s.stm.gg.lvl - s.stm.level) < 3 && s.stm.lvl > 40 && s.stm.lvl < 60 },
+      { text: 'Steam pressure never below 5 bar', pts: 10, maintain: true, check: (s) => s.stm.p > 5 },
+    ],
+  },
 ];
 
 const cmpGood = (s, i) => { const c = s.air.c[i]; return !!c.ld && c.tOn > 120 && c.pI > 4 && c.pI < 6 && c.tHp < 185 && c.tHp > 120; };

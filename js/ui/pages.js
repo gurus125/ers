@@ -19,6 +19,7 @@ import { separator } from './pages/separator.js';
 import { compressor } from './pages/compressor.js';
 import { fwg } from './pages/fwg.js';
 import { boiler } from './pages/boiler.js';
+import { feedwater } from './pages/feedwater.js';
 import { steering } from './pages/steering.js';
 import { hps } from './pages/hps.js';
 import { shaft } from './pages/shaft.js';
@@ -67,6 +68,7 @@ export const PAGES = [
   P('compressor', 'Systems', 'Starting air compressors', compressor),
   P('steam', 'Systems', 'Steam plant', steam, ['STEAM']),
   P('boiler', 'Systems', 'Boiler combustion', boiler),
+  P('feed', 'Systems', 'Boiler water level & feed', feedwater, ['STEAM']),
   P('lab', 'Systems', 'Water treatment & laboratory', lab),
   P('bilge', 'Systems', 'Bilge & OWS', bilge, ['AUX']),
   P('orb', 'Systems', 'Oil Record Book', orb),

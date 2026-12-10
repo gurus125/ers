@@ -146,6 +146,10 @@ J('blrdamp', 'Steam', 'Boiler burner: reset the air damper linkage, combustion t
 J('blratom', 'Steam', 'Boiler burner: renew the atomiser', 1, [BLR_OFF], ['blr_atom']);
 J('blrhtr', 'Steam', 'Boiler fuel heater: renew the element', 1.5, [BLR_OFF], ['blr_fo_htr']);
 J('blrfeed', 'Steam', 'Boiler feed control valve: overhaul', 1.5, [['Boiler level controller in MANUAL', (s) => !s.ctl.blrLvl.auto]], ['blr_feed_valve']);
+J('blrlvltx', 'Steam', 'Boiler level transmitter: refill the reference leg, compare with the gauge glass', 0.7, [['Boiler level controller in MANUAL', (s) => !s.ctl.blrLvl.auto]], ['blr_lvl_tx']);
+J('ggcocks', 'Steam', 'Boiler gauge glass: clear the cocks and their passages', 0.5, [['Steam cock and water cock of the gauge glass shut, drain cock open', (s) => !s.stm.gg.s && !s.stm.gg.w && !!s.stm.gg.d]], ['gg_water_blocked', 'gg_steam_blocked']);
+J('bfw1oh', 'Steam', 'Boiler feed pump 1: renew the wear rings', 4, [locked('bfw1')], ['bfw1_worn']);
+J('traps', 'Steam', 'Steam traps: overhaul the traps that blow through', 2, [], ['stm_traps']);
 J('blrtube', 'Steam', 'Boiler: plug the leaking tube', 10, [BLR_OFF, BLR_COLD, shut('stmMain', 'Boiler main steam stop valve'), shut('blrFeedV', 'Boiler feed valve')], ['blr_tube_leak']);
 J('condleak', 'Steam', 'Dump condenser: find and plug the leaking tube', 3, [['No steam dumped to the condenser', (s) => !(s.stm.dump > 0)]], ['cond_leak']);
 J('descale', 'Steam', 'Boiler: chemical cleaning of the water side (scale)', 8, [BLR_OFF, BLR_COLD], [], { done: (s) => { s.chem.blr.scale = 0; } });

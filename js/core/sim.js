@@ -7,6 +7,7 @@ import { initMEC, stepMEC, upgradeMEC } from '../models/mecontrol.js';
 import { initShip, stepShip } from '../models/ship.js';
 import { initEL, stepEL, genStart, genStop, genEstop, genClose, genOpen, genReset, upgradeEL } from '../models/electrical.js';
 import { initCooling, stepCooling, upgradeCooling } from '../models/cooling.js';
+import { FW, upgradeFeed } from '../models/feedwater.js';
 import { initLube, stepLube, upgradeLube } from '../models/lube.js';
 import { initFuel, stepFuel, upgradeFuel } from '../models/fuel.js';
 import { upgradeSeparators } from '../models/separator.js';
@@ -40,7 +41,7 @@ export const DT = 0.05;
 const PAIRS = [
   ['swp1', 'swp2', (s) => s.sw.p, 1.0], ['ltp1', 'ltp2', (s) => s.lt.p, 1.4], ['jwp1', 'jwp2', (s) => s.ht.p, 1.8],
   ['lop1', 'lop2', (s) => s.lo.pIn, 1.8], ['fsp1', 'fsp2', (s) => s.fo.pSup, 3.0], ['fcp1', 'fcp2', (s) => s.fo.eng.p, 5.5],
-  ['bfw1', 'bfw2', (s) => 9, 0], ['egc1', 'egc2', (s) => 9, 0], ['sgp1', 'sgp2', (s) => 9, 0],
+  ['bfw1', 'bfw2', (s) => s.stm.pFw, FW.pLow], ['egc1', 'egc2', (s) => 9, 0], ['sgp1', 'sgp2', (s) => 9, 0],
 ];
 
 export function coldState() {
@@ -269,6 +270,7 @@ export class Sim {
     upgradeShaft(s);                                                    // states saved before 1.28.0
     upgradeFiremain(s);                                                 // states saved before 1.30.0
     upgradeCooling(s);
+    upgradeFeed(s);                                                     // states saved before 1.32.0
     if (s.fo.sett.cat === undefined) upgradeFuel(s.fo);
     if (s.fo.pur[0].n === undefined || s.fo.sett.rho === undefined) upgradeSeparators(s);
     if (s.lo.frf === undefined) upgradeLube(s.lo, s.v);             // states saved before the cylinder oil feed rate control

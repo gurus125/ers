@@ -7,6 +7,59 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.32.0 – 2026-12-09
+
+Boiler water level and feed system.
+
+The drum level was the water mass on a scale with a fixed allowance for swell, the feed flow
+was the valve position times a constant, and the hotwell was always at 88 °C. The level now
+behaves as it does in a boiler, and it can lie.
+
+- **Level from the volume below the surface** (`js/models/feedwater.js`): water at the density
+  of saturated water and the steam bubbles on their way up. A cold boiler stands filled to the
+  lower part of the glass (35 %) and shows 55 % at working pressure without a drop of feed;
+  topped up cold to the set point it ends above 70 %. The cold-start procedure, its guided
+  version and the expert play now raise steam with the level controller in MANUAL and the
+  feed valve shut, and go to AUTO when the boiler is on the line.
+- **Swell and shrink.** A consumer coming on lifts the level at once although water is being
+  lost, because more and (as the pressure falls) larger bubbles are below the surface; a
+  consumer going off, a burner stop or a surge of colder feed lets it drop. With
+  **two element control** the change of steam flow moves the feed valve at once; with a
+  **single element** the swell first shuts it, the wrong way. Selectable on the page. The
+  level controller was retuned for the new behaviour (less integral action, more gain).
+- **Remote level and gauge glass.** Level controller, remote indication and the level alarms
+  hang on one transmitter; the gauge glass and the low-low level switch that stops the burner
+  see the drum itself. A transmitter that reads high makes the controller shut the feed valve
+  and hold a false level with no alarm until the level switch acts. The glass has a steam
+  cock, a water cock and a drain cock: with the water side choked it stands still and creeps
+  up, with the steam side choked it fills to the top, and blowing down shows which passage is
+  clear by what comes out of the drain.
+- **Feed pumps on their curve** against the drum pressure through the feed regulating valve:
+  more flow into a boiler without pressure, none above the shut-off pressure. A worn pump
+  needs the valve wider open at a lower feed pressure and finally cannot reach the drum
+  pressure; the stand-by pump now starts on low feed pressure.
+- **Hotwell temperature** from the heat of condensate, dump condensate, make-up and loss
+  (about 85 °C in port, 88 °C at sea). Steam traps blowing through bring it to boiling: vapour
+  at the vent, less suction head than the feed pump needs, cavitation and a falling feed
+  pressure, though hardly any oxygen in the feed. A hotwell made up cold has the opposite.
+- 2 alarms (331: feed water pressure low, hotwell temperature high), 5 malfunctions (334, 309
+  with a repair), 4 jobs (262), page *Boiler water level & feed* (55 pages) with the record of
+  level, steam and feed over ten minutes and the pump curve, exercise 41 (a water level that
+  lies), guided procedure for the gauge glass (28 procedures, 18 with their situation set),
+  check-list 52, six conditions for the exercise editor.
+- Functional test B-23 (46 tests). `tools/feedwater.mjs` in `npm test`; browser check of the page.
+- Tests: the check of a partly slipping separator clutch no longer depends on where the
+  discharge timer of the initial condition happens to stand; functional test B-06 accepts a
+  rise of the boiler chlorides of exactly two steps of the test kit in the first half hour
+  (the boiler now holds its water at the working density, which dilutes the leak a little more).
+
+States saved by earlier releases keep the level they were saved with. The densities are fitted
+to steam table values. The size of the drum, the rise time of the bubbles (1.2 s), the shares
+used for flashing and for the feed, the pump and valve sizes, the heights at the hotwell, the
+condensate temperatures and the alarm limits are the simulator's own, of the usual order for a
+small auxiliary boiler, and not those of a particular boiler. The low-low level alarm and the
+burner trip are taken from the level switch, the other level alarms from the transmitter.
+
 ## 1.31.0 – 2026-12-09
 
 Sea water system and central coolers.

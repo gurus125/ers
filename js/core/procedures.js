@@ -34,11 +34,14 @@ export const STAGES = {
   },
   /** Raise steam, heat fuel, start purifiers. */
   steam(sim) {
+    // the cold boiler stands filled to the lower part of the glass: the water swells while it heats, so no feed yet
+    sim.set('ctl.blrLvl.auto', 0, 'Boiler level controller MANUAL'); sim.set('ctl.blrLvl.out', 0, 'Boiler feed valve shut');
     sim.motor('bfw1', 'start'); sim.motor('bfw2', 'stby');
     sim.set('stm.brn.auto', 1, 'Boiler burner AUTO'); sim.set('stm.brn.sw', 1, 'Boiler burner ON');
     sim.s.wst.bio = 1;                                    // the sewage plant has been in service for days
     until(sim, (x) => x.stm.p > 1, 7200, 5); sim.valve('stmVent', 0);
     until(sim, (x) => x.stm.p > 4, 7200, 5); sim.valve('stmMain', 1);
+    sim.set('ctl.blrLvl.auto', 1, 'Boiler level controller AUTO');
     for (const v of ['stmSett', 'stmServ', 'stmBunk', 'stmTrace', 'stmPur', 'stmLoPur', 'stmFoH']) sim.valve(v, 1);
     sim.motor('hpur1', 'start'); sim.run(40); sim.valve('hpur1Feed', 1);
     sim.set('fo.ftpAuto', 1, 'HFO transfer pump AUTO');
