@@ -23,6 +23,11 @@ add('cyl_lub_fail', 'Main engine', 'Cylinder lubricator failure', false);
 add('cyl_lub_low', 'Main engine', 'Cylinder lubricators deliver less than ordered (worn plungers)', true, 'No alarm: the scavenge drain oil shows a low residual BN and high iron although the settings are right');
 add('me_rc_fail', 'Main engine', 'Remote control system failure (bridge and control room levers dead)', false, 'The engine keeps its last speed: take it over at the local control stand');
 add('me_gov_hunt', 'Main engine', 'Governor hunting (actuator linkage worn)', true, 'Fuel index and speed swing with a period of about 6 s; steady in local control');
+for (let k = 1; k <= 6; k++) {
+  add('sav_stuck' + k, 'Main engine', `Cyl ${k}: starting valve sticking, does not open`, false, 'The engine does not move on starting air from one crank position and starts normally from the others; a short start astern or the turning gear brings it out of the dead position');
+  add('sav_leak' + k, 'Main engine', `Cyl ${k}: starting valve leaking`, true, 'Starting air branch pipe of this cylinder hot while the engine runs, cooler with the fuel of the cylinder cut out; starting air into the hot pipe blows its bursting disc');
+}
+add('me_slow_valve', 'Main engine', 'Slow turning valve does not open', false, 'Slow turning failure with the engine free to turn: it turns on the turning gear and nothing comes out of the open indicator cocks');
 // hydraulic power supply
 add('hps_pump', 'Main engine', 'Hydraulic power supply: engine-driven pump No.2 failed (zero stroke)', false, 'The two other pumps go to full stroke; above about two thirds load the pressure cannot be held and the control system limits the load');
 add('hps_leak', 'Main engine', 'Hydraulic cylinder unit No.4: high-pressure pipe leaking into its outer pipe', true, 'Leakage alarm; the pumps make up for it with more stroke until they are on full stroke. Reduce the load, shut the inlet valve of the unit: the engine runs on five cylinders');
@@ -168,8 +173,10 @@ add('stm_traps', 'Steam', 'Steam traps blowing through', true, 'Hotwell temperat
 add('cond_leak', 'Steam', 'Dump condenser tube leaking: sea water in the condensate', true, 'Chlorides in the hotwell and in the boiler water rise');
 add('stm_leak', 'Steam', 'Steam line leakage');
 add('stm_coil_leak', 'Steam', 'Heating coil leak - oil in condensate');
-add('ege_soot', 'Steam', 'Rapid soot build-up in exhaust gas economiser');
-add('ege_fire', 'Steam', 'Soot fire in exhaust gas economiser');
+add('ege_soot', 'Steam', 'Rapid soot build-up in exhaust gas economiser', true, 'Gas side pressure loss and gas outlet temperature creep up, less steam from the economiser; soot blowing at high load brings them back');
+add('ege_fire', 'Steam', 'Soot fire in exhaust gas economiser', true, 'Gas outlet temperature far above the inlet, more steam than the gas can give, sparks at the funnel. Stop the engine, keep the circulation running, no soot blowing');
+add('ege_leak', 'Steam', 'Exhaust gas economiser: tube leaking', true, 'Boiler takes more feed water than the steam flow accounts for, hot well falls, gas outlet temperature lower than usual, white plume. It stops with the circulation stopped and the valves shut');
+add('egc_wear', 'Steam', 'No.1 EGE circulating pump: impeller worn', true, 'Circulation low alarm, the stand-by pump starts. On the worn pump alone part of the tubes runs dry: less steam, hotter gas outlet');
 // auxiliaries
 add('fwg_air_leak', 'Auxiliaries', 'FWG vacuum loss (air leak)', true, 'Shell pressure well above the vapour pressure for the shell temperature, shell temperature high, little production; find the leak, renew the joints');
 add('fwg_scale', 'Auxiliaries', 'FWG evaporator scaled', true, 'Less production at the same jacket water flow, jacket water leaves the heater warmer, shell colder; chemical cleaning');

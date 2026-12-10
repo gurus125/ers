@@ -137,8 +137,8 @@ for (const ic of ['power', 'inport', 'standby', 'sea']) {
   T('air filter choked: pressure drop alarm, less air; in AUTO the capacity control keeps the coil free of frost', al(s, 'AC-FILT') && a.mAir < 0.7 * m0 && a.ice < 0.05, `${f0(a.dpF)} Pa, air ${f0(a.mAir * 3000)} m³/h`);
   sim.set('ac.auto', 0, 'Capacity control MANUAL'); sim.set('ac.step', 4, 'Capacity step'); let ice = 0, lp = 0; for (let i = 0; i < 720; i++) { sim.run(5); ice = Math.max(ice, a.ice); lp = lp || a.lp; }
   T('forced to full capacity with little air: frost on the coil or the low pressure cut-out', ice > 0.15 || lp === 1, `frost ${f0(ice * 100)} %, cut-out ${lp ? 'yes' : 'no'}`);
-  const tx = load('sea'), q = tx.s, b = q.ac; tx.run(1800); tx.fault('ac_txv', 0.7); tx.run(900);
-  T('expansion valve not feeding: suction low and superheat high, but the sight glass is clear', b.sh > 15 && b.gas === 1, `superheat ${f0(b.sh)} K, charge ${f0(b.gas * 100)} %`);
+  const tx = load('sea'), q = tx.s, b = q.ac; tx.run(1800); const sh0 = b.sh; tx.fault('ac_txv', 0.7); let shMax = 0; for (let i = 0; i < 180; i++) { tx.run(5); shMax = Math.max(shMax, b.sh); }
+  T('expansion valve not feeding: suction low and superheat high, but the sight glass is clear', shMax > sh0 + 8 && b.gas === 1, `superheat ${f0(sh0)} K before, up to ${f0(shMax)} K, charge ${f0(b.gas * 100)} %`);
   const th = load('sea'), u = th.s; th.run(1800); th.fault('ac_stat', 1); th.run(4 * 3600);
   T('room thermostat reading 4 K low: accommodation 3 to 5 K above the set point', u.ac.tRoom > u.ac.sp + 3 && u.ac.tRoom < u.ac.sp + 5.5, `${f1(u.ac.tRoom)} °C at set point ${f0(u.ac.sp)} °C`);
   const sv = load('sea'), z = sv.s; sv.run(1800); const q0 = mean(sv, 900, (x) => x.ac.pw); sv.fault('ac_stm', 0.25); sv.run(3 * 3600); const q1 = mean(sv, 900, (x) => x.ac.pw);

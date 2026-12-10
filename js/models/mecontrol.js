@@ -7,6 +7,7 @@ import { clamp, ramp } from '../core/util.js';
 import { TELEGRAPH, TG_STOP } from '../core/plant.js';
 import { ME } from './mainengine.js';
 import { HPS } from './hps.js';
+import { SA } from './startair.js';
 
 export const MEC = {
   fireRpm: 14, startIdx: 32, kp: 2.2, ki: 0.9,
@@ -21,7 +22,7 @@ export function initMEC() {
     sd: 0, sdReason: '', sld: 0, sldReason: '', sldT: 0, sldCancel: 0, emStop: 0,
     limScav: 0, limTq: 0, loadProg: 0, cancelLim: 0, startFail: 0, blocked: [],
     tgEngaged: 1, tgDir: 1, localIdx: 0, localDir: 1, localStart: 0, blwAuto: 1, blwLatch: 0,
-    tgMismatch: 0, starts: 0, stallT: 0,
+    tgMismatch: 0, starts: 0, stallT: 0, slowFail: 0, slowOff: 0, slowA: 0, slowN: 0,
     req: '', sub: '', wrongWay: 0, ordT: 99, ans: 0, pOrd: TG_STOP, pTg: TG_STOP, pLd: 1, rcDead: 0, pLoc: 'ecr',
   };
 }
@@ -47,6 +48,7 @@ function startBlocks(s) {
   if (!s.v.meCtlAir) b.push('Control air to manoeuvring system shut');
   if (s.lo.pIn < 1.6) b.push('Main LO pressure low');
   if (mec.startFail) b.push('Start failure - set lever to STOP to reset');
+  if (mec.slowFail) b.push('Slow turning failure - set lever to STOP to reset');
   if (!s.el.ctl24) b.push('Control voltage 24 V DC lost');
   if (s.f.me_rc_fail) b.push('Remote control system failure');
   return b;
@@ -96,7 +98,7 @@ export function stepMEC(s, dt) {
   if (mec.emStop && !mec.sd) { mec.sd = 1; mec.sdReason = 'Emergency stop'; }
   // shut-down resets with lever in STOP once the cause is gone
   if (mec.sd && order === TG_STOP && !mec.emStop && !al.sdReq && rpmAbs < C.overspeed) { mec.sd = 0; mec.sdReason = ''; }
-  if (order === TG_STOP) { mec.startFail = 0; mec.attempts = 0; }
+  if (order === TG_STOP) { mec.startFail = 0; mec.attempts = 0; mec.slowFail = 0; }
   // slow-down: pre-warning period, then automatic speed reduction unless cancelled
   if (al.sldReq && mec.state === 'run') {
     mec.sldT += dt; mec.sldReason = al.sldReq;
@@ -108,7 +110,7 @@ export function stepMEC(s, dt) {
   if (mec.sld) tAbs = Math.min(tAbs, C.sldRpm);
 
   mec.blocked = startBlocks(s);
-  me.startAir = 0;
+  me.startAir = 0; me.slow = 0;
   let idxCmd = 0;
 
   // ---- auxiliary blowers ----
@@ -142,9 +144,17 @@ export function stepMEC(s, dt) {
           if (me.rpm * wantDir > -38) {
             const blOk = s.m.blw1.on || s.m.blw2.on || !mec.blwAuto || me.pScav > 1.5;
             mec.t += dt;
-            if (blOk || mec.t > 8) { mec.dir = wantDir; mec.state = 'air'; mec.t = 0; mec.starts++; }
+            if (blOk || mec.t > 8) {                          // after a long standstill the engine is first turned once with little air
+              mec.dir = wantDir; mec.state = s.sa.tStill > SA.slowAfter && !mec.slowOff ? 'slow' : 'air'; mec.t = 0; mec.slowA = 0; mec.starts++;
+            }
           }
         } else mec.t = 0;
+        break;
+      case 'slow':
+        me.startAir = mec.dir; me.slow = 1; mec.t += dt; mec.slowA += Math.abs(me.rpm) * 6 * dt;
+        if (wantDir !== mec.dir || mec.sd || mec.blocked.length) { mec.state = 'stop'; mec.t = 0; break; }
+        if (mec.slowA >= 360) { mec.state = 'air'; mec.t = 0; }
+        else if (mec.t > SA.slowTime) { mec.slowFail = 1; mec.slowN = (mec.slowN || 0) + 1; mec.state = 'stop'; mec.t = 0; }
         break;
       case 'air':
         me.startAir = mec.dir; mec.t += dt;

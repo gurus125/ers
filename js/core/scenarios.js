@@ -1,5 +1,6 @@
 // Training exercises: briefing, timed events (bridge orders, faults), automatically checked
 // objectives and scoring for the debriefing report.
+import { EG } from '../models/economiser.js';
 import { FS } from '../models/fosys.js';
 import { JW } from '../models/jacket.js';
 import { orbAudit } from '../models/orb.js';
@@ -1130,6 +1131,67 @@ export const SCENARIOS = [
       { text: 'Flow meter back in service: by-pass shut, pressures normal', pts: 10, from: 60, check: (s) => !s.f.fo_fm && !s.v.foFmByp && s.fo.pSup > 3.3 && s.mt.hist.some((r) => r.id === 'fofm' && r.res === 'done') },
       { text: 'One supply pump and one circulating pump running, the other of each in stand-by', pts: 15, from: 60, check: (s) => s.t > s.scn.t0 + 300 && s.m.fsp1.on + s.m.fsp2.on === 1 && s.m.fcp1.on + s.m.fcp2.on === 1 && !!(s.m.fsp1.stby || s.m.fsp2.stby) && !!(s.m.fcp1.stby || s.m.fcp2.stby) && s.fo.pSup > 3.3 },
       { text: 'Fuel pressure at the engine not in alarm for more than five minutes in all', pts: 15, maintain: true, check: (s) => (s.scn.lowT || 0) < 300 },
+    ],
+  },
+  {
+    id: 'savstuck', title: '45. Departure: the main engine does not turn on starting air', level: 'Operational', ic: 'standby', minutes: 50,
+    stcw: 'A-III/1 · operate main and auxiliary machinery and associated control systems · maintenance and repair of shipboard machinery and equipment',
+    brief: 'Stand-by for departure, control from the engine control room. The engine was blown through on air twenty minutes ago and is ready. Answer the telegraph when the bridge rings. If the engine does not start, work out why from what it does and from where it stands, get it running without emptying the receivers, and repair the cause when the bridge gives you the time. Leave the plant ready for sea.',
+    hints: [
+      'Page "Starting air at the engine": the flywheel scale shows where the crank stands and which cylinders are in their air period there. An engine that gets air and does not move at all, standing where a single cylinder should take the air, points at the starting valve of that cylinder.',
+      'Lever to STOP resets the start failure. Another attempt from the same position gives the same result and costs the air of three starts.',
+      'Two ways out of a dead position: the turning gear (engage, turn the engine by some 40 degrees, stop the motor, disengage) or, with the consent of the bridge, a short start in the other direction.',
+      'The starting valve is changed with the engine stopped, the main starting valve shut and the turning gear engaged: the permit asks for exactly that.',
+      'Afterwards: turning gear out, main starting valve open, receivers full, compressors in automatic.',
+    ],
+    setup: (sim) => { const s = sim.s; sim.fault('sav_stuck3', 1); s.sa.phi = 177; s.sa.tStill = 1200; },
+    events: [{ at: 60, run: (sim) => { sim.bridge(5); sim.log('BRIDGE Dead slow ahead.', 'msg'); } }],
+    tick: (sim, st) => {
+      const s = sim.s, dt = s.t - (st.tLast ?? s.t); st.tLast = s.t;
+      if (s.mec.startFail && !st.sf) { st.sf = 1; s.scn.fails = (s.scn.fails || 0) + 1; } else if (!s.mec.startFail) st.sf = 0;
+      if (s.me.rpm > 30 && s.mec.state === 'run') st.runT = (st.runT || 0) + dt;
+      if (!st.ph && st.runT > 120) { st.ph = 1; sim.bridge(TG_STOP); sim.log('BRIDGE Stop engine. The pilot is delayed, we stay alongside for another hour. Chief, use the time for that engine.', 'msg'); }
+      else if (st.ph === 1 && jobDone('sav3')(s) && !s.mec.blocked.length && Math.abs(s.me.rpm) < 1 && s.mec.ecrTg === TG_STOP) { st.ph = 2; s.scn.again = 1; sim.bridge(5); sim.log('BRIDGE Engine ready, thank you. Pilot on board: dead slow ahead.', 'msg'); }
+    },
+    diag: ['sav_stuck3'],
+    tasks: [
+      { text: 'Engine running ahead within 12 minutes of the first order', pts: 25, from: 60, within: 780, check: (s) => s.me.rpm > 30 && s.mec.state === 'run' },
+      { text: 'Not more than one start failure', pts: 15, maintain: true, check: (s) => (s.scn.fails || 0) <= 1 },
+      { text: 'Starting air receivers never below 22 bar', pts: 10, maintain: true, check: (s) => Math.min(s.air.p1, s.air.p2) > 22 },
+      { text: 'Starting valve changed under a permit: engine stopped, main starting valve shut, turning gear engaged', pts: 25, from: 60, check: (s) => !s.f.sav_stuck3 && jobDone('sav3')(s) },
+      { text: 'Engine started ahead again on the second order', pts: 15, from: 60, check: (s) => !!s.scn.again && s.me.rpm > 30 && s.mec.state === 'run' },
+      { text: 'Ready for sea: both receivers above 27 bar, compressors in automatic, no start failure standing', pts: 10, from: 60, check: (s) => !!s.scn.again && s.me.rpm > 30 && s.air.p1 > 27 && s.air.p2 > 27 && !!s.air.auto1 && !!s.air.auto2 && !s.mec.startFail },
+    ],
+  },
+  {
+    id: 'sootfire', title: '46. At sea: soot fire in the exhaust gas economiser', level: 'Operational', ic: 'sea', minutes: 75,
+    stcw: 'A-III/1 · operate main and auxiliary machinery and associated control systems · maintain a safe engineering watch',
+    brief: 'Sea passage at full ahead after two weeks of slow steaming and a long river passage. The gas side pressure loss of the economiser has been in alarm since yesterday and the soot blowers have not brought it down; washing is planned for the next port. Watch the economiser. When its readings move, decide what it is and deal with it so that the boiler is still a boiler afterwards. The bridge gives you the engine when you ask for it: ring the order on the bridge telegraph yourself.',
+    hints: [
+      'Page "Exhaust gas economiser: soot & circulation". A gas outlet that is hotter than the inlet has only one explanation.',
+      'The exhaust gas of a diesel engine still holds most of its oxygen. As long as the engine runs it fans the fire; reducing is not enough.',
+      'The circulating pump keeps water in the tubes, and the water keeps the tubes alive. Do not stop it, and do not shut the valves.',
+      'Steam from the soot blowers on burning soot feeds the fire. Leave them alone.',
+      'With the engine stopped and the tubes wet the fire dies down within minutes. Wait until the outlet temperature has come down, give the engine its 20 minutes, and have the economiser washed under a permit before the engine is used again.',
+      'The oil-fired boiler takes over the steam by itself if its burner is in automatic.',
+    ],
+    setup: (sim) => { const e = sim.s.stm.ege; e.dry = 0.25; e.oily = 0.4; sim.s.stm.egeSoot = 0.65; },
+    events: [{ at: 180, run: fault('ege_fire', 1) }],
+    tick: (sim, st) => {
+      const s = sim.s, e = s.stm.ege;
+      if (e.lit) s.scn.seen = 1;
+      if (e.lit && s.stm.sootBlow > 0) s.scn.blown = 1;
+      if (e.lit && e.flow < EG.flowLow && s.t > s.scn.t0 + 185) s.scn.dry = 1;
+      if (!st.msg && s.scn.seen && !e.lit && Math.abs(s.me.rpm) < 1) { st.msg = 1; sim.log('BRIDGE Engine stopped, understood. We are drifting clear of traffic. Tell me when you know how long.', 'msg'); }
+    },
+    diag: ['ege_fire'],
+    tasks: [
+      { text: 'Engine stopped on the bridge telegraph within six minutes of the start of the fire', pts: 20, from: 180, within: 540, check: (s) => s.mec.bridgeOrder === TG_STOP && s.mec.state === 'stop' },
+      { text: 'Circulation of the economiser kept running through the fire', pts: 15, maintain: true, check: (s) => !s.scn.dry },
+      { text: 'No soot blowing on the fire', pts: 15, maintain: true, check: (s) => !s.scn.blown },
+      { text: 'Fire out, gas outlet below 200 °C, tubes not damaged', pts: 15, from: 180, check: (s) => !!s.scn.seen && !s.stm.ege.lit && s.stm.tEgeOut < 200 && !s.stm.ege.dmg && s.mec.state === 'stop' },
+      { text: 'Economiser washed under a permit before the engine is used again', pts: 20, from: 180, check: (s) => !!s.scn.seen && jobDone('egewash')(s) && !s.stm.ege.dmg },
+      { text: 'Steam kept by the oil-fired boiler: 5 bar or more when the washing is finished', pts: 15, from: 180, check: (s) => !!s.scn.seen && jobDone('egewash')(s) && s.stm.p >= 5 },
     ],
   },
 ];

@@ -7,6 +7,7 @@
 import { clamp, lag, pid, newCtl, sat01 } from '../core/util.js';
 import { pSat, tSat, hfg, CP_W, CP_GAS } from '../core/props.js';
 import { newCmb, stepCombustion } from './boiler.js';
+import { newEconomiser, stepEconomiser } from './economiser.js';
 import { FW, drumLevel, feedFlow, feedPumps, npshAvail, npshReq, newFeed, stepGlass } from './feedwater.js';
 
 export const STM = { qBurner: 2.2e6, eff: 0.85, mwNom: 4000, cMetal: 2.5e6, pSet: 7.0, pCutIn: 6.0, pCutOut: 7.5, pDump: 7.7, pSv: 8.6, tServo: 30 };
@@ -15,17 +16,17 @@ export function initSteam(s) {
   s.stm = {
     t: 30, p: 0, pHdr: 0, mw: FW.mFill, level: 35, steam: 0, demand: 0, feed: 0, dem: {},
     brn: { state: 'off', t: 0, load: 0, auto: 0, sw: 0, trip: '', manLoad: 0.3 }, cmb: newCmb(),
-    hw: { level: 0.6, t: 40, vap: 0 }, egeQ: 0, egeSoot: 0.05, tEgeOut: 30, dump: 0, sv: 0, mFuel: 0, qDump: 0, sootBlow: 0, oilCont: 0,
+    hw: { level: 0.6, t: 40, vap: 0 }, egeQ: 0, egeSoot: 0.05, ege: newEconomiser(0.05), tEgeOut: 30, dump: 0, sv: 0, mFuel: 0, qDump: 0, sootBlow: 0, oilCont: 0,
   };
   Object.assign(s.stm, newFeed());
   s.ctl.blrLvl = newCtl(50, 0);
   s.ctl.blrP = newCtl(STM.pSet, 0.3);
-  Object.assign(s.v, { stmMain: 0, stmVent: 1, hwMake: 1, blrFeedV: 1, blrBlow: 0, hwDrain: 0 });
+  Object.assign(s.v, { stmMain: 0, stmVent: 1, hwMake: 1, blrFeedV: 1, blrBlow: 0, hwDrain: 0, egeIso: 1 });
 }
 
 export function burnerReset(s) { const b = s.stm.brn; b.trip = ''; if (b.state === 'lockout') b.state = 'off'; }
 
-export function stepSteam(s, dt) {
+export function stepSteam(s, dt, log = () => {}) {
   const st = s.stm, b = st.brn, f = s.f, m = s.m, v = s.v, env = s.env;
   const T = st.t;
   st.p = Math.max(pSat(T) - 1.013, T > 100 ? 0 : 0);                  // gauge pressure
@@ -81,15 +82,9 @@ export function stepSteam(s, dt) {
   const cw = s.chem ? s.chem.blr : { scale: 0, carry: 0 };           // water side: scale on the heating surfaces, foaming
   const qB = cb.q;
 
-  // ---------------- exhaust gas economiser ----------------
-  const me = s.me, circ = m.egc1.on + m.egc2.on > 0;
-  st.egeSoot = clamp(st.egeSoot + (me.mGas > 1 ? (0.000002 + 0.00001 * (me.smoke / 100) + 0.0008 * (f.ege_soot || 0)) : 0) * dt, 0, 1);
-  if (st.sootBlow > 0) { st.sootBlow -= dt; if (st.pHdr > 4) st.egeSoot = Math.max(0.02, st.egeSoot - 0.02 * dt); }
-  let qE = 0;
-  if (circ && me.mGas > 0.5) qE = 0.84 * (1 - 0.6 * st.egeSoot) * me.mGas * CP_GAS * (me.tTcOut - T - 8);
-  if (qE < 0) qE = Math.max(qE, -30e3);
-  st.egeQ = qE;
-  st.tEgeOut = lag(st.tEgeOut, me.mGas > 0.5 ? me.tTcOut - Math.max(qE, 0) / (me.mGas * CP_GAS) + 250 * (f.ege_fire || 0) : Math.max(env.tER, st.tEgeOut - 0.02), 10, dt);
+  // ---------------- exhaust gas economiser (economiser.js) ----------------
+  const blowing = st.sootBlow > 0 && st.pHdr > 4;
+  const qE = stepEconomiser(s, dt, T, log);
 
   // ---------------- steam consumption ----------------
   let qDem = 0;
@@ -102,7 +97,7 @@ export function stepSteam(s, dt) {
   st.demand = ms * 3600;
   const trap = (f.stm_traps || 0) * FW.trap * sat01(st.pHdr / 3);       // live steam through leaking traps into the condensate
   ms += trap;
-  if (st.sootBlow > 0 && st.pHdr > 4) ms += 0.15;
+  if (blowing) ms += 0.15;
   // atmospheric vent while raising steam
   if (v.stmVent && st.p > 0) ms += 0.02 * Math.sqrt(st.p);
   // steam dump valve to the dump condenser and safety valves
@@ -141,7 +136,7 @@ export function stepSteam(s, dt) {
   st.feed = mFw * 3600;
   const tubeLeak = (f.blr_tube_leak || 0) * 0.15;
   const bd = (v.blrBlow || 0) * 0.3 * Math.sqrt(sat01(st.p / 7));      // blow-down to the bilge well / overboard [kg/s]
-  st.mw = clamp(st.mw + (mFw - msTot - tubeLeak - bd) * dt, 0, 5600);
+  st.mw = clamp(st.mw + (mFw - msTot - tubeLeak - bd - st.ege.mLeak) * dt, 0, 5600);
   st.bd = bd; st.evap = msTot;
   // hotwell: condensate returns, make-up from fresh water; its temperature from the heat of what comes in
   const cond = 0.92 * (ms - trap), ret = cond + dump + trap;

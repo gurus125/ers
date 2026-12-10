@@ -12,6 +12,8 @@ import { initLube, stepLube, upgradeLube } from '../models/lube.js';
 import { upgradeLoSys } from '../models/losys.js';
 import { initFuel, stepFuel, upgradeFuel } from '../models/fuel.js';
 import { upgradeFoSys } from '../models/fosys.js';
+import { newStartAir, stepStartAir, upgradeStartAir } from '../models/startair.js';
+import { EG, upgradeEconomiser } from '../models/economiser.js';
 import { upgradeSeparators } from '../models/separator.js';
 import { initAir, stepAir } from '../models/air.js';
 import { upgradeCompressors } from '../models/compressor.js';
@@ -43,7 +45,7 @@ export const DT = 0.05;
 const PAIRS = [
   ['swp1', 'swp2', (s) => s.sw.p, 1.0], ['ltp1', 'ltp2', (s) => s.lt.p, 1.4], ['jwp1', 'jwp2', (s) => s.ht.p, 1.8],
   ['lop1', 'lop2', (s) => s.lo.pIn, 1.8], ['fsp1', 'fsp2', (s) => s.fo.pSup, 3.0], ['fcp1', 'fcp2', (s) => s.fo.eng.p, 5.5],
-  ['bfw1', 'bfw2', (s) => s.stm.pFw, FW.pLow], ['egc1', 'egc2', (s) => 9, 0], ['sgp1', 'sgp2', (s) => 9, 0],
+  ['bfw1', 'bfw2', (s) => s.stm.pFw, FW.pLow], ['egc1', 'egc2', (s) => s.stm.ege.flow, EG.flowLow], ['sgp1', 'sgp2', (s) => 9, 0],
 ];
 
 export function coldState() {
@@ -59,6 +61,7 @@ export function coldState() {
   s.hps = newHps();
   initShaft(s);
   initFiremain(s);
+  s.sa = newStartAir(); s.sa.tStill = 86400;
   return s;
 }
 
@@ -89,7 +92,7 @@ export class Sim {
     stepShaft(s, dt);
     stepHps(s, dt);
     stepFuel(s, dt);
-    stepSteam(s, dt);
+    stepSteam(s, dt, this.log);
     stepFiremain(s, dt);
     stepAux(s, dt);
     stepHvac(s, dt);
@@ -99,6 +102,7 @@ export class Sim {
     stepEmission(s, dt);
     stepInertGas(s, dt);
     stepME(s, dt, this.log);
+    stepStartAir(s, dt, this.log);
     stepShip(s, dt);
     stepVoyage(s, dt, this.log);
     stepMaint(s, dt, this.log);
@@ -276,6 +280,8 @@ export class Sim {
     upgradeLoSys(s);                                                    // states saved before 1.33.0
     if (s.fo.sett.cat === undefined) upgradeFuel(s.fo);
     upgradeFoSys(s);                                                    // states saved before 1.35.0
+    upgradeStartAir(s);                                                 // states saved before 1.36.0
+    upgradeEconomiser(s);                                               // states saved before 1.37.0
     if (s.fo.pur[0].n === undefined || s.fo.sett.rho === undefined) upgradeSeparators(s);
     if (s.lo.frf === undefined) upgradeLube(s.lo, s.v);             // states saved before the cylinder oil feed rate control
     if (s.env.rh === undefined) s.env.rh = 60;                      // states saved before air humidity was modelled

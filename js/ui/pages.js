@@ -23,6 +23,8 @@ import { feedwater } from './pages/feedwater.js';
 import { losys } from './pages/losys.js';
 import { jwsys } from './pages/jwsys.js';
 import { fosys } from './pages/fosys.js';
+import { sasys } from './pages/sasys.js';
+import { egesys } from './pages/egesys.js';
 import { steering } from './pages/steering.js';
 import { hps } from './pages/hps.js';
 import { shaft } from './pages/shaft.js';
@@ -68,6 +70,7 @@ export const PAGES = [
   P('losys', 'Systems', 'LO filter, pumps & crankcase', losys, ['ME']),
   P('fuel', 'Systems', 'Fuel oil service', fuel, ['FUEL']),
   P('fosys', 'Systems', 'Fuel module: pressures & venting box', fosys, ['FUEL']),
+  P('sasys', 'Systems', 'Starting air at the engine: valves & slow turning', sasys, ['ME']),
   P('transfer', 'Systems', 'Fuel transfer & purifiers', transfer),
   P('separator', 'Systems', 'Fuel separators', separator),
   P('air', 'Systems', 'Compressed air', air, ['AIR']),
@@ -75,6 +78,7 @@ export const PAGES = [
   P('steam', 'Systems', 'Steam plant', steam, ['STEAM']),
   P('boiler', 'Systems', 'Boiler combustion', boiler),
   P('feed', 'Systems', 'Boiler water level & feed', feedwater, ['STEAM']),
+  P('egesys', 'Systems', 'Exhaust gas economiser: soot & circulation', egesys, ['STEAM']),
   P('lab', 'Systems', 'Water treatment & laboratory', lab),
   P('bilge', 'Systems', 'Bilge & OWS', bilge, ['AUX']),
   P('orb', 'Systems', 'Oil Record Book', orb),

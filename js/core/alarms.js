@@ -24,6 +24,7 @@ import { BLR } from '../models/boiler.js';
 import { SG } from '../models/steering.js';
 import { HPS } from '../models/hps.js';
 import { SFT } from '../models/shaft.js';
+import { EG } from '../models/economiser.js';
 const A = [];
 const def = (tag, text, grp, fn, type, lim, dly = 2, inh = null, act = '') => A.push({ tag, text, grp, fn, type, lim, dly, inh, act });
 
@@ -84,6 +85,7 @@ def('ME-SD', 'ME SHUT DOWN ACTIVE', 'ME', (s) => s.mec.sd, 'on', 1, 0);
 def('ME-SLD', 'ME SLOW DOWN ACTIVE', 'ME', (s) => s.mec.sld, 'on', 1, 0);
 def('ME-SLD-REQ', 'ME slow down pre-warning', 'ME', (s) => (s.mec.sldT > 0 && !s.mec.sld ? 1 : 0), 'on', 1, 0);
 def('ME-STARTFAIL', 'ME start failure', 'ME', (s) => s.mec.startFail, 'on', 1, 0);
+def('ME-SLOWFAIL', 'ME slow turning failure', 'ME', (s) => s.mec.slowFail, 'on', 1, 0);
 def('ME-RC-FAIL', 'ME remote control system failure - local control only', 'ME', (s) => s.mec.rcDead, 'on', 1, 2);
 def('ME-GOV-LIM', 'ME governor fuel limiter active', 'ME', (s) => s.mec.limScav || s.mec.limTq, 'on', 1, 30);
 // hydraulic power supply of the electronically controlled engine (hps.js)
@@ -204,6 +206,8 @@ def('BLR-SAL', 'Condensate salinity high (salinometer of the hotwell)', 'STEAM',
 def('BLR-OIL', 'Oil content in condensate high', 'STEAM', (s) => s.stm.oilCont, 'hi', 10, 5);
 def('EGE-TH', 'Exhaust gas economiser outlet temperature high (soot fire)', 'STEAM', (s) => s.stm.tEgeOut, 'hi', 360, 5);
 def('EGE-CIRC', 'EGE circulating pumps stopped with ME running', 'STEAM', (s) => (s.m.egc1.on || s.m.egc2.on ? 0 : 1), 'on', 1, 30, (s) => s.me.load < 20);
+def('EGE-FLOW', 'EGE circulation low', 'STEAM', (s) => s.stm.ege.flow, 'lo', EG.flowLow, 10, (s) => !(s.m.egc1.on || s.m.egc2.on));
+def('EGE-DP', 'Exhaust gas economiser gas side differential pressure high (soot)', 'STEAM', (s) => s.stm.ege.dp, 'hi', EG.dpAl, 30);
 // ---- auxiliaries ----
 def('FWG-SAL', 'Fresh water generator salinity high', 'AUX', (s) => s.fwg.sal, 'hi', FWG.salSet, 5);
 def('FWG-TH', 'Fresh water generator shell temperature high', 'AUX', (s) => (s.v.fwgJw > 0.02 && s.ht.flow > 1 ? s.fwg.tB : 0), 'hi', FWG.tHigh, 60);

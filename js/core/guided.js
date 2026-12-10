@@ -17,6 +17,8 @@ import { levelAtCutOut } from '../models/domestic.js';
 import { SEP, discFor, discOf } from '../models/separator.js';
 import { bpe } from '../models/fwg.js';
 import { pSat } from './props.js';
+import { TG_STOP } from './plant.js';
+import { EG } from '../models/economiser.js';
 const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
 const stby = (s, a, b) => (s.m[a].on && s.m[b].stby) || (s.m[b].on && s.m[a].stby);
 const al = (s, tag) => !!(s.al.st[tag] && s.al.st[tag].a);
@@ -497,6 +499,39 @@ export const GUIDES = [
       { text: 'Heater No.1 cleaned under a permit (condition: heater No.2 in service)', page: 'maint', done: (s) => !s.f.fo_heater_foul },
       { text: 'No temperature gradient alarm at the engine', page: 'fosys', keep: true, done: (s) => !(s.al.st['ME-FO-DT'] && s.al.st['ME-FO-DT'].a) },
       { text: 'Viscosity never above 20 cSt', page: 'fosys', keep: true, done: (s) => s.fo.viscMeas < 20 },
+    ],
+  },
+  {
+    id: 'slowfail', ic: 'standby', title: 'Slow turning failure: water in a cylinder',
+    situation: 'Stand-by for departure. The ship has been alongside for two days; the engine has been kept warm, with the jacket water pump running, and has not been turned since yesterday. The bridge is about to ring.',
+    prepare: (sim) => { const s = sim.s; s.ht.gasCyl = 4; sim.fault('jw_gas', 0.6); s.sa.water[3] = 0.034; s.sa.phi = 100; s.sa.tStill = 7200; },
+    intro: 'Water, oil or fuel can collect in a cylinder while the engine stands: from a cracked cover or liner, a leaking exhaust valve cooling or a fuel valve. A liquid cannot be compressed. A piston driven against it by the full starting air bends the connecting rod or cracks the cover. That is why the control system turns an engine that has stood for half an hour once with little air before it starts it, and refuses the start when the engine does not come round. A slow turning failure is therefore never answered by cancelling slow turning: the engine is turned by the turning gear with the indicator cocks open, and whatever comes out of a cock tells which cylinder it is.',
+    steps: [
+      { text: 'Telegraph to dead slow ahead: the control system first turns the engine slowly', page: 'sasys', once: true, done: (s) => s.mec.state === 'slow' || s.mec.slowN > 0 },
+      { text: 'Slow turning failure: the engine stopped part of the way round. Lever to STOP', page: 'sasys', once: true, done: (s) => s.mec.slowN > 0 && !s.mec.slowFail && s.mec.ecrTg === TG_STOP },
+      { text: 'Main starting valve shut, turning gear engaged', page: 'sasys', done: (s) => s.mec.slowN > 0 && !(s.v.meStartV > 0.5) && !!s.mec.tgEngaged },
+      { text: 'Indicator cocks open', page: 'sasys', once: true, done: (s) => s.mec.slowN > 0 && !!s.sa.cocks },
+      { text: 'Turning gear motor started: watch the cocks while the engine turns. Water comes out of one of them', page: 'sasys', once: true, done: (s) => s.sa.outTot > 0.005 },
+      { text: 'Jacket water circulation stopped (pumps out of stand-by): less water into the cylinder', page: 'cooling', done: (s) => s.sa.outTot > 0.005 && !s.m.jwp1.on && !s.m.jwp2.on && !s.m.php.on },
+      { text: 'Turned until nothing more comes, turning gear motor stopped', page: 'sasys', once: true, done: (s) => s.sa.outTot > 0.005 && !s.m.tg.on && s.sa.water.every((w) => w < 0.004) },
+      { text: 'Bridge informed, cracked cover found by pressure test and changed under a permit', page: 'maint', done: (s) => s.mec.slowN > 0 && !s.f.jw_gas },
+      { text: 'Slow turning not cancelled', page: 'sasys', keep: true, done: (s) => !s.mec.slowOff },
+      { text: 'Piston not driven against the water', page: 'sasys', keep: true, done: (s) => !s.sa.dmg },
+    ],
+  },
+  {
+    id: 'egeblow', ic: 'sea', title: 'Economiser fouled: soot blowing at sea',
+    situation: 'At sea at full ahead. The soot blowers of the economiser have not been used for several days; the deposit is dry soot.',
+    prepare: (sim) => { const e = sim.s.stm.ege; e.dry = 0.26; sim.s.stm.egeSoot = e.dry + e.oily; },
+    intro: 'Soot on the tubes is followed by the pressure loss of the gas side, compared with that of the clean boiler at the same gas flow, and by the gas outlet temperature, which creeps up as the tubes take less heat. The soot blowers loosen the soot with steam; whether it then leaves depends on the gas: at high load the gas carries it out of the funnel, at low load it settles again further up. So the blowers are used at sea at high load, daily or more often, after telling the bridge, because the soot comes down on deck. They are never used on a fire: first make sure that the gas leaves the boiler colder than it enters.',
+    steps: [
+      { text: 'Read the gas side: pressure loss more than twice that of the clean boiler at this gas flow', page: 'egesys', once: true, done: (s) => s.stm.ege.dp > 2 * EG.dpClean * (s.me.mGas / EG.mRef) ** 2 && s.stm.egeSoot > 0.2 },
+      { text: 'No fire: gas outlet colder than the inlet, deposit surface well below its ignition temperature', page: 'egesys', once: true, done: (s) => s.stm.tEgeOut < s.me.tTcOut && !s.stm.ege.lit && s.stm.ege.tSurf < s.stm.ege.tIgn - 50 },
+      { text: 'Enough gas to carry the soot away and enough steam: gas flow above 70 % of the reference, steam above 6 bar', page: 'egesys', once: true, done: (s) => s.stm.pHdr > 6 && s.me.mGas / EG.mRef > 0.7 },
+      { text: 'Bridge informed, soot blowers started', page: 'egesys', once: true, done: (s) => s.stm.sootBlow > 0 && s.stm.pHdr > 4 },
+      { text: 'Blowing finished: pressure loss back near that of the clean boiler', page: 'egesys', done: (s) => !(s.stm.sootBlow > 0) && s.stm.ege.dp < 1.4 * EG.dpClean * (s.me.mGas / EG.mRef) ** 2 },
+      { text: 'No soot blowing below half of the reference gas flow', page: 'egesys', keep: true, done: (s) => !(s.stm.sootBlow > 0 && s.me.mGas / EG.mRef < 0.5) },
+      { text: 'Steam pressure not below 5 bar', page: 'steam', keep: true, done: (s) => s.stm.p >= 5 },
     ],
   },
   {

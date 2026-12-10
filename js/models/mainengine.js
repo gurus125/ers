@@ -15,6 +15,7 @@
 import { clamp, lag, psi, sat01 } from '../core/util.js';
 import { CP_AIR, CP_GAS, R_AIR } from '../core/props.js';
 import { propLoad } from './ship.js';
+import { startAirFactor } from './startair.js';
 
 const HPS_UNEVEN = [0.5, -0.7, 0.2, 0.9, -0.4, -0.5];   // unequal injection with a fluctuating hydraulic pressure (hps.js)
 
@@ -98,7 +99,7 @@ export function initME() {
   }
   return {
     rpm: 0, ntc: 0, tcRpm: 0, pScav: 1.013, pExh: 1.013, tScav: 25, tComp: 25, tExh: 25, tTcOut: 25,
-    mAir: 0, mGas: 0, mFuel: 0, idx: 0, idxCmd: 0, startAir: 0, airFlow: 0, egb: 0, egbCmd: 0,
+    mAir: 0, mGas: 0, mFuel: 0, idx: 0, idxCmd: 0, startAir: 0, slow: 0, airFlow: 0, egb: 0, egbCmd: 0,
     power: 0, torque: 0, imep: 0, bmep: 0, sfoc: 0, load: 0, smoke: 0, lam: 9,
     tMetal: 25, qJw: 0, qLo: 0, qSac: 0, pFric: 0, surge: 0, hours: 0, fuelTotal: 0,
     tcX: 1, tcNc: 0, tcPhi: 0, tcXs: 0.5, pic: 1, etaC: 0, dpFilt: 0, tSurge: 0, nSurge: 0,
@@ -306,8 +307,9 @@ export function stepME(s, dt, log) {
   let qAir = 0; me.airFlow = 0;
   if (me.startAir && s.air.pMe > 3) {
     const rd = (me.rpm / 60) * me.startAir;                 // speed in the direction of the air start (negative = braking)
-    qAir = me.startAir * P.kAirTq * s.air.pMe * clamp(1.2 - rd / 0.5, 0, 1);
-    me.airFlow = P.kAirFlow * s.air.pMe * clamp(rps, 0.12, 0.3);
+    const k = startAirFactor(s, me.startAir);                // which starting valves are open at this crank position
+    qAir = me.startAir * P.kAirTq * s.air.pMe * clamp(1.2 - rd / 0.5, 0, 1) * k.tq;
+    me.airFlow = P.kAirFlow * s.air.pMe * clamp(rps, 0.12, 0.3) * k.flow;
   }
   const fireDir = s.mec.dir || 1;
   const nSub = 2, h = dt / nSub;

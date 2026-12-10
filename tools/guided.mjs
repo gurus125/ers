@@ -304,6 +304,21 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   T('heaters changed with the valve wide open: the procedure records the temperature shock', r2.viol.length > 0);
 }
 {
+  const g = GUIDE_BY_ID.slowfail, sim = start(g), s = sim.s; sim.run(30);
+  T('slow turning failure: 34 l of water in cylinder 4, slow turning due, nothing in alarm', s.sa.water[3] > 0.03 && s.sa.tStill > 1800 && s.al.n === 0 && !s.mec.blocked.length, `${(s.sa.water[3] * 1000).toFixed(0)} l`);
+  const r = follow(sim, 'slowfail', (q) => {
+    q.bridge(5); q.telegraph(5); until(q, (z) => z.mec.slowFail, 120, 0.5); q.run(5); q.telegraph(4); q.bridge(4); q.run(3);
+    q.valve('meStartV', 0, 'Main starting air valve'); q.set('mec.tgEngaged', 1, 'Turning gear engaged'); q.set('sa.cocks', 1, 'Indicator cocks opened'); q.motor('tg', 'start');
+    until(q, (z) => z.sa.outTot > 0.01, 300, 1);
+    for (const id of ['jwp1', 'jwp2', 'php']) q.motor(id, 'stop');
+    q.run(560); q.motor('tg', 'stop'); q.run(5);
+    q.set('mt.rate', 30, null); q.set('mt.req', 'start:jwgas', 'Permit to work signed'); until(q, (z) => !z.f.jw_gas, 3600, 5); q.set('mt.rate', 1, null); q.run(10);
+  }); report(r);
+  T('water out through the cock of cylinder 4, no damage, cover changed', s.sa.outTot > 0.012 && !s.sa.dmg && !s.f.jw_gas && s.sa.water.every((w) => w < 0.004), `${(s.sa.outTot * 1000).toFixed(0)} l out`);
+  const b = start(g); b.run(30); const r2 = follow(b, 'slowfail', (q) => { q.set('mec.slowOff', 1, 'Slow turning cancelled'); q.bridge(5); q.telegraph(5); q.run(60); });
+  T('slow turning cancelled before the start: the procedure records it, the cylinder unit is damaged', r2.viol.length > 0 && b.s.sa.dmg === 4);
+}
+{
   const g = GUIDE_BY_ID.jwvent, sim = start(g), s = sim.s, h = s.ht; sim.run(60);
   T('jacket water venting: air in the covers, tank at about 60 %, a pump running, nothing in alarm', h.air > 0.3 && h.wet < 0.65 && Math.abs(h.exp - 0.6) < 0.03 && !!(s.m.jwp1.on || s.m.jwp2.on || s.m.php.on) && s.al.n === 0, `${(h.air * 1000).toFixed(0)} l of air, level ${(h.exp * 100).toFixed(0)} %`);
   let eMin = 9;
@@ -316,6 +331,16 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   // not topped up: the keep condition fails
   const b = start(g); const r2 = follow(b, 'jwvent', (q) => { q.valve('htVent', 1, 'JCW vent cocks'); q.run(900); });
   T('venting without topping up: the level falls below 30 % and the procedure records it', b.s.ht.exp < 0.3 && r2.viol.length > 0, `level ${(b.s.ht.exp * 100).toFixed(0)} %`);
+}
+{
+  const g = GUIDE_BY_ID.egeblow, sim = start(g), s = sim.s, e = s.stm.ege; sim.run(120);
+  const cl = () => 102 * (s.me.mGas / 18.5) ** 2, dp0 = e.dp, q0 = s.stm.egeQ;
+  T('soot blowing: a quarter of the soot scale on the tubes, pressure loss more than twice that of the clean boiler, no alarm', s.stm.egeSoot > 0.25 && dp0 > 2 * cl() && s.al.n === 0 && !e.lit, `${dp0.toFixed(0)} mm WC against ${cl().toFixed(0)} clean`);
+  const r = follow(sim, 'egeblow', (q) => { q.run(20); q.set('stm.sootBlow', 60, 'EGE soot blowing started'); q.run(120); }); report(r);
+  T('after one run of the blowers: dry soot gone, more heat recovered, steam pressure held', e.dry < 0.02 && e.dp < 1.4 * cl() && s.stm.egeQ > q0 + 40e3 && s.stm.p > 6 && s.al.n === 0, `${dp0.toFixed(0)} → ${e.dp.toFixed(0)} mm WC, ${(q0 / 1000).toFixed(0)} → ${(s.stm.egeQ / 1000).toFixed(0)} kW`);
+  const b = start(g), B = b.s; b.bridge(5); b.telegraph(5); b.run(900); const d0 = B.stm.ege.dry;
+  const r2 = follow(b, 'egeblow', (q) => { q.set('stm.sootBlow', 60, 'EGE soot blowing started'); q.run(120); });
+  T('soot blowing at dead slow ahead: recorded against the procedure, and the soot is still there', r2.viol.length > 0 && B.stm.ege.dry > d0 - 0.005, `${(B.stm.ege.dry * 100).toFixed(0)} % dry soot`);
 }
 {
   const g = GUIDE_BY_ID.efptest, sim = start(g), s = sim.s, x = s.fm; sim.run(600);

@@ -4,6 +4,7 @@
 // report work identically. The definition travels inside the plant state (snapshot, recording,
 // classroom network), therefore a station does not need the exercise installed beforehand.
 import { FS } from '../models/fosys.js';
+import { EG } from '../models/economiser.js';
 import { JW } from '../models/jacket.js';
 import { TELEGRAPH, MOTORS } from './plant.js';
 import { FAULT_BY_ID } from './faults.js';
@@ -97,6 +98,14 @@ export const CONDITIONS = [
   { id: 'fo_gas_free', grp: 'Fuel', text: 'No gas in the fuel oil venting box', check: (s) => s.fo.sys.gas / FS.vBox < 0.05 },
   { id: 'fo_fm_service', grp: 'Fuel', text: 'Fuel oil flow meter in service (by-pass shut)', check: (s) => !s.v.foFmByp },
   { id: 'fo_circ_ok', grp: 'Fuel', text: 'Fuel oil circulation at least 2.5 times the consumption', check: (s) => s.fo.sys.circF >= 2.5 },
+  { id: 'sa_no_fail', grp: 'Main engine', text: 'No start failure and no slow turning failure standing', check: (s) => !s.mec.startFail && !s.mec.slowFail },
+  { id: 'sa_cocks_shut', grp: 'Main engine', text: 'Indicator cocks of the main engine shut', check: (s) => !s.sa.cocks },
+  { id: 'sa_dry', grp: 'Main engine', text: 'No water standing in any cylinder of the main engine', check: (s) => s.sa.water.every((w) => w < 0.002) },
+  { id: 'sa_pipes_cool', grp: 'Main engine', text: 'All starting air branch pipes below 80 °C', check: (s) => s.sa.tPipe.every((x) => x < 80) },
+  { id: 'ege_clean', grp: 'Auxiliaries', text: 'Economiser gas side: pressure loss below 1.5 times that of the clean boiler', check: (s) => s.me.mGas > 2 && s.stm.ege.dp < 1.5 * EG.dpClean * (s.me.mGas / EG.mRef) ** 2 },
+  { id: 'ege_no_fire', grp: 'Auxiliaries', text: 'Economiser: no soot fire, gas outlet not above the inlet', check: (s) => !s.stm.ege.lit && s.stm.ege.fire < 0.05 },
+  { id: 'ege_circ_ok', grp: 'Auxiliaries', text: 'Economiser: circulation in service, tubes wetted', check: (s) => s.stm.ege.flow >= EG.flowLow && s.stm.ege.wet > 0.9 },
+  { id: 'ege_tight', grp: 'Auxiliaries', text: 'Economiser: no boiler water lost into the gas side', check: (s) => s.stm.ege.mLeak < 0.01 },
   { id: 'lt_at_sp', grp: 'Auxiliaries', text: 'LT cooling water within 1 °C of its set point', check: (s) => Math.abs(s.lt.tSup - s.ctl.ltT.sp) < 1 },
   { id: 'fm_deck_ok', grp: 'Auxiliaries', text: 'Fire main: 5 bar or more in the deck main', check: (s) => s.fm.pDeck >= 5 },
   { id: 'fm_efp_alone', grp: 'Auxiliaries', text: 'Emergency fire pump supplying the deck main with the engine room section isolated', check: (s) => !!s.m.efp.on && !(s.v.fmIsoEr > 0) && s.fm.prime >= 1 && s.fm.pDeck >= 5 },

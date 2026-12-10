@@ -7,6 +7,106 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.37.0 – 2026-12-10
+
+Exhaust gas economiser in detail.
+
+The economiser was one heat flow in proportion to the gas flow, with one soot figure that the
+soot blowers set back to nothing at any load, and a soot fire that was an outlet temperature.
+
+- **Gas side** (`js/models/economiser.js`). The heat follows an effectiveness that falls
+  with the gas flow and with the soot, the temperature difference between gas and boiler
+  water, and the share of the tubes that is wetted. At the highest sea load it is what it
+  was; at reduced load the economiser now takes somewhat more than before (at full ahead
+  about 550 kW for 540, at half ahead about 140 for 120). The gas side has a pressure loss,
+  shown beside that of the clean boiler at the same gas flow, and a gas velocity.
+- **Soot.** Two deposits: dry soot, which settles slowly at sea load, and oily soot from
+  long running at low load. The **soot blowers** remove dry soot when there is gas to carry
+  it away: all of it above 70 % of the reference gas flow, none below 30 %; they reach
+  little of the oily soot. Water washing removes both and now wants the engine stopped and
+  cooled down. New alarm for the pressure loss of the gas side.
+- **Soot fire.** A deposit ignites when its surface is hotter than its ignition temperature,
+  which lies far lower for oily than for dry soot; a thick oily deposit can take fire by
+  itself at sea load. The fire takes its air from the exhaust gas. With the engine kept
+  running it burns at full intensity and after five minutes tubes and casing are damaged.
+  With the engine stopped and the circulation running it dies down and goes out, with soot
+  left to wash. With the circulation stopped the dry tubes burn through; a pump started on
+  them makes it worse; the soot blowers feed the fire with steam.
+- **Water side.** Circulation flow, circulation ratio (circulation against steam made) and
+  the wetted share of the tubes. A worn circulating pump brings the low circulation alarm
+  and the stand-by pump, which now starts on low flow. A **leaking tube** takes boiler
+  water into the gas side: feed above the steam flow, hot well falling, colder gas outlet.
+  The economiser can be isolated with its circulation valves and run dry on a clean gas
+  side until the tube is plugged.
+- 2 malfunctions (364, 339 with a repair: tube leaking, circulating pump worn), 2 alarms
+  (343: circulation low, gas side pressure loss high), 1 job (280: tubes plugged), page
+  *Exhaust gas economiser: soot & circulation* (60 pages), exercise 46 (at sea: soot fire in
+  the exhaust gas economiser), guided procedure for soot blowing at sea (33 procedures, 23
+  with their situation set), check-list 57, four conditions for the exercise editor.
+- Functional test B-28 (51 tests). `tools/economiser.mjs` in `npm test`; browser check of
+  the page.
+
+States saved by earlier releases get the model with their soot as dry soot. The ignition
+temperatures (about 400 °C for dry and 150 °C for oily soot) are the ones usually quoted, and
+the conduct in a soot fire is usual practice; all rates, limits, times and the heat transfer
+figures are the simulator's own, chosen to be plausible, and are not data of a particular
+boiler. For comparison the mimic's pressure loss can be set against the engine maker's project
+guide, which recommends not more than 150 mm WC across an exhaust gas boiler.
+
+## 1.36.0 – 2026-12-10
+
+Starting air at the main engine in detail.
+
+Starting air was one torque, the same from every crank position, and the engine had no crank
+position at all. A start could fail for lack of air or for an interlock, never at the engine.
+
+- **Crank position and starting valves** (`js/models/startair.js`). The crank angle is
+  followed. Each cylinder admits air during its own period after the top dead centre; the
+  torque of the cylinders that are open follows the crank geometry and averages, over a
+  revolution, the torque used before, so normal starts take the time and the air they took.
+  A **starting valve that does not open** leaves a sector of about 15° from which the engine
+  does not move: three attempts, start failure. It starts astern from there, or ahead after
+  the turning gear has moved it. The flywheel scale with the air periods shows which
+  cylinder stands alone in its period. An engine that does not turn now takes a fifth of the
+  air (before, an attempt without movement took the air of several starts).
+- **Slow turning.** After half an hour of standstill the remote control first turns the
+  engine once through the slow turning valve, at about 7 rpm, and starts it only when it has
+  come round; otherwise *slow turning failure* and the start is blocked until the lever is
+  in STOP. Slow turning can be cancelled with a switch. The stand-by and in-port conditions
+  begin with slow turning due, so the first start from them takes about nine seconds longer.
+- **Water in a cylinder.** The cracked cover of the malfunction library, which so far only
+  blew gas into the jacket water of the running engine, now also lets water onto the piston
+  of the stopped engine while the jacket water is under pressure. It runs off if the piston
+  stands below the scavenge ports. Slow turning stops with the piston against the water and
+  refuses the start. The turning gear is held as well until the **indicator cocks** are
+  opened; then the water leaves through the cock of that cylinder. Started with slow
+  turning cancelled, the engine drives the piston against the water and stops dead: the
+  cylinder unit has to be opened up (12 h).
+- **Leaking starting valve.** With the engine running the branch pipe of that cylinder gets
+  hot, the more the larger the leak and the load, and cools down with the fuel of the
+  cylinder cut out. Starting air into a pipe above 120 °C, as on reversing, blows its
+  **bursting disc**: the air escapes at the engine and the next start fails until the disc
+  has been renewed.
+- 13 malfunctions (362, 337 with a repair: starting valve sticking and starting valve leaking
+  for each cylinder, slow turning valve), 1 alarm (341: slow turning failure), 9 jobs (279:
+  starting valve of each cylinder, slow turning valve, bursting disc, cylinder unit after a
+  hydraulic lock), page *Starting air at the engine: valves & slow turning* (59 pages),
+  exercise 45 (departure: the main engine does not turn on starting air), guided procedure
+  for a slow turning failure with water in a cylinder (32 procedures, 22 with their
+  situation set), check-list 56, four conditions for the exercise editor.
+- Functional test B-27 (50 tests). `tools/startair.mjs` in `npm test`; browser check of the
+  page.
+- A check of the air conditioning tests read the superheat at one moment of a cycle and
+  could fail on the phase; it now takes the highest value of the period.
+
+States saved by earlier releases get the model with dry cylinders, cold pipes and slow turning
+not yet due. That the starting valves are opened by control air through solenoid valves timed
+by the engine control system, and that the engine is turned slowly before a start, follows the
+description the engine maker publishes (project guide, starting and control air). The air
+periods, the torque shares, the standstill time and the speed of slow turning, the rate at
+which water enters, the temperatures of the branch pipe and the limit for the bursting disc
+are the simulator's own, chosen to be plausible; they are not data of a particular engine.
+
 ## 1.35.0 – 2026-12-10
 
 Fuel oil supply and circulation module in detail.

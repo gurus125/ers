@@ -33,6 +33,8 @@ import { FW, rhoF, drumLevel, feedFlow } from '../js/models/feedwater.js';
 import { LS, pumpSlip, sumpVolume } from '../js/models/losys.js';
 import { JW, staticP, tankVolume, massAtLevel } from '../js/models/jacket.js';
 import { FS, pumpLeak } from '../js/models/fosys.js';
+import { SA, thetaOf, torqueSum, TORQUE_MEAN } from '../js/models/startair.js';
+import { EG } from '../js/models/economiser.js';
 import { FM, jetFlow, pumpHead, qCavitation, suctionLift, primeTime, barOf } from '../js/models/firemain.js';
 import { SFT, seaPressure, oilPressure, tankInUse } from '../js/models/shaft.js';
 import { hfg, CP_W } from '../js/core/props.js';
@@ -790,6 +792,67 @@ test('B-26', 'Table 4-3 item 1.1.1 (fuel oil system; provided in addition: suppl
       && W.f < 1.5 && W.dp > 1.5 && W.box > 3.4
       && H.out > 0.97 && H.v > 14.3 && sh1 && g1 > 3 && !sh2 && g2 < 2.5 && Math.abs(H.v2 - 13) < 0.6;
     return { pass: !!pass, obs: `steady: ${f2(N.dis)} / ${f2(N.box)} / ${f2(N.eng)} bar at supply pump / venting box / engine, ${f2(N.margin)} bar above gasification, circulation factor ${f1(N.f)}; flow meter blocked: box ${f2(F.box)} bar with ${f2(F.dis)} bar at the pumps, swing ${f2(F.sw)} bar at the engine, normal ${f0(F.t)} s after the by-pass was opened; air with the deaerating valve stuck: gas alarm after ${f0(G.t)} s, circulation down to ${f0(G.q * 100)} %, engine pressure down by ${f1(G.dp)} bar, normal ${f0(G.t2)} s after changing the supply pump and venting; fine filter: alarm, relief valve open at full clogging with ${f1(X.dp)} bar less at the engine, ${f2(X.dpF)} bar on the other chamber; worn circulating pump: factor ${f1(W.f)}, ${f1(W.dp)} bar less at the engine; fouled heater: valve ${f0(H.out * 100)} %, ${f1(H.v)} cSt; changed as it stands ${f1(g1)} °C/min, valve brought down first ${f1(g2)} °C/min` };
+  });
+
+test('B-27', 'Table 4-3 item 1.1.1 (main engine and compressed air system; provided in addition: crank position, starting valve of each cylinder with its air period, slow turning, water in a cylinder, indicator cocks, branch pipe temperature and bursting disc)', 'Starting air at the main engine: starting valves, dead crank position, slow turning and water in a cylinder, leaking starting valve',
+  'From stand-by start the engine after a short and after a long standstill. With the starting valve of cylinder 3 failed and the crank at 177°, try to start; then start astern, and on a further plant turn the engine with the turning gear for 80 s and start ahead. On a plant with a cracked cover of cylinder 4 and 34 l of water on that piston start after a long standstill; then turn with the turning gear, first with the indicator cocks shut, then open. On a copy cancel slow turning and start. At sea insert a leaking starting valve of cylinder 2, wait 20 minutes, then order full astern.',
+  'Short standstill: running on fuel within 8 s. Long standstill: one revolution at less than 10 rpm first. Failed valve at 177°: no movement, start failure after three attempts with little air used; the engine turns astern; ahead it starts after the turning gear has moved it by more than 40°. Water: slow turning stops with the piston 10° to 35° before the top, slow turning failure, no damage; the turning gear is held with the cocks shut and pushes more than 12 l out of the cock of cylinder 4 with them open. Slow turning cancelled: the piston is driven against the water and the engine is damaged. Leaking valve: branch pipe above 150 °C with the others at room temperature; reversing on air blows its bursting disc.',
+  'The start of a large engine is taken for granted until it fails. The exercise shows the three ways in which it fails at the engine itself, what each looks like from the control room, and why slow turning is not to be cancelled. Air periods, torque shares, times and temperatures are the simulator\'s own; that the starting valves are timed by the control system and that the engine is turned slowly before a start follows the published description of the engine maker.',
+  () => {
+    const go = (q, tg = 5, max = 90) => { const z = q.s, r = { t: 0, slow: 0, n: 0 }; q.bridge(tg); q.telegraph(tg); while (z.mec.state !== 'run' && r.t < max && !z.mec.startFail && !z.mec.slowFail) { q.run(0.25); r.t += 0.25; if (z.mec.state === 'slow') { r.slow += 0.25; r.n = Math.max(r.n, Math.abs(z.me.rpm)); } } r.ok = z.mec.state === 'run'; return r; };
+    const halt = (q) => { q.bridge(4); q.telegraph(4); until(q, (z) => Math.abs(z.me.rpm) < 0.5, 900, 1); q.run(3); };
+    // normal
+    const a = ic('standby'); a.run(5); const n1 = go(a); halt(a); const n2 = go(a);
+    // dead position
+    const b = ic('standby'), B = b.s; B.sa.tStill = 600; b.fault('sav_stuck3', 1); B.sa.phi = 177; b.run(5); const p0 = B.air.p1, d1 = go(b); b.run(3);
+    const D = { fail: B.mec.startFail === 1 && alarm(B, 'ME-STARTFAIL'), phi: B.sa.phi, dp: p0 - B.air.p1, tq: torqueSum(177, 1, [1, 1, 0, 1, 1, 1]) / TORQUE_MEAN, ok: d1.ok }; halt(b); const d2 = go(b, 3); D.ast = d2.ok && B.me.rpm < -20;
+    const c = ic('standby'), C = c.s; C.sa.tStill = 600; c.fault('sav_stuck3', 1); C.sa.phi = 177; c.run(5); go(c); halt(c); c.set('mec.tgEngaged', 1, 'Turning gear engaged'); c.motor('tg', 'start'); c.run(80); c.motor('tg', 'stop'); c.run(2); c.set('mec.tgEngaged', 0, 'Turning gear disengaged'); c.run(3);
+    D.moved = C.sa.phi - 177; D.again = go(c).ok;
+    // water
+    const mk = () => { const q = ic('standby'), z = q.s; z.ht.gasCyl = 4; q.fault('jw_gas', 0.6); z.sa.phi = 100; z.sa.water[3] = 0.034; q.run(2); return q; };
+    const w = mk(), W = w.s, w1 = go(w); w.run(3);
+    const X = { fail: W.mec.slowFail === 1 && alarm(W, 'ME-SLOWFAIL') && !w1.ok, before: 360 - thetaOf(W.sa.phi, 4), dmg: W.sa.dmg };
+    halt(w); w.valve('meStartV', 0, 'Main starting air valve'); w.set('mec.tgEngaged', 1, 'Turning gear engaged'); w.motor('tg', 'start'); const h0 = W.sa.phi; w.run(60); X.held = Math.abs(W.sa.phi - h0) < 1 && W.sa.lock === 4;
+    w.set('sa.cocks', 1, 'Indicator cocks opened'); w.run(300); X.out = W.sa.outTot; X.turned = (((W.sa.phi - h0) % 360) + 360) % 360;
+    const v = mk(), V = v.s; v.set('mec.slowOff', 1, 'Slow turning cancelled'); const v1 = go(v); X.bad = !v1.ok && V.sa.dmg === 4 && V.me.rpm === 0;
+    // leaking valve
+    const e = ic('sea'), E = e.s; e.run(60); e.fault('sav_leak2', 0.7); e.run(1200); const L = { hot: E.sa.tPipe[1], rest: Math.max(...E.sa.tPipe.filter((_, i) => i !== 1)) - E.env.tER };
+    e.bridge(2); e.telegraph(2); L.t = until(e, (z) => z.sa.burst > 0, 600, 0.5); L.b = E.sa.burst;
+    const pass = n1.ok && n1.slow > 5 && n1.n < 10 && n2.ok && n2.slow === 0 && n2.t <= 8
+      && !D.ok && D.fail && Math.abs(D.phi - 177) < 0.5 && D.tq === 0 && D.dp < 3 && D.ast && D.moved > 40 && D.again
+      && X.fail && X.before > 10 && X.before < 35 && !X.dmg && X.held && X.out > 0.012 && X.turned > 30 && X.bad
+      && L.hot > 150 && L.rest < 3 && L.t >= 0 && L.b === 2;
+    return { pass: !!pass, obs: `long standstill: ${f1(n1.slow)} s of slow turning at up to ${f1(n1.n)} rpm, running after ${f1(n1.t)} s; then ${f1(n2.t)} s without; failed valve at 177°: start failure after ${f0(d1.t)} s for ${f1(D.dp)} bar of air, crank still at ${f0(D.phi)}°, astern ${D.ast ? 'started' : 'no start'}, ahead after ${f0(D.moved)}° on the turning gear ${D.again ? 'started' : 'no start'}; water: stopped ${f0(X.before)}° before the top, turning gear ${X.held ? 'held' : 'not held'} with the cocks shut, ${f1(X.out * 1000)} l out with them open; slow turning cancelled: ${X.bad ? 'engine damaged' : 'no damage'}; leaking valve: pipe ${f0(L.hot)} °C, bursting disc of cylinder ${L.b} blown ${f0(L.t)} s after the astern order (slow turning after ${SA.slowAfter / 60} min)` };
+  });
+
+test('B-28', 'Table 4-4 item 2.1.1 (auxiliary boiler and steam system; provided in addition: gas side of the exhaust gas economiser with dry and oily soot, soot blowing depending on the gas flow, soot fire with its air supply, forced circulation, tube damage and tube leak)', 'Exhaust gas economiser: fouling and soot blowing, soot fire, loss of circulation, leaking tube',
+  'At sea record the gas side. Put a quarter of the soot scale of dry soot on the tubes and compare; run the soot blowers once at sea load and, on a copy, at slow ahead. With a thick oily deposit insert a soot fire: on one plant keep the engine running for seven minutes; on a second stop the engine after 90 s with the circulation running; on a third stop both circulating pumps in the fire, wait for the damage and start a pump again; on a fourth run the soot blowers on the fire. On a clean plant insert a tube leak of 0.6, wait 15 minutes, then stop the pumps and shut the isolating valves. On another insert wear of the running circulating pump.',
+  'Clean: pressure loss below 150 mm WC, gas outlet between boiler water temperature and inlet. Fouled: pressure loss more than doubled, less heat, hotter outlet; after blowing at sea load less than 2 % of dry soot left; at slow ahead no change. Fire: outlet temperature alarm, outlet more than 100 K above the inlet; engine kept running: damage and a leak; engine stopped with circulation: out within 20 minutes without damage and with soot left to wash; circulation stopped: tubes above 650 °C and burnt through, water on them makes the fire worse; soot blowing on the fire: damage within a minute. Leak: feed more than 400 kg/h above the steam flow, outlet more than 12 K colder; isolated: no loss, no heat, the oil-fired boiler holds more than 5.5 bar. Worn pump: stand-by pump started on low circulation.',
+  'The economiser is the part of the steam plant that is most often lost at sea, and nearly always in one of the ways shown here: soot left on the tubes, a fire fed by keeping the engine running or by the soot blowers, and tubes run dry. The exercise lets each mistake be made. All rates, limits and temperatures are the simulator\'s own; the two ignition temperatures are the ones usually quoted, and the pressure loss is compared with the 150 mm WC which the engine maker\'s project guide gives as the recommended maximum across an exhaust gas boiler.',
+  () => {
+    const mk = (pre) => { const q = ic('sea'); if (pre) { pre(q.s.stm.ege); q.s.stm.egeSoot = q.s.stm.ege.dry + q.s.stm.ege.oily; } q.run(60); return q; };
+    const cl = (z) => EG.dpClean * (z.me.mGas / EG.mRef) ** 2, blow = (q) => { q.set('stm.sootBlow', 60, 'EGE soot blowing started'); q.run(100); };
+    const halt = (q) => { q.bridge(4); q.telegraph(4); };
+    const said = (z, re) => z.log.some((r) => re.test(r.x || ''));
+    // clean and fouled
+    const a = mk(), A = a.s; a.run(240); const c = { dp: A.stm.ege.dp, out: A.stm.tEgeOut, in: A.me.tTcOut, q: A.stm.egeQ, v: A.stm.ege.vel };
+    const b = mk((e) => { e.dry = 0.25; }), B = b.s; b.run(240); const f = { dp: B.stm.ege.dp, out: B.stm.tEgeOut, q: B.stm.egeQ }; blow(b); f.dry = B.stm.ege.dry; f.dp2 = B.stm.ege.dp; f.cl = cl(B);
+    const d = mk((e) => { e.dry = 0.25; }), D = d.s; d.bridge(6); d.telegraph(6); d.run(1500); const s0 = D.stm.ege.dry; blow(d); f.slow = Math.abs(D.stm.ege.dry - s0); f.x = D.me.mGas / EG.mRef;
+    // fire
+    const fire = () => { const q = mk((e) => { e.dry = 0.25; e.oily = 0.4; }); q.fault('ege_fire', 1); return q; };
+    const g = fire(), G = g.s, F = {}; F.t = until(g, (z) => alarm(z, 'EGE-TH'), 300, 1); F.rise = G.stm.tEgeOut - G.me.tTcOut; g.run(420); F.dmg = G.stm.ege.dmg === 1 && (G.f.ege_leak || 0) >= 0.5;
+    const h = fire(), H = h.s; h.run(90); halt(h); F.out = until(h, (z) => !z.stm.ege.lit, 1800, 1); F.safe = !H.stm.ege.dmg && !H.f.ege_leak && !H.f.ege_fire; F.left = H.stm.egeSoot;
+    const k = fire(), K = k.s; k.run(60); K.m.egc2.stby = 0; k.motor('egc1', 'stop'); k.motor('egc2', 'stop'); F.dry = until(k, (z) => z.stm.ege.dmg, 600, 1); F.tube = K.stm.ege.tTube; F.leak = K.f.ege_leak; k.motor('egc1', 'start'); k.run(20); F.worse = K.stm.ege.fire > 1.2 && said(K, /circulation started on glowing tubes/);
+    const n = fire(), N = n.s; n.run(60); n.set('stm.sootBlow', 60, 'EGE soot blowing started'); F.blow = until(n, (z) => z.stm.ege.dmg, 120, 1);
+    // leak
+    const l = mk(), L = l.s; l.run(240); const t0 = L.stm.tEgeOut; l.fault('ege_leak', 0.6); l.run(900); const W = { diff: L.stm.feed - L.stm.steam, cold: t0 - L.stm.tEgeOut };
+    L.m.egc2.stby = 0; l.motor('egc1', 'stop'); l.motor('egc2', 'stop'); l.valve('egeIso', 0, 'Circulation valves of the economiser'); l.run(900); W.loss = L.stm.ege.mLeak; W.q = L.stm.egeQ; W.p = L.stm.p; W.brn = L.stm.brn.state !== 'off';
+    // worn pump
+    const w = mk(), Z = w.s; const duty = Z.m.egc1.on ? 'egc1' : 'egc2', other = duty === 'egc1' ? 'egc2' : 'egc1'; Z.m[other].stby = 1; w.fault('egc_wear', 1); const tw = until(w, (z) => z.m[other].on, 600, 1); w.run(30);
+    const pass = c.dp < 150 && c.dp > 60 && c.out < c.in - 30 && c.out > 170 && f.dp > 2 * c.dp && f.q < c.q - 40e3 && f.out > c.out + 5 && f.dry < 0.02 && f.dp2 < 1.4 * f.cl && f.x < 0.3 && f.slow < 0.002
+      && F.t > 5 && F.t < 120 && F.rise > 100 && F.dmg && F.out > 60 && F.out < 1200 && F.safe && F.left > 0.1 && F.dry >= 0 && F.dry < 400 && F.tube > EG.tTubeMax && F.leak === 1 && F.worse && F.blow >= 0 && F.blow < 60
+      && W.diff > 400 && W.cold > 12 && W.loss === 0 && W.q === 0 && W.p > 5.5 && W.brn && tw >= 0 && tw < 300 && Z.stm.ege.flow > EG.flowLow;
+    return { pass: !!pass, obs: `clean: ${f0(c.in)} → ${f0(c.out)} °C, ${f0(c.dp)} mm WC, ${f0(c.v)} m/s, ${f0(c.q / 1000)} kW; fouled: ${f0(f.dp)} mm WC, ${f0(f.q / 1000)} kW, outlet ${f0(f.out)} °C; after blowing ${f1(f.dry * 100)} % dry soot and ${f0(f.dp2)} mm WC; at ${f0(f.x * 100)} % gas flow no change; fire: alarm after ${f0(F.t)} s with the outlet ${f0(F.rise)} K above the inlet; engine running: ${F.dmg ? 'damaged' : 'no damage'}; engine stopped: out after ${f0(F.out / 60)} min, ${f0(F.left * 100)} % soot left; no circulation: tubes ${f0(F.tube)} °C after ${f0(F.dry)} s; blowers on the fire: damage after ${f0(F.blow)} s; leak: feed ${f0(W.diff)} kg/h above steam, outlet ${f0(W.cold)} K colder, isolated: steam ${f1(W.p)} bar; worn pump: stand-by after ${f0(tw)} s` };
   });
 
 // ------------------------------------------------------------------ Table 4-5 operating environment

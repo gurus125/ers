@@ -46,6 +46,10 @@ for (let k = 1; k <= 6; k++) {
   J('exv' + k, 'Main engine', `Cyl ${k}: change the exhaust valve`, 4, [...ME_SAFE, JW_OFF], ['exv' + k], { int: 16000, key: 'me', done: jwOpened(0.05) });
   J('pis' + k, 'Main engine', `Cyl ${k}: piston overhaul, new rings, liner calibration`, 10, [...ME_SAFE, JW_OFF, LO_OFF, COOL], ['ring' + k, 'liner' + k, 'pcool' + k], { int: 16000, key: 'me', done: jwOpened(0.1) });
 }
+for (let k = 1; k <= 6; k++) J('sav' + k, 'Main engine', `Cyl ${k}: change the starting valve`, 1, ME_SAFE, ['sav_stuck' + k, 'sav_leak' + k]);
+J('slowv', 'Main engine', 'Slow turning valve: overhaul valve and actuator', 1, ME_SAFE, ['me_slow_valve']);
+J('sadisc', 'Main engine', 'Starting air branch pipe: renew the blown bursting disc', 0.5, ME_SAFE, [], { done: (s) => { s.sa.burst = 0; } });
+J('melock', 'Main engine', 'Cylinder unit after a hydraulic lock: lift the cover, check piston, rod and crosshead', 12, [...ME_SAFE, JW_OFF, LO_OFF], [], { done: (s) => { const sa = s.sa; if (sa.dmg) sa.water[sa.dmg - 1] = 0; sa.dmg = 0; jwOpened(0.1)(s); } });
 J('crank', 'Main engine', 'Crankcase inspection: main, crankpin and crosshead bearings, clearances', 6, [...ME_SAFE, LO_OFF, COOL], ['brg1', 'brg2', 'brg3', 'brg4', 'brg5', 'brg6', 'brg7', 'xhd1', 'xhd2', 'xhd3', 'xhd4', 'xhd5', 'xhd6', 'me_brg_wear', 'me_friction'], { int: 4000, key: 'me', done: (s) => { s.lo.ccx = 0; } });
 J('thrust', 'Main engine', 'Thrust bearing: inspect the pads, check the clearance', 4, [...ME_SAFE, LO_OFF, COOL], ['thrust_brg'], { int: 8000, key: 'me' });
 J('vit', 'Main engine', 'Fuel pump timing: check the lead and adjust', 3, [...ME_SAFE], ['vit_late']);
@@ -167,7 +171,8 @@ J('condleak', 'Steam', 'Dump condenser: find and plug the leaking tube', 3, [['N
 J('descale', 'Steam', 'Boiler: chemical cleaning of the water side (scale)', 8, [BLR_OFF, BLR_COLD], [], { done: (s) => { s.chem.blr.scale = 0; } });
 J('stmleak', 'Steam', 'Steam line: renew the leaking joint', 1.5, [], ['stm_leak']);
 J('coil', 'Steam', 'Heating coils: find the leaking coil and blank it', 2, [], ['stm_coil_leak']);
-J('egewash', 'Steam', 'Exhaust gas economiser: water washing', 4, [ME_STOP, COOL], ['ege_soot'], { int: 3000, key: 'me', done: (s) => { s.stm.egeSoot = 0.02; } });
+J('egewash', 'Steam', 'Exhaust gas economiser: water washing', 4, [ME_STOP, COOL, ['No fire in the economiser', (s) => !s.stm.ege.lit]], ['ege_soot'], { int: 3000, key: 'me', done: (s) => { const e = s.stm.ege; e.dry = 0.015; e.oily = 0.005; s.stm.egeSoot = 0.02; } });
+J('egetube', 'Steam', 'Exhaust gas economiser: find and plug the leaking tubes, pressure test', 8, [ME_STOP, idle('EGE circulating pumps stopped, not in stand-by', 'egc1', 'egc2'), shut('egeIso', 'Circulation valves of the economiser'), ['No fire in the economiser', (s) => !s.stm.ege.lit]], ['ege_leak'], { done: (s) => { s.stm.ege.dmg = 0; } });
 
 J('fwgclean', 'Auxiliaries', 'Fresh water generator: chemical cleaning of the evaporator', 3, [FWG_OFF], ['fwg_scale'], { int: 2000, key: 'fwej', done: (s) => { s.fwg.foul = 0.02; } });
 J('fwgair', 'Auxiliaries', 'Fresh water generator: renew the leaking joints, vacuum test', 1.5, [FWG_OFF], ['fwg_air_leak']);
@@ -228,7 +233,7 @@ J('efpstr', 'Fire', 'Emergency fire pump: clean the sea suction strainer', 1, [l
 J('efpprime', 'Fire', 'Emergency fire pump: overhaul the priming unit', 2, [locked('efp')], ['efp_prime']);
 
 // one overhaul job for every electric drive: covers its overload trip, earth fault and wear
-const WEAR = { swp1: ['swp1_wear'], lop1: ['lop1_wear'], fsp1: ['fsp_wear'] }, HALF = { jwp1: 'jwp_wear', jwp2: 'jwp_wear', fcp1: 'fcp_wear', fcp2: 'fcp_wear' };
+const WEAR = { swp1: ['swp1_wear'], lop1: ['lop1_wear'], fsp1: ['fsp_wear'], egc1: ['egc_wear'] }, HALF = { jwp1: 'jwp_wear', jwp2: 'jwp_wear', fcp1: 'fcp_wear', fcp2: 'fcp_wear' };
 for (const id in MOTORS) {
   const kW = MOTORS[id].kW;
   J('m_' + id, 'Pumps, fans and motors', `${N(id)}: overhaul (bearings, seals, coupling), insulation test`, kW > 80 ? 8 : kW > 20 ? 6 : 4, [locked(id)],

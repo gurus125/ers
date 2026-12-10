@@ -88,7 +88,7 @@ network or over the internet.
 | Bridge | Navigation bridge page: telegraph handle, bridge panel of the remote control, shaft speed and speed log, steering stand with hand steering and autopilot, calls to the engine room, group alarm panel of the engine room |
 | Ship | Fixed-pitch propeller (four quadrants), hull resistance with weather, fouling, draught, trim and ice, sea state on the propeller (load swings, racing in heavy weather), steering and heading |
 | Voyage and energy | Fuel and CO₂ account by consumer and grade reconciled with the tanks, fuel per mile and fuel cost, heat balance of the main engine, carbon intensity (EEOI, AER against the required CII with rating A–E), clean-ship speed and power curve with power excess and speed loss, best trim and its cost, just-in-time arrival, departure / noon / arrival reports with CSV export |
-| Maintenance | Running hours of every machine, planned maintenance list with work due and overdue, 270 jobs under a permit to work with conditions tested against the plant (lock-off, valves, engine secured), two working parties, repairs that remove the defect found – 324 of the 349 malfunctions – with cleaning in service and overhaul, work record |
+| Maintenance | Running hours of every machine, planned maintenance list with work due and overdue, 280 jobs under a permit to work with conditions tested against the plant (lock-off, valves, engine secured), two working parties, repairs that remove the defect found – 339 of the 364 malfunctions – with cleaning in service and overhaul, work record |
 | Electrical | 3 diesel generators with local panels at the engines (control position, start interlocks, emergency stop, exhaust temperature of every cylinder), shaft generator with converter, steam turbo generator, emergency generator, shore connection, synchroscope, synchronising lamps and manual synchronising, load-sharing modes, protection relays with adjustable settings and secondary injection test, preferential trips, power management, sequential restart |
 | Insulation and control supply | Unearthed 450 V and 220 V systems with insulation monitors and earth lamps, earth fault tracing by feeder and motor, 500 V insulation tester with isolation and lock-off rules, 24 V DC battery supply with charger and supply test |
 | Cooling | Sea water system in detail (low and high sea chest against draught and weather, strainers, two pumps on their curve) with two central plate coolers (temperatures, flows and pressure drops of both sides, heat transfer against the clean value, fouled plates, blocked inlet, back-flushing), central LT fresh water with three-way temperature control and its handwheel, jacket (HT) circuit with the water kept as a mass (expansion tank level that follows the temperature, a leak, the make-up and the overflow), static and pump pressure with the boiling point at the cylinder covers, combustion gas from a cracked cover (deaerating tank, swinging pressure, the cylinder found by cutting out its fuel), air left after work and the vent cocks, preheating |
@@ -102,8 +102,8 @@ network or over the internet.
 | Hull and deck | Ballast system with six tanks and UV treatment plant, draught / trim / heel, deck hydraulic power pack for mooring and anchoring |
 | Inert gas and cargo | Oil-fired inert gas generator with scrubbing tower, oxygen control, automatic venting, deck water seal and pressure control; test switches for its alarms and shut-downs, oxygen analyser calibration; cargo tank pressure and oxygen; cargo discharge by hydraulic power packs and its load on the power plant |
 | Emissions | Continuous emission monitoring (CO₂, SO₂/CO₂ ratio, NOx), wet SOx scrubber in open or closed loop with wash water monitoring, SCR reactor with urea dosing, sea areas with sulphur and NOx limits |
-| Monitoring | 340 alarms (process limits and motor trips) with delays and inhibits, alarm channel test, dead-man alarm and unattended-machinery (UMS) mode, trend recorder, event log, engine log book and voyage reports with CSV export |
-| Training | 5 initial conditions, 31 guided procedures whose steps are verified against the live plant (the next step stays in view on every page) – eleven routine sequences and operations, bunkering, the first start of a generator engine after work, the start of the air conditioning plant, the air cushion of the hydrophore, the pull-down of the provision rooms after stores, the start of the stand-by fuel purifier, the test run of the stand-by air compressor, the combustion check of the boiler, the tests of the steering gear before departure, the checks of the hydraulic power supply before starting, the change of the stern tube gravity tank for the draught, the washing of the turbocharger compressor in service, the weekly test of the emergency fire pump at a light draught, the performance check and back-flushing of the central coolers, blowing down the boiler gauge glass and finding a false level, cleaning the candles of the automatic LO filter on the by-pass filter, venting the jacket water system after work on a cylinder cover, changing to the clean fuel oil heater without a temperature shock, and two emergencies, twenty-one of them with their situation set, 44 scored exercises plus an exercise editor for instructor-defined ones, 349 instructor malfunctions (immediate or armed for a later time), snapshots, exercise replay at ¼× to 30× with restart from any moment, printable debriefing report, classroom network with messages and collected results, several screens per station, watch teams on one plant with a bridge station, live instructor access, trainee kiosk mode, engine-room sound |
+| Monitoring | 343 alarms (process limits and motor trips) with delays and inhibits, alarm channel test, dead-man alarm and unattended-machinery (UMS) mode, trend recorder, event log, engine log book and voyage reports with CSV export |
+| Training | 5 initial conditions, 33 guided procedures whose steps are verified against the live plant (the next step stays in view on every page) – eleven routine sequences and operations, bunkering, the first start of a generator engine after work, the start of the air conditioning plant, the air cushion of the hydrophore, the pull-down of the provision rooms after stores, the start of the stand-by fuel purifier, the test run of the stand-by air compressor, the combustion check of the boiler, the tests of the steering gear before departure, the checks of the hydraulic power supply before starting, the change of the stern tube gravity tank for the draught, the washing of the turbocharger compressor in service, the weekly test of the emergency fire pump at a light draught, the performance check and back-flushing of the central coolers, blowing down the boiler gauge glass and finding a false level, cleaning the candles of the automatic LO filter on the by-pass filter, venting the jacket water system after work on a cylinder cover, changing to the clean fuel oil heater without a temperature shock, a slow turning failure with water in a cylinder, soot blowing on a fouled economiser, and two emergencies, twenty-three of them with their situation set, 46 scored exercises plus an exercise editor for instructor-defined ones, 364 instructor malfunctions (immediate or armed for a later time), snapshots, exercise replay at ¼× to 30× with restart from any moment, printable debriefing report, classroom network with messages and collected results, several screens per station, watch teams on one plant with a bridge station, live instructor access, trainee kiosk mode, engine-room sound |
 
 ## Exercises
 
@@ -151,6 +151,8 @@ network or over the internet.
 42. At sea: oil mist rising in one crankcase compartment
 43. At sea: gas in the jacket cooling water
 44. At sea: fuel oil pressure falling and swinging
+45. Departure: the main engine does not turn on starting air
+46. At sea: soot fire in the exhaust gas economiser
 
 Objectives are checked automatically against the plant state; the Assessment page shows the score,
 penalties (black-outs, shut-downs, wrong fault reports) and the record of events.
@@ -235,6 +237,40 @@ All models are first-principles or standard engineering correlations, integrated
   condensate, make-up, live steam from leaking traps and loss to the engine room. Densities
   are fitted to steam table values; drum size, bubble rise time, pump and valve sizes, heights
   and temperatures are the simulator's own, of the usual order for a small auxiliary boiler.
+- **Exhaust gas economiser** – a gas side and a water side of its own. The heat it takes
+  follows the gas flow, the temperature difference to the boiler water and the soot on the
+  tubes; soot also raises the pressure loss of the gas side, which is shown beside that of
+  the clean boiler at the same gas flow. Soot is dry at sea load and oily after long running
+  at low load. The soot blowers only work when there is enough gas to carry the soot away,
+  and hardly on oily soot, which is left for water washing with the engine stopped. Oily
+  soot takes fire at a far lower temperature than dry soot. A soot fire takes its air from
+  the exhaust gas: with the engine kept running it destroys the tubes within minutes, with
+  the engine stopped and the circulating pump running it dies down and goes out. Soot
+  blowing on the fire, tubes run dry in it, and water let onto tubes that have run dry are
+  the three other ways of losing the boiler, and each can be made. A leaking tube shows as
+  feed water far above the steam flow and a colder gas outlet; the economiser can then be
+  isolated and run dry on a clean gas side. The two ignition temperatures are the ones
+  usually quoted; rates, limits and times are the simulator's own. The pressure loss can be
+  compared with the maximum the engine maker's project guide recommends across an exhaust
+  gas boiler.
+- **Starting air at the main engine** – the crank angle is followed, so the simulator knows
+  where each piston stands when the engine has stopped. Every cylinder has its starting
+  valve, opened by the control system while the piston is on its way down; the six air
+  periods overlap, and the torque of the cylinders that are open follows the crank geometry.
+  A starting valve that does not open leaves a narrow sector of crank positions from which
+  the engine does not move at all: start failure, although it starts from everywhere else.
+  The way out is the turning gear or a short start the other way, and the flywheel scale
+  beside the air periods tells which valve it is. After half an hour of standstill the
+  control system first turns the engine once through the slow turning valve. Water that has
+  collected on a piston (here from a cracked cover, with the jacket water under pressure)
+  stops that revolution: slow turning failure, and the engine is then turned by the turning
+  gear with the indicator cocks open until the water has left. With slow turning cancelled
+  the piston is driven against the water and the cylinder unit is damaged. A starting valve
+  that leaks shows as a hot branch pipe on the running engine; starting air into the hot
+  pipe blows its bursting disc. That the valves are opened by control air through solenoid
+  valves timed by the control system, and that the engine is turned slowly before a start,
+  follows the engine maker's published description; air periods, torque shares, times,
+  temperatures and volumes are the simulator's own.
 - **Fuel oil supply and circulation module** – a chain of pressures. A supply pump (screw
   pump) delivers more than the engine takes; the pressure control valve returns the rest to
   the suction and holds 4 bar. Behind the automatic filter and the flow meter lies the venting
@@ -460,7 +496,7 @@ full sea speed using only normal operator commands, so they are always consisten
 - the malfunctions that only show in a particular plant state,
 - insulation monitoring and tester, protection relay settings and tests, 24 V DC supply, alarm
   channel test, inert gas alarm tests,
-- all 44 exercises twice: with an idle trainee (must fail) and with a scripted expert (must pass),
+- all 46 exercises twice: with an idle trainee (must fail) and with a scripted expert (must pass),
 - manual synchronising and local control of the main engine,
 - design requirements: steering gear 35°–30° in 28 s on one pump, emergency generator on load within
   45 s, twelve consecutive main engine starts from the receivers, receivers charged within one hour,
@@ -502,6 +538,22 @@ full sea speed using only normal operator commands, so they are always consisten
   tank counter; the flooded condenser, the vacuum breaker, jacket water before vacuum; six hours
   with and without dosing; every malfunction with its signature and its repair under a permit;
   states saved by earlier releases,
+- the exhaust gas economiser: effectiveness, pressure loss and ignition temperature as
+  functions; heat, velocity and pressure loss at sea and at reduced load; fouling over a
+  watch, soot blowing at three gas flows, oily soot, the pressure loss alarm, washing; a
+  deposit that ignites by itself and one that does not; a soot fire with the engine kept
+  running, with the engine stopped, with the circulation stopped, with the soot blowers
+  and a small one; a leaking tube found, isolated and plugged; a worn circulating pump and
+  the stand-by start; states saved by earlier releases,
+- starting air at the engine: crank geometry and air periods; starts from every crank
+  position ahead and astern; twelve starts without the compressors; a starting valve that
+  does not open (dead position, the air a failed start costs, start astern, turning gear,
+  the positions it fails from, the repair); slow turning after a standstill, the slow
+  turning valve, cancelling; water from a cracked cover (how it collects, where it runs
+  off, slow turning stopped at the water, turning gear with cocks shut and open, damage
+  with slow turning cancelled, the repair, an amount that passes); a leaking starting valve
+  (branch pipe temperature with severity and with the fuel cut out, the bursting disc on
+  reversing, the repairs); states saved by earlier releases,
 - the fuel oil module: pump leakage, the supply side against the control valve, gasification
   pressure and heater as functions; pressures, flows and temperatures at sea and in port; a
   worn circulating and a worn supply pump; the control valve stuck open; the supply pump
@@ -599,7 +651,7 @@ full sea speed using only normal operator commands, so they are always consisten
   control, the water balance in temperate and tropical air, receiver drains, the control air
   drier, every malfunction with its repair, loss of cooling water, shut filling valves, states
   saved by earlier releases, twelve hours without the trainee,
-- the 49 functional tests of the certification test programme.
+- the 51 functional tests of the certification test programme.
 
 ## Simulator standard (DNV-ST-0033)
 

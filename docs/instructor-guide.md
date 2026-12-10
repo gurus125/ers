@@ -1493,7 +1493,72 @@
 - The flow meter has a by-pass. With the by-pass open the consumption is no longer measured: note it in the log, have the meter cleaned under a permit (the by-pass open is the condition) and put it back in service.
 - Afterwards stop the pumps that started by themselves and put them back in stand-by.
 
-## Guided procedures (31)
+### 45. Departure: the main engine does not turn on starting air
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · operate main and auxiliary machinery and associated control systems · maintenance and repair of shipboard machinery and equipment |
+| Initial condition | Stand-by for departure |
+| Time allowed | 50 min (simulated) |
+
+**Briefing.** Stand-by for departure, control from the engine control room. The engine was blown through on air twenty minutes ago and is ready. Answer the telegraph when the bridge rings. If the engine does not start, work out why from what it does and from where it stands, get it running without emptying the receivers, and repair the cause when the bridge gives you the time. Leave the plant ready for sea.
+
+**Programmed events** at 1:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Engine running ahead within 12 minutes of the first order | 25 | within 13:00 of 1:00 |
+| Not more than one start failure | 15 | maintain |
+| Starting air receivers never below 22 bar | 10 | maintain |
+| Starting valve changed under a permit: engine stopped, main starting valve shut, turning gear engaged | 25 | after 1:00 |
+| Engine started ahead again on the second order | 15 | after 1:00 |
+| Ready for sea: both receivers above 27 bar, compressors in automatic, no start failure standing | 10 | after 1:00 |
+
+**Malfunctions to be diagnosed (5 points each):** Main engine – Cyl 3: starting valve sticking, does not open.
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Starting air at the engine": the flywheel scale shows where the crank stands and which cylinders are in their air period there. An engine that gets air and does not move at all, standing where a single cylinder should take the air, points at the starting valve of that cylinder.
+- Lever to STOP resets the start failure. Another attempt from the same position gives the same result and costs the air of three starts.
+- Two ways out of a dead position: the turning gear (engage, turn the engine by some 40 degrees, stop the motor, disengage) or, with the consent of the bridge, a short start in the other direction.
+- The starting valve is changed with the engine stopped, the main starting valve shut and the turning gear engaged: the permit asks for exactly that.
+- Afterwards: turning gear out, main starting valve open, receivers full, compressors in automatic.
+
+### 46. At sea: soot fire in the exhaust gas economiser
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · operate main and auxiliary machinery and associated control systems · maintain a safe engineering watch |
+| Initial condition | Full away at sea |
+| Time allowed | 75 min (simulated) |
+
+**Briefing.** Sea passage at full ahead after two weeks of slow steaming and a long river passage. The gas side pressure loss of the economiser has been in alarm since yesterday and the soot blowers have not brought it down; washing is planned for the next port. Watch the economiser. When its readings move, decide what it is and deal with it so that the boiler is still a boiler afterwards. The bridge gives you the engine when you ask for it: ring the order on the bridge telegraph yourself.
+
+**Programmed events** at 3:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Engine stopped on the bridge telegraph within six minutes of the start of the fire | 20 | within 9:00 of 3:00 |
+| Circulation of the economiser kept running through the fire | 15 | maintain |
+| No soot blowing on the fire | 15 | maintain |
+| Fire out, gas outlet below 200 °C, tubes not damaged | 15 | after 3:00 |
+| Economiser washed under a permit before the engine is used again | 20 | after 3:00 |
+| Steam kept by the oil-fired boiler: 5 bar or more when the washing is finished | 15 | after 3:00 |
+
+**Malfunctions to be diagnosed (5 points each):** Steam – Soot fire in exhaust gas economiser.
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Exhaust gas economiser: soot & circulation". A gas outlet that is hotter than the inlet has only one explanation.
+- The exhaust gas of a diesel engine still holds most of its oxygen. As long as the engine runs it fans the fire; reducing is not enough.
+- The circulating pump keeps water in the tubes, and the water keeps the tubes alive. Do not stop it, and do not shut the valves.
+- Steam from the soot blowers on burning soot feeds the fire. Leave them alone.
+- With the engine stopped and the tubes wet the fire dies down within minutes. Wait until the outlet temperature has come down, give the engine its 20 minutes, and have the economiser washed under a permit before the engine is used again.
+- The oil-fired boiler takes over the steam by itself if its burner is in automatic.
+
+## Guided procedures (33)
 
 For the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. Procedures that begin from a situation (water in the bilges, a bunker barge alongside, a black-out, a scavenge fire) set it when the initial condition is loaded with the button on their page; the two emergencies can so be practised by a trainee alone, as often as needed, before they are met in a scored exercise. A procedure followed is noted in the event log (`GUIDE`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.
 
@@ -1906,6 +1971,33 @@ From the initial condition *Full away at sea*, with this situation set when it i
 6. No temperature gradient alarm at the engine *(to hold throughout)*
 7. Viscosity never above 20 cSt *(to hold throughout)*
 
+### Slow turning failure: water in a cylinder
+
+From the initial condition *Stand-by for departure*, with this situation set when it is loaded from the page of the procedure: Stand-by for departure. The ship has been alongside for two days; the engine has been kept warm, with the jacket water pump running, and has not been turned since yesterday. The bridge is about to ring. Water, oil or fuel can collect in a cylinder while the engine stands: from a cracked cover or liner, a leaking exhaust valve cooling or a fuel valve. A liquid cannot be compressed. A piston driven against it by the full starting air bends the connecting rod or cracks the cover. That is why the control system turns an engine that has stood for half an hour once with little air before it starts it, and refuses the start when the engine does not come round. A slow turning failure is therefore never answered by cancelling slow turning: the engine is turned by the turning gear with the indicator cocks open, and whatever comes out of a cock tells which cylinder it is.
+
+1. Telegraph to dead slow ahead: the control system first turns the engine slowly
+2. Slow turning failure: the engine stopped part of the way round. Lever to STOP
+3. Main starting valve shut, turning gear engaged
+4. Indicator cocks open
+5. Turning gear motor started: watch the cocks while the engine turns. Water comes out of one of them
+6. Jacket water circulation stopped (pumps out of stand-by): less water into the cylinder
+7. Turned until nothing more comes, turning gear motor stopped
+8. Bridge informed, cracked cover found by pressure test and changed under a permit
+9. Slow turning not cancelled *(to hold throughout)*
+10. Piston not driven against the water *(to hold throughout)*
+
+### Economiser fouled: soot blowing at sea
+
+From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: At sea at full ahead. The soot blowers of the economiser have not been used for several days; the deposit is dry soot. Soot on the tubes is followed by the pressure loss of the gas side, compared with that of the clean boiler at the same gas flow, and by the gas outlet temperature, which creeps up as the tubes take less heat. The soot blowers loosen the soot with steam; whether it then leaves depends on the gas: at high load the gas carries it out of the funnel, at low load it settles again further up. So the blowers are used at sea at high load, daily or more often, after telling the bridge, because the soot comes down on deck. They are never used on a fire: first make sure that the gas leaves the boiler colder than it enters.
+
+1. Read the gas side: pressure loss more than twice that of the clean boiler at this gas flow
+2. No fire: gas outlet colder than the inlet, deposit surface well below its ignition temperature
+3. Enough gas to carry the soot away and enough steam: gas flow above 70 % of the reference, steam above 6 bar
+4. Bridge informed, soot blowers started
+5. Blowing finished: pressure loss back near that of the clean boiler
+6. No soot blowing below half of the reference gas flow *(to hold throughout)*
+7. Steam pressure not below 5 bar *(to hold throughout)*
+
 ### Emergency fire pump: weekly test at a light draught
 
 From the initial condition *In port - plant warm*, with this situation set when it is loaded from the page of the procedure: In port. The cargo has been discharged and ballast taken; the draught aft is less than half of the loaded draught, and the emergency fire pump in the steering gear room now stands above the water line. The fire main is not in use. The emergency fire pump is the pump that is left when the engine room is lost: it stands outside it, has its own sea suction and is fed from the emergency switchboard. It must be able to give two jets at the required pressure at any hydrant with the engine room section shut off, at any draught the ship can have. At a light draught it stands above the water line: the suction pipe has to be primed before it delivers, and the pressure at its suction is below the atmosphere. What is left of the atmosphere there, less the vapour pressure, is the NPSH available; it falls with the lift and with the flow. Where it meets the NPSH the pump requires, the flow ends, however many hoses are opened: the pump cavitates. The test is done on the deck main alone, with the isolating valve shut, because that is how the pump will have to work. A fire pump must not run long against a closed main: its power turns into heat in the casing.
@@ -1938,7 +2030,7 @@ From the initial condition *Full away at sea*, with this situation set when it i
 11. Drain receiver 2 in the same way
 12. Starting air above 25 bar *(to hold throughout)*
 
-## Malfunction library (349)
+## Malfunction library (364)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -2003,6 +2095,19 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Cylinder lubricators deliver less than ordered (worn plungers) | variable | No alarm: the scavenge drain oil shows a low residual BN and high iron although the settings are right |
 | Remote control system failure (bridge and control room levers dead) | on/off | The engine keeps its last speed: take it over at the local control stand |
 | Governor hunting (actuator linkage worn) | variable | Fuel index and speed swing with a period of about 6 s; steady in local control |
+| Cyl 1: starting valve sticking, does not open | on/off | The engine does not move on starting air from one crank position and starts normally from the others; a short start astern or the turning gear brings it out of the dead position |
+| Cyl 1: starting valve leaking | variable | Starting air branch pipe of this cylinder hot while the engine runs, cooler with the fuel of the cylinder cut out; starting air into the hot pipe blows its bursting disc |
+| Cyl 2: starting valve sticking, does not open | on/off | The engine does not move on starting air from one crank position and starts normally from the others; a short start astern or the turning gear brings it out of the dead position |
+| Cyl 2: starting valve leaking | variable | Starting air branch pipe of this cylinder hot while the engine runs, cooler with the fuel of the cylinder cut out; starting air into the hot pipe blows its bursting disc |
+| Cyl 3: starting valve sticking, does not open | on/off | The engine does not move on starting air from one crank position and starts normally from the others; a short start astern or the turning gear brings it out of the dead position |
+| Cyl 3: starting valve leaking | variable | Starting air branch pipe of this cylinder hot while the engine runs, cooler with the fuel of the cylinder cut out; starting air into the hot pipe blows its bursting disc |
+| Cyl 4: starting valve sticking, does not open | on/off | The engine does not move on starting air from one crank position and starts normally from the others; a short start astern or the turning gear brings it out of the dead position |
+| Cyl 4: starting valve leaking | variable | Starting air branch pipe of this cylinder hot while the engine runs, cooler with the fuel of the cylinder cut out; starting air into the hot pipe blows its bursting disc |
+| Cyl 5: starting valve sticking, does not open | on/off | The engine does not move on starting air from one crank position and starts normally from the others; a short start astern or the turning gear brings it out of the dead position |
+| Cyl 5: starting valve leaking | variable | Starting air branch pipe of this cylinder hot while the engine runs, cooler with the fuel of the cylinder cut out; starting air into the hot pipe blows its bursting disc |
+| Cyl 6: starting valve sticking, does not open | on/off | The engine does not move on starting air from one crank position and starts normally from the others; a short start astern or the turning gear brings it out of the dead position |
+| Cyl 6: starting valve leaking | variable | Starting air branch pipe of this cylinder hot while the engine runs, cooler with the fuel of the cylinder cut out; starting air into the hot pipe blows its bursting disc |
+| Slow turning valve does not open | on/off | Slow turning failure with the engine free to turn: it turns on the turning gear and nothing comes out of the open indicator cocks |
 | Hydraulic power supply: engine-driven pump No.2 failed (zero stroke) | on/off | The two other pumps go to full stroke; above about two thirds load the pressure cannot be held and the control system limits the load |
 | Hydraulic cylinder unit No.4: high-pressure pipe leaking into its outer pipe | variable | Leakage alarm; the pumps make up for it with more stroke until they are on full stroke. Reduce the load, shut the inlet valve of the unit: the engine runs on five cylinders |
 | Hydraulic accumulators: diaphragms failed, nitrogen lost | variable | The pressure swings with every injection, the cylinders get unequal quantities of fuel; start-up pressure comes and goes quickly |
@@ -2197,8 +2302,10 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Dump condenser tube leaking: sea water in the condensate | variable | Chlorides in the hotwell and in the boiler water rise |
 | Steam line leakage | variable |  |
 | Heating coil leak - oil in condensate | variable |  |
-| Rapid soot build-up in exhaust gas economiser | variable |  |
-| Soot fire in exhaust gas economiser | variable |  |
+| Rapid soot build-up in exhaust gas economiser | variable | Gas side pressure loss and gas outlet temperature creep up, less steam from the economiser; soot blowing at high load brings them back |
+| Soot fire in exhaust gas economiser | variable | Gas outlet temperature far above the inlet, more steam than the gas can give, sparks at the funnel. Stop the engine, keep the circulation running, no soot blowing |
+| Exhaust gas economiser: tube leaking | variable | Boiler takes more feed water than the steam flow accounts for, hot well falls, gas outlet temperature lower than usual, white plume. It stops with the circulation stopped and the valves shut |
+| No.1 EGE circulating pump: impeller worn | variable | Circulation low alarm, the stand-by pump starts. On the worn pump alone part of the tubes runs dry: less steam, hotter gas outlet |
 
 ### Auxiliaries
 
@@ -2361,7 +2468,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 | Provision Rooms Defrost Heaters: overload trip | on/off |  |
 
-## Alarm list (340)
+## Alarm list (343)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -2419,6 +2526,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | ME-SLD | ME SLOW DOWN ACTIVE | status | 0 |
 | ME-SLD-REQ | ME slow down pre-warning | status | 0 |
 | ME-STARTFAIL | ME start failure | status | 0 |
+| ME-SLOWFAIL | ME slow turning failure | status | 0 |
 | ME-RC-FAIL | ME remote control system failure - local control only | status | 2 |
 | ME-GOV-LIM | ME governor fuel limiter active | status | 30 |
 | ME-HPS-PL | ME hydraulic oil pressure low | < 195 | 3 |
@@ -2544,6 +2652,8 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | BLR-OIL | Oil content in condensate high | > 10 | 5 |
 | EGE-TH | Exhaust gas economiser outlet temperature high (soot fire) | > 360 | 5 |
 | EGE-CIRC | EGE circulating pumps stopped with ME running | status | 30 |
+| EGE-FLOW | EGE circulation low | < 3 | 10 |
+| EGE-DP | Exhaust gas economiser gas side differential pressure high (soot) | > 280 | 30 |
 | FWG-SAL | Fresh water generator salinity high | > 10 | 5 |
 | FWG-TH | Fresh water generator shell temperature high | > 60 | 60 |
 | BLG-FWD | Bilge well forward level high | > 1.2 | 5 |

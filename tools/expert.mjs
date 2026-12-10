@@ -428,6 +428,24 @@ const PLAYS = {
     sim.set('mt.req', 'start:fofm', 'Permit to work signed'); wait((s) => !s.f.fo_fm, 1500, 5); sim.run(20);
     sim.valve('foFmByp', 0, 'By-pass of the FO flow meter'); sim.run(120);
   },
+  sootfire({ sim, at, wait, report }) {
+    wait((s) => s.al.st['EGE-TH'] && s.al.st['EGE-TH'].a, 600, 2); sim.run(20); report('ege_fire');
+    sim.bridge(4); sim.telegraph(4);
+    wait((s) => !s.stm.ege.lit && s.stm.tEgeOut < 200, 1800, 5);
+    wait((s) => Math.abs(s.me.rpm) < 0.5 && s.mec.tStop > 1210, 2400, 5);
+    sim.set('mt.req', 'start:egewash', 'Permit to work signed'); wait((s) => s.mt.hist.some((r) => r.id === 'egewash' && r.res === 'done'), 3600, 5); sim.run(30);
+  },
+  savstuck({ sim, at, wait, report }) {
+    at(70); sim.telegraph(5);
+    wait((s) => s.mec.startFail, 120, 1); sim.run(5); sim.telegraph(4); sim.run(5); report('sav_stuck3');
+    sim.set('mec.tgEngaged', 1, 'Turning gear engaged'); sim.motor('tg', 'start'); sim.run(80); sim.motor('tg', 'stop'); sim.run(3); sim.set('mec.tgEngaged', 0, 'Turning gear disengaged'); sim.run(3);
+    sim.telegraph(5); wait((s) => s.mec.state === 'run', 60, 1);
+    wait((s) => s.mec.bridgeOrder === 4, 300, 1); sim.telegraph(4); wait((s) => Math.abs(s.me.rpm) < 0.5, 300, 1); sim.run(5);
+    sim.valve('meStartV', 0, 'Main starting air valve'); sim.set('mec.tgEngaged', 1, 'Turning gear engaged');
+    sim.set('mt.req', 'start:sav3', 'Permit to work signed'); wait((s) => !s.f.sav_stuck3, 1500, 2); sim.run(10);
+    sim.set('mec.tgEngaged', 0, 'Turning gear disengaged'); sim.valve('meStartV', 1, 'Main starting air valve');
+    wait((s) => s.mec.bridgeOrder === 5, 120, 1); sim.run(3); sim.telegraph(5); wait((s) => s.mec.state === 'run', 60, 1); sim.run(180);
+  },
   jwgas({ sim, at, wait, report }) {
     at(150); sim.bridge(8); sim.telegraph(8);
     wait((s) => s.me.load < 68, 900, 2); sim.run(20);
