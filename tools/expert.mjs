@@ -421,6 +421,17 @@ const PLAYS = {
     // deep water and a rising sea: the high chest has less than a metre of water above it. Back to the low one.
     at(1000); sim.valve('swLow', 1, 'Low sea suction'); sim.run(5); sim.valve('swHigh', 0, 'High sea suction');
   },
+  jwgas({ sim, at, wait, report }) {
+    at(150); sim.bridge(8); sim.telegraph(8);
+    wait((s) => s.me.load < 68, 900, 2); sim.run(20);
+    const cut = (i, v) => sim.set(`me.cyl.${i}.cut`, v, `Cylinder ${i + 1} fuel cut-out`);
+    for (let i = 0; i < 6; i++) {                                    // one cylinder at a time, three minutes for the deaerating tank to clear
+      cut(i, 1); sim.run(200);
+      if (sim.s.ht.gasOut < 0.02e-3) { report('jw_gas'); break; }
+      cut(i, 0); sim.run(30);
+    }
+    sim.set('chem.req', 'test:ht', 'Sample for the laboratory'); sim.run(190);
+  },
   oilmist({ sim, at, wait, report }) {
     at(240); report('xhd3'); sim.bridge(6); sim.telegraph(6);
     wait((s) => Math.abs(s.me.rpm) < 80, 600); sim.run(30);

@@ -1428,7 +1428,40 @@
 - No crankcase door is opened before the engine has stood for 20 minutes: fresh air on a hot spot in oil mist is how crankcase explosions happen. The permit to work will not be given earlier.
 - For the inspection the LO pumps are stopped and taken out of stand-by. Work order "Crankcase inspection" on the Maintenance page.
 
-## Guided procedures (29)
+### 43. At sea: gas in the jacket cooling water
+
+| | |
+|---|---|
+| Level | Operational / Management |
+| STCW / model course | A-III/1 · operate main and auxiliary machinery and associated control systems · A-III/2 · detect and identify the cause of machinery malfunctions |
+| Initial condition | Full away at sea |
+| Time allowed | 45 min (simulated) |
+
+**Briefing.** Sea passage at full ahead. The motorman reports bubbles in the sight glass of the jacket water deaerating tank. Find out what it is and which cylinder it comes from, and bring the plant into a condition in which the passage can go on at reduced speed until the next port.
+
+**Programmed events** at 1:00, 1:30, 10:00, 20:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Engine load reduced below 70 % together with the bridge (order and lever agree) | 15 | after 1:00 |
+| No cylinder cut out above 75 % load | 10 | maintain |
+| The cracked cylinder found: fuel of cylinder 2 cut out, all others firing, gas alarm gone | 30 | after 1:00 |
+| Never more than one cylinder cut out | 10 | maintain |
+| Engine run for five minutes on five cylinders at reduced load, no gas, no slow-down | 15 | after 1:00 |
+| Jacket water sampled and tested after the gas was found | 10 | after 1:00 |
+| Engine not slowed down or shut down by the safety system | 10 | maintain |
+
+**Malfunctions to be diagnosed (5 points each):** Cooling – Combustion gas leaking into jacket water (cracked liner/cover).
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Jacket water: tank, pressure & gas": gas alarm at the deaerating tank, the expansion tank level a little up, the engine inlet pressure swinging. Gas that comes while the engine fires is combustion gas from a cracked cover or liner.
+- Reduce the load with the bridge first. Then cut out the fuel of one cylinder at a time (buttons CUT on the same page) and give the deaerating tank two or three minutes: when the gas stops, that is the cylinder. Put the others back.
+- Never more than one cylinder cut out, and none above 75 % load.
+- Report what you have found on the Assessment page. The engine can run on five cylinders at reduced load; the cover is changed in port.
+- Gas in the water uses up the corrosion inhibitor and makes the water acid. Take a sample of the jacket water (page "Water treatment & laboratory").
+
+## Guided procedures (30)
 
 For the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. Procedures that begin from a situation (water in the bilges, a bunker barge alongside, a black-out, a scavenge fire) set it when the initial condition is loaded with the button on their page; the two emergencies can so be practised by a trainee alone, as often as needed, before they are met in a scored exercise. A procedure followed is noted in the event log (`GUIDE`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.
 
@@ -1817,6 +1850,18 @@ From the initial condition *Full away at sea*, with this situation set when it i
 7. Differential pressure of the clean candles below 0.35 bar
 8. Engine inlet pressure above 1.8 bar throughout *(to hold throughout)*
 
+### Jacket water system after work on a cylinder cover: venting and topping up
+
+From the initial condition *In port - plant warm*, with this situation set when it is loaded from the page of the procedure: In port. A cylinder cover has been changed; the jacket water system was drained for the work and has been filled again to 60 % in the expansion tank. A jacket water pump is running for preheating. Air is still in the covers. A system that has been opened is full of water only as far as the water could push the air out. What stays behind sits in the highest places, the cylinder covers, where the heat is: a cover that is not wetted is not cooled. The air leaves at the vent cocks, and only while a pump keeps the water moving. As it leaves, water takes its place and the level in the expansion tank falls by the same volume, so the tank is topped up while venting. The engine is not started before solid water comes from the cocks.
+
+1. A jacket water pump is running: without flow nothing comes from the vent cocks
+2. Open the vent cocks of the cylinder covers: air and water come
+3. The level in the expansion tank falls as the air leaves: open the make-up valve before it reaches 35 %
+4. Solid water at the vent cocks: the air is out
+5. Vent cocks shut
+6. Make-up shut, level between 55 and 80 %
+7. Expansion tank level never below 30 % *(to hold throughout)*
+
 ### Emergency fire pump: weekly test at a light draught
 
 From the initial condition *In port - plant warm*, with this situation set when it is loaded from the page of the procedure: In port. The cargo has been discharged and ballast taken; the draught aft is less than half of the loaded draught, and the emergency fire pump in the steering gear room now stands above the water line. The fire main is not in use. The emergency fire pump is the pump that is left when the engine room is lost: it stands outside it, has its own sea suction and is fed from the emergency switchboard. It must be able to give two jets at the required pressure at any hydrant with the engine room section shut off, at any draught the ship can have. At a light draught it stands above the water line: the suction pipe has to be primed before it delivers, and the pressure at its suction is below the atmosphere. What is left of the atmosphere there, less the vapour pressure, is the NPSH available; it falls with the lift and with the flow. Where it meets the NPSH the pump requires, the flow ends, however many hoses are opened: the pump cavitates. The test is done on the deck main alone, with the isolating valve shut, because that is how the pump will have to work. A fire pump must not run long against a closed main: its power turns into heat in the casing.
@@ -1964,8 +2009,8 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | LT fresh water system leakage | variable |  |
 | Jacket water cooler fouled | variable |  |
 | JCW temperature control valve stuck in bypass | on/off |  |
-| Jacket cooling water leakage | variable |  |
-| Combustion gas leaking into jacket water (cracked liner/cover) | variable |  |
+| Jacket cooling water leakage | variable | Expansion tank level falling steadily at unchanged temperatures; compare with the level this temperature should give |
+| Combustion gas leaking into jacket water (cracked liner/cover) | variable | Gas alarm at the deaerating tank, expansion tank level up and pump pressure swinging while the cracked cylinder fires; it stops when the fuel of that cylinder is cut out |
 | Jacket CW pump capacity reduced | variable |  |
 
 ### Lubrication
@@ -2265,7 +2310,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 | Provision Rooms Defrost Heaters: overload trip | on/off |  |
 
-## Alarm list (335)
+## Alarm list (337)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -2290,6 +2335,8 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | ME-JW-PL | ME jacket CW inlet pressure low | < 1.8 | 4 |
 | ME-JW-TL | ME jacket CW temperature low (engine not preheated) | < 45 | 30 |
 | ME-JW-EXP | JCW expansion tank level low | < 0.3 | 5 |
+| ME-JW-EXPH | JCW expansion tank level high | > 0.95 | 10 |
+| ME-JW-GAS | JCW deaerating tank: gas in the cooling water | > 0.00005 | 20 |
 | ME-PCO-TH | Piston cooling oil outlet temperature high - SLOW DOWN | > 70 | 5 |
 | ME-PCO-NF | Piston cooling oil non-flow - SLOW DOWN | < 1.2 | 4 |
 | ME-EXH-TH | Cylinder exhaust gas temperature high - SLOW DOWN | > 470 | 8 |

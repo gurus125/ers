@@ -31,6 +31,7 @@ import { ME, TCM, tcPic, tcDesignFlow, tcSurgeX, tcEtaMap } from '../js/models/m
 import { CC } from '../js/models/cooling.js';
 import { FW, rhoF, drumLevel, feedFlow } from '../js/models/feedwater.js';
 import { LS, pumpSlip, sumpVolume } from '../js/models/losys.js';
+import { JW, staticP, tankVolume, massAtLevel } from '../js/models/jacket.js';
 import { FM, jetFlow, pumpHead, qCavitation, suctionLift, primeTime, barOf } from '../js/models/firemain.js';
 import { SFT, seaPressure, oilPressure, tankInUse } from '../js/models/shaft.js';
 import { hfg, CP_W } from '../js/core/props.js';
@@ -726,6 +727,34 @@ test('B-24', 'Table 4-3 item 1.1.1 (lubricating oil system; provided in addition
       && M.m3 > M.rest + 0.1 && M.brg < 0.5 && M.t > 300 && M.omd && /mist/i.test(M.why) && M.slow < 0.8 && M.rpm < 50 && !M.ccx
       && X.t > 0 && !X.omd && !X.sld && X.sd === 1 && X.fail;
     return { pass: !!pass, obs: `steady: ${f0(N.q)} m³/h, ${f2(N.p)} bar, pumps within ${f2(N.curve)} m³/h of their curve, ${N.n} cycles in three hours (${N.why}); clogging: "too frequent" after ${f0(C.tAf)} s, differential pressure alarm after ${f0(C.tDp)} s, ${f0(100 * C.share)} % of the fouling not removable, lowest inlet pressure ${f2(pLow)} bar, by-pass filter ${f2(C.byp)} bar, clean candles ${f2(C.clean)} bar; arm blocked: ${Arm.n} cycles in the hour, failure alarm ${Arm.al ? 'on' : 'missing'}; worn pump: leakage ${f1(100 * W.s0)} % and ${f2(W.p0)} bar at ${f1(W.t0)} °C, ${f1(100 * W.s1)} % and ${f2(W.p1)} bar at ${f1(W.t1)} °C; sump: +${f2(L.up)} m³ with the pumps stopped, −${f2(L.down)} m³ a minute after starting, charge unchanged; crosshead bearing: ${f2(M.m3)} mg/l in compartment 3 against ${f2(M.rest)}, bearing temperatures within ${f1(M.brg)} K, slow-down after ${f0(M.t / 60)} min (${M.why}), ${f2(M.slow)} mg/l at ${f0(M.rpm)} rpm; detector out of order: no oil mist alarm, relief valves lift after ${f0(X.t / 60)} min (${X.why})` };
+  });
+
+test('B-25', 'Table 4-3 item 1.1.1 (fresh water cooling system; provided in addition: level of the expansion tank from the mass and the temperature of the water, static pressure and boiling point at the cylinder covers, combustion gas from a cracked cover with the deaerating tank, air left after work and the vent cocks)', 'Jacket cooling water: expansion tank level, pressure at the covers, gas and air',
+  'Compare the expansion tank level of the cold plant, the plant in port and the plant at sea. At sea read the pressures and the boiling point at the covers, then stop the jacket water pumps for a moment. On a second plant insert a leak and time the low level alarm. On a third insert a cracked cover, read level, pressure and gas, reduce the load, cut out the fuel of another cylinder and then of the cracked one. On a fourth, in port with air in the covers after work, open the vent cocks with a pump running, top up, shut them.',
+  'One charge of water in all three conditions, the level about 10 % higher at sea than cold and equal to what mass and temperatures give. With a pump the covers stand at about 1.7 bar and the water boils near 130 °C; without it only the static pressure is left and the boiling point is below 110 °C. Leak of 1 t/h: the level falls by the water lost, low level alarm after about 25 minutes. Cracked cover: gas alarm within two minutes, level up by the volume of the gas, pump pressure swinging; another cylinder cut out changes nothing, the cracked one cut out and the gas is gone within a few minutes, no slow-down for the cut-out cylinder. Venting: the air leaves within ten minutes and the covers are wetted again; the make-up keeps the level, which would otherwise fall by the volume of the air.',
+  'An expansion tank is the one place where the trainee sees what happens inside a closed system. The exercise separates the three reasons for a moving level (temperature, loss, gas) and shows why the pump, not the thermostat, keeps the covers from boiling. All sizes and rates are the simulator\'s own.',
+  () => {
+    const cold = ic('cold').s.ht, port = ic('inport').s.ht, a = ic('sea'), A = a.s.ht; a.run(300);
+    const L = { cold: cold.exp, port: port.exp, sea: A.exp, dm: Math.max(Math.abs(port.m - cold.m), Math.abs(A.m - cold.m)), err: Math.abs(A.exp - tankVolume(A.m, A.tIn, A.tOut) / JW.vTank), al: a.s.al.n };
+    const P = { p: A.p, cov: A.pCov, boil: A.tBoil, out: A.tOut }; a.s.m.jwp2.stby = 0; a.motor('jwp1', 'stop'); a.run(20); P.cov0 = A.pCov; P.boil0 = A.tBoil; P.stat = staticP(A.exp);
+    // leak
+    const b = ic('sea'), B = b.s.ht, e0 = B.exp, m0 = B.m; b.fault('jw_leak', 1); b.run(600); const K = { rate: (m0 - B.m) * 6, lvl: (e0 - B.exp) * JW.vTank * 992.2 - (m0 - B.m) }; K.t = 600 + until(b, (z) => alarm(z, 'ME-JW-EXP'), 3600, 2);
+    // cracked cover
+    const c = ic('sea'), C = c.s.ht, ce = C.exp; c.s.ht.gasCyl = 3; c.fault('jw_gas', 1); const G = { t: until(c, (z) => alarm(z, 'ME-JW-GAS'), 600, 1) }; c.run(400); G.gas = C.gas; G.up = (C.exp - ce) * JW.vTank;
+    let lo = 9, hi = 0; for (let i = 0; i < 120; i++) { c.run(0.25); lo = Math.min(lo, C.p); hi = Math.max(hi, C.p); } G.swing = hi - lo;
+    c.bridge(8); c.telegraph(8); until(c, (z) => z.me.load < 60, 900, 2); c.run(60);
+    c.set('me.cyl.0.cut', 1, 'Cylinder 1 fuel cut-out'); c.run(240); G.other = C.gasOut; c.set('me.cyl.0.cut', 0, 'Cylinder 1 fuel cut-out'); c.run(60);
+    c.set('me.cyl.2.cut', 1, 'Cylinder 3 fuel cut-out'); G.tc = until(c, (z) => !alarm(z, 'ME-JW-GAS'), 600, 1); c.run(300); G.left = C.gasOut; G.sld = c.s.mec.sld; G.back = Math.abs(C.exp - tankVolume(C.m, C.tIn, C.tOut) / JW.vTank);
+    // venting after work
+    const d = ic('inport'), D = d.s.ht; D.air = JW.airWork; D.m = massAtLevel(0.6, D.tIn, D.tOut, D.air); d.run(5); const de = D.exp, wet0 = D.wet; d.valve('htVent', 1, 'JCW vent cocks'); d.valve('htMake', 1, 'JCW make-up');
+    let eMin = 9; const V = { t: -1 }; for (let i = 0; i < 1200; i++) { d.run(1); eMin = Math.min(eMin, D.exp); if (D.exp > 0.75 && d.s.v.htMake) d.valve('htMake', 0, 'JCW make-up'); if (D.exp < 0.5 && !d.s.v.htMake) d.valve('htMake', 1, 'JCW make-up'); if (D.air < 0.01) { V.t = i; break; } }
+    d.valve('htVent', 0, 'JCW vent cocks'); d.valve('htMake', 0, 'JCW make-up'); d.run(30); V.wet0 = wet0; V.wet = D.wet; V.exp = D.exp; V.e0 = de; V.min = eMin;
+    const pass = Math.abs(L.cold - 0.6) < 0.01 && L.sea - L.cold > 0.07 && L.sea - L.cold < 0.13 && L.port > L.cold && L.port < L.sea && L.dm < 8 && L.err < 1e-6 && L.al === 0
+      && P.cov > 1.4 && P.cov < 2 && P.boil > 124 && P.boil < 136 && P.boil - P.out > 35 && P.cov0 < 0.35 && P.boil0 < 110 && P.boil0 > 100 && Math.abs(P.stat - 0.6) < 0.05
+      && Math.abs(K.rate - 1000) < 20 && Math.abs(K.lvl) < 6 && K.t > 1200 && K.t < 1800
+      && G.t > 0 && G.t < 120 && G.gas > 0.025 && Math.abs(G.up - G.gas) < 0.006 && G.swing > 0.12 && G.other > JW.gasAl && G.tc > 0 && G.tc < 400 && G.left < 0.1 * JW.gasAl && !G.sld && G.back < 0.003
+      && V.wet0 < 0.65 && V.t > 200 && V.t < 600 && V.wet > 0.98 && V.min > 0.3 && V.exp > 0.5 && V.exp < 0.8;
+    return { pass: !!pass, obs: `level cold ${f1(L.cold * 100)} %, in port ${f1(L.port * 100)} %, at sea ${f1(L.sea * 100)} %, the same charge within ${f1(L.dm)} kg; covers ${f2(P.cov)} bar, boiling at ${f0(P.boil)} °C with a pump, ${f2(P.cov0)} bar and ${f0(P.boil0)} °C without; leak ${f0(K.rate)} kg/h, low level alarm after ${f0(K.t / 60)} min; cracked cover: gas alarm after ${f0(G.t)} s, ${f0(G.gas * 1000)} l of gas lift the tank by ${f0(G.up * 1000)} l, pressure swing ${f2(G.swing)} bar, ${f2(G.other * 1000)} l/s of gas with another cylinder cut out, alarm gone ${f0(G.tc)} s after the cracked one was cut out, no slow-down; venting: air out after ${f0(V.t)} s, covers wetted ${f0(V.wet0 * 100)} → ${f0(V.wet * 100)} %, lowest level ${f0(V.min * 100)} %` };
   });
 
 // ------------------------------------------------------------------ Table 4-5 operating environment

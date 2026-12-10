@@ -3,6 +3,7 @@
 // into the same structure as the built-in exercises, so scoring, replay, results and the debriefing
 // report work identically. The definition travels inside the plant state (snapshot, recording,
 // classroom network), therefore a station does not need the exercise installed beforehand.
+import { JW } from '../models/jacket.js';
 import { TELEGRAPH, MOTORS } from './plant.js';
 import { FAULT_BY_ID } from './faults.js';
 import { ALARM_BY_TAG } from './alarms.js';
@@ -87,6 +88,10 @@ export const CONDITIONS = [
   { id: 'lo_byp', grp: 'Main engine', text: 'LO by-pass filter in service', check: (s) => !!s.lo.af.byp },
   { id: 'omd_ok', grp: 'Main engine', text: 'Oil mist detector in order, every compartment below 0.5 mg/l', check: (s) => !!s.lo.omOk && Math.max(...s.lo.om) < 0.5 },
   { id: 'me_cooled', grp: 'Main engine', text: 'Main engine stopped for at least 20 minutes', check: (s) => Math.abs(s.me.rpm) < 0.5 && s.mec.tStop >= 1200 },
+  { id: 'jw_gas_free', grp: 'Main engine', text: 'No gas at the jacket water deaerating tank', check: (s) => s.ht.gasOut < JW.gasAl },
+  { id: 'jw_exp_ok', grp: 'Main engine', text: 'Jacket water expansion tank between 40 and 90 %', check: (s) => s.ht.exp > 0.4 && s.ht.exp < 0.9 },
+  { id: 'jw_vented', grp: 'Main engine', text: 'No air in the cylinder covers, vent cocks shut', check: (s) => s.ht.air < 0.01 && !s.v.htVent },
+  { id: 'jw_margin', grp: 'Main engine', text: 'Jacket water at the covers at least 20 K below its boiling point', check: (s) => s.ht.tBoil - s.ht.tOut > 20 },
   { id: 'lt_at_sp', grp: 'Auxiliaries', text: 'LT cooling water within 1 °C of its set point', check: (s) => Math.abs(s.lt.tSup - s.ctl.ltT.sp) < 1 },
   { id: 'fm_deck_ok', grp: 'Auxiliaries', text: 'Fire main: 5 bar or more in the deck main', check: (s) => s.fm.pDeck >= 5 },
   { id: 'fm_efp_alone', grp: 'Auxiliaries', text: 'Emergency fire pump supplying the deck main with the engine room section isolated', check: (s) => !!s.m.efp.on && !(s.v.fmIsoEr > 0) && s.fm.prime >= 1 && s.fm.pDeck >= 5 },

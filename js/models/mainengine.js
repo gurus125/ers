@@ -338,7 +338,7 @@ export function stepME(s, dt, log) {
   const qW = qWall * rps;                                     // wall heat [W]
   const qToMetal = P.fJw * qW;
   const tJw = 0.5 * (s.ht.tIn + s.ht.tOut);
-  const ua = P.UAmj * (0.08 + 0.92 * Math.pow(sat01(s.ht.flow / 25), 0.8));
+  const ua = P.UAmj * (0.08 + 0.92 * Math.pow(sat01(s.ht.flow / 25), 0.8)) * (s.ht.wet ?? 1);   // air or steam in the covers: less wetted surface
   me.qJw = ua * (me.tMetal - tJw);
   me.tMetal += ((qToMetal - me.qJw - 900 * (me.tMetal - env.tER)) / P.Cmetal) * dt;
   me.qLo = me.pFric + P.fLo * qW;                              // friction + piston cooling -> lubricating oil
@@ -346,7 +346,7 @@ export function stepME(s, dt, log) {
   for (let i = 0; i < P.z; i++) {
     const c = me.cyl[i], k = i + 1;
     const share = mfTot > 1e-6 ? (c.mf / mfTot) * P.z : 0;
-    c.tJw = lag(c.tJw, s.ht.tIn + (s.ht.flow > 0.5 ? (me.qJw / P.z) * (0.5 + 0.5 * share) / ((s.ht.flow / P.z) * 4190) : (me.tMetal - s.ht.tIn)) + 25 * (f['liner' + k] || 0), 20, dt);
+    c.tJw = lag(c.tJw, s.ht.tIn + (s.ht.flow > 0.5 ? (me.qJw / P.z) * (0.5 + 0.5 * share) / ((s.ht.flow / P.z) * 4190) : (me.tMetal - s.ht.tIn)) + 25 * (f['liner' + k] || 0) + (k === s.ht.gasCyl && !c.cut && me.rpm > 20 ? 4 * (f.jw_gas || 0) * (1 + Math.sin(s.t * 0.9)) : 0), 20, dt);   // gas from the crack passes this outlet
     // water carried over from the mist catcher washes the oil film off the liners
     c.tLiner = lag(c.tLiner, me.tMetal + 95 * loadF * share + 140 * (f['liner' + k] || 0) + 60 * (f['ring' + k] || 0) + 45 * sat01((me.wCarry || 0) / 0.15) * loadF, 30, dt);
     const pcFlow = s.lo.flow / P.z * 0.45 * (1 - 0.85 * (f['pcool' + k] || 0));    // kg/s piston cooling oil

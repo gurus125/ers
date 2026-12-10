@@ -6,6 +6,7 @@ import { FM } from '../models/firemain.js';
 import { CC } from '../models/cooling.js';
 import { FW } from '../models/feedwater.js';
 import { LS } from '../models/losys.js';
+import { JW } from '../models/jacket.js';
 import { DGE, dgExhDev } from '../models/electrical.js';
 import { BAL } from '../models/hull.js';
 import { FO } from '../models/fuel.js';
@@ -47,11 +48,15 @@ def('ME-JW-THH', 'ME jacket CW outlet temp high-high - SLOW DOWN', 'ME', (s) => 
 def('ME-JW-PL', 'ME jacket CW inlet pressure low', 'ME', (s) => s.ht.p, 'lo', 1.8, 4, (s) => !run(s) && !s.m.jwp1.on && !s.m.jwp2.on, 'sldc');
 def('ME-JW-TL', 'ME jacket CW temperature low (engine not preheated)', 'ME', (s) => s.ht.tOut, 'lo', 45, 30, (s) => !bus(s) || s.mec.tgEngaged);
 def('ME-JW-EXP', 'JCW expansion tank level low', 'ME', (s) => s.ht.exp, 'lo', 0.3, 5);
+def('ME-JW-EXPH', 'JCW expansion tank level high', 'ME', (s) => s.ht.exp, 'hi', 0.95, 10);
+def('ME-JW-GAS', 'JCW deaerating tank: gas in the cooling water', 'ME', (s) => s.ht.gasOut, 'hi', JW.gasAl, 20);
 def('ME-PCO-TH', 'Piston cooling oil outlet temperature high - SLOW DOWN', 'ME', (s) => Math.max(...s.me.cyl.map((c) => c.tPco)), 'hi', 70, 5, (s) => !run(s), 'sldc');
 def('ME-PCO-NF', 'Piston cooling oil non-flow - SLOW DOWN', 'ME', (s) => Math.min(...s.me.cyl.map((c) => c.pcFlow || 0)), 'lo', 1.2, 4, (s) => !run(s), 'sld');
 def('ME-EXH-TH', 'Cylinder exhaust gas temperature high - SLOW DOWN', 'ME', (s) => Math.max(...s.me.cyl.map((c) => c.texh)), 'hi', 470, 8, null, 'sldc');
-def('ME-EXH-DEV', 'Cylinder exhaust gas temperature deviation high', 'ME', (s) => { const t = s.me.cyl.map((c) => c.texh); const a = t.reduce((x, y) => x + y, 0) / t.length; return Math.max(...t.map((x) => Math.abs(x - a))); }, 'hi', 50, 15, (s) => s.me.load < 25);
-def('ME-EXH-DEVH', 'Cylinder exhaust gas temperature deviation high-high - SLOW DOWN', 'ME', (s) => { const t = s.me.cyl.map((c) => c.texh); const a = t.reduce((x, y) => x + y, 0) / t.length; return Math.max(...t.map((x) => Math.abs(x - a))); }, 'hi', 70, 15, (s) => s.me.load < 25, 'sldc');
+// a cylinder whose fuel has been cut out on purpose is taken out of the mean and of the comparison (the simulator's own arrangement)
+const meExhDev = (s) => { const t = s.me.cyl.filter((c) => !c.cut).map((c) => c.texh); if (t.length < 2) return 0; const a = t.reduce((x, y) => x + y, 0) / t.length; return Math.max(...t.map((x) => Math.abs(x - a))); };
+def('ME-EXH-DEV', 'Cylinder exhaust gas temperature deviation high', 'ME', meExhDev, 'hi', 50, 15, (s) => s.me.load < 25);
+def('ME-EXH-DEVH', 'Cylinder exhaust gas temperature deviation high-high - SLOW DOWN', 'ME', meExhDev, 'hi', 70, 15, (s) => s.me.load < 25, 'sldc');
 def('ME-TC-TIN', 'Turbocharger exhaust inlet temperature high', 'ME', (s) => s.me.tExh, 'hi', 500, 8);
 def('ME-TC-TINH', 'Turbocharger exhaust inlet temperature high-high - SLOW DOWN', 'ME', (s) => s.me.tExh, 'hi', 530, 8, (s) => !run(s), 'sldc');
 def('ME-SCAV-TH', 'Scavenge air temperature high', 'ME', (s) => s.me.tScav, 'hi', 60, 10, (s) => !run(s));

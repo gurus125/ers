@@ -91,7 +91,7 @@ network or over the internet.
 | Maintenance | Running hours of every machine, planned maintenance list with work due and overdue, 264 jobs under a permit to work with conditions tested against the plant (lock-off, valves, engine secured), two working parties, repairs that remove the defect found – 317 of the 342 malfunctions – with cleaning in service and overhaul, work record |
 | Electrical | 3 diesel generators with local panels at the engines (control position, start interlocks, emergency stop, exhaust temperature of every cylinder), shaft generator with converter, steam turbo generator, emergency generator, shore connection, synchroscope, synchronising lamps and manual synchronising, load-sharing modes, protection relays with adjustable settings and secondary injection test, preferential trips, power management, sequential restart |
 | Insulation and control supply | Unearthed 450 V and 220 V systems with insulation monitors and earth lamps, earth fault tracing by feeder and motor, 500 V insulation tester with isolation and lock-off rules, 24 V DC battery supply with charger and supply test |
-| Cooling | Sea water system in detail (low and high sea chest against draught and weather, strainers, two pumps on their curve) with two central plate coolers (temperatures, flows and pressure drops of both sides, heat transfer against the clean value, fouled plates, blocked inlet, back-flushing), central LT fresh water with three-way temperature control and its handwheel, jacket (HT) circuit, preheating |
+| Cooling | Sea water system in detail (low and high sea chest against draught and weather, strainers, two pumps on their curve) with two central plate coolers (temperatures, flows and pressure drops of both sides, heat transfer against the clean value, fouled plates, blocked inlet, back-flushing), central LT fresh water with three-way temperature control and its handwheel, jacket (HT) circuit with the water kept as a mass (expansion tank level that follows the temperature, a leak, the make-up and the overflow), static and pump pressure with the boiling point at the cylinder covers, combustion gas from a cracked cover (deaerating tank, swinging pressure, the cylinder found by cutting out its fuel), air left after work and the vent cocks, preheating |
 | Lubrication | Main LO with screw pumps on their curve against the system (leakage with pressure, thin oil and wear), automatic back-flushing filter (cycles by timer and by differential pressure, deposits that stick, control air, by-pass filter, cleaning by hand), oil charge and level in the sump tank, cooler, purifier, bearings, oil mist in each of the six crankcase compartments with the detector and the crankcase relief valves, piston cooling, stern tube; cylinder lubrication with the feed rate set by the fuel sulphur (published rule), two cylinder oil grades (BN 100 / BN 40) and the cylinder condition read from the scavenge drain oil |
 | Fuel | Bunkering station, bunker, settling and service tanks, transfer, two fuel separators in detail (bowl with run-up, water seal and gravity disc, the boundary between oil and water computed from the densities, control unit with sludge discharge, separation after Stokes' law, feed heaters), density of the fuel followed from the delivery note through the tanks, supply/circulation module, viscosity control, HFO ↔ MDO change-over; cat fines carried with the fuel from the bunkers to the engine, wear of fuel pumps and liners above the limit of the engine |
 | Compressed air | Two two-stage starting air compressors in detail (pressure between the stages from the balance of the two cylinders, intercooler and aftercooler on the LT water, unloaded start, automatic drains, relief valves, non-return valve, lubricating oil and temperature protection, indicator diagrams of both cylinders), water separated from the air and condensing in the receivers, receiver drains, control air with reducing station and drier (dew point), emergency compressor |
@@ -102,8 +102,8 @@ network or over the internet.
 | Hull and deck | Ballast system with six tanks and UV treatment plant, draught / trim / heel, deck hydraulic power pack for mooring and anchoring |
 | Inert gas and cargo | Oil-fired inert gas generator with scrubbing tower, oxygen control, automatic venting, deck water seal and pressure control; test switches for its alarms and shut-downs, oxygen analyser calibration; cargo tank pressure and oxygen; cargo discharge by hydraulic power packs and its load on the power plant |
 | Emissions | Continuous emission monitoring (CO₂, SO₂/CO₂ ratio, NOx), wet SOx scrubber in open or closed loop with wash water monitoring, SCR reactor with urea dosing, sea areas with sulphur and NOx limits |
-| Monitoring | 335 alarms (process limits and motor trips) with delays and inhibits, alarm channel test, dead-man alarm and unattended-machinery (UMS) mode, trend recorder, event log, engine log book and voyage reports with CSV export |
-| Training | 5 initial conditions, 29 guided procedures whose steps are verified against the live plant (the next step stays in view on every page) – eleven routine sequences and operations, bunkering, the first start of a generator engine after work, the start of the air conditioning plant, the air cushion of the hydrophore, the pull-down of the provision rooms after stores, the start of the stand-by fuel purifier, the test run of the stand-by air compressor, the combustion check of the boiler, the tests of the steering gear before departure, the checks of the hydraulic power supply before starting, the change of the stern tube gravity tank for the draught, the washing of the turbocharger compressor in service, the weekly test of the emergency fire pump at a light draught, the performance check and back-flushing of the central coolers, blowing down the boiler gauge glass and finding a false level, cleaning the candles of the automatic LO filter on the by-pass filter, and two emergencies, nineteen of them with their situation set, 42 scored exercises plus an exercise editor for instructor-defined ones, 342 instructor malfunctions (immediate or armed for a later time), snapshots, exercise replay at ¼× to 30× with restart from any moment, printable debriefing report, classroom network with messages and collected results, several screens per station, watch teams on one plant with a bridge station, live instructor access, trainee kiosk mode, engine-room sound |
+| Monitoring | 337 alarms (process limits and motor trips) with delays and inhibits, alarm channel test, dead-man alarm and unattended-machinery (UMS) mode, trend recorder, event log, engine log book and voyage reports with CSV export |
+| Training | 5 initial conditions, 30 guided procedures whose steps are verified against the live plant (the next step stays in view on every page) – eleven routine sequences and operations, bunkering, the first start of a generator engine after work, the start of the air conditioning plant, the air cushion of the hydrophore, the pull-down of the provision rooms after stores, the start of the stand-by fuel purifier, the test run of the stand-by air compressor, the combustion check of the boiler, the tests of the steering gear before departure, the checks of the hydraulic power supply before starting, the change of the stern tube gravity tank for the draught, the washing of the turbocharger compressor in service, the weekly test of the emergency fire pump at a light draught, the performance check and back-flushing of the central coolers, blowing down the boiler gauge glass and finding a false level, cleaning the candles of the automatic LO filter on the by-pass filter, venting the jacket water system after work on a cylinder cover, and two emergencies, twenty of them with their situation set, 43 scored exercises plus an exercise editor for instructor-defined ones, 342 instructor malfunctions (immediate or armed for a later time), snapshots, exercise replay at ¼× to 30× with restart from any moment, printable debriefing report, classroom network with messages and collected results, several screens per station, watch teams on one plant with a bridge station, live instructor access, trainee kiosk mode, engine-room sound |
 
 ## Exercises
 
@@ -149,6 +149,7 @@ network or over the internet.
 40. River passage in ballast: muddy water, a blocked cooler and the sea chests
 41. Boiler in port: a water level that lies
 42. At sea: oil mist rising in one crankcase compartment
+43. At sea: gas in the jacket cooling water
 
 Objectives are checked automatically against the plant state; the Assessment page shows the score,
 penalties (black-outs, shut-downs, wrong fault reports) and the record of events.
@@ -233,6 +234,22 @@ All models are first-principles or standard engineering correlations, integrated
   condensate, make-up, live steam from leaking traps and loss to the engine room. Densities
   are fitted to steam table values; drum size, bubble rise time, pump and valve sizes, heights
   and temperatures are the simulator's own, of the usual order for a small auxiliary boiler.
+- **Jacket cooling water system** – the water is kept as a mass. What does not fit into the
+  engine, the pipes and the coolers at their temperatures stands in the expansion tank, so the
+  same charge shows about 60 % cold, 66 % preheated and 70 % at sea; a level that moves at
+  unchanged temperatures is a leak (falling) or something taking the place of water (rising).
+  The tank above the engine gives the static pressure; with a pump running the cylinder covers
+  stand at about 1.7 bar and the water there boils near 130 °C, with the pumps stopped at
+  106 °C. Water above its boiling point turns to steam, which pushes water out through the
+  overflow and takes the covers out of the water. Combustion gas from a cracked cover enters
+  only while that cylinder fires: the deaerating tank gives an alarm, the level rises by the
+  volume of the gas, the pump pressure swings and the outlet of that cylinder is unsteady; the
+  cylinder is found by cutting out the fuel of one cylinder at a time, and the gas uses up the
+  corrosion inhibitor only while it really enters. Work that opens the system leaves air in
+  the covers, which halves the wetted surface until it has been let out at the vent cocks with
+  a pump running, the level falling by its volume. A cylinder whose fuel has been cut out on
+  purpose is left out of the exhaust temperature deviation. All sizes, heights and rates are
+  the simulator's own, chosen to be plausible.
 - **Main lubricating oil system** – the screw pumps deliver their swept flow less the oil that
   leaks back through the clearances; the leakage grows with the discharge pressure, with thin
   (hot) oil and with wear, so a worn pump shows as a pressure that falls when the oil warms up.
@@ -425,7 +442,7 @@ full sea speed using only normal operator commands, so they are always consisten
 - the malfunctions that only show in a particular plant state,
 - insulation monitoring and tester, protection relay settings and tests, 24 V DC supply, alarm
   channel test, inert gas alarm tests,
-- all 42 exercises twice: with an idle trainee (must fail) and with a scripted expert (must pass),
+- all 43 exercises twice: with an idle trainee (must fail) and with a scripted expert (must pass),
 - manual synchronising and local control of the main engine,
 - design requirements: steering gear 35°–30° in 28 s on one pump, emergency generator on load within
   45 s, twelve consecutive main engine starts from the receivers, receivers charged within one hour,
@@ -467,6 +484,15 @@ full sea speed using only normal operator commands, so they are always consisten
   tank counter; the flooded condenser, the vacuum breaker, jacket water before vacuum; six hours
   with and without dosing; every malfunction with its signature and its repair under a permit;
   states saved by earlier releases,
+- the jacket cooling water system: static pressure, cover pressure, expansion and the effect of
+  gas as functions; one charge of water in the cold plant, in port and at sea; the engine
+  stopped for an hour; a leak up to the low level alarm, the make-up, the empty tank with air
+  drawn in and the slow-down; a cracked cover with alarm, level, pressure swing and outlet
+  temperature, another cylinder and the cracked one cut out, the inhibitor, no deviation
+  slow-down for a cylinder cut out on purpose; the cracked cylinder chosen by the exercise;
+  the repairs and the air they leave; vent cocks with and without a pump, with and without
+  topping up; the engine run with air in the covers; overflow of a tank filled cold; pumps
+  stopped and boiling; states saved by earlier releases,
 - the main lubricating oil system: pump leakage, working point, filter differential pressure and
   sump volume as functions; three hours at sea with timer cycles; dirty oil; clogging candles
   with both alarms, the by-pass filter, cleaning by hand and the return to timer cycles; a
@@ -547,7 +573,7 @@ full sea speed using only normal operator commands, so they are always consisten
   control, the water balance in temperate and tropical air, receiver drains, the control air
   drier, every malfunction with its repair, loss of cooling water, shut filling valves, states
   saved by earlier releases, twelve hours without the trainee,
-- the 47 functional tests of the certification test programme.
+- the 48 functional tests of the certification test programme.
 
 ## Simulator standard (DNV-ST-0033)
 

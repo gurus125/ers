@@ -7,6 +7,53 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.34.0 – 2026-12-10
+
+Jacket cooling water system in detail.
+
+The expansion tank level was a number that fell with the leak malfunction and rose with the
+make-up valve; the gas malfunction added a ripple to the pressure, whichever cylinders fired;
+there was no pressure at the cylinder covers and no boiling.
+
+- **The water as a mass** (`js/models/jacket.js`). 2.5 m³ in the engine at the outlet
+  temperature, 1.5 m³ in pipes, coolers and pumps at the inlet temperature, the rest in the
+  expansion tank. The level therefore follows the temperature: the same charge stands at 60 %
+  in the cold plant, 66 % preheated and 70 % at sea. A leak takes water (1 t/h at full
+  severity: low level alarm after about 25 minutes), an emptied tank lets the pumps draw air,
+  a tank filled to the top when cold loses through the overflow what the water needs when it
+  warms up. New high level alarm.
+- **Pressure and boiling point at the covers.** The tank 5.5 m above the pumps gives 0.6 bar;
+  with a pump running the covers stand at about 1.7 bar and the water boils near 130 °C, with
+  the pumps stopped at 106 °C. Water above that turns to steam, the steam drives water into
+  the tank and over the overflow, and covers that are no longer wetted are no longer cooled.
+- **Combustion gas from a cracked cover or liner.** It enters only while the cracked cylinder
+  fires and in proportion to the load. The bubbles are separated in the deaerating tank (new
+  alarm), lift the level of the expansion tank by their volume and make the pump pressure
+  swing; the outlet temperature of that cylinder is higher and unsteady. With the fuel of that
+  cylinder cut out the gas is gone within a few minutes, which is how the cylinder is found.
+  The corrosion inhibitor is now used up by the gas that really enters, no longer by the
+  malfunction as such.
+- **Air after work.** Jobs that open the system (exhaust valve, piston, repair of a leak,
+  change of a cracked cover) leave it refilled to 60 % with air in the covers, up to 0.35 m³.
+  The air halves the wetted surface and stays for hours; at the vent cocks, with a pump
+  running, it is out within ten minutes, and the level falls by its volume.
+- **Exhaust temperature deviation.** A cylinder whose fuel has been cut out on purpose is left
+  out of the mean and of the comparison, so that an engine run on five cylinders is not slowed
+  down for it. A fault on a firing cylinder gives the alarm as before.
+- 2 alarms (337), page *Jacket water: tank, pressure & gas* (57 pages), exercise 43 (gas in the
+  jacket cooling water: find the cylinder), guided procedure for venting (30 procedures, 20
+  with their situation set), check-list 54, four conditions for the exercise editor.
+- Functional test B-25 (48 tests). `tools/jacket.mjs` in `npm test`; browser check of the page.
+- Tests: `tools/chem.mjs` lets the gas leave the water before it doses the inhibitor, now that
+  the gas itself, not the malfunction, uses it up.
+
+States saved by earlier releases keep the level they were saved with. The initial conditions
+have been made again: the cold plant now stands at 60 %, so that the plant at sea is at 70 %
+as before. Every size, height and rate of this release is the simulator's own, chosen to be
+plausible for a plant of this size; the limit of 75 % load for running with a cylinder cut out
+and the rule of one cylinder at a time are the exercise's own and are to be replaced by the
+figures of the engine maker's instructions.
+
 ## 1.33.0 – 2026-12-10
 
 Main lubricating oil system in detail.

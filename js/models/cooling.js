@@ -5,6 +5,7 @@
 import { clamp, lag, pid, newCtl, pumpSys, hxEff, sat01 } from '../core/util.js';
 import { CP_W, CP_SW, CP_LO, hfg, tSat } from '../core/props.js';
 import { MOTORS } from '../core/plant.js';
+import { stepJacket, stepBoiling, upgradeJacket } from './jacket.js';
 
 /** Sea water system and central coolers. All figures are the simulator's own, typical for a plant of this size. */
 export const CC = {
@@ -55,12 +56,13 @@ export function upgradeCooling(s) {
   for (const k of ['x', 'hand', 'xHold']) if (lt[k] === undefined) lt[k] = 0;
   if (lt.xHand === undefined) lt.xHand = 0.5;
   for (const k of ['ltCc1', 'ltCc2']) if (s.v[k] === undefined) s.v[k] = 1;
+  upgradeJacket(s);
 }
 
 export function initCooling(s) {
   s.sw = { flow: 0, p: 0, tOut: 25, dpStr: 0, qCc: 0 };
   s.lt = { flow: 0, p: 0.5, tSup: 25, tRet: 25, tCcOut: 25, fSac: 0, q: 0, exp: 0.7, qAux: 0 };
-  s.ht = { flow: 0, q: 0, p: 0.6, tIn: 25, tOut: 25, tAfterFwg: 25, exp: 0.7, qJwc: 0, qPre: 0, qFwg: 0 };
+  s.ht = { flow: 0, q: 0, p: 0.6, tIn: 25, tOut: 25, tAfterFwg: 25, exp: 0.6, qJwc: 0, qPre: 0, qFwg: 0 };   // cold: the level comes up by a tenth as the engine warms
   s.ctl.ltT = newCtl(36, 0.3);
   s.ctl.htT = newCtl(80, 0);
   Object.assign(s.v, { swLow: 1, swHigh: 0, swOvb: 1, swCc1: 1, swCc2: 1, ltSac: 1, ltLoc: 1, ltJwc: 1, ltDg: 1, ltAux: 1, htMake: 0, ltMake: 0 , stmPre: 0 });
@@ -163,15 +165,14 @@ export function stepCooling(s, dt) {
 
   // ======================= HT jacket water =======================
   const nHt = m.jwp1.on + m.jwp2.on;
-  const hExp = ht.exp > 0.05 ? 1 : 0.35;
+  const jk = stepJacket(s, dt, nHt > 0 || !!m.php.on), hExp = jk.loss;      // water, gas and air in the system: see jacket.js
   let qh = 0, dph = 0;
   if (nHt > 0) ({ q: qh, dp: dph } = pumpSys(nHt, 3.5, 130, 2.25e-4));
   else if (m.php.on) { qh = 14; dph = 0.4; }
   qh *= hExp * (1 - 0.5 * (f.jwp_wear || 0));
-  const gas = (f.jw_gas || 0) * 0.25 * Math.sin(s.t * 1.7);                   // combustion gas entering the cooling water
   ht.q = lag(ht.q, qh, 2, dt);
   ht.flow = (ht.q * 972) / 3600;
-  ht.p = lag(ht.p, dph * hExp * (1 + gas) + 0.6 * sat01(ht.exp * 4), 1.5, dt);
+  ht.p = lag(ht.p, dph * hExp * (1 + jk.swing) + jk.pStat, 1.5, dt);            // bubbles make the pump pressure swing
   const cHt = ht.flow * CP_W;
 
   // engine: outlet temperature node (water held in the jackets)
@@ -195,7 +196,7 @@ export function stepCooling(s, dt) {
   if (cHt > 500) ht.tIn += ((cHt * (tMixH - ht.tIn)) / (1500 * CP_W)) * dt;
   ht.tIn += ((-150 * (ht.tIn - env.tER)) / (1500 * CP_W)) * dt;
   ht.tIn = clamp(ht.tIn, 0, 130); ht.tOut = clamp(ht.tOut, 0, 130);
-  ht.exp = clamp(ht.exp - ((f.jw_leak || 0) * 1.0 / 3600 / 1.0) * dt + (f.jw_gas || 0) * 0.00002 * dt + (v.htMake && s.fw.p > 2 ? 0.004 * dt : 0), 0, 1);
+  stepBoiling(s, dt, dph * hExp);                                             // steam in the covers when the pressure is lost
 
   // electrical load factor of pumps follows flow
   m.swp1.lf = m.swp2.lf = 0.55 + 0.45 * sat01(sw.flow / Math.max(nSw, 1) / 550);

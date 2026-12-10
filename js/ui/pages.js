@@ -21,6 +21,7 @@ import { fwg } from './pages/fwg.js';
 import { boiler } from './pages/boiler.js';
 import { feedwater } from './pages/feedwater.js';
 import { losys } from './pages/losys.js';
+import { jwsys } from './pages/jwsys.js';
 import { steering } from './pages/steering.js';
 import { hps } from './pages/hps.js';
 import { shaft } from './pages/shaft.js';
@@ -61,6 +62,7 @@ export const PAGES = [
   P('cooling', 'Systems', 'SW & LT cooling', cooling, ['COOL']),
   P('coolers', 'Systems', 'Central coolers & sea water', coolers, ['COOL']),
   P('jacket', 'Systems', 'Jacket water & FWG', jacket),
+  P('jwsys', 'Systems', 'Jacket water: tank, pressure & gas', jwsys, ['ME']),
   P('lube', 'Systems', 'Lubricating oil', lube),
   P('losys', 'Systems', 'LO filter, pumps & crankcase', losys, ['ME']),
   P('fuel', 'Systems', 'Fuel oil service', fuel, ['FUEL']),

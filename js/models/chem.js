@@ -14,6 +14,7 @@
 //  combustion gas entering the jacket water, which also lowers the pH.
 //
 // The concentrations are not instruments of the plant: they are found by sampling and testing.
+import { JW } from './jacket.js';
 import { clamp, sat01, rnd } from '../core/util.js';
 
 export const CHEM = {
@@ -151,7 +152,7 @@ export function stepChem(s, dt, log) {
   for (const [k, sys, V, tank, mkV] of [['ht', s.ht, CHEM.vHt, CHEM.tankHt, 'htMake'], ['lt', s.lt, CHEM.vLt, CHEM.tankLt, 'ltMake']]) {
     const w = c[k];
     const add = s.v[mkV] && s.fw.p > 2 && sys.exp < 1 ? 0.004 * dt * tank : 0;   // make-up water [m3]: dilutes, the leak takes treated water away
-    const gas = k === 'ht' ? f.jw_gas || 0 : 0;
+    const gas = k === 'ht' ? clamp((s.ht.gasOut || 0) / (0.8 * JW.gasIn), 0, 1.5) : 0;   // the gas that really enters: none with the cracked cylinder cut out or the engine stopped
     w.no2 = clamp(w.no2 * (1 - add / V) + (mix(k) * CHEM.kNo2) / (V * 1000) - gas * 0.06 * dt, 0, 6000);
     w.cl = clamp(w.cl * (1 - add / V) + (add / V) * CHEM.fwCl, 0, 20000);
     w.acid = clamp(w.acid + gas * 0.0004 * dt - w.acid * (add / V), 0, 4);

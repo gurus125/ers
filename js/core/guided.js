@@ -10,6 +10,7 @@
 // condition is no longer met is shown as `lost` (for example a stand-by selection that was taken
 // off again). A step marked `once` is an action that a later step rightly undoes (a pump started and
 // stopped again): it stays ticked. Steps marked `keep` are conditions to hold through the whole procedure.
+import { massAtLevel as jwMass } from '../models/jacket.js';
 import { FM, suctionLift } from '../models/firemain.js';
 import { tcPic, tcDesignFlow, tcSurgeX } from '../models/mainengine.js';
 import { levelAtCutOut } from '../models/domestic.js';
@@ -466,6 +467,21 @@ export const GUIDES = [
       { text: 'Automatic filter back in service, control in AUTO', page: 'losys', done: (s) => !s.f.lo_filter && !s.lo.af.byp && !!s.lo.af.auto },
       { text: 'Differential pressure of the clean candles below 0.35 bar', page: 'losys', done: (s) => !s.f.lo_filter && !s.lo.af.byp && s.lo.q > 100 && s.lo.dpFilt < 0.35 },
       { text: 'Engine inlet pressure above 1.8 bar throughout', page: 'losys', keep: true, done: (s) => s.lo.pIn > 1.8 },
+    ],
+  },
+  {
+    id: 'jwvent', ic: 'inport', title: 'Jacket water system after work on a cylinder cover: venting and topping up',
+    situation: 'In port. A cylinder cover has been changed; the jacket water system was drained for the work and has been filled again to 60 % in the expansion tank. A jacket water pump is running for preheating. Air is still in the covers.',
+    prepare: (sim) => { const h = sim.s.ht; h.air = 0.35; h.m = jwMass(0.6, h.tIn, h.tOut, h.air); sim.s.v.htVent = 0; sim.s.v.htMake = 0; },
+    intro: 'A system that has been opened is full of water only as far as the water could push the air out. What stays behind sits in the highest places, the cylinder covers, where the heat is: a cover that is not wetted is not cooled. The air leaves at the vent cocks, and only while a pump keeps the water moving. As it leaves, water takes its place and the level in the expansion tank falls by the same volume, so the tank is topped up while venting. The engine is not started before solid water comes from the cocks.',
+    steps: [
+      { text: 'A jacket water pump is running: without flow nothing comes from the vent cocks', page: 'jwsys', once: true, done: (s) => !!(s.m.jwp1.on || s.m.jwp2.on || s.m.php.on) },
+      { text: 'Open the vent cocks of the cylinder covers: air and water come', page: 'jwsys', once: true, done: (s) => !!s.v.htVent && s.ht.air > 0.01 },
+      { text: 'The level in the expansion tank falls as the air leaves: open the make-up valve before it reaches 35 %', page: 'jwsys', once: true, done: (s) => !!s.v.htMake },
+      { text: 'Solid water at the vent cocks: the air is out', page: 'jwsys', once: true, done: (s) => !!s.v.htVent && s.ht.air < 0.01 },
+      { text: 'Vent cocks shut', page: 'jwsys', done: (s) => !s.v.htVent && s.ht.air < 0.01 },
+      { text: 'Make-up shut, level between 55 and 80 %', page: 'jwsys', done: (s) => !s.v.htMake && s.ht.exp > 0.55 && s.ht.exp < 0.8 },
+      { text: 'Expansion tank level never below 30 %', page: 'jwsys', keep: true, done: (s) => s.ht.exp > 0.3 },
     ],
   },
   {

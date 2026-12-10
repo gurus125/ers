@@ -52,8 +52,8 @@ add('lt_valve_stuck', 'Cooling', 'LT temperature control valve: actuator failed,
 add('lt_leak', 'Cooling', 'LT fresh water system leakage');
 add('jwc_foul', 'Cooling', 'Jacket water cooler fouled');
 add('ht_valve_stuck', 'Cooling', 'JCW temperature control valve stuck in bypass', false);
-add('jw_leak', 'Cooling', 'Jacket cooling water leakage');
-add('jw_gas', 'Cooling', 'Combustion gas leaking into jacket water (cracked liner/cover)');
+add('jw_leak', 'Cooling', 'Jacket cooling water leakage', true, 'Expansion tank level falling steadily at unchanged temperatures; compare with the level this temperature should give');
+add('jw_gas', 'Cooling', 'Combustion gas leaking into jacket water (cracked liner/cover)', true, 'Gas alarm at the deaerating tank, expansion tank level up and pump pressure swinging while the cracked cylinder fires; it stops when the fuel of that cylinder is cut out');
 add('jwp_wear', 'Cooling', 'Jacket CW pump capacity reduced');
 // lubrication
 add('lop1_wear', 'Lubrication', 'No.1 main LO pump worn');

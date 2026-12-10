@@ -1,6 +1,6 @@
 # Description of Functions Covered by Software
 
-*Engine Room Simulator 1.33.0. Document required by DNV-ST-0033 [1.8.2.5].*
+*Engine Room Simulator 1.34.0. Document required by DNV-ST-0033 [1.8.2.5].*
 
 ## 1. Software modules and versions
 
@@ -11,9 +11,9 @@ separately versioned modules: every station loads the same files from the server
 | Hardware unit | Software | Version |
 |---|---|---|
 | Trainee and instructor station | Web browser (Chrome, Edge or Firefox, current release) | as installed – record in the equipment list |
-| | Engine Room Simulator application (`index.html`, `css/`, `js/`, `ics/`) | 1.33.0 |
+| | Engine Room Simulator application (`index.html`, `css/`, `js/`, `ics/`) | 1.34.0 |
 | Server | Node.js runtime | 18 or later |
-| | `tools/serve.mjs` – file server, classroom relay, results store | 1.33.0 |
+| | `tools/serve.mjs` – file server, classroom relay, results store | 1.34.0 |
 
 The application uses no third-party libraries. Its parts:
 
@@ -21,13 +21,13 @@ The application uses no third-party libraries. Its parts:
 |---|---|---|
 | Simulation kernel | `js/core/sim.js` | Plant state, fixed-step integration, operator command interface, freeze and time factor, snapshot and restore |
 | Plant definition | `js/core/plant.js` | Vessel particulars, motors, feeders, telegraph |
-| Physical models | `js/models/*.js` | Thirty-three model files, see section 3 |
-| Alarm system | `js/core/alarms.js` | 335 alarm points with limits, delays, inhibits and safety actions; channel test; dead-man alarm and unattended-machinery functions |
+| Physical models | `js/models/*.js` | Thirty-four model files, see section 3 |
+| Alarm system | `js/core/alarms.js` | 337 alarm points with limits, delays, inhibits and safety actions; channel test; dead-man alarm and unattended-machinery functions |
 | Malfunctions | `js/core/faults.js` | Library of 342 malfunctions and their scheduling |
 | Exercises | `js/core/scenarios.js` | Exercise definitions, programmed events, scoring |
 | Instructor exercises | `js/core/custom.js` | Library of plant conditions, validation and compilation of instructor-defined exercises |
 | Recorder | `js/core/recorder.js` | Key frames, action journal, replay, recording files |
-| User interface | `js/ui/*.js`, `js/ui/pages/*.js` | Mimic toolkit, 56 pages, pop-up panels, trends, sound |
+| User interface | `js/ui/*.js`, `js/ui/pages/*.js` | Mimic toolkit, 57 pages, pop-up panels, trends, sound |
 | Classroom client | `js/ui/net.js` | Station status, instructor commands, messages, results |
 | Plant link | `js/ui/link.js` | One plant on several windows and stations: publication of the plant, panels that show and operate it, rights of the roles |
 | Initial conditions | `ics/*.json` | Five complete plant states |
@@ -118,6 +118,7 @@ J moment of inertia, V volume, c specific heat. Units are SI with bar, °C, kW, 
 | Electrical plant (`electrical.js`) | Per generating set the swing equation 2H·dn/dt = (p_mech − p_el)/n; governor with droop, fuel-rack lag and charge-air limit; voltage regulator with reactive droop; phase angle between incoming set and bus θ = ∫2πΔf dt for the synchroscope; consequences of closing out of synchronism; reverse power, over-current, under-frequency and under-voltage protection; preferential trips in two stages; power management with load-dependent start and stop, priority, three load-sharing modes; sequential restart of motors after black-out; emergency generator and shore connection. Mechanical and pumping losses of 12 % of the rating, so that a set without fuel motors and is tripped by reverse power. Protection relay per breaker with adjustable settings: inverse-time overcurrent t = 0.44·T_set/((I/I_p)² − 1), integrated so that a varying current trips correctly, definite short-time element, reverse power, under-voltage and under-frequency with definite times; relay test by secondary injection with the breaker in the TEST position. Three synchronising lamps from the phase angle |
 | Insulation and control supply (`insul.js`) | Unearthed 450 V and 220 V systems. Every motor, feeder, lighting panel and generator winding has an insulation resistance to earth R(T) = R₄₀·0.5^((T − 40)/10), with the winding temperature T from a first-order heating model; an earth fault is a resistance of 4 MΩ (beginning) to 1 kΩ (dead earth) in parallel. Each insulation monitor reads everything connected to its bars, 1/R = Σ 1/R_i – a motor only while its contactor is closed – and drives the alarm and the three earth lamps. Insulation tester: allowed only on an isolated circuit, reading with charge absorption R(t) = R·(1 − 0.45·e^(−t/18)) for sound insulation, one-minute value recorded; a generator tested with the regulator connected loses the regulator. 24 V DC: battery sized for 30 minutes of the control load, voltage from the state of charge, charger with boost and float current, earth fault monitor; with the battery flat the remote control of the main engine holds its last order and the power management stops |
 | Shaft and turbo generator (`pto.js`) | Shaft generator with converter: capacity proportional to shaft speed between 72 and 86 rpm, P_shaft = P_el/η. Condensing turbine: steam flow = idle flow + specific steam consumption × P_el, taken from the steam header; condenser pressure from vacuum pump, sea temperature and load; casing warm-up; trips |
+| Jacket cooling water system (`jacket.js`) | Mass balance of the water (make-up, leak, vent cocks, steam, overflow); level of the expansion tank = (mass − mean density × system volume less gas, air and steam) / tank volume, with the density of water against temperature; static pressure from the height of the tank, pressure at the covers from inlet pressure, pump pressure and height, boiling point = saturation temperature there; gas from a cracked cover while that cylinder fires, first-order separation in the deaerating tank, swing of the pump pressure; air in the covers with a slow and a vented time constant; steam from the heat above the boiling point; wetted share of the covers applied to the heat transfer of the jackets |
 | Cooling (`cooling.js`) | Centrifugal pump curves p = p₀(1 − (Q/Q_max)²) against quadratic system curves; two central plate coolers in parallel, each with k·A from the film coefficients of both sides and a fouling layer in series, effectiveness–NTU in counter-flow (parallel flow while back-flushed), sea water divided by the resistances of the coolers; sea chests with strainers, air drawn through the high chest by draught and weather; mixing three-way valves with PI temperature control, the LT valve with a handwheel; thermal masses of engine and circuits |
 | Lubrication (`lube.js`) | System resistance, viscosity–temperature relation, cooler, bearing and piston-cooling heat pick-up, cylinder oil feed, stern tube, purifier |
 | Main lubricating oil system (`losys.js`) | Screw pumps: swept flow less a leakage proportional to pressure and to the inverse root of the viscosity, larger with wear; working point against the system by bisection, relief valve. Automatic filter: differential pressure with flow, viscosity and fouling; cycles started by differential pressure, timer or by hand, needing control air and the flushing drive; removable and sticking dirt, dirt load with the insolubles of the oil; by-pass filter. Oil charge with thermal expansion, oil in circulation with filling and draining times, level in the sump tank. Oil mist in six compartments from main bearings, crosshead bearings and liner blow-by, with a spread to the other compartments; growth of a hot crosshead bearing with the square of the speed; detector failure; ignition of the mist and lifting of the crankcase relief valves |

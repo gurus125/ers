@@ -1,5 +1,6 @@
 // Training exercises: briefing, timed events (bridge orders, faults), automatically checked
 // objectives and scoring for the debriefing report.
+import { JW } from '../models/jacket.js';
 import { orbAudit } from '../models/orb.js';
 import { TELEGRAPH, TG_STOP } from './plant.js';
 import { FAULT_BY_ID } from './faults.js';
@@ -1066,6 +1067,40 @@ export const SCENARIOS = [
       { text: 'Engine secured: main starting air valve shut, turning gear engaged', pts: 15, from: 60, check: (s) => Math.abs(s.me.rpm) < 0.5 && !(s.v.meStartV > 0) && !!s.mec.tgEngaged },
       { text: 'Crankcase inspection started under a permit to work after the 20 minutes', pts: 15, from: 60, check: (s) => s.mt.jobs.some((j) => j.id === 'crank') || s.mt.hist.some((r) => r.id === 'crank' && r.res === 'done') },
       { text: 'No crankcase explosion', pts: 10, maintain: true, check: (s) => !s.lo.ccx },
+    ],
+  },
+  {
+    id: 'jwgas', title: '43. At sea: gas in the jacket cooling water', level: 'Operational / Management', ic: 'sea', minutes: 45,
+    stcw: 'A-III/1 · operate main and auxiliary machinery and associated control systems · A-III/2 · detect and identify the cause of machinery malfunctions',
+    brief: 'Sea passage at full ahead. The motorman reports bubbles in the sight glass of the jacket water deaerating tank. Find out what it is and which cylinder it comes from, and bring the plant into a condition in which the passage can go on at reduced speed until the next port.',
+    hints: [
+      'Page "Jacket water: tank, pressure & gas": gas alarm at the deaerating tank, the expansion tank level a little up, the engine inlet pressure swinging. Gas that comes while the engine fires is combustion gas from a cracked cover or liner.',
+      'Reduce the load with the bridge first. Then cut out the fuel of one cylinder at a time (buttons CUT on the same page) and give the deaerating tank two or three minutes: when the gas stops, that is the cylinder. Put the others back.',
+      'Never more than one cylinder cut out, and none above 75 % load.',
+      'Report what you have found on the Assessment page. The engine can run on five cylinders at reduced load; the cover is changed in port.',
+      'Gas in the water uses up the corrosion inhibitor and makes the water acid. Take a sample of the jacket water (page "Water treatment & laboratory").',
+    ],
+    setup: (sim) => { sim.s.ht.gasCyl = 2; },
+    events: [{ at: 60, run: fault('jw_gas', 0.35) },
+      { at: 90, run: (sim) => sim.log('MOTORMAN Bubbles in the sight glass of the jacket water deaerating tank, chief. They were not there an hour ago.', 'msg') },
+      ...[[600, 0.6], [1200, 0.9]].map(([at, sev]) => ({ at, run: (sim) => { const s = sim.s; if (s.f.jw_gas && !s.me.cyl[1].cut) sim.fault('jw_gas', sev); } }))],   // the crack opens further while that cylinder fires
+    tick: (sim, st) => {
+      const s = sim.s, cut = s.me.cyl.map((c) => (c.cut ? 1 : 0)), n = cut.reduce((a, b) => a + b, 0);
+      if (n && s.me.load > 75) s.scn.cutHigh = 1;
+      if (n > 1) s.scn.cutTwo = 1;
+      const fine = cut[1] === 1 && n === 1 && s.ht.gasOut < JW.gasAl && Math.abs(s.me.rpm) > 40 && !s.mec.sld && !s.mec.sd;
+      s.scn.okT = fine ? (s.scn.okT || 0) + (s.t - (st.tLast ?? s.t)) : 0; st.tLast = s.t;
+      if (fine && !st.ph) { st.ph = 1; sim.log('CHIEF ENGINEER Unit 2 it is. Leave it cut out, we change the cover in port. Keep an eye on the expansion tank.', 'msg'); }
+    },
+    diag: ['jw_gas'],
+    tasks: [
+      { text: 'Engine load reduced below 70 % together with the bridge (order and lever agree)', pts: 15, from: 60, check: (s) => s.me.load < 70 && !s.mec.tgMismatch && s.mec.bridgeOrder <= 8 },
+      { text: 'No cylinder cut out above 75 % load', pts: 10, maintain: true, check: (s) => !s.scn.cutHigh },
+      { text: 'The cracked cylinder found: fuel of cylinder 2 cut out, all others firing, gas alarm gone', pts: 30, from: 60, check: (s) => !!s.me.cyl[1].cut && s.me.cyl.every((c, i) => i === 1 || !c.cut) && s.ht.gasOut < JW.gasAl },
+      { text: 'Never more than one cylinder cut out', pts: 10, maintain: true, check: (s) => !s.scn.cutTwo },
+      { text: 'Engine run for five minutes on five cylinders at reduced load, no gas, no slow-down', pts: 15, from: 60, check: (s) => (s.scn.okT || 0) >= 300 },
+      { text: 'Jacket water sampled and tested after the gas was found', pts: 10, from: 60, check: (s) => s.chem.res.some((r) => r.id === 'ht' && r.t > s.scn.t0 + 60) },
+      { text: 'Engine not slowed down or shut down by the safety system', pts: 10, maintain: true, check: (s) => !s.mec.sld && !s.mec.sd },
     ],
   },
 ];

@@ -7,6 +7,9 @@
 import { MOTORS } from '../core/plant.js';
 import { FAULT_BY_ID } from '../core/faults.js';
 
+import { JW, massAtLevel as jwMass } from './jacket.js';
+/** Work that opened the jacket water system: refilled to the normal level, with air left in the covers. */
+const jwOpened = (air) => (s) => { const h = s.ht; h.air = Math.max(h.air, air); h.m = jwMass(Math.max(h.exp, 0.6), h.tIn, h.tOut, h.gas + h.air + h.vap); };
 const N = (id) => MOTORS[id].name;
 /** Permit conditions: [text, test, key of a starter or generator that can be locked off from the permit]. */
 const locked = (id) => [`${N(id)}: stopped, isolated and locked off`, (s) => !s.m[id].on && !!s.m[id].iso, id];
@@ -40,8 +43,8 @@ const J = (id, sys, name, h, need, fix, o = {}) => JOBS.push({ id, sys, name, h,
 for (let k = 1; k <= 6; k++) {
   J('inj' + k, 'Main engine', `Cyl ${k}: change the fuel valves`, 1.5, [...ME_SAFE, FO_OFF], ['inj' + k], { int: 8000, key: 'me' });
   J('fpu' + k, 'Main engine', `Cyl ${k}: overhaul the fuel pump`, 4, [...ME_SAFE, FO_OFF], ['fpw' + k], { int: 16000, key: 'me' });
-  J('exv' + k, 'Main engine', `Cyl ${k}: change the exhaust valve`, 4, [...ME_SAFE, JW_OFF], ['exv' + k], { int: 16000, key: 'me' });
-  J('pis' + k, 'Main engine', `Cyl ${k}: piston overhaul, new rings, liner calibration`, 10, [...ME_SAFE, JW_OFF, LO_OFF, COOL], ['ring' + k, 'liner' + k, 'pcool' + k], { int: 16000, key: 'me' });
+  J('exv' + k, 'Main engine', `Cyl ${k}: change the exhaust valve`, 4, [...ME_SAFE, JW_OFF], ['exv' + k], { int: 16000, key: 'me', done: jwOpened(0.05) });
+  J('pis' + k, 'Main engine', `Cyl ${k}: piston overhaul, new rings, liner calibration`, 10, [...ME_SAFE, JW_OFF, LO_OFF, COOL], ['ring' + k, 'liner' + k, 'pcool' + k], { int: 16000, key: 'me', done: jwOpened(0.1) });
 }
 J('crank', 'Main engine', 'Crankcase inspection: main, crankpin and crosshead bearings, clearances', 6, [...ME_SAFE, LO_OFF, COOL], ['brg1', 'brg2', 'brg3', 'brg4', 'brg5', 'brg6', 'brg7', 'xhd1', 'xhd2', 'xhd3', 'xhd4', 'xhd5', 'xhd6', 'me_brg_wear', 'me_friction'], { int: 4000, key: 'me', done: (s) => { s.lo.ccx = 0; } });
 J('thrust', 'Main engine', 'Thrust bearing: inspect the pads, check the clearance', 4, [...ME_SAFE, LO_OFF, COOL], ['thrust_brg'], { int: 8000, key: 'me' });
@@ -77,9 +80,9 @@ J('cc2', 'Cooling', 'No.2 central cooler: open and clean the plates', 5, [shut('
 J('lttcv', 'Cooling', 'LT temperature control valve: overhaul the actuator and the positioner', 1.5, [['LT temperature control valve on its handwheel', (s) => !!s.lt.hand]], ['lt_valve_stuck']);
 J('jwc', 'Cooling', 'Jacket water cooler: clean', 4, [ME_STOP, shut('ltJwc', 'LT water to the jacket water cooler')], ['jwc_foul'], { int: 8000, key: 'me' });
 J('ltleak', 'Cooling', 'LT fresh water system: find and repair the leak', 1.5, [], ['lt_leak']);
-J('jwleak', 'Cooling', 'Jacket cooling water system: repair the leak', 2, [ME_STOP], ['jw_leak']);
+J('jwleak', 'Cooling', 'Jacket cooling water system: repair the leak', 2, [ME_STOP], ['jw_leak'], { done: jwOpened(0.15) });
 J('htvalve', 'Cooling', 'Jacket water temperature control valve: free the spindle, overhaul the actuator', 1.5, [['Jacket water temperature controller in MANUAL', (s) => !s.ctl.htT.auto]], ['ht_valve_stuck']);
-J('jwgas', 'Cooling', 'Cylinder covers and liners: pressure test, change the cracked part', 8, [...ME_SAFE, JW_OFF], ['jw_gas']);
+J('jwgas', 'Cooling', 'Cylinder covers and liners: pressure test, change the cracked part', 8, [...ME_SAFE, JW_OFF], ['jw_gas'], { done: jwOpened(JW.airWork) });
 
 J('lofilt', 'Lubrication', 'LO automatic filter: clean the filter candles', 1, [LO_BYP], ['lo_filter'], { int: 2000, key: 'me', done: (s) => { s.lo.filt = 0.02; s.lo.af.perm = 0; } });
 J('loaf', 'Lubrication', 'LO automatic filter: overhaul the flushing drive', 1.5, [LO_BYP], ['lo_af_fail']);

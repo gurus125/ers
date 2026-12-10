@@ -124,7 +124,7 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
     const g6 = await ins.evaluate(() => ({ fire: !!ers.sim.s.f.scavfire4, follow: ers.ui.guide.follow, bar: document.querySelector('#guidebar').innerText, head: document.querySelector('#ghead').innerText, log: ers.sim.s.log.some((l) => /^GUIDE  Situation set/.test(l.x)), t4: ers.sim.s.me.cyl[3].tScav }));
     await ins.click('#guidebar button[data-x]'); await ins.waitForTimeout(200);
     await ins.evaluate(async () => { ers.sim.restore(await (await fetch('ics/inport.json')).text()); }); await ins.waitForTimeout(300);
-    check('guided procedures: twenty-nine, the emergency ones load their situation with the initial condition', g5.n === 29 && /Situation set with the initial condition/.test(g5.txt) && /AND SET THE SITUATION/.test(g5.btn) && g6.fire && g6.follow === 'scavfire' && /scavenge fire/i.test(g6.bar) && /scavenge fire/i.test(g6.head) && g6.log && g6.t4 > 100, `unit 4 scavenge box ${g6.t4.toFixed(0)} °C; ${g6.bar.replace(/\s+/g, ' ').slice(0, 70)}`);
+    check('guided procedures: thirty, the emergency ones load their situation with the initial condition', g5.n === 30 && /Situation set with the initial condition/.test(g5.txt) && /AND SET THE SITUATION/.test(g5.btn) && g6.fire && g6.follow === 'scavfire' && /scavenge fire/i.test(g6.bar) && /scavenge fire/i.test(g6.head) && g6.log && g6.t4 > 100, `unit 4 scavenge box ${g6.t4.toFixed(0)} °C; ${g6.bar.replace(/\s+/g, ' ').slice(0, 70)}`);
     // generator engines, local panels
     await ins.evaluate(async () => { ers.sim.restore(await (await fetch('ics/sea.json')).text()); ers.ui.go('dglocal'); }); await ins.waitForTimeout(600);
     const d1 = await ins.evaluate(() => ({ txt: document.querySelector('#page').textContent, bars: document.querySelectorAll('#page svg rect').length }));
@@ -187,6 +187,17 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
     });
     check('main LO system: automatic filter, pump curve, sump and oil mist by compartment; a cycle is started and the by-pass filter put in service from the mimic', /Main LO: Automatic Filter, Pumps & Crankcase/.test(loA.a) && /AUTOMATIC BACK-FLUSHING FILTER/.test(loA.a) && /PUMPS AND OIL CHARGE/.test(loA.a) && /CRANKCASE: OIL MIST AND MAIN BEARINGS/.test(loA.a)
       && loA.dn === 1 && loA.ph > 0 && /Back-flushing \(by hand\)/.test(loA.t1) && loA.byp === 1 && /By-pass filter in service/.test(loA.t2) && loA.dpB < 0.4 && loA.man === 0 && loA.auto === 1 && loA.back === 0 && loA.om[2] > loA.om[0] + 0.2 && loA.lines >= 4, `by-pass filter ${loA.dpB.toFixed(2)} bar, mist ${loA.om.map((v) => v.toFixed(2)).join(' ')}`);
+    const jwA = await ins.evaluate(async () => {
+      const x = ers.sim; x.restore(await (await fetch('ics/sea.json')).text()); x.run(60); ers.ui.go('jwsys'); await new Promise((r) => setTimeout(r, 600));
+      const a = document.querySelector('#page').textContent, btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.querySelector('text').textContent.trim()));
+      const click = (re) => btn(re)[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      const e0 = x.s.ht.exp; x.fault('jw_gas', 1); x.run(300); await new Promise((r) => setTimeout(r, 500)); const gas = x.s.ht.gasOut, e1 = x.s.ht.exp, al = !!(x.s.al.st['ME-JW-GAS'] && x.s.al.st['ME-JW-GAS'].a);
+      click(/^CUT 5$/); x.run(5); const cut5 = x.s.me.cyl[4].cut; click(/^CUT 5$/); x.run(2); const back = x.s.me.cyl[4].cut;
+      click(/^VENT COCKS$/); x.run(3); const vent = x.s.v.htVent; click(/^VENT COCKS$/); x.run(2); await new Promise((r) => setTimeout(r, 300));
+      return { a, gas, de: e1 - e0, al, cut5, back, vent, shut: x.s.v.htVent, cuts: btn(/^CUT [1-6]$/).length, lines: document.querySelectorAll('#page polyline').length };
+    });
+    check('jacket water: expansion tank, pressures and boiling point, deaerating tank; gas shows, a cylinder is cut out and the vent cocks opened from the mimic', /Jacket Water: Expansion Tank, Pressure & Gas/.test(jwA.a) && /DEAERATING TANK/.test(jwA.a)
+      && jwA.al && jwA.gas > 0.2e-3 && jwA.de > 0.02 && jwA.cut5 === 1 && !jwA.back && jwA.vent === 1 && !jwA.shut && jwA.cuts === 6 && jwA.lines >= 3, `gas ${(jwA.gas * 1000).toFixed(2)} l/s, level +${(jwA.de * 100).toFixed(1)} %`);
     const fdA = await ins.evaluate(async () => {
       const x = ers.sim; x.restore(await (await fetch('ics/inport.json')).text()); x.run(300); ers.ui.go('feed'); await new Promise((r) => setTimeout(r, 600));
       const a = document.querySelector('#page').textContent, btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.querySelector('text').textContent.trim()));
@@ -307,7 +318,7 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
     const lead = await sa.evaluate(() => document.querySelector('#page').innerText);
     const [scr] = await Promise.all([ctx.waitForEvent('page'), sa.click('#btnScreen')]); await scr.waitForTimeout(3000);
     const two = await scr.evaluate(() => ({ tag: document.querySelector('#linkTag').innerText, name: window.ers && ers.sim.s.name }));
-    check('standalone file opened from disk: plant runs, initial condition loads from the file, all pages there', !!a.sa && a.name === 'Full away at sea' && a.rpm > 100 && a.t > 0.5 && a.guides === 29 && a.net === false && /standalone file/i.test(lead), `release ${a.sa}, ${(fs.statSync(file).size / 1e6).toFixed(2)} MB, ${a.rpm.toFixed(0)} r/min`);
+    check('standalone file opened from disk: plant runs, initial condition loads from the file, all pages there', !!a.sa && a.name === 'Full away at sea' && a.rpm > 100 && a.t > 0.5 && a.guides === 30 && a.net === false && /standalone file/i.test(lead), `release ${a.sa}, ${(fs.statSync(file).size / 1e6).toFixed(2)} MB, ${a.rpm.toFixed(0)} r/min`);
     check('standalone file: a second screen of the same plant opens', /SCREEN/.test(two.tag) && two.name === 'Full away at sea', two.tag);
     check('standalone file: no script errors, nothing requested from outside the file', serr.length === 0, serr.slice(0, 3).join(' | '));
     fs.rmSync(dir, { recursive: true, force: true });

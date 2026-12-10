@@ -120,7 +120,7 @@ const test = (sim, id) => { sim.set('chem.req', 'test:' + id, 'Sample'); sim.run
   const n0 = w.no2, ph0 = coolPh(w);
   sim.fault('jw_gas', 1); sim.run(1800);
   T('combustion gas in the jacket water: nitrite used up, pH falling', w.no2 < n0 - 80 && coolPh(w) < ph0 - 0.5, `nitrite ${f0(n0)} → ${f0(w.no2)} ppm, pH ${f1(ph0)} → ${f1(coolPh(w))}`);
-  delete s.f.jw_gas;
+  delete s.f.jw_gas; sim.run(600);                                   // the gas still in the water goes on using inhibitor for some minutes
   const n1 = w.no2; sim.set('chem.req', 'dose:ht:6', 'Dosing'); sim.run(900);
   const exp = (6 * CHEM.kNo2) / (CHEM.vHt * 1000);
   T('6 l of inhibitor to the jacket water: nitrite up by 200 ppm', Math.abs(w.no2 - n1 - exp) < 5, `+${f0(w.no2 - n1)} ppm`);

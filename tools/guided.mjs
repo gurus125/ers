@@ -291,6 +291,20 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   T('a cycle by hand leaves the pressure above 0.4 bar; on the by-pass filter the engine keeps its oil; clean candles below 0.35 bar', dpHand > 0.4 && pMin > 2.2 && lo.dpFilt < 0.35 && !s.f.lo_filter && s.al.n === 0, `${dpHand.toFixed(2)} bar after the cycle, ${lo.dpFilt.toFixed(2)} bar clean, lowest inlet pressure ${pMin.toFixed(2)} bar`);
 }
 {
+  const g = GUIDE_BY_ID.jwvent, sim = start(g), s = sim.s, h = s.ht; sim.run(60);
+  T('jacket water venting: air in the covers, tank at about 60 %, a pump running, nothing in alarm', h.air > 0.3 && h.wet < 0.65 && Math.abs(h.exp - 0.6) < 0.03 && !!(s.m.jwp1.on || s.m.jwp2.on || s.m.php.on) && s.al.n === 0, `${(h.air * 1000).toFixed(0)} l of air, level ${(h.exp * 100).toFixed(0)} %`);
+  let eMin = 9;
+  const r = follow(sim, 'jwvent', (q) => {
+    q.valve('htVent', 1, 'JCW vent cocks'); until(q, (z) => z.ht.exp < 0.45, 600, 1); q.valve('htMake', 1, 'JCW make-up');
+    for (let i = 0; i < 900 && h.air >= 0.008; i++) { q.run(1); eMin = Math.min(eMin, h.exp); if (h.exp > 0.75 && s.v.htMake) q.valve('htMake', 0, 'JCW make-up'); if (h.exp < 0.5 && !s.v.htMake) q.valve('htMake', 1, 'JCW make-up'); }
+    q.valve('htVent', 0, 'JCW vent cocks'); if (h.exp < 0.6) { q.valve('htMake', 1, 'JCW make-up'); until(q, (z) => z.ht.exp > 0.66, 300, 1); } q.valve('htMake', 0, 'JCW make-up'); q.run(20);
+  }); report(r);
+  T('vented and topped up: no air, covers wetted, level never near the alarm', h.air < 0.01 && h.wet > 0.98 && eMin > 0.4 && h.exp > 0.55 && h.exp < 0.8 && s.al.n === 0, `lowest level ${(eMin * 100).toFixed(0)} %, now ${(h.exp * 100).toFixed(0)} %`);
+  // not topped up: the keep condition fails
+  const b = start(g); const r2 = follow(b, 'jwvent', (q) => { q.valve('htVent', 1, 'JCW vent cocks'); q.run(900); });
+  T('venting without topping up: the level falls below 30 % and the procedure records it', b.s.ht.exp < 0.3 && r2.viol.length > 0, `level ${(b.s.ht.exp * 100).toFixed(0)} %`);
+}
+{
   const g = GUIDE_BY_ID.efptest, sim = start(g), s = sim.s, x = s.fm; sim.run(600);
   T('emergency fire pump test: ballast draught, the pump stands above the water line and is not primed', suctionLift(s.bal.dA) > 2.5 && x.prime < 0.05 && !s.m.efp.on && x.pDeck < 0.05 && s.al.n === 0, `draught aft ${s.bal.dA.toFixed(1)} m, lift ${suctionLift(s.bal.dA).toFixed(1)} m`);
   let top = 0, lim = null;
