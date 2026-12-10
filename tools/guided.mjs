@@ -291,6 +291,19 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   T('a cycle by hand leaves the pressure above 0.4 bar; on the by-pass filter the engine keeps its oil; clean candles below 0.35 bar', dpHand > 0.4 && pMin > 2.2 && lo.dpFilt < 0.35 && !s.f.lo_filter && s.al.n === 0, `${dpHand.toFixed(2)} bar after the cycle, ${lo.dpFilt.toFixed(2)} bar clean, lowest inlet pressure ${pMin.toFixed(2)} bar`);
 }
 {
+  const g = GUIDE_BY_ID.fohtr, sim = start(g), s = sim.s, o = s.fo; sim.run(120);
+  T('fuel heater: steam valve wide open, viscosity above the set-point, nothing in alarm', s.ctl.visc.out > 0.95 && o.viscMeas > 14.3 && o.sys.htr === 1 && s.al.n === 0, `valve ${(s.ctl.visc.out * 100).toFixed(0)} %, ${o.viscMeas.toFixed(1)} cSt`);
+  let gMax = 0; const watch = (q, sec) => { for (let i = 0; i < sec; i++) { q.run(1); gMax = Math.max(gMax, Math.abs(o.dTdt)); } };
+  const r = follow(sim, 'fohtr', (q) => {
+    q.set('ctl.visc.auto', 0, 'Viscosity controller MANUAL'); q.set('ctl.visc.out', 0.4, 'FO heater steam valve'); watch(q, 5);
+    q.set('fo.sys.htr', 2, 'FO heater No.2 in service'); watch(q, 60); q.set('ctl.visc.auto', 1, 'Viscosity controller AUTO'); watch(q, 900);
+    q.set('mt.rate', 30, null); q.set('mt.req', 'start:fohtr1', 'Permit to work signed'); until(q, (z) => !z.f.fo_heater_foul, 3600, 5); q.set('mt.rate', 1, null); q.run(10);
+  }); report(r);
+  T('heaters changed with the valve brought down first: gradient below the alarm, viscosity at the set-point, heater cleaned', gMax < 2.5 && Math.abs(o.viscMeas - 13) < 0.6 && !s.f.fo_heater_foul && s.al.n === 0, `up to ${gMax.toFixed(1)} °C/min, ${o.viscMeas.toFixed(1)} cSt`);
+  const b = start(g); b.run(60); const r2 = follow(b, 'fohtr', (q) => { q.set('fo.sys.htr', 2, 'FO heater No.2 in service'); q.run(300); });
+  T('heaters changed with the valve wide open: the procedure records the temperature shock', r2.viol.length > 0);
+}
+{
   const g = GUIDE_BY_ID.jwvent, sim = start(g), s = sim.s, h = s.ht; sim.run(60);
   T('jacket water venting: air in the covers, tank at about 60 %, a pump running, nothing in alarm', h.air > 0.3 && h.wet < 0.65 && Math.abs(h.exp - 0.6) < 0.03 && !!(s.m.jwp1.on || s.m.jwp2.on || s.m.php.on) && s.al.n === 0, `${(h.air * 1000).toFixed(0)} l of air, level ${(h.exp * 100).toFixed(0)} %`);
   let eMin = 9;

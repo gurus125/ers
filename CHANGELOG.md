@@ -7,6 +7,56 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.35.0 – 2026-12-10
+
+Fuel oil supply and circulation module in detail.
+
+The module was two fixed pressures: 4.2 bar less the filter after the supply pumps and 4.3 bar
+more after the circulating pumps, whatever the flow, the oil or the state of the pumps.
+
+- **Supply side** (`js/models/fosys.js`). The supply pump delivers its swept flow less an
+  internal leakage that grows with the pressure and with thin oil; the pressure control valve
+  returns what the engine does not take and holds 4 bar while there is something to return.
+  Behind the automatic filter and the new **flow meter with by-pass** lies the venting box.
+- **Venting box.** The hot return oil meets the lowest pressure of the circulation here. When
+  that pressure is below the gasification pressure of the oil (the saturation pressure of
+  water at the oil temperature for fuel with a normal trace of water) gas forms, part of it
+  reaches the circulating pump, and the pressure at the engine falls and swings. Gas and air
+  leave through the automatic deaerating valve; with the valve stuck the box fills with gas
+  until it is vented by hand at the new vent cock. A supply pump stopped at sea now empties
+  the box and stops the engine for lack of fuel.
+- **Circulation.** The circulating pump works against the heater, the cooler when in line, the
+  fine filter and the overflow valve on the engine, which holds the pressure there as long as
+  at least a quarter of the pump flow returns. The worn circulating pump of the malfunction
+  library now loses its surplus instead of a fixed share of the pressure, and loses more on
+  distillate. A relief valve limits the pressure across the pump.
+- **Two heaters, a cooler, a duplex fine filter.** Heater No.1 can foul (steam valve wide
+  open, viscosity above the set-point); the change to No.2 gives a temperature shock unless
+  the valve is brought down by hand first. The cooler for distillate gives its heat to the LT
+  water; left in line on heavy fuel it works against the heater. The fine filter before the
+  engine has two chambers, one in service.
+- At sea the pressure at the engine is as before (8.1 bar); the venting box shows 3.6 bar
+  where the supply pressure showed 3.8, the flow meter now taking its share. On
+  diesel oil the circulating oil is now a few degrees warmer than the tank (pump work, heat
+  from the engine) unless the cooler is in line.
+- 7 malfunctions (349, 324 with a repair: worn supply pump, control valve stuck open, blocked
+  flow meter, deaerating valve stuck, air at the pump suction, fine filter, fouled heater), 3
+  alarms (340: supply pressure low, gas in the venting box, fine filter differential
+  pressure), 6 jobs (270), page *Fuel module: pressures & venting box* (58 pages) with the
+  pressures round the module drawn as a profile, exercise 44 (fuel oil pressure falling and
+  swinging), guided procedure for changing the heater (31 procedures, 21 with their situation
+  set), check-list 55, four conditions for the exercise editor.
+- Functional test B-26 (49 tests). `tools/fosys.mjs` in `npm test`; browser check of the page.
+
+States saved by earlier releases get the module with heater and filter chamber No.1 in service
+and the by-pass shut. The capacities of the pumps (2.6 and 4.7 m³/h), the pressures (4 bar in
+the low pressure part, 7 to 8 bar at the engine), the heater
+and cooler ratings and the pressure drop of the clean fine filter follow the data the engine
+maker publishes for an engine of this size (project guide, fuel oil system and its
+components; list of capacities). The leakage of the pumps, the characteristics of the valves,
+the volume of the venting box, the gas rates, the gasification pressure of the light
+fractions and the fouling are the simulator's own, chosen to be plausible.
+
 ## 1.34.0 – 2026-12-10
 
 Jacket cooling water system in detail.

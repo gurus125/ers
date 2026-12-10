@@ -8,6 +8,7 @@
 import { clamp, lag, pid, newCtl, sat01 } from '../core/util.js';
 import { CP_FO, fuelVisc, fuelLHV, fuelRho, rhoHFO, rhoMDO, tSat, hfg } from '../core/props.js';
 import { newSep, stepSeparators, upgradeSeparators } from './separator.js';
+import { FS, newFoSys, upgradeFoSys, stepFoSys, stepFoTemps, heaterUa } from './fosys.js';
 
 export const FO = { capBunk: 400, capSett: 60, capServ: 40, capDoStor: 120, capDoServ: 20, capOvf: 20, capSludge: 10, mLoop: 300 };
 
@@ -24,11 +25,12 @@ export function initFuel(s) {
     pSup: 0, filt: 0.05, dpFilt: 0, mCons: 0, flowME: 0, heatQ: 0, dTdt: 0, viscMeas: 3,
     eng: { p: 0, visc: 3, temp: 30, x: 1, water: 0, lhv: 42.7e6, cat: 0 },
     dgSel: 0, dgOk: 0, blrSel: 0, total: 0,
+    sys: newFoSys(),
   };
   s.ctl.visc = newCtl(13, 0);
   Object.assign(s.v, {
     foBunkP: 1, foBunkS: 0, foSettDrain: 0, foServDrain: 0, qcSett: 1, qcServ: 1, qcDo: 1,
-    stmBunk: 0, stmSett: 0, stmServ: 0, stmPur: 0, stmFoH: 0, stmTrace: 0, hpur1Feed: 0, hpur2Feed: 0,
+    stmBunk: 0, stmSett: 0, stmServ: 0, stmPur: 0, stmFoH: 0, stmTrace: 0, hpur1Feed: 0, hpur2Feed: 0, foFmByp: 0, foVent: 0,
   });
 }
 
@@ -54,6 +56,7 @@ export function stepFuel(s, dt) {
   const dem = s.stm.dem;
   if (fo.sett.cat === undefined) upgradeFuel(fo);
   if (fo.pur[0].n === undefined || fo.sett.rho === undefined) upgradeSeparators(s);
+  if (!fo.sys) upgradeFoSys(s);
 
   // ---------------- tank heating ----------------
   dem.bunk = heatTank(fo.bunkP, 200, fo.spBunk, v.stmBunk, 2500, tStm, pStm, env, dt, 960)
@@ -110,13 +113,10 @@ export function stepFuel(s, dt) {
   const srcOk = (xSrc < 0.99 ? srcHfo : true) && (xSrc > 0.01 ? srcDo : true);
   const tSrc = fo.serv.t * (1 - xSrc) + fo.doServ.t * xSrc;
   const viscSrc = fuelVisc(tSrc, xSrc);
-  const nSup = m.fsp1.on + m.fsp2.on, nCirc = m.fcp1.on + m.fcp2.on;
-  fo.filt = clamp(fo.filt + (0.000003 + 0.004 * (f.fo_filter || 0)) * dt * (fo.mCons > 0.01 ? 1 : 0), 0, 1);
-  fo.dpFilt = 0.15 * (1 + 22 * fo.filt) * sat01(fo.mCons / 0.45 + 0.2) * (nSup ? 1 : 0);
-  const pumpable = sat01((1500 - viscSrc) / 700);
-  let pSup = srcOk ? (nSup ? Math.max(0, 4.2 * pumpable - fo.dpFilt) : 0.25 * xSrc) : 0;
-  fo.pSup = lag(fo.pSup, pSup, 1.5, dt);
-  const pEng = nCirc ? fo.pSup + 4.3 * sat01(fo.pSup / 1.5) * (1 - 0.5 * (f.fcp_wear || 0)) : fo.pSup * 0.8;
+  const nCirc = m.fcp1.on + m.fcp2.on, y = fo.sys;
+  // hydraulics of the module (fosys.js): supply pressure in the venting box, pressure at the engine
+  const visc = fuelVisc(L.t, L.x), rhoL = fuelRho(L.t, L.x);
+  const pEng = stepFoSys(s, dt, { srcOk, xSrc, viscSrc, visc, rho: rhoL, mCons: fo.mCons });
 
   // consumption drawn from the loop
   const dgOnLoop = fo.dgSel === 1;
@@ -133,19 +133,23 @@ export function stepFuel(s, dt) {
   L.w += ((mIn * (wSrc - L.w)) / FO.mLoop) * dt;
   L.c += ((mIn * (fo.serv.cat * (1 - xSrc) - L.c)) / FO.mLoop) * dt;
   // steam heaters under viscosity control
-  const visc = fuelVisc(L.t, L.x);
   fo.viscMeas = lag(fo.viscMeas, Math.min(visc, 100) * (1 - 0.5 * (f.fo_visc_sensor || 0)), 8, dt);
   const u = pid(s.ctl.visc, fo.viscMeas, dt, { kp: 0.035, ti: 45, rev: true });
   const ue = f.fo_heater_fail ? 0 : u;
   let q = 0;
-  if (v.stmFoH && pStm > 1 && nCirc) q = Math.max(0, ue * 2600 * (tStm - L.t));
+  const hi = y.htr === 2 ? 1 : 0, foul = Math.max(y.foul[hi], hi === 0 ? f.fo_heater_foul || 0 : 0);
+  if (v.stmFoH && pStm > 1 && nCirc) q = Math.max(0, ue * heaterUa(foul) * (tStm - L.t)) * sat01(y.qCirc / (0.3 * FS.qCirc));
   fo.heatQ = q; dem.foh = q;
   const trace = v.stmTrace && pStm > 1 ? 1 : 0;
   dem.trace = trace ? 6000 : 0;
   const loss = (trace ? 25 : 90) * (L.t - (trace ? 60 : env.tER));
-  const dT = (mIn * CP_FO * (tSrc - L.t) + q - loss) / (FO.mLoop * CP_FO);
+  // cooler for distillate in the circulation line (LT water), heat from the warm engine into cold oil, work of the pump
+  y.qCool = y.cool && nCirc ? Math.max(0, FS.uaCool * (L.t - s.lt.tSup) * sat01(y.qCirc / (0.3 * FS.qCirc)) * sat01(s.lt.flow / 50)) : 0;
+  const qEng = Math.abs(s.me.rpm) > 20 && L.t < 75 && nCirc ? 60 * (75 - L.t) : 0, qPump = nCirc ? (y.dpC * 1e5 * y.qCirc) / 3600 : 0;
+  const dT = (mIn * CP_FO * (tSrc - L.t) + q + qEng + qPump - y.qCool - loss) / (FO.mLoop * CP_FO);
   L.t += dT * dt;
   fo.dTdt = lag(fo.dTdt, dT * 60, 20, dt);                          // degC/min at engine inlet
+  stepFoTemps(s, dt, q + qPump - y.qCool, loss - qEng, mIn, tSrc, CP_FO, rhoL);
 
   const e = fo.eng;
   e.p = lag(e.p, pEng, 1, dt); e.temp = L.t; e.x = L.x; e.water = L.w; e.cat = L.c; e.visc = visc; e.lhv = fuelLHV(L.x);

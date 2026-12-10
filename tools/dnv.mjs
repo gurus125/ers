@@ -32,6 +32,7 @@ import { CC } from '../js/models/cooling.js';
 import { FW, rhoF, drumLevel, feedFlow } from '../js/models/feedwater.js';
 import { LS, pumpSlip, sumpVolume } from '../js/models/losys.js';
 import { JW, staticP, tankVolume, massAtLevel } from '../js/models/jacket.js';
+import { FS, pumpLeak } from '../js/models/fosys.js';
 import { FM, jetFlow, pumpHead, qCavitation, suctionLift, primeTime, barOf } from '../js/models/firemain.js';
 import { SFT, seaPressure, oilPressure, tankInUse } from '../js/models/shaft.js';
 import { hfg, CP_W } from '../js/core/props.js';
@@ -755,6 +756,40 @@ test('B-25', 'Table 4-3 item 1.1.1 (fresh water cooling system; provided in addi
       && G.t > 0 && G.t < 120 && G.gas > 0.025 && Math.abs(G.up - G.gas) < 0.006 && G.swing > 0.12 && G.other > JW.gasAl && G.tc > 0 && G.tc < 400 && G.left < 0.1 * JW.gasAl && !G.sld && G.back < 0.003
       && V.wet0 < 0.65 && V.t > 200 && V.t < 600 && V.wet > 0.98 && V.min > 0.3 && V.exp > 0.5 && V.exp < 0.8;
     return { pass: !!pass, obs: `level cold ${f1(L.cold * 100)} %, in port ${f1(L.port * 100)} %, at sea ${f1(L.sea * 100)} %, the same charge within ${f1(L.dm)} kg; covers ${f2(P.cov)} bar, boiling at ${f0(P.boil)} °C with a pump, ${f2(P.cov0)} bar and ${f0(P.boil0)} °C without; leak ${f0(K.rate)} kg/h, low level alarm after ${f0(K.t / 60)} min; cracked cover: gas alarm after ${f0(G.t)} s, ${f0(G.gas * 1000)} l of gas lift the tank by ${f0(G.up * 1000)} l, pressure swing ${f2(G.swing)} bar, ${f2(G.other * 1000)} l/s of gas with another cylinder cut out, alarm gone ${f0(G.tc)} s after the cracked one was cut out, no slow-down; venting: air out after ${f0(V.t)} s, covers wetted ${f0(V.wet0 * 100)} → ${f0(V.wet * 100)} %, lowest level ${f0(V.min * 100)} %` };
+  });
+
+test('B-26', 'Table 4-3 item 1.1.1 (fuel oil system; provided in addition: supply pumps against the pressure control valve, flow meter with by-pass, venting box with gasification pressure, gas and deaerating valve, circulating pumps against the overflow valve on the engine, two heaters, cooler, duplex fine filter)', 'Fuel oil module: pressures, venting box, circulation, heaters and filters',
+  'At sea on heavy fuel read the pressures and flows round the module. On further plants insert, one at a time: a blocked flow meter (then open its by-pass); air at the suction of supply pump No.1 with the deaerating valve stuck shut (then change the supply pump); a clogged fine filter (then change the chamber); a worn circulating pump; a fouled heater (then change the heater, once with the steam valve as it stands and once with the valve brought down by hand first).',
+  'Steady: 4 bar at the supply pump, about 3.6 bar in the venting box and more than 1 bar above the gasification pressure, about 8 bar at the engine, circulation three to four times the consumption, the pumps on their leakage lines. Flow meter: full pressure at the pumps, less than 1 bar in the box, gas, low and swinging pressure at the engine, both alarms; by-pass open and all is normal within a minute. Air with a stuck valve: gas alarm of the box within five minutes, circulation and engine pressure fall; no more air on the other supply pump. Fine filter: differential pressure alarm, at full clogging the relief valve of the pump opens; normal on the other chamber. Worn pump: circulation factor below 1.5, pressure at the engine down by more than 1.5 bar. Heater: steam valve wide open with the viscosity above the set-point; changed over as it stands the temperature rises by more than 3 °C/min and gives the alarm, changed with the valve brought down first it stays below 2.5 °C/min.',
+  'The module is a chain of pressures, and every fault in it is a step in that chain at one place. The exercise makes the trainee read the chain instead of the alarm list. Pump and heater sizes and the pressures follow the published data of the engine maker; leakage, valve characteristics and gas rates are the simulator\'s own.',
+  () => {
+    const a = ic('sea'), A = a.s.fo, Y = A.sys; a.run(600); const cons = (A.mCons / 914) * 3600;
+    const N = { dis: Y.pDis, box: Y.pBox, eng: A.eng.p, f: Y.circF, margin: Y.pBox + 1.013 - Y.pGas, bal: Math.abs(Y.qSup - Y.qPcv - cons), line: Math.abs(Y.slipC - pumpLeak(Y.dpC, A.eng.visc, 0, FS.slipC, FS.dpRefC, FS.wearC)), al: a.s.al.n };
+    // flow meter
+    const b = ic('sea'), B = b.s.fo.sys; b.run(60); b.fault('fo_fm', 0.8); b.run(240); let lo = 99, hi = 0; for (let i = 0; i < 80; i++) { b.run(0.5); lo = Math.min(lo, b.s.fo.eng.p); hi = Math.max(hi, b.s.fo.eng.p); }
+    const F = { dis: B.pDis, box: B.pBox, gas: B.pBox + 1.013 < B.pGas && B.carry > 0.02, sw: hi - lo, al: alarm(b.s, 'FO-SUP-PL') && alarm(b.s, 'ME-FO-PL') };
+    b.valve('foFmByp', 1, 'By-pass of the FO flow meter'); F.t = until(b, (z) => z.fo.sys.pBox > 3.4 && !alarm(z, 'ME-FO-PL') && !alarm(z, 'FO-SUP-PL'), 300, 1);
+    // air, stuck deaerating valve
+    const c = ic('sea'), C = c.s.fo.sys; c.s.m.fcp2.stby = 0; c.run(60); const q0 = C.qCirc, p0 = c.s.fo.eng.p; c.fault('fo_air', 1); c.fault('fo_vent', 1);
+    const G = { t: until(c, (z) => alarm(z, 'FO-MIX-GAS'), 600, 1) }; c.run(90); G.q = C.qCirc / q0; G.dp = p0 - c.s.fo.eng.p;
+    c.valve('foVent', 1, 'Vent cock of the FO venting box'); c.motor('fsp2', 'start'); c.run(5); c.motor('fsp1', 'stop'); G.t2 = until(c, (z) => z.fo.sys.gas < 0.002 && z.fo.eng.p > 7.9, 600, 1);
+    // fine filter
+    const d = ic('sea'), D = d.s.fo.sys; d.s.m.fcp2.stby = 0; d.run(60); const e0 = d.s.fo.eng.p; d.fault('fo_fine', 0.3); d.run(60); const X = { al: alarm(d.s, 'FO-FINE-DP'), keep: Math.abs(d.s.fo.eng.p - e0) };
+    d.fault('fo_fine', 1); d.run(60); X.rel = D.relief; X.dp = e0 - d.s.fo.eng.p; d.set('fo.sys.fine', 2, 'FO fine filter: chamber No.2 in service'); d.run(60); X.back = Math.abs(d.s.fo.eng.p - e0); X.dpF = D.dpFine;
+    // worn pump
+    const e = ic('sea'), E = e.s.fo.sys; e.s.m.fcp2.stby = 0; e.run(60); const w0 = e.s.fo.eng.p; e.fault('fcp_wear', 1); e.run(120); const W = { f: E.circF, dp: w0 - e.s.fo.eng.p, box: E.pBox };
+    // heater
+    const mk = () => { const h = ic('sea'); h.run(60); h.fault('fo_heater_foul', 0.9); h.run(1800); return h; };
+    const h1 = mk(), H = { out: h1.s.ctl.visc.out, v: h1.s.fo.viscMeas }; h1.set('fo.sys.htr', 2, 'FO heater No.2 in service'); let g1 = 0, sh1 = false; for (let i = 0; i < 240; i++) { h1.run(1); g1 = Math.max(g1, h1.s.fo.dTdt); sh1 = sh1 || alarm(h1.s, 'ME-FO-DT'); }
+    const h2 = mk(); h2.set('ctl.visc.auto', 0, 'Viscosity controller MANUAL'); h2.set('ctl.visc.out', 0.4, 'FO heater steam valve'); h2.run(5); h2.set('fo.sys.htr', 2, 'FO heater No.2 in service'); h2.run(60); h2.set('ctl.visc.auto', 1, 'Viscosity controller AUTO');
+    let g2 = 0, sh2 = false; for (let i = 0; i < 900; i++) { h2.run(1); g2 = Math.max(g2, h2.s.fo.dTdt); sh2 = sh2 || alarm(h2.s, 'ME-FO-DT'); } H.v2 = h2.s.fo.viscMeas;
+    const pass = Math.abs(N.dis - 4) < 0.02 && N.box > 3.4 && N.box < 3.8 && N.eng > 7.9 && N.eng < 8.4 && N.f > 3 && N.f < 4 && N.margin > 1 && N.bal < 0.03 && N.line < 0.01 && N.al === 0
+      && Math.abs(F.dis - 4) < 0.05 && F.box < 1 && F.gas && F.sw > 0.6 && F.al && F.t >= 0 && F.t < 60
+      && G.t > 30 && G.t < 300 && G.q < 0.5 && G.dp > 2 && G.t2 >= 0 && G.t2 < 400
+      && X.al && X.keep < 0.1 && X.rel === 1 && X.dp > 2 && X.back < 0.1 && X.dpF < 0.3
+      && W.f < 1.5 && W.dp > 1.5 && W.box > 3.4
+      && H.out > 0.97 && H.v > 14.3 && sh1 && g1 > 3 && !sh2 && g2 < 2.5 && Math.abs(H.v2 - 13) < 0.6;
+    return { pass: !!pass, obs: `steady: ${f2(N.dis)} / ${f2(N.box)} / ${f2(N.eng)} bar at supply pump / venting box / engine, ${f2(N.margin)} bar above gasification, circulation factor ${f1(N.f)}; flow meter blocked: box ${f2(F.box)} bar with ${f2(F.dis)} bar at the pumps, swing ${f2(F.sw)} bar at the engine, normal ${f0(F.t)} s after the by-pass was opened; air with the deaerating valve stuck: gas alarm after ${f0(G.t)} s, circulation down to ${f0(G.q * 100)} %, engine pressure down by ${f1(G.dp)} bar, normal ${f0(G.t2)} s after changing the supply pump and venting; fine filter: alarm, relief valve open at full clogging with ${f1(X.dp)} bar less at the engine, ${f2(X.dpF)} bar on the other chamber; worn circulating pump: factor ${f1(W.f)}, ${f1(W.dp)} bar less at the engine; fouled heater: valve ${f0(H.out * 100)} %, ${f1(H.v)} cSt; changed as it stands ${f1(g1)} °C/min, valve brought down first ${f1(g2)} °C/min` };
   });
 
 // ------------------------------------------------------------------ Table 4-5 operating environment

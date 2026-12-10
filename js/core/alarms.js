@@ -2,6 +2,7 @@
 // inhibit function and safety action ('sd' shut-down, 'sld' slow-down, 'sldc' cancellable slow-down).
 const run = (s) => Math.abs(s.me.rpm) > 20;
 const bus = (s) => s.el.bus.live;
+import { FS } from '../models/fosys.js';
 import { FM } from '../models/firemain.js';
 import { CC } from '../models/cooling.js';
 import { FW } from '../models/feedwater.js';
@@ -132,6 +133,9 @@ def('SEW-AIR', 'Sewage treatment plant aeration failure', 'AUX', (s) => (s.wst.a
 def('INC-TRIP', 'Incinerator tripped', 'AUX', (s) => (s.wst.inc.trip ? 1 : 0), 'on', 1, 0);
 def('INC-FLUE-TH', 'Incinerator flue gas temperature high', 'AUX', (s) => s.wst.inc.tFlue, 'hi', 350, 5);
 def('FO-FILT', 'FO automatic filter differential pressure high', 'FUEL', (s) => s.fo.dpFilt, 'hi', 0.9, 5);
+def('FO-SUP-PL', 'FO supply pressure low (venting box)', 'FUEL', (s) => s.fo.pSup, 'lo', 3.0, 5, (s) => !s.m.fsp1.on && !s.m.fsp2.on);
+def('FO-MIX-GAS', 'FO venting box: gas (level low)', 'FUEL', (s) => s.fo.sys.gas / FS.vBox, 'hi', FS.gasAl, 10);
+def('FO-FINE-DP', 'FO fine filter differential pressure high', 'FUEL', (s) => s.fo.sys.dpFine, 'hi', 0.8, 5);
 def('FO-WATER', 'Water in fuel oil detected', 'FUEL', (s) => s.fo.eng.water * 100, 'hi', 1.0, 10);
 def('FO-PUR1', 'No.1 HFO purifier abnormal (oil leaking / no seal)', 'FUEL', (s) => (s.fo.pur[0].ok === 2 ? 1 : 0), 'on', 1, 10);
 def('FO-PUR2', 'No.2 HFO purifier abnormal (oil leaking / no seal)', 'FUEL', (s) => (s.fo.pur[1].ok === 2 ? 1 : 0), 'on', 1, 10);

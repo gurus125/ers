@@ -1461,7 +1461,39 @@
 - Report what you have found on the Assessment page. The engine can run on five cylinders at reduced load; the cover is changed in port.
 - Gas in the water uses up the corrosion inhibitor and makes the water acid. Take a sample of the jacket water (page "Water treatment & laboratory").
 
-## Guided procedures (30)
+### 44. At sea: fuel oil pressure falling and swinging
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · operate fuel systems · operate main and auxiliary machinery and associated control systems |
+| Initial condition | Full away at sea |
+| Time allowed | 45 min (simulated) |
+
+**Briefing.** Sea passage at full ahead on heavy fuel. The fuel oil module has run without attention for weeks. Watch the pressures of the module; when they move, find out where the pressure is lost, restore it without reducing the engine, and leave the module as it was: one supply pump and one circulating pump running, the others in stand-by, every component in service.
+
+**Programmed events** at 1:00, 7:00, 13:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| By-pass of the flow meter opened within 15 minutes of the first alarm | 25 | within 16:00 of 1:00 |
+| Pressure in the venting box back above 3.3 bar, no gas, steady pressure at the engine | 15 | after 1:00 |
+| Flow meter cleaned under a permit | 20 | after 1:00 |
+| Flow meter back in service: by-pass shut, pressures normal | 10 | after 1:00 |
+| One supply pump and one circulating pump running, the other of each in stand-by | 15 | after 1:00 |
+| Fuel pressure at the engine not in alarm for more than five minutes in all | 15 | maintain |
+
+**Malfunctions to be diagnosed (5 points each):** Fuel – FO flow meter blocked.
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Fuel module: pressures & venting box": follow the pressure from the supply pumps to the engine. The component in front of which the pressure is normal and behind which it is low is the one holding the oil back.
+- The pressure in the venting box must stay above the pressure at which gas forms in the hot return oil. Below it the circulating pumps draw gas and the pressure at the engine swings.
+- Stand-by pumps that start do not help when the pressure is lost in a restriction: more flow, more loss.
+- The flow meter has a by-pass. With the by-pass open the consumption is no longer measured: note it in the log, have the meter cleaned under a permit (the by-pass open is the condition) and put it back in service.
+- Afterwards stop the pumps that started by themselves and put them back in stand-by.
+
+## Guided procedures (31)
 
 For the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. Procedures that begin from a situation (water in the bilges, a bunker barge alongside, a black-out, a scavenge fire) set it when the initial condition is loaded with the button on their page; the two emergencies can so be practised by a trainee alone, as often as needed, before they are met in a scored exercise. A procedure followed is noted in the event log (`GUIDE`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.
 
@@ -1862,6 +1894,18 @@ From the initial condition *In port - plant warm*, with this situation set when 
 6. Make-up shut, level between 55 and 80 %
 7. Expansion tank level never below 30 % *(to hold throughout)*
 
+### Fuel oil heater fouled: changing to the other heater without a temperature shock
+
+From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: At sea on heavy fuel. Over the last days the steam valve of the fuel oil heater has opened further and further; it is now wide open and the viscosity stands above the set-point. Heater No.1 is in service, heater No.2 is clean. A fouled heater shows as a steam valve that is wide open while the viscosity is still too high, and as a larger pressure drop across the heater. The clean heater would, with the valve as it stands, heat the oil by several degrees a minute: the fuel pumps of the engine do not forgive that. So the controller is taken to MANUAL and the valve brought down first, then the heaters are changed, then the controller takes over again. The fouled heater is cleaned while the other is in service.
+
+1. Read the heater: steam valve wide open, viscosity above the set-point
+2. Viscosity controller to MANUAL, steam valve down to 40 % or less
+3. Heater No.2 in service
+4. Controller back to AUTO, viscosity between 12 and 14 cSt
+5. Heater No.1 cleaned under a permit (condition: heater No.2 in service)
+6. No temperature gradient alarm at the engine *(to hold throughout)*
+7. Viscosity never above 20 cSt *(to hold throughout)*
+
 ### Emergency fire pump: weekly test at a light draught
 
 From the initial condition *In port - plant warm*, with this situation set when it is loaded from the page of the procedure: In port. The cargo has been discharged and ballast taken; the draught aft is less than half of the loaded draught, and the emergency fire pump in the steering gear room now stands above the water line. The fire main is not in use. The emergency fire pump is the pump that is left when the engine room is lost: it stands outside it, has its own sea suction and is fed from the emergency switchboard. It must be able to give two jets at the required pressure at any hydrant with the engine room section shut off, at any draught the ship can have. At a light draught it stands above the water line: the suction pipe has to be primed before it delivers, and the pressure at its suction is below the atmosphere. What is left of the atmosphere there, less the vapour pressure, is the NPSH available; it falls with the lift and with the flow. Where it meets the NPSH the pump requires, the flow ends, however many hoses are opened: the pump cavitates. The test is done on the deck main alone, with the isolating valve shut, because that is how the pump will have to work. A fire pump must not run long against a closed main: its power turns into heat in the casing.
@@ -1894,7 +1938,7 @@ From the initial condition *Full away at sea*, with this situation set when it i
 11. Drain receiver 2 in the same way
 12. Starting air above 25 bar *(to hold throughout)*
 
-## Malfunction library (342)
+## Malfunction library (349)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -2038,7 +2082,14 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Water in bunker fuel | variable |  |
 | FO heater steam valve failed closed | on/off |  |
 | Viscosimeter reading low (drift) | variable |  |
-| FO circulating pump pressure reduced | variable |  |
+| FO circulating pump pressure reduced | variable | Circulation factor low, pressure at the engine down with normal supply pressure; worse with thin oil |
+| No.1 FO supply pump worn (internal leakage) | variable | Supply pressure low at high consumption and on diesel oil, little or nothing passing the pressure control valve; normal on the other pump |
+| FO supply pressure control valve passing (stuck open) | variable | Supply pressure low although the pump delivers its full flow; the stand-by pump starts and both together hardly hold the pressure |
+| FO flow meter blocked | variable | Pressure in the venting box low with normal pressure at the supply pumps, worse at high consumption; gone with the by-pass of the flow meter open |
+| FO venting box: automatic deaerating valve stuck shut | on/off | Gas collects in the venting box, circulation and pressure at the engine fall; vent by hand |
+| Air drawn in at the suction of No.1 FO supply pump (strainer cover joint) | variable | The deaerating valve of the venting box blows continuously; gone on the other supply pump |
+| FO fine filter chamber No.1 clogging | variable | Differential pressure of the fine filter high, circulating pump discharge pressure up to its relief valve; change to the other chamber |
+| FO heater No.1 fouled on the oil side | variable | Steam valve wide open and viscosity above the set-point, pressure drop of the heater up; change to the other heater |
 | Cat fines stirred up in the settling tank (heavy weather, fuel at the limit) | variable | Fuel analysis; reduce the purifier throughput, run both purifiers, drain the tanks |
 | No.1 HFO purifier water seal broken | on/off |  |
 | No.2 HFO purifier water seal broken | on/off |  |
@@ -2310,7 +2361,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 | Provision Rooms Defrost Heaters: overload trip | on/off |  |
 
-## Alarm list (337)
+## Alarm list (340)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -2414,6 +2465,9 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | INC-TRIP | Incinerator tripped | status | 0 |
 | INC-FLUE-TH | Incinerator flue gas temperature high | > 350 | 5 |
 | FO-FILT | FO automatic filter differential pressure high | > 0.9 | 5 |
+| FO-SUP-PL | FO supply pressure low (venting box) | < 3 | 5 |
+| FO-MIX-GAS | FO venting box: gas (level low) | > 0.35 | 10 |
+| FO-FINE-DP | FO fine filter differential pressure high | > 0.8 | 5 |
 | FO-WATER | Water in fuel oil detected | > 1 | 10 |
 | FO-PUR1 | No.1 HFO purifier abnormal (oil leaking / no seal) | status | 10 |
 | FO-PUR2 | No.2 HFO purifier abnormal (oil leaking / no seal) | status | 10 |

@@ -101,6 +101,12 @@ J('bowl_lopur', 'Lubrication', 'LO purifier: clean the bowl, renew the seal ring
 
 J('fofilt', 'Fuel', 'FO automatic filter: clean the filter candles', 1, [], ['fo_filter'], { int: 2000, key: 'me', done: (s) => { s.fo.filt = 0.03; } });
 J('foheat', 'Fuel', 'FO heater: overhaul the steam control valve', 1.5, [shut('stmFoH', 'Steam to the FO heater')], ['fo_heater_fail']);
+J('fopcv', 'Fuel', 'FO supply pressure control valve: overhaul', 1.5, [ME_STOP], ['fo_pcv']);
+J('fofm', 'Fuel', 'FO flow meter: clean the strainer and the measuring chamber', 1, [['By-pass of the flow meter open', (s) => !!s.v.foFmByp]], ['fo_fm']);
+J('fovent', 'Fuel', 'FO venting box: overhaul the automatic deaerating valve', 1, [ME_STOP], ['fo_vent']);
+J('foair', 'Fuel', 'No.1 FO supply pump: renew the joint of the suction strainer cover', 0.5, [idle('No.1 FO supply pump stopped, not in stand-by', 'fsp1')], ['fo_air']);
+J('fofine', 'Fuel', 'FO fine filter: clean chamber No.1', 0.5, [['Fine filter chamber No.2 in service', (s) => s.fo.sys.fine === 2]], ['fo_fine'], { int: 1000, key: 'me', done: (s) => { s.fo.sys.clog[0] = 0; } });
+J('fohtr1', 'Fuel', 'FO heater No.1: clean the oil side', 3, [['FO heater No.2 in service', (s) => s.fo.sys.htr === 2]], ['fo_heater_foul'], { int: 8000, key: 'me', done: (s) => { s.fo.sys.foul[0] = 0; } });
 J('visco', 'Fuel', 'Viscosimeter: clean and calibrate', 1, [['Viscosity controller in MANUAL', (s) => !s.ctl.visc.auto]], ['fo_visc_sensor'], { int: 4000 });
 J('bowl_hpur1', 'Fuel', 'No.1 HFO purifier: clean the bowl and the disc stack, renew the seal rings', 2, [locked('hpur1'), shut('hpur1Feed', 'Feed valve of No.1 HFO purifier'), AT_REST(1)], ['pur_seal1', 'pur_shoot1'], { int: 1500, key: 'hpur1', done: (s) => { const p = s.fo.pur[0]; p.foul = 0.02; p.sl = 0; } });
 J('bowl_hpur2', 'Fuel', 'No.2 HFO purifier: clean the bowl and the disc stack, renew the seal rings', 2, [locked('hpur2'), shut('hpur2Feed', 'Feed valve of No.2 HFO purifier'), AT_REST(2)], ['pur_seal2', 'pur_shoot2'], { int: 1500, key: 'hpur2', done: (s) => { const p = s.fo.pur[1]; p.foul = 0.02; p.sl = 0; } });
@@ -222,7 +228,7 @@ J('efpstr', 'Fire', 'Emergency fire pump: clean the sea suction strainer', 1, [l
 J('efpprime', 'Fire', 'Emergency fire pump: overhaul the priming unit', 2, [locked('efp')], ['efp_prime']);
 
 // one overhaul job for every electric drive: covers its overload trip, earth fault and wear
-const WEAR = { swp1: ['swp1_wear'], lop1: ['lop1_wear'] }, HALF = { jwp1: 'jwp_wear', jwp2: 'jwp_wear', fcp1: 'fcp_wear', fcp2: 'fcp_wear' };
+const WEAR = { swp1: ['swp1_wear'], lop1: ['lop1_wear'], fsp1: ['fsp_wear'] }, HALF = { jwp1: 'jwp_wear', jwp2: 'jwp_wear', fcp1: 'fcp_wear', fcp2: 'fcp_wear' };
 for (const id in MOTORS) {
   const kW = MOTORS[id].kW;
   J('m_' + id, 'Pumps, fans and motors', `${N(id)}: overhaul (bearings, seals, coupling), insulation test`, kW > 80 ? 8 : kW > 20 ? 6 : 4, [locked(id)],

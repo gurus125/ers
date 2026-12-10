@@ -421,6 +421,13 @@ const PLAYS = {
     // deep water and a rising sea: the high chest has less than a metre of water above it. Back to the low one.
     at(1000); sim.valve('swLow', 1, 'Low sea suction'); sim.run(5); sim.valve('swHigh', 0, 'High sea suction');
   },
+  fopress({ sim, at, wait, report }) {
+    wait((s) => s.al.st['FO-SUP-PL'] && s.al.st['FO-SUP-PL'].a, 600, 2); sim.run(60);
+    sim.valve('foFmByp', 1, 'By-pass of the FO flow meter'); wait((s) => s.fo.pSup > 3.3, 120, 1); report('fo_fm'); sim.run(30);
+    for (const [a, b] of [['fsp1', 'fsp2'], ['fcp1', 'fcp2']]) if (sim.s.m[a].on && sim.s.m[b].on) { sim.motor(b, 'stop'); sim.run(3); sim.motor(b, 'stby'); }
+    sim.set('mt.req', 'start:fofm', 'Permit to work signed'); wait((s) => !s.f.fo_fm, 1500, 5); sim.run(20);
+    sim.valve('foFmByp', 0, 'By-pass of the FO flow meter'); sim.run(120);
+  },
   jwgas({ sim, at, wait, report }) {
     at(150); sim.bridge(8); sim.telegraph(8);
     wait((s) => s.me.load < 68, 900, 2); sim.run(20);

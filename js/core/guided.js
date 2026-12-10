@@ -485,6 +485,21 @@ export const GUIDES = [
     ],
   },
   {
+    id: 'fohtr', ic: 'sea', title: 'Fuel oil heater fouled: changing to the other heater without a temperature shock',
+    situation: 'At sea on heavy fuel. Over the last days the steam valve of the fuel oil heater has opened further and further; it is now wide open and the viscosity stands above the set-point. Heater No.1 is in service, heater No.2 is clean.',
+    prepare: (sim) => { const s = sim.s; sim.fault('fo_heater_foul', 0.9); s.fo.loop.t = 127.5; s.fo.viscMeas = 15.3; s.ctl.visc.out = 1; s.ctl.visc.i = 1; s.fo.sys.tHtr = 127.5; },
+    intro: 'A fouled heater shows as a steam valve that is wide open while the viscosity is still too high, and as a larger pressure drop across the heater. The clean heater would, with the valve as it stands, heat the oil by several degrees a minute: the fuel pumps of the engine do not forgive that. So the controller is taken to MANUAL and the valve brought down first, then the heaters are changed, then the controller takes over again. The fouled heater is cleaned while the other is in service.',
+    steps: [
+      { text: 'Read the heater: steam valve wide open, viscosity above the set-point', page: 'fosys', once: true, done: (s) => s.ctl.visc.out > 0.9 && s.fo.viscMeas > 14 },
+      { text: 'Viscosity controller to MANUAL, steam valve down to 40 % or less', page: 'fuel', once: true, done: (s) => !s.ctl.visc.auto && s.ctl.visc.out <= 0.4 },
+      { text: 'Heater No.2 in service', page: 'fosys', done: (s) => s.fo.sys.htr === 2 },
+      { text: 'Controller back to AUTO, viscosity between 12 and 14 cSt', page: 'fuel', done: (s) => !!s.ctl.visc.auto && s.fo.sys.htr === 2 && s.fo.viscMeas > 12 && s.fo.viscMeas < 14 },
+      { text: 'Heater No.1 cleaned under a permit (condition: heater No.2 in service)', page: 'maint', done: (s) => !s.f.fo_heater_foul },
+      { text: 'No temperature gradient alarm at the engine', page: 'fosys', keep: true, done: (s) => !(s.al.st['ME-FO-DT'] && s.al.st['ME-FO-DT'].a) },
+      { text: 'Viscosity never above 20 cSt', page: 'fosys', keep: true, done: (s) => s.fo.viscMeas < 20 },
+    ],
+  },
+  {
     id: 'efptest', ic: 'inport', title: 'Emergency fire pump: weekly test at a light draught',
     situation: 'In port. The cargo has been discharged and ballast taken; the draught aft is less than half of the loaded draught, and the emergency fire pump in the steering gear room now stands above the water line. The fire main is not in use.',
     prepare: (sim) => { const s = sim.s; s.bal.cargo = 0; Object.assign(s.bal.t, { fpt: 300, w1p: 2400, w1s: 2400, w2p: 2900, w2s: 2900, apt: 780 }); Object.assign(s.fm, { h: [0, 0, 0, 0, 0, 0], noz: 16, anchor: 0, shore: 0, prime: 0, vol: 0 }); Object.assign(s.v, { fmIsoEr: 1, fmIsoMid: 1, efpSuc: 1, efpDis: 1 }); },

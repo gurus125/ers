@@ -52,7 +52,7 @@ screens is about 5 % higher).
 | Scavenge air cooler heat, sensible kW | 206 / 270 (−24 %) | 989 / 1 060 (−7 %) | 1 997 / 2 280 (−12 %) | 2 848 / 3 190 (−11 %) | none stated |
 | Jacket water heat kW | 553 / 580 (−5 %) | 809 / 820 (−1 %) | 1 029 / 1 070 (−4 %) | 1 297 / 1 310 (−1 %) | +10 / −15 % |
 | Lubricating oil heat kW | 288 / 310 (−7 %) | 434 / 440 (−1 %) | 571 / 560 (+2 %) | 661 / 690 (−4 %) | ±10 % |
-| Steam from the exhaust gas boiler kg/h | 485 / 710 (−32 %) | 692 / 930 (−26 %) | 693 / 900 (−23 %) | 1 920 / 2 100 (−9 %) | guidance figure |
+| Steam from the exhaust gas boiler kg/h | 497 / 710 (−30 %) | 688 / 930 (−26 %) | 690 / 900 (−23 %) | 1 920 / 2 100 (−9 %) | guidance figure |
 <!-- /table:iso -->
 
 **Tropical conditions** – air 45 °C, 60 % relative humidity, scavenge air coolant 36 °C
@@ -89,7 +89,7 @@ were not used to set the model: they are a check of it.
 | Jacket water heat kW | 539 / 570 (−6 %) | 793 / 810 (−2 %) | 1 013 / 1 050 (−4 %) | 1 274 / 1 290 (−1 %) |
 | Lubricating oil heat kW | 288 / 310 (−7 %) | 433 / 430 (+1 %) | 571 / 550 (+4 %) | 660 / 690 (−4 %) |
 | Condensate from the air cooler t/24 h | 0.0 / 0.0 | 0.0 / 0.5 | 0.6 / 1.3 | 0.0 / 1.7 |
-| Steam from the exhaust gas boiler kg/h | 308 / 440 (−30 %) | 302 / 560 (−46 %) | 154 / 400 (−61 %) | 1 331 / 1 540 (−14 %) |
+| Steam from the exhaust gas boiler kg/h | 307 / 440 (−30 %) | 302 / 560 (−46 %) | 153 / 400 (−62 %) | 1 331 / 1 540 (−14 %) |
 <!-- /table:cold -->
 
 First figure: simulator; second: maker. The present figures are printed by `node tools/reference.mjs`;

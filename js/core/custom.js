@@ -3,6 +3,7 @@
 // into the same structure as the built-in exercises, so scoring, replay, results and the debriefing
 // report work identically. The definition travels inside the plant state (snapshot, recording,
 // classroom network), therefore a station does not need the exercise installed beforehand.
+import { FS } from '../models/fosys.js';
 import { JW } from '../models/jacket.js';
 import { TELEGRAPH, MOTORS } from './plant.js';
 import { FAULT_BY_ID } from './faults.js';
@@ -92,6 +93,10 @@ export const CONDITIONS = [
   { id: 'jw_exp_ok', grp: 'Main engine', text: 'Jacket water expansion tank between 40 and 90 %', check: (s) => s.ht.exp > 0.4 && s.ht.exp < 0.9 },
   { id: 'jw_vented', grp: 'Main engine', text: 'No air in the cylinder covers, vent cocks shut', check: (s) => s.ht.air < 0.01 && !s.v.htVent },
   { id: 'jw_margin', grp: 'Main engine', text: 'Jacket water at the covers at least 20 K below its boiling point', check: (s) => s.ht.tBoil - s.ht.tOut > 20 },
+  { id: 'fo_sup_ok', grp: 'Fuel', text: 'Fuel oil supply pressure in the venting box above 3.3 bar', check: (s) => s.fo.pSup > 3.3 },
+  { id: 'fo_gas_free', grp: 'Fuel', text: 'No gas in the fuel oil venting box', check: (s) => s.fo.sys.gas / FS.vBox < 0.05 },
+  { id: 'fo_fm_service', grp: 'Fuel', text: 'Fuel oil flow meter in service (by-pass shut)', check: (s) => !s.v.foFmByp },
+  { id: 'fo_circ_ok', grp: 'Fuel', text: 'Fuel oil circulation at least 2.5 times the consumption', check: (s) => s.fo.sys.circF >= 2.5 },
   { id: 'lt_at_sp', grp: 'Auxiliaries', text: 'LT cooling water within 1 °C of its set point', check: (s) => Math.abs(s.lt.tSup - s.ctl.ltT.sp) < 1 },
   { id: 'fm_deck_ok', grp: 'Auxiliaries', text: 'Fire main: 5 bar or more in the deck main', check: (s) => s.fm.pDeck >= 5 },
   { id: 'fm_efp_alone', grp: 'Auxiliaries', text: 'Emergency fire pump supplying the deck main with the engine room section isolated', check: (s) => !!s.m.efp.on && !(s.v.fmIsoEr > 0) && s.fm.prime >= 1 && s.fm.pDeck >= 5 },

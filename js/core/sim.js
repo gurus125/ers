@@ -11,6 +11,7 @@ import { FW, upgradeFeed } from '../models/feedwater.js';
 import { initLube, stepLube, upgradeLube } from '../models/lube.js';
 import { upgradeLoSys } from '../models/losys.js';
 import { initFuel, stepFuel, upgradeFuel } from '../models/fuel.js';
+import { upgradeFoSys } from '../models/fosys.js';
 import { upgradeSeparators } from '../models/separator.js';
 import { initAir, stepAir } from '../models/air.js';
 import { upgradeCompressors } from '../models/compressor.js';
@@ -274,6 +275,7 @@ export class Sim {
     upgradeFeed(s);                                                     // states saved before 1.32.0
     upgradeLoSys(s);                                                    // states saved before 1.33.0
     if (s.fo.sett.cat === undefined) upgradeFuel(s.fo);
+    upgradeFoSys(s);                                                    // states saved before 1.35.0
     if (s.fo.pur[0].n === undefined || s.fo.sett.rho === undefined) upgradeSeparators(s);
     if (s.lo.frf === undefined) upgradeLube(s.lo, s.v);             // states saved before the cylinder oil feed rate control
     if (s.env.rh === undefined) s.env.rh = 60;                      // states saved before air humidity was modelled

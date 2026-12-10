@@ -1,5 +1,6 @@
 // Training exercises: briefing, timed events (bridge orders, faults), automatically checked
 // objectives and scoring for the debriefing report.
+import { FS } from '../models/fosys.js';
 import { JW } from '../models/jacket.js';
 import { orbAudit } from '../models/orb.js';
 import { TELEGRAPH, TG_STOP } from './plant.js';
@@ -1101,6 +1102,34 @@ export const SCENARIOS = [
       { text: 'Engine run for five minutes on five cylinders at reduced load, no gas, no slow-down', pts: 15, from: 60, check: (s) => (s.scn.okT || 0) >= 300 },
       { text: 'Jacket water sampled and tested after the gas was found', pts: 10, from: 60, check: (s) => s.chem.res.some((r) => r.id === 'ht' && r.t > s.scn.t0 + 60) },
       { text: 'Engine not slowed down or shut down by the safety system', pts: 10, maintain: true, check: (s) => !s.mec.sld && !s.mec.sd },
+    ],
+  },
+  {
+    id: 'fopress', title: '44. At sea: fuel oil pressure falling and swinging', level: 'Operational', ic: 'sea', minutes: 45,
+    stcw: 'A-III/1 · operate fuel systems · operate main and auxiliary machinery and associated control systems',
+    brief: 'Sea passage at full ahead on heavy fuel. The fuel oil module has run without attention for weeks. Watch the pressures of the module; when they move, find out where the pressure is lost, restore it without reducing the engine, and leave the module as it was: one supply pump and one circulating pump running, the others in stand-by, every component in service.',
+    hints: [
+      'Page "Fuel module: pressures & venting box": follow the pressure from the supply pumps to the engine. The component in front of which the pressure is normal and behind which it is low is the one holding the oil back.',
+      'The pressure in the venting box must stay above the pressure at which gas forms in the hot return oil. Below it the circulating pumps draw gas and the pressure at the engine swings.',
+      'Stand-by pumps that start do not help when the pressure is lost in a restriction: more flow, more loss.',
+      'The flow meter has a by-pass. With the by-pass open the consumption is no longer measured: note it in the log, have the meter cleaned under a permit (the by-pass open is the condition) and put it back in service.',
+      'Afterwards stop the pumps that started by themselves and put them back in stand-by.',
+    ],
+    events: [{ at: 60, run: fault('fo_fm', 0.45) },
+      ...[[420, 0.65], [780, 0.85]].map(([at, sev]) => ({ at, run: (sim) => { if (sim.s.f.fo_fm && !sim.s.v.foFmByp) sim.fault('fo_fm', sev); } }))],
+    tick: (sim, st) => {
+      const s = sim.s, low = !!(s.al.st['ME-FO-PL'] && s.al.st['ME-FO-PL'].a), dt = s.t - (st.tLast ?? s.t); st.tLast = s.t;
+      if (low) s.scn.lowT = (s.scn.lowT || 0) + dt;
+      if (!st.msg && s.v.foFmByp && s.fo.pSup > 3.3) { st.msg = 1; sim.log('CHIEF ENGINEER By-pass open, pressure back. The meter does not count now: note the time, and get it cleaned.', 'msg'); }
+    },
+    diag: ['fo_fm'],
+    tasks: [
+      { text: 'By-pass of the flow meter opened within 15 minutes of the first alarm', pts: 25, from: 60, within: 960, check: (s) => !!s.v.foFmByp || !s.f.fo_fm },
+      { text: 'Pressure in the venting box back above 3.3 bar, no gas, steady pressure at the engine', pts: 15, from: 60, check: (s) => s.t > s.scn.t0 + 120 && s.fo.pSup > 3.3 && s.fo.sys.gas / FS.vBox < 0.05 && s.fo.eng.p > 7.5 && (!!s.v.foFmByp || !s.f.fo_fm) },
+      { text: 'Flow meter cleaned under a permit', pts: 20, from: 60, check: (s) => s.t > s.scn.t0 + 120 && !s.f.fo_fm && s.mt.hist.some((r) => r.id === 'fofm' && r.res === 'done') },
+      { text: 'Flow meter back in service: by-pass shut, pressures normal', pts: 10, from: 60, check: (s) => !s.f.fo_fm && !s.v.foFmByp && s.fo.pSup > 3.3 && s.mt.hist.some((r) => r.id === 'fofm' && r.res === 'done') },
+      { text: 'One supply pump and one circulating pump running, the other of each in stand-by', pts: 15, from: 60, check: (s) => s.t > s.scn.t0 + 300 && s.m.fsp1.on + s.m.fsp2.on === 1 && s.m.fcp1.on + s.m.fcp2.on === 1 && !!(s.m.fsp1.stby || s.m.fsp2.stby) && !!(s.m.fcp1.stby || s.m.fcp2.stby) && s.fo.pSup > 3.3 },
+      { text: 'Fuel pressure at the engine not in alarm for more than five minutes in all', pts: 15, maintain: true, check: (s) => (s.scn.lowT || 0) < 300 },
     ],
   },
 ];
