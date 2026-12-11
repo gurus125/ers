@@ -7,6 +7,45 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.44.0 – 2026-12-11
+
+Engine room ventilation and heat balance in detail.
+
+The engine room temperature followed the outside air plus a heat figure that depended on
+the number of fans running.
+
+- **Fans** (`js/models/ervent.js`). Two supply fans of 13 m³/s with HIGH and LOW speed
+  (half the delivery, an eighth of the power), each on its fan curve against its filter
+  and the pressure of the space. The filter mats foul with the running hours; a job at
+  2000 hours changes them.
+- **Air balance and pressure.** What the fans bring in less what the main engine
+  turbochargers, the generator engines and the boiler draw leaves through the funnel
+  casing and gives the space a slight over-pressure. When the engines draw more, the
+  space falls under pressure and air comes back down the casing, warmed by the exhaust
+  uptakes. Funnel casing flaps that do not open give a high over-pressure.
+- **Heat.** Engine block, exhaust manifold and turbochargers, generator engines,
+  electrical losses, steam pipes and heated tanks, other machinery, a fire. The room
+  temperature follows the energy balance with the mass of air, steel and machinery; it
+  is the intake temperature of the main engine turbochargers, so that exhaust
+  temperatures rise with it.
+- **AUTO** sets both fans to HIGH when the room is more than 9 K above the outside air
+  and slows them below 4 K or below 10 °C, never below the delivery that keeps 3 kg/s more
+  than the engines draw. **Steam air heaters** warm the supply air up to 15 °C.
+- 4 malfunctions (403, 377 with a repair: filter of either fan clogged, funnel casing
+  flaps stuck shut, pole-changing contactor of No.2 fan), 5 alarms (377: room temperature
+  low, under-pressure, over-pressure, filter differential pressure of each fan), 4 jobs
+  (318), page *Engine room ventilation and heat balance* (67 pages), exercise 53 (hot
+  weather), a guided procedure for cold weather (40 procedures, 30 with their situation
+  set), check-list 64, four conditions for the exercise editor.
+- Functional test B-35 (58 tests). `tools/ervent.mjs` in `npm test`; browser check of the
+  page.
+- The fire model takes the air of the fans from the ventilation model.
+
+At sea the engine room is about 36 °C at 28 °C outside air, as before. States saved by
+earlier releases get the ventilation in AUTO with both fans. All figures are the
+simulator's own, of the size usual for a ship of this power; the design rise of about
+12.5 K over the outside air is the usual basis of engine room ventilation design.
+
 ## 1.43.0 – 2026-12-11
 
 Engine room fire, its boundary and the fixed CO₂ system in detail.

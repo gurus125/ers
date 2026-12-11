@@ -624,6 +624,20 @@ export const GUIDES = [
     ],
   },
   {
+    id: 'ervcold', ic: 'sea', title: 'Engine room ventilation in cold weather',
+    situation: 'At sea in winter: −8 °C outside air. Both engine room fans run at HIGH with the speed set by hand, the steam air heaters in the fan rooms are off, and the engine room has cooled down to 6 °C.',
+    prepare: (sim) => { const s = sim.s, v = s.erv; s.env.tAir = -8; s.env.tSea = 2; s.env.tER = 6; v.auto = 0; v.spd = [1, 1]; v.htr = 0; },
+    intro: 'The fans bring in more air than the engines burn; the rest carries the heat of the machinery out through the casing. In cold weather that is too much: pipes with water and diesel oil, control air lines and the people in the space get cold. Less air helps, but only down to what the engines draw: below that the space falls under pressure and the engines pull cold air in through the casing and the doors. The steam air heaters warm what the fans bring in.',
+    steps: [
+      { text: 'No.2 fan to LOW by hand, No.1 at HIGH: less cold air, still more than the engines draw', page: 'ervent', once: true, done: (s) => !s.erv.auto && s.erv.spd[0] === 1 && s.erv.spd[1] < 1 && s.m.erf1.on && s.m.erf2.on },
+      { text: 'Steam air heaters on and heating the supply air', page: 'ervent', done: (s) => !!s.erv.htr && s.erv.qHtr > 0 },
+      { text: 'Low temperature alarm cleared: engine room above 8 °C', page: 'ervent', once: true, done: (s) => s.env.tER > 8 && !(s.al.st['ER-TL'] && s.al.st['ER-TL'].a) },
+      { text: 'Engine room above 10 °C again', page: 'ervent', once: true, done: (s) => s.env.tER > 10 },
+      { text: 'Speed control back in AUTO', page: 'ervent', done: (s) => !!s.erv.auto },
+      { text: 'The space never under pressure', page: 'ervent', keep: true, done: (s) => s.erv.dp > -10 },
+    ],
+  },
+  {
     id: 'sewport', ic: 'sea', title: 'Sewage plant: sample, change over to the holding tank before port',
     situation: 'At sea, some hours before a port that allows no discharge of sewage. The plant is in service and discharges overboard; the dosing tank is getting low.',
     prepare: (sim) => { const s = sim.s, w = s.wst, p = w.stp; w.sew = 2.3; p.clTank = 5; p.hold = 0.8; p.holdBad = 0; p.gh = p.toHold; p.gn = p.nSmp; p.gb = w.sewBad; },

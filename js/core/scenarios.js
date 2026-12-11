@@ -1379,6 +1379,28 @@ export const SCENARIOS = [
       { text: 'After 45 minutes: flames out, no re-ignition, the space still shut', pts: 15, from: 2700, check: (s) => !!s.fire.used && !s.fire.er && !!s.fire.out && s.fire.reflash === s.scn.re0 && !!s.fire.damp && !!s.fire.flap && !s.m.erf1.on && !s.m.erf2.on },
     ],
   },
+  {
+    id: 'erhot', title: '53. At sea in hot weather: the engine room gets too hot', level: 'Operational', ic: 'sea', minutes: 90,
+    stcw: 'A-III/1 · operate main and auxiliary machinery and associated control systems · maintain a safe engineering watch',
+    brief: 'Sea passage in hot weather: 38 °C outside air. The engine room is close to its high temperature alarm and the exhaust temperatures are higher than usual. Find out why the space gets so little air, put it right without letting the engine room overheat or fall under pressure, and leave both fans at full delivery.',
+    hints: [
+      'Page "Engine room ventilation and heat balance": delivery, filter differential pressure and speed of each fan, the air balance and the heat given off.',
+      'A fan whose filter Δp is high delivers less: the filter mats are changed with the fan stopped, isolated and locked off.',
+      'A fan that stays at LOW whatever is selected has a fault in its pole-changing contactor.',
+      'While one fan is stopped the other carries the space: put it right first, so that it can run at HIGH during the second job.',
+      'The turbochargers draw the engine room air: every kelvin less is denser scavenge air and lower exhaust temperatures.',
+    ],
+    setup: (sim) => { const s = sim.s; s.env.tAir = 38; s.env.tSea = 32; s.env.tER = 48; sim.fault('erv_filt1', 0.9); sim.fault('erv_spd', 1); },
+    diag: ['erv_filt1', 'erv_spd'],
+    tasks: [
+      { text: 'Pole-changing contactor of No.2 fan renewed under a permit to work', pts: 20, check: (s) => !s.f.erv_spd && s.mt.hist.some((r) => r.id === 'ervspd' && r.res === 'done') },
+      { text: 'Filter mats of No.1 fan changed under a permit to work', pts: 25, check: (s) => !s.f.erv_filt1 && s.mt.hist.some((r) => r.id === 'ervfilt1' && r.res === 'done') },
+      { text: 'Both fans running at HIGH, isolations removed', pts: 15, check: (s) => s.m.erf1.on && s.m.erf2.on && !s.m.erf1.iso && !s.m.erf2.iso && s.erv.spd[0] === 1 && s.erv.spd[1] === 1 && !s.f.erv_spd },
+      { text: 'At the end: engine room below 48 °C', pts: 15, from: 4800, check: (s) => s.env.tER < 48 },
+      { text: 'Engine room never above 54 °C', pts: 15, maintain: true, check: (s) => s.env.tER < 54 },
+      { text: 'While one fan is stopped, the other runs at HIGH', pts: 10, maintain: true, check: (s) => (s.m.erf1.on || (s.m.erf2.on && s.erv.spd[1] === 1)) && (s.m.erf2.on || (s.m.erf1.on && s.erv.spd[0] === 1)) },
+    ],
+  },
 ];
 
 const cmpGood = (s, i) => { const c = s.air.c[i]; return !!c.ld && c.tOn > 120 && c.pI > 4 && c.pI < 6 && c.tHp < 185 && c.tHp > 120; };

@@ -1751,7 +1751,37 @@
 - After the quick-closing valves the generators stop: the emergency generator feeds the emergency fire pump for boundary cooling of the casing and the deck above.
 - Oxygen below 15 %: the flames are out. The seat of the fire cools only slowly: do not open anything, watch the temperature and the oxygen.
 
-## Guided procedures (39)
+### 53. At sea in hot weather: the engine room gets too hot
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · operate main and auxiliary machinery and associated control systems · maintain a safe engineering watch |
+| Initial condition | Full away at sea |
+| Time allowed | 90 min (simulated) |
+
+**Briefing.** Sea passage in hot weather: 38 °C outside air. The engine room is close to its high temperature alarm and the exhaust temperatures are higher than usual. Find out why the space gets so little air, put it right without letting the engine room overheat or fall under pressure, and leave both fans at full delivery.
+
+| Objective | Points | Type |
+|---|---|---|
+| Pole-changing contactor of No.2 fan renewed under a permit to work | 20 | action |
+| Filter mats of No.1 fan changed under a permit to work | 25 | action |
+| Both fans running at HIGH, isolations removed | 15 | action |
+| At the end: engine room below 48 °C | 15 | after 80:00 |
+| Engine room never above 54 °C | 15 | maintain |
+| While one fan is stopped, the other runs at HIGH | 10 | maintain |
+
+**Malfunctions to be diagnosed (5 points each):** Auxiliaries – No.1 engine room fan: filter mats clogged; Auxiliaries – No.2 engine room fan: pole-changing contactor fails, the fan runs only at LOW.
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Engine room ventilation and heat balance": delivery, filter differential pressure and speed of each fan, the air balance and the heat given off.
+- A fan whose filter Δp is high delivers less: the filter mats are changed with the fan stopped, isolated and locked off.
+- A fan that stays at LOW whatever is selected has a fault in its pole-changing contactor.
+- While one fan is stopped the other carries the space: put it right first, so that it can run at HIGH during the second job.
+- The turbochargers draw the engine room air: every kelvin less is denser scavenge air and lower exhaust temperatures.
+
+## Guided procedures (40)
 
 For the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. Procedures that begin from a situation (water in the bilges, a bunker barge alongside, a black-out, a scavenge fire) set it when the initial condition is loaded with the button on their page; the two emergencies can so be practised by a trainee alone, as often as needed, before they are met in a scored exercise. A procedure followed is noted in the event log (`GUIDE`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.
 
@@ -2265,6 +2295,17 @@ From the initial condition *Full away at sea*, with this situation set when it i
 9. Nobody in the space when the gas is released *(to hold throughout)*
 10. After the release the space stays shut *(to hold throughout)*
 
+### Engine room ventilation in cold weather
+
+From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: At sea in winter: −8 °C outside air. Both engine room fans run at HIGH with the speed set by hand, the steam air heaters in the fan rooms are off, and the engine room has cooled down to 6 °C. The fans bring in more air than the engines burn; the rest carries the heat of the machinery out through the casing. In cold weather that is too much: pipes with water and diesel oil, control air lines and the people in the space get cold. Less air helps, but only down to what the engines draw: below that the space falls under pressure and the engines pull cold air in through the casing and the doors. The steam air heaters warm what the fans bring in.
+
+1. No.2 fan to LOW by hand, No.1 at HIGH: less cold air, still more than the engines draw
+2. Steam air heaters on and heating the supply air
+3. Low temperature alarm cleared: engine room above 8 °C
+4. Engine room above 10 °C again
+5. Speed control back in AUTO
+6. The space never under pressure *(to hold throughout)*
+
 ### Sewage plant: sample, change over to the holding tank before port
 
 From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: At sea, some hours before a port that allows no discharge of sewage. The plant is in service and discharges overboard; the dosing tank is getting low. A biological sewage plant is a culture of bacteria that is kept alive: it needs air without interruption, its sludge returned from the settling chamber, and no disinfecting cleaners in the toilets. What leaves the plant is disinfected with a small dose of chlorine: enough to kill the coliform bacteria, not so much that the chlorine itself is above its limit. None of this can be seen from the control room, so the plant is judged by a sample. Before a port that allows no discharge the plant is changed over to the holding tank and pumped down, so that the tank volume of the plant itself is available as well.
@@ -2309,7 +2350,7 @@ From the initial condition *Full away at sea*, with this situation set when it i
 11. Drain receiver 2 in the same way
 12. Starting air above 25 bar *(to hold throughout)*
 
-## Malfunction library (399)
+## Malfunction library (403)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -2658,6 +2699,10 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Ballast water treatment: UV lamps ageing (intensity low) | variable |  |
 | Ballast water filter clogging quickly (muddy harbour water) | variable |  |
 | Deck machinery hydraulic oil leak | variable |  |
+| No.1 engine room fan: filter mats clogged | variable | Filter differential pressure high, the fan delivers less, the engine room gets warmer and its over-pressure falls |
+| No.2 engine room fan: filter mats clogged | variable | Filter differential pressure high, the fan delivers less, the engine room gets warmer and its over-pressure falls |
+| Funnel casing weather flaps stuck shut | on/off | Engine room over-pressure high, doors hard to open, less air passes through the space |
+| No.2 engine room fan: pole-changing contactor fails, the fan runs only at LOW | on/off | No.2 fan stays at LOW whatever is selected; little delivery, engine room warm in hot weather |
 
 ### Emissions
 
@@ -2782,7 +2827,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 | Provision Rooms Defrost Heaters: overload trip | on/off |  |
 
-## Alarm list (372)
+## Alarm list (377)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -3037,6 +3082,11 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | EFP-SUC | Emergency fire pump: no suction or cavitating | status | 45 |
 | FP-TH | Fire pump casing temperature high (running without flow) | > 60 | 10 |
 | ER-TH | Engine room temperature high | > 50 | 30 |
+| ER-TL | Engine room temperature low | < 8 | 60 |
+| ER-DP-L | Engine room under-pressure: air drawn in through casing and doors | < -10 | 30 |
+| ER-DP-H | Engine room over-pressure: doors hard to open | > 130 | 30 |
+| ERF1-DPF | No.1 engine room fan: filter differential pressure high | > 150 | 60 |
+| ERF2-DPF | No.2 engine room fan: filter differential pressure high | > 150 | 60 |
 | SG-TRIP | Shaft generator tripped | status | 0 |
 | SG-RPM | Shaft generator: shaft speed low - prepare diesel generator | status | 2 |
 | SG-OVL | Shaft generator load above converter capacity | status | 3 |

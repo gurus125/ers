@@ -31,6 +31,7 @@ import { EMG } from '../models/emgen.js';
 import { INC } from '../models/incin.js';
 import { STP } from '../models/sewage.js';
 import { ERF } from '../models/erfire.js';
+import { ERV } from '../models/ervent.js';
 const A = [];
 const def = (tag, text, grp, fn, type, lim, dly = 2, inh = null, act = '') => A.push({ tag, text, grp, fn, type, lim, dly, inh, act });
 
@@ -284,6 +285,11 @@ def('FM-P-L', 'Fire main pressure low with a fire pump running', 'FIRE', (s) => 
 def('EFP-SUC', 'Emergency fire pump: no suction or cavitating', 'FIRE', (s) => (s.m.efp.on && (s.fm.prime < 1 || s.fm.cav) ? 1 : 0), 'on', 1, 45);
 def('FP-TH', 'Fire pump casing temperature high (running without flow)', 'FIRE', (s) => Math.max(s.fm.tFp, s.fm.tEfp), 'hi', FM.tHigh, 10);
 def('ER-TH', 'Engine room temperature high', 'AUX', (s) => s.env.tER, 'hi', 50, 30);
+def('ER-TL', 'Engine room temperature low', 'AUX', (s) => s.env.tER, 'lo', 8, 60, (s) => !s.el.bus.live);
+def('ER-DP-L', 'Engine room under-pressure: air drawn in through casing and doors', 'AUX', (s) => s.erv.dp, 'lo', ERV.dpLow, 30, (s) => !s.m.erf1.on && !s.m.erf2.on);
+def('ER-DP-H', 'Engine room over-pressure: doors hard to open', 'AUX', (s) => s.erv.dp, 'hi', 130, 30);
+def('ERF1-DPF', 'No.1 engine room fan: filter differential pressure high', 'AUX', (s) => s.erv.dpF[0], 'hi', ERV.dpFiltAl, 60);
+def('ERF2-DPF', 'No.2 engine room fan: filter differential pressure high', 'AUX', (s) => s.erv.dpF[1], 'hi', ERV.dpFiltAl, 60);
 // ---- shaft and turbo generator ----
 def('SG-TRIP', 'Shaft generator tripped', 'ELEC', (s) => (s.el.sg.trip ? 1 : 0), 'on', 1, 0);
 def('SG-RPM', 'Shaft generator: shaft speed low - prepare diesel generator', 'ELEC', (s) => (s.el.sg.cb && s.me.rpm < 82 ? 1 : 0), 'on', 1, 2);

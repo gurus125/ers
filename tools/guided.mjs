@@ -381,6 +381,15 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   T('gas released at once: persons still in the space, recorded against it', r2.viol.length > 0 && B.fire.cas > 0);
 }
 {
+  const g = GUIDE_BY_ID.ervcold, sim = start(g), s = sim.s; sim.run(600);
+  T('cold weather: both fans HIGH by hand, the engine room below 8 °C in alarm, air heaters off', s.erv.spd.join() === '1,1' && !s.erv.auto && s.env.tER < 8 && !!s.al.st['ER-TL'].a && !s.erv.htr);
+  const r = follow(sim, 'ervcold', (q) => { q.vent('spd2'); q.vent('htr'); until(q, (z) => z.env.tER > 10.2, 7200, 10); q.vent('auto'); q.run(600); }); report(r);
+  T('engine room above 10 °C at over-pressure, the heaters on steam', s.env.tER > 10 && s.erv.dp > 0 && s.erv.qHtr > 0, `${s.env.tER.toFixed(1)} °C, ${s.erv.dp.toFixed(0)} Pa`);
+  const b = start(g), B = b.s; b.run(10);
+  const r2 = follow(b, 'ervcold', (q) => { q.vent('spd1'); q.vent('spd2'); q.run(600); });
+  T('both fans at LOW: under-pressure, recorded against the procedure', r2.viol.length > 0 && B.erv.dp < -10);
+}
+{
   const g = GUIDE_BY_ID.sewport, sim = start(g), s = sim.s, w = s.wst, p = w.stp; sim.run(30);
   T('sewage plant in service and discharging overboard, dosing tank low but not in alarm, nothing in alarm', !!s.v.sewOvbV && !s.v.sewHoldV && p.clTank < 6 && !p.bad && s.al.n === 0);
   const o0 = w.sewOvb, h0 = p.hold;

@@ -29,12 +29,12 @@ console.log('Functions');
 {
   T('bottles: 96 of 45 kg; their free gas covers 40 % of the gross volume of the space', co2Mass() === 4320 && co2Mass() * ERF.vSpec >= 0.4 * ERF.vol, `${f0(co2Mass() * ERF.vSpec)} m³ for ${f0(0.4 * ERF.vol)} m³`);
   T('concentration in a tight space: about a third, the oxygen below what flames need', near(co2Final(co2Mass()), 33.2, 0.2) && oxygenAt(co2Final(co2Mass())) < ERF.o2Out, `${f1(co2Final(co2Mass()))} % CO2, ${f1(oxygenAt(co2Final(co2Mass())))} % oxygen`);
-  T('... with the bottles 35 % short the oxygen stays above it', near(co2Mass(1), 2808, 0.5) && oxygenAt(co2Final(co2Mass(1))) > ERF.o2Out, `${f1(co2Final(co2Mass(1)))} % CO2, ${f1(oxygenAt(co2Final(co2Mass(1))))} % oxygen`);
+  T('... with the bottles 40 % short the oxygen stays above it', near(co2Mass(1), 2592, 0.5) && oxygenAt(co2Final(co2Mass(1))) > ERF.o2Out, `${f1(co2Final(co2Mass(1)))} % CO2, ${f1(oxygenAt(co2Final(co2Mass(1))))} % oxygen`);
   T('oxygen factor: nothing below 15 %, everything above 18 %', oxygenFactor(15) === 0 && oxygenFactor(14) === 0 && near(oxygenFactor(16.5), 0.5, 1e-9) && oxygenFactor(18) === 1 && oxygenFactor(21) === 1);
   T('oxygen used by the fully developed fire: from the heat per kg of oxygen', near(oxygenUse(ERF.qMax) * 60, 0.459, 0.005), `${f2(oxygenUse(ERF.qMax) * 60)} % per minute`);
   T('seat temperature from the heat stored', seatTemp(0) === 60 && near(seatTemp(0.5), 410, 1e-9));
   const shut = { fans: 0, damp: 1, flap: 1, stuck: 0, er: 0, me: 0, dg: 0 };
-  T('air exchange: fans and open dampers, shut boundary, fans against shut dampers', near(airExchange({ ...shut, fans: 2, damp: 0 }), 31.6, 1e-9) && near(airExchange(shut), 0.1, 1e-9) && near(airExchange({ ...shut, fans: 2 }), 3.1, 1e-9));
+  T('air exchange: fans and open dampers, shut boundary, fans against shut dampers', near(airExchange({ ...shut, fans: 2, damp: 0 }), 2 * ERF.qFan + ERF.qNat + ERF.qLeak, 1e-9) && near(airExchange(shut), ERF.qLeak, 1e-9) && near(airExchange({ ...shut, fans: 2 }), 2 * ERF.fanShut * ERF.qFan + ERF.qLeak, 1e-9));
   T('... funnel flaps left open, one damper stuck, engines drawing air', near(airExchange({ ...shut, flap: 0 }), 0.7, 1e-9) && near(airExchange({ ...shut, stuck: 1 }), 2.6, 1e-9) && near(airExchange({ ...shut, me: 1, dg: 2 }), 14.5, 1e-9));
 }
 
@@ -42,7 +42,7 @@ console.log('No fire');
 {
   const sim = load('sea'), s = sim.s, x = s.fire; sim.run(600);
   T('at sea: all zones normal, air in the space, bottles full, nobody counted, no alarm', x.zones.every((z) => z === 0) && near(x.o2, 21, 1e-6) && x.cco2 === 0 && x.mLeft === 4320 && !x.detect && x.in === 0 && s.al.n === 0);
-  T('... ventilated by both fans and the engines', x.qv > 40, `${f1(x.qv)} m³/s`);
+  T('... ventilated by both fans and the engines', x.qv > 30, `${f1(x.qv)} m³/s`);
 }
 
 console.log('Detection, water mist');

@@ -37,7 +37,8 @@ const parallel = (sim, i) => { sim.s.el.pms.minGens = 3; sim.s.el.gen[i].mode = 
   for (const id of ['erf1', 'sgp2']) { sim = load('sea'); if (!sim.s.m[id].on) { sim.motor(id, 'start'); sim.run(5); } sim.fault('ef_' + id, 0.7); sim.run(15);
     T(`ef_${id}: earth fault alarm`, al(sim.s, 'EL-EF450') && sim.s.m[id].on, `${(sim.s.ins.r450 * 1000).toFixed(0)} kOhm`); }
   for (const id of ['galley', 'deck']) { sim = load('sea'); sim.fault('ef_' + id, 0.8); sim.run(15); const a1 = al(sim.s, 'EL-EF450'), p1 = sim.s.el.bus.p; sim.set('el.fb.' + id, 0, 'feeder OFF'); sim.run(15);
-    T(`ef_${id}: alarm, cleared by opening the feeder`, a1 && !al(sim.s, 'EL-EF450') && sim.s.el.bus.p < p1 - 5, `load ${p1.toFixed(0)} -> ${sim.s.el.bus.p.toFixed(0)} kW`); }
+    const cleared = !al(sim.s, 'EL-EF450'), q0 = sim.s.el.pMotors; sim.set('el.fb.' + id, 1, null); sim.run(0.1); const fd = sim.s.el.pMotors - q0;   // the feeder's own load, unaffected by machinery cycling meanwhile
+    T(`ef_${id}: alarm, cleared by opening the feeder`, a1 && cleared && fd > 5, `load ${p1.toFixed(0)} kW, the feeder ${fd.toFixed(0)} kW`); }
   sim = load('sea'); sim.fault('ef_dg2', 0.8); sim.run(20); const before = sim.s.ins.r450; parallel(sim, 1); const par = sim.s.ins.r450, a2 = al(sim.s, 'EL-EF450');
   T('ef_dg2: seen when the generator is connected', before > 1.5 && par < 0.1 && a2, `${before.toFixed(2)} MOhm -> ${(par * 1000).toFixed(0)} kOhm`);
   for (const id of ['lp3', 'lp4']) { sim = load('sea'); sim.fault('ef_' + id, 0.8); sim.run(15); const a1 = al(sim.s, 'EL-EF220'), x1 = sim.s.ins.r220, a450 = al(sim.s, 'EL-EF450'); sim.set('el.fb.' + id, 0, 'panel OFF'); sim.run(15);

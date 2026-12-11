@@ -5,6 +5,7 @@
 // the malfunctions are cleared, completely or in part, and the result is recorded. Work on the
 // wrong machine costs the time and finds nothing.
 import { rechargeCo2 } from './erfire.js';
+import { cleanFilter } from './ervent.js';
 import { MOTORS } from '../core/plant.js';
 import { FAULT_BY_ID } from '../core/faults.js';
 
@@ -261,6 +262,10 @@ J('co2pilot', 'Fire', 'CO2 system: renew the pilot cylinders, test the release l
 J('co2weigh', 'Fire', 'CO2 system: weigh the bottles (level check), recharge ashore what is short or discharged', 8, [PORT, ['No fire in the engine room', (s) => !s.fire.er]], ['co2_short'], { done: (s) => rechargeCo2(s) });
 J('fdloop', 'Fire', 'Fire detection: find and repair the open loop', 3, [], ['fd_loop']);
 J('fddet', 'Fire', 'Fire detection: clean or renew the dirty detector, test the zone', 1, [], ['fd_false']);
+J('ervfilt1', 'Auxiliaries', 'No.1 engine room fan: change the filter mats', 1, [locked('erf1')], ['erv_filt1'], { int: 2000, key: 'erf1', done: (s) => cleanFilter(s, 0) });
+J('ervfilt2', 'Auxiliaries', 'No.2 engine room fan: change the filter mats', 1, [locked('erf2')], ['erv_filt2'], { int: 2000, key: 'erf2', done: (s) => cleanFilter(s, 1) });
+J('ervflap', 'Auxiliaries', 'Funnel casing weather flaps: free the hinges, check the actuator', 2, [['No fire in the engine room', (s) => !s.fire.er]], ['erv_flap']);
+J('ervspd', 'Auxiliaries', 'No.2 engine room fan: renew the pole-changing contactor', 2, [locked('erf2')], ['erv_spd']);
 J('fmpipe', 'Fire', 'Fire main in the engine room: renew the burst pipe section', 4, [locked('firep'), shut('fmIsoEr', 'Isolating valve of the fire main between engine room and deck')], ['fm_leak']);
 J('fmrelief', 'Fire', 'Fire main: overhaul and set the relief valve', 2, [locked('firep'), shut('fmIsoEr', 'Isolating valve of the fire main between engine room and deck')], ['fm_relief']);
 J('firepoh', 'Fire', 'Fire & GS pump: overhaul, new impeller and wear rings', 8, [locked('firep')], ['firep_wear']);

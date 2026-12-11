@@ -11,7 +11,7 @@ export const ERF = {
   qMax: 8000,                      // heat release of the fully developed fire [kW]
   hO2: 13100, rho: 1.2, xO2: 0.233, // heat per kg of oxygen consumed [kJ/kg]; air density, oxygen by mass
   // air exchange [m3/s]
-  qFan: 15, fanShut: 0.1,          // each engine room fan; share that still passes shut dampers
+  qFan: 13, fanShut: 0.1,          // one engine room fan at full speed (see ervent.js); share that still passes shut dampers
   qNat: 1.5, qNatFire: 3, flapShare: 0.4,   // natural draught through open dampers, its rise with the fire; share through the funnel flaps alone
   qLeak: 0.1, qDamper: 2.5,        // boundary shut; one fire damper stuck open
   qMe: 12, qDg: 1.2,               // air drawn from the space by the main engine at full speed and by a generator engine
@@ -24,7 +24,7 @@ export const ERF = {
   tauHot: 120, tauCool: 1800, coolBoundary: 2, coolWater: 5,
   tSeat0: 60, tSeatK: 700, tIgn: 250, tReflash: 20,
   // CO2 system
-  nBot: 96, mBot: 45, vSpec: 0.56, tauDis: 50, delay: 30, manual: 150, short: 0.35,
+  nBot: 96, mBot: 45, vSpec: 0.56, tauDis: 50, delay: 30, manual: 150, short: 0.4,
   // persons
   crew: 3, react: 30, leave: 25, count: 40, smokeOut: 0.5,
   // detection
@@ -123,7 +123,7 @@ export function stepErFire(s, dt) {
     if (!x.evac && !x.muster) { x.in = ERF.crew; x.evacT = 0; x.cas = 0; }
   }
   // ---- boundary and air ----
-  const fans = (m.erf1.on ? 1 : 0) + (m.erf2.on ? 1 : 0);
+  const fans = s.erv ? s.erv.qFree / ERF.qFan : (m.erf1.on ? 1 : 0) + (m.erf2.on ? 1 : 0);   // delivery of the fans in units of one fan at full speed
   if (x.dHandT > 0 && !x.dHand) { x.dHandT += dt; if (x.dHandT >= ERF.tDhand) x.dHand = 1; }
   if (!f.fire_damper) { x.dHand = 0; x.dHandT = 0; }
   const stuck = f.fire_damper && !x.dHand ? 1 : 0;

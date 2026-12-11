@@ -1,6 +1,6 @@
 # Description of Functions Covered by Software
 
-*Engine Room Simulator 1.43.0. Document required by DNV-ST-0033 [1.8.2.5].*
+*Engine Room Simulator 1.44.0. Document required by DNV-ST-0033 [1.8.2.5].*
 
 ## 1. Software modules and versions
 
@@ -11,9 +11,9 @@ separately versioned modules: every station loads the same files from the server
 | Hardware unit | Software | Version |
 |---|---|---|
 | Trainee and instructor station | Web browser (Chrome, Edge or Firefox, current release) | as installed – record in the equipment list |
-| | Engine Room Simulator application (`index.html`, `css/`, `js/`, `ics/`) | 1.43.0 |
+| | Engine Room Simulator application (`index.html`, `css/`, `js/`, `ics/`) | 1.44.0 |
 | Server | Node.js runtime | 18 or later |
-| | `tools/serve.mjs` – file server, classroom relay, results store | 1.43.0 |
+| | `tools/serve.mjs` – file server, classroom relay, results store | 1.44.0 |
 
 The application uses no third-party libraries. Its parts:
 
@@ -21,13 +21,13 @@ The application uses no third-party libraries. Its parts:
 |---|---|---|
 | Simulation kernel | `js/core/sim.js` | Plant state, fixed-step integration, operator command interface, freeze and time factor, snapshot and restore |
 | Plant definition | `js/core/plant.js` | Vessel particulars, motors, feeders, telegraph |
-| Physical models | `js/models/*.js` | Forty-three model files, see section 3 |
-| Alarm system | `js/core/alarms.js` | 372 alarm points with limits, delays, inhibits and safety actions; channel test; dead-man alarm and unattended-machinery functions |
-| Malfunctions | `js/core/faults.js` | Library of 399 malfunctions and their scheduling |
+| Physical models | `js/models/*.js` | Forty-four model files, see section 3 |
+| Alarm system | `js/core/alarms.js` | 377 alarm points with limits, delays, inhibits and safety actions; channel test; dead-man alarm and unattended-machinery functions |
+| Malfunctions | `js/core/faults.js` | Library of 403 malfunctions and their scheduling |
 | Exercises | `js/core/scenarios.js` | Exercise definitions, programmed events, scoring |
 | Instructor exercises | `js/core/custom.js` | Library of plant conditions, validation and compilation of instructor-defined exercises |
 | Recorder | `js/core/recorder.js` | Key frames, action journal, replay, recording files |
-| User interface | `js/ui/*.js`, `js/ui/pages/*.js` | Mimic toolkit, 66 pages, pop-up panels, trends, sound |
+| User interface | `js/ui/*.js`, `js/ui/pages/*.js` | Mimic toolkit, 67 pages, pop-up panels, trends, sound |
 | Classroom client | `js/ui/net.js` | Station status, instructor commands, messages, results |
 | Plant link | `js/ui/link.js` | One plant on several windows and stations: publication of the plant, panels that show and operate it, rights of the roles |
 | Initial conditions | `ics/*.json` | Five complete plant states |
@@ -129,6 +129,7 @@ J moment of inertia, V volume, c specific heat. Units are SI with bar, °C, kW, 
 | Compressed air (`air.js`) | Receivers as ideal-gas volumes: dp/dt = ṁRT/V; pressure-switch automation of the compressors (lead / lag); water collecting in the receivers and their drain valves; consumption by engine starts, control air and leakage; control air reducing station, dew point from the expansion and the drier |
 | Starting air compressors (`compressor.js`) | Two-stage piston compressors: mass flow of each stage from swept volume, speed and the volumetric efficiency of a cylinder with clearance, ηv = 1 − c((p2/p1)^(1/n) − 1); pressure between the stages from the mass balance of the intercooler volume; polytropic temperatures and work; intercooler and aftercooler with an effectiveness on the LT water (fouling, loss of water), heat to the LT circuit; unloaded start, automatic drains, relief valves after both stages, non-return valve; water separated after each cooler, held in the separators, drained or carried over; lubricating oil pressure; trips on air temperature and oil pressure; eight malfunctions per machine |
 | Steam (`steam.js`) | Drum mass and energy balance at saturation; burner management sequence (purge, ignition, flame supervision, trips); firing rate under PI pressure control through a fuel valve servomotor of limited speed; heat to the water from the combustion model; exhaust gas economiser with soot fouling; consumers as heat demands; dump condenser; continuous blow-down as a mass flow from the drum; hotwell with make-up and drain; heat transfer of the boiler reduced by scale |
+| Engine room ventilation (`ervent.js`) | Fan curve q = q_hi·n·√(1 − Δp/(Δp₀·n²)) with n = 1 or 0.5, solved by fixed-point steps against the filter loss Δp_f = 60 Pa·(1 + 10·fouling)·(q/q_hi)² and the room pressure; fouling grows with the running hours. Room pressure from the air balance e = supplied − drawn (main engine, generator engines, boiler): Δp = sign(e)·(e/k)², k = 2.2 kg/s per √Pa out through the casing, 0.35 with the flaps shut, 0.7 back in. Heat given off: 0.9 kW/K of the engine block over the room, 0.6 % of the engine power (lagged 20 min), generator radiation, 3 % of the electrical load, 45 kW of steam pipes and heated tanks, 20 kW of other machinery, 15 % of a fire. Room temperature: C·dT/dt = Q − ṁ_sup·c_p·(T − T_sup) − ṁ_in·c_p·(T − T_air − 8 K) − UA·(T − T_air), C = 20 MJ/K. Supply air warmed by the fans and by steam air heaters up to 15 °C. All figures are the simulator's own. |
 | Engine room fire and CO₂ (`erfire.js`) | One gas volume of 6000 m³. Oxygen and CO₂ balance dC/dt = (Q_in·(100 − C) − q·C)/V, with q the air exchange from fans, natural draught through open dampers and flaps, leakage of the closed space, a stuck damper and the air drawn by running engines. Fire as a share of an 8 MW heat release, consuming oxygen at 13.1 MJ per kg; growth with fuel and forced air, limited by the oxygen between 18 and 15 %, reduced by water mist and hoses while small. Free CO₂ 0.56 m³/kg from 96 bottles of 45 kg, discharged with a time constant of 50 s after a delay of 30 s, final concentration 1 − exp(−m·v/V). Seat temperature from a lagged heat state (2 min up, 30 min down, faster with boundary cooling or water); re-ignition above 250 °C with more than 16 % oxygen. Persons leave 30 s after the alarm, one every 25 s, counted 40 s later. Six detection zones with spread by smoke. All figures are the simulator's own. |
 | Sewage treatment plant (`sewage.js`) | Extended aeration plant with one liquid level over three chambers. Dissolved oxygen as a first-order lag towards the steady state of air transfer against consumption, c = cs·a / (a + activity·load), with the air a reduced by fouled diffusers; activity of the culture towards min(1, c / 1.5 mg/l), reduced by disinfecting cleaners, with a time constant of 1.5 h upwards and 3 h downwards. BOD and solids of the effluent from the lost activity to the power 1.5; sludge blanket towards a base that grows with the running hours since desludging while the air lift works and towards a full chamber when it does not, with carry-over of solids above 70 %. Chlorine dose from the stroke of the dosing pump, demand rising with BOD and solids, residual as a lag of ten minutes; coliforms by decades with the residual, shielded by solids. Discharge pump on float switches with suctions from the plant and the holding tank and outlets overboard, to the holding tank and to the shore connection; volumes overboard, above the limits, held and ashore are counted, the held volume with the share that was above the limits. Sample of the effluent and of the aeration chamber on request. |
 | Incinerator (`incin.js`) | Waste oil tank with volume, water dispersed in the oil and free water at the bottom: sludge arrives with 30 % of water; a steam coil with a thermostatic valve heats it; water above 5 % of the oil separates with a time constant of 10 min at 90 °C that grows with the square of the temperature deficit; the mill pump takes a layer up again; the drain removes water first and then oil; the dosing pump draws from the bottom, so that a layer with the mill pump stopped gives a feed of water. Furnace temperature as a first-order lag towards the steady state of a heat balance: heat of diesel oil, oil of the sludge and solid waste, limited by the air; evaporation of the water; gas flow, vapour and wall loss. Combustion air from damper, fan and door leak; air ratio, oxygen, soot number from air ratio, atomisation and furnace temperature; draught with the square of the fan flow; flue gas by mixing with dilution air. Sequence with pre-purge, release, cut-back, cooling down and seven trips. |

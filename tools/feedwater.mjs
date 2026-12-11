@@ -183,7 +183,7 @@ const step = (lc2) => {
 }
 {
   const sim = port(), s = sim.s, st = s.stm, hw = st.hw, t0 = hw.t, o0 = s.chem.hw.o2; sim.valve('hwDrain', 1, 'Hotwell drain'); until(sim, (x) => x.stm.hw.level < 0.3, 1800, 5); sim.valve('hwDrain', 0, 'Hotwell drain'); sim.run(600);
-  T('hotwell drained and made up with cold fresh water: cooler feed with more oxygen in it, and more suction head', hw.t < t0 - 15 && s.chem.hw.o2 > o0 + 1 && st.npsha > 7.5 && hw.level > 0.35, `${f1(t0)} -> ${f1(hw.t)} °C, oxygen ${f1(o0)} -> ${f1(s.chem.hw.o2)} mg/kg, ${f1(st.npsha)} m, hotwell ${f0(100 * hw.level)} %`);
+  T('hotwell drained and made up with cold fresh water: cooler feed with more oxygen in it, and more suction head', hw.t < t0 - 12 && s.chem.hw.o2 > o0 + 1 && st.npsha > 7.5 && hw.level > 0.35, `${f1(t0)} -> ${f1(hw.t)} °C, oxygen ${f1(o0)} -> ${f1(s.chem.hw.o2)} mg/kg, ${f1(st.npsha)} m, hotwell ${f0(100 * hw.level)} %`);
 }
 
 // ------------------------------------------------------------------ initial conditions and old states

@@ -25,6 +25,7 @@ import { EMG, initEmGen, upgradeEmGen, startEmGen } from '../models/emgen.js';
 import { upgradeIncin, chargeSolid } from '../models/incin.js';
 import { STP, upgradeSewage, takeSample, sewageInService } from '../models/sewage.js';
 import { upgradeErFire, fireCmd, ZONES } from '../models/erfire.js';
+import { upgradeErVent, ventCmd } from '../models/ervent.js';
 import { newHps, stepHps, upgradeHps } from '../models/hps.js';
 import { initShaft, stepShaft, upgradeShaft } from '../models/shaft.js';
 import { initFiremain, stepFiremain, upgradeFiremain } from '../models/firemain.js';
@@ -225,6 +226,13 @@ export class Sim {
     this.log(`ACTION Emergency generator: ${name}${r ? ' -> ' + r : ''}`, 'action');
     return r;
   }
+  /** Engine room ventilation: spd1, spd2 (HIGH/LOW of a fan), auto, htr (steam air heaters). */
+  vent(op) {
+    const r = ventCmd(this.s, op), v = this.s.erv;
+    const name = op === 'htr' ? `steam air heaters ${v.htr ? 'on' : 'off'}` : op === 'auto' ? `fan speed control ${v.auto ? 'AUTO' : 'by hand'}` : `No.${op.slice(3)} engine room fan ${v.spd[+op.slice(3) - 1] === 1 ? 'HIGH' : 'LOW'} speed`;
+    this.log(`ACTION Ventilation: ${name}${r ? ' -> ' + r : ''}`, 'action');
+    return r;
+  }
   /** Fire control station: evac, damp, flap, dhand, bc, iso:<zone>, cabinet, pv1, pv2, manual, reset. */
   fire(op) {
     const r = fireCmd(this.s, op), x = this.s.fire;
@@ -332,6 +340,7 @@ export class Sim {
     upgradeCtlAir(s);                                                  // states saved before 1.39.0
     upgradeEmGen(s);                                                   // states saved before 1.40.0
     upgradeErFire(s);                                                  // states saved before 1.43.0
+    upgradeErVent(s);                                                  // states saved before 1.44.0
     upgradeSewage(s);                                                  // states saved before 1.42.0
     upgradeIncin(s);                                                   // states saved before 1.41.0
     if (s.fo.pur[0].n === undefined || s.fo.sett.rho === undefined) upgradeSeparators(s);

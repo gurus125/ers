@@ -41,6 +41,7 @@ import { EMG } from '../js/models/emgen.js';
 import { INC, waterInOil } from '../js/models/incin.js';
 import { STP } from '../js/models/sewage.js';
 import { ERF, co2Mass, co2Final } from '../js/models/erfire.js';
+import { ERV } from '../js/models/ervent.js';
 import { FM, jetFlow, pumpHead, qCavitation, suctionLift, primeTime, barOf } from '../js/models/firemain.js';
 import { SFT, seaPressure, oilPressure, tankInUse } from '../js/models/shaft.js';
 import { hfg, CP_W } from '../js/core/props.js';
@@ -1026,6 +1027,25 @@ test('B-34', 'Table 4-3 item 1.1.1 (fire detection and the fixed fire-extinguish
       && P.two === 0 && P.man > 0.85
       && H.cas === ERF.crew && H.co2 < 10;
     return { pass: !!pass, obs: `shut: ${f1(R.qv)} m³/s of air, muster ${R.mu ? 'complete' : 'NOT complete'}, ${f0(100 * R.two)} % of ${f0(co2Mass())} kg within two minutes of the delay, CO₂ ${f1(R.co2)} %, oxygen ${f1(R.o2)} %, flames ${R.out ? 'out' : 'BURNING'}, seat ${f0(R.seat)} °C after 50 min, ${R.re} re-ignitions; damper open: ${f1(D.qv)} m³/s, oxygen ${f1(D.o2)} %, ${D.re} re-ignition(s); pilot line blocked: ${f0(P.two)} kg by the valves, ${f0(100 * P.man)} % by hand; released at once: ${H.cas} persons in the space, CO₂ ${f1(H.co2)} % after 15 min` };
+  });
+
+test('B-35', 'Table 4-3 item 1.1.1 (ventilation for engine and control room; provided in addition: supply fans with two speeds on their fan curve, filters, the air balance of the space with the air drawn by the engines and the boiler, the pressure of the space, the heat given off by the machinery, the room temperature from the energy balance, its effect on the turbocharger intake, steam air heaters)', 'Engine room ventilation: air balance, pressure and temperature',
+  'At sea for an hour. Then at 38 °C outside air with both fans in order, and again with the filter of No.1 fan clogged and No.2 fan held at LOW. At −8 °C outside air with both fans at HIGH, then one fan at LOW with the steam air heaters. Both fans at LOW by hand at sea speed. The funnel casing flaps stuck shut.',
+  'At sea the fans bring in more air than the engines draw, the space is at a slight over-pressure and about 8 K above the outside air. In hot weather with the faults the room is warmer, the filter alarm is given and the exhaust temperatures of the main engine rise. In the cold the room falls below 8 °C with both fans at HIGH and warms above 10 °C with one fan at LOW and the heaters, still at over-pressure. Both fans at LOW are less than the engine draws: under-pressure alarm and air drawn in through the casing. Flaps shut: over-pressure alarm.',
+  'The engine room air is the combustion air of the main engine: its temperature is a link between the ventilation and the engine performance. The figures of fans, filters, casing and heat sources are the simulator\'s own, the design rise of about 12.5 K is the usual basis.',
+  () => {
+    const a = ic('sea'), A = a.s; a.run(3600); const N = { dp: A.erv.dp, rise: A.env.tER - A.env.tAir, al: A.al.n, sup: A.erv.mSup, draw: A.erv.mDraw };
+    const hot = (f) => { const b = ic('sea'), B = b.s; B.env.tAir = 38; B.env.tSea = 32; B.env.tER = 46; if (f) { b.fault('erv_filt1', 0.9); b.fault('erv_spd', 1); } b.run(5400); return { t: B.env.tER, exh: B.me.tExh, filt: alarm(B, 'ERF1-DPF') }; };
+    const H0 = hot(false), H1 = hot(true);
+    const c = ic('sea'), C = c.s; C.env.tAir = -8; C.env.tSea = 2; C.env.tER = 6; C.erv.auto = 0; C.erv.spd = [1, 1]; c.run(1200); const K = { t0: C.env.tER, tl: alarm(C, 'ER-TL') };
+    c.vent('spd2'); c.vent('htr'); c.run(3600); Object.assign(K, { t1: C.env.tER, dp: C.erv.dp, q: C.erv.qHtr });
+    const d = ic('sea'), D = d.s; d.vent('auto'); d.vent('spd1'); d.vent('spd2'); d.run(600); const L = { dp: D.erv.dp, al: alarm(D, 'ER-DP-L'), in: D.erv.mIn };
+    const e = ic('sea'), E = e.s; e.fault('erv_flap', 1); e.run(600); const F = { dp: E.erv.dp, al: alarm(E, 'ER-DP-H') };
+    const pass = N.dp > 5 && N.dp < 60 && N.rise > 6 && N.rise < 10 && N.al === 0 && N.sup > N.draw
+      && H0.t < 50 && H1.t > H0.t + 2 && H1.filt && H1.exh > H0.exh + 2
+      && K.t0 < 8 && K.tl && K.t1 > 10 && K.dp > 0 && K.q > 0
+      && L.dp < ERV.dpLow && L.al && L.in > 2 && F.dp > 130 && F.al;
+    return { pass: !!pass, obs: `at sea ${f1(N.sup)} kg/s supplied, ${f1(N.draw)} drawn, ${f0(N.dp)} Pa, ${f1(N.rise)} K over the outside air; 38 °C: ${f1(H0.t)} °C, with the faults ${f1(H1.t)} °C and exhaust ${f0(H0.exh)} → ${f0(H1.exh)} °C; −8 °C: ${f1(K.t0)} °C, with one fan LOW and ${f0(K.q)} kW of air heating ${f1(K.t1)} °C at ${f0(K.dp)} Pa; both LOW: ${f0(L.dp)} Pa, ${f1(L.in)} kg/s drawn in; flaps shut: ${f0(F.dp)} Pa` };
   });
 
 // ------------------------------------------------------------------ Table 4-5 operating environment

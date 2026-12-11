@@ -6,6 +6,7 @@ import { newSteering, stepSteering } from './steering.js';
 import { initIncin, stepIncin } from './incin.js';
 import { STP, initSewage, stepSewage } from './sewage.js';
 import { initErFire, stepErFire } from './erfire.js';
+import { initErVent, stepErVent } from './ervent.js';
 
 export function initAux(s) {
   initFwg(s);
@@ -14,6 +15,7 @@ export function initAux(s) {
   s.sg = newSteering();
   s.fire = { er: 0, detect: 0, zone: '', co2: 0, co2T: 0, fmP: 0, qcv: 0, mist: 0, out: 0 };
   initErFire(s);
+  initErVent(s);
   Object.assign(s.v, {
     fwgJw: 0, fwgFeed: 0, fwgVac: 1, fwgToTank: 0,
     blgFwd: 0, blgAftP: 0, blgAftS: 0, owsOvb: 0, blgEmerg: 0, slShore: 0,
@@ -44,9 +46,7 @@ export function stepAux(s, dt) {
   stepWaste(s, dt);
 
   // ======================= engine room environment =======================
-  const fans = m.erf1.on + m.erf2.on;
-  const heat = 4 + 10 * sat01(s.me.load / 100) + 2 * s.el.gen.filter((g) => g.n > 0.3).length + 60 * s.fire.er;
-  env.tER = lag(env.tER, env.tAir + heat * (fans === 2 ? 0.55 : fans === 1 ? 0.9 : 1.6), 600, dt);
+  stepErVent(s, dt);                                  // fans, air balance, pressure and temperature: see ervent.js
 
   // fresh water service (hydrophore, hot water): see domestic.js
 

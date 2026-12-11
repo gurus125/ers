@@ -437,6 +437,17 @@ const PLAYS = {
     sim.fire('cabinet'); sim.fire('pv1'); sim.fire('pv2'); wait((s) => !!s.fire.used, 120, 1);
     sim.motor('efp', 'start'); sim.run(20); sim.fire('bc');
   },
+  erhot({ sim, at, wait, report }) {
+    at(60); report('erv_filt1'); report('erv_spd');
+    at(120); sim.motor('erf2', 'stop'); sim.run(5); sim.set('m.erf2.iso', 1, 'No.2 ER Supply Fan isolated and locked off');
+    sim.set('mt.req', 'start:ervspd', 'Permit to work signed'); wait((s) => s.mt.hist.some((r) => r.id === 'ervspd' && r.res === 'done'), 3000, 5);
+    sim.set('m.erf2.iso', 0, 'No.2 ER Supply Fan isolation removed'); sim.motor('erf2', 'start'); sim.run(60);
+    if (sim.s.erv.spd[1] !== 1) { if (sim.s.erv.auto) sim.vent('auto'); sim.vent('spd2'); }
+    sim.motor('erf1', 'stop'); sim.run(5); sim.set('m.erf1.iso', 1, 'No.1 ER Supply Fan isolated and locked off');
+    sim.set('mt.req', 'start:ervfilt1', 'Permit to work signed'); wait((s) => s.mt.hist.some((r) => r.id === 'ervfilt1' && r.res === 'done'), 3000, 5);
+    sim.set('m.erf1.iso', 0, 'No.1 ER Supply Fan isolation removed'); sim.motor('erf1', 'start'); sim.run(30);
+    if (sim.s.erv.spd[0] !== 1 || sim.s.erv.spd[1] !== 1) { sim.vent('auto'); if (sim.s.erv.spd[0] !== 1) sim.vent('spd1'); if (sim.s.erv.spd[1] !== 1) sim.vent('spd2'); }
+  },
   sewupset({ sim, at, wait, report }) {
     at(90); sim.sewage('sample');
     at(150); sim.valve('sewOvbV', 0, 'Sewage plant overboard discharge valve'); sim.valve('sewHoldV', 1, 'Sewage plant discharge to the holding tank'); report('sew_diff');

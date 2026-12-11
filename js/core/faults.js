@@ -259,6 +259,10 @@ add('co2_pilot', 'Fire', 'CO2 system: pilot cylinders have lost their pressure',
 add('co2_short', 'Fire', 'CO2 system: bottles have lost content', true, 'Concentration after the discharge below what the space needs; the fire is knocked down but not out');
 add('fd_loop', 'Fire', 'Fire detection: loop A open (purifier room, boiler flat not monitored)', false, 'Fault alarm of the fire detection; a fire in these zones is found late, by the smoke in other zones');
 add('fd_false', 'Fire', 'Fire detection: dirty detector in the workshop gives false alarms', false, 'Alarm in one zone that comes and goes with no smoke anywhere else');
+add('erv_filt1', 'Auxiliaries', 'No.1 engine room fan: filter mats clogged', true, 'Filter differential pressure high, the fan delivers less, the engine room gets warmer and its over-pressure falls');
+add('erv_filt2', 'Auxiliaries', 'No.2 engine room fan: filter mats clogged', true, 'Filter differential pressure high, the fan delivers less, the engine room gets warmer and its over-pressure falls');
+add('erv_flap', 'Auxiliaries', 'Funnel casing weather flaps stuck shut', false, 'Engine room over-pressure high, doors hard to open, less air passes through the space');
+add('erv_spd', 'Auxiliaries', 'No.2 engine room fan: pole-changing contactor fails, the fan runs only at LOW', false, 'No.2 fan stays at LOW whatever is selected; little delivery, engine room warm in hot weather');
 add('fm_leak', 'Fire', 'Fire main burst in the engine room', true, 'Pump delivers far more than the hoses take, bilge well aft fills. Stop the main fire pump, shut the isolating valve, emergency fire pump on the deck main');
 add('fm_relief', 'Fire', 'Fire main relief valve stuck open', true, 'Pump flow with every hydrant shut, less pressure with hoses in use');
 add('firep_wear', 'Fire', 'Fire & GS pump: impeller and wear rings worn', true, 'Pressure against the closed main below the pump curve; too little at the highest hydrant');
