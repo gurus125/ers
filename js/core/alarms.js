@@ -30,6 +30,7 @@ import { CA } from '../models/ctlair.js';
 import { EMG } from '../models/emgen.js';
 import { INC } from '../models/incin.js';
 import { STP } from '../models/sewage.js';
+import { ERF } from '../models/erfire.js';
 const A = [];
 const def = (tag, text, grp, fn, type, lim, dly = 2, inh = null, act = '') => A.push({ tag, text, grp, fn, type, lim, dly, inh, act });
 
@@ -275,6 +276,10 @@ def('HW-TL', 'Hot water calorifier temperature low', 'DW', (s) => s.dw.tCal, 'lo
 def('HW-TH', 'Hot water calorifier temperature high', 'DW', (s) => s.dw.tCal, 'hi', DW.hwHi, 30);
 def('HW-RET-TL', 'Hot water return temperature low', 'DW', (s) => s.dw.tLoop, 'lo', DW.retLo, 600, (s) => !s.el.bus.live);
 def('FIRE-ER', 'FIRE ALARM - ENGINE ROOM', 'FIRE', (s) => s.fire.detect, 'on', 1, 0);
+def('FIRE-FAULT', 'Fire detection system fault (loop open or zone isolated)', 'FIRE', (s) => (s.fire.zones.some((z) => z >= 2) ? 1 : 0), 'on', 1, 5);
+def('CO2-CAB', 'CO2 release cabinet open - engine room alarm sounding, ventilation stopped', 'FIRE', (s) => s.fire.cab, 'on', 1, 0);
+def('CO2-DIS', 'CO2 DISCHARGED INTO THE ENGINE ROOM', 'FIRE', (s) => (s.fire.used ? 1 : 0), 'on', 1, 0);
+def('ER-O2-L', 'Engine room atmosphere: oxygen low - do not enter', 'FIRE', (s) => s.fire.o2, 'lo', 19.5, 10);
 def('FM-P-L', 'Fire main pressure low with a fire pump running', 'FIRE', (s) => (s.m.firep.on || s.m.efp.on ? s.fm.pDeck : 99), 'lo', FM.pLow, 45);
 def('EFP-SUC', 'Emergency fire pump: no suction or cavitating', 'FIRE', (s) => (s.m.efp.on && (s.fm.prime < 1 || s.fm.cav) ? 1 : 0), 'on', 1, 45);
 def('FP-TH', 'Fire pump casing temperature high (running without flow)', 'FIRE', (s) => Math.max(s.fm.tFp, s.fm.tEfp), 'hi', FM.tHigh, 10);

@@ -40,6 +40,7 @@ import { CA } from '../js/models/ctlair.js';
 import { EMG } from '../js/models/emgen.js';
 import { INC, waterInOil } from '../js/models/incin.js';
 import { STP } from '../js/models/sewage.js';
+import { ERF, co2Mass, co2Final } from '../js/models/erfire.js';
 import { FM, jetFlow, pumpHead, qCavitation, suctionLift, primeTime, barOf } from '../js/models/firemain.js';
 import { SFT, seaPressure, oilPressure, tankInUse } from '../js/models/shaft.js';
 import { hfg, CP_W } from '../js/core/props.js';
@@ -999,6 +1000,32 @@ test('B-33', 'Table 4-3 item 1.1.1 (sewage treatment plant; provided in addition
       && X.bad.join() === 'coli' && X.n === 0 && Math.abs(X.held - 0.5) < 0.01 && X.bad0 === 0 && X.again === 0 && Math.abs(X.bad1 - 0.5) < 0.01 && X.left === 0
       && S.al && S.o2 < 0.1 && S.bad.includes('tss') && S.bad.includes('bod') && S.bad.includes('coli');
     return { pass: !!pass, obs: `in service: oxygen ${N.o2} mg/l, solids ${N.tss}, BOD ${N.bod} mg/l, coliforms ${N.coli} per 100 ml, chlorine ${N.cl} mg/l; pump ${f2(L.on)} → ${f2(L.off)} m³, ${f2(L.q)} m³ overboard; diffusers fouled: ${f2(D.p)} bar, oxygen ${D.o2} mg/l, BOD ${D.bod}, solids ${D.tss} mg/l; dosing failure: coliforms ${X.coli} per 100 ml, ${f2(X.held)} m³ held, ${f2(X.bad1)} m³ counted above the limits when pumped overboard; blower stopped for an hour: culture at ${f0(100 * S.bio)} %, solids ${S.tss}, BOD ${S.bod} mg/l` };
+  });
+
+test('B-34', 'Table 4-3 item 1.1.1 (fire detection and the fixed fire-extinguishing system; provided in addition: the engine room as a gas volume with oxygen, CO₂ and smoke, the fire limited by its oxygen, air drawn by the engines, fire dampers and funnel flaps with a damper that does not close, hot surfaces and re-ignition, the persons in the space and the muster, the release cabinet with its two valves, time delay and release by hand)', 'Engine room fire: closing the space and the CO₂ system',
+  'At sea start a large fire in the purifier room. After 30 s give the general alarm and stop the engine; after a further minute trip the quick-closing valves, stop the fans, close the fire dampers and the funnel flaps; two minutes later open the release cabinet and both valves. Keep the space shut for 50 minutes with boundary cooling. Repeat with a fire damper that does not close, then with the pilot line of the release blocked (release by hand in the CO₂ room). Finally release the gas 40 s after the fire starts with nothing else done.',
+  'The zone of the fire is in alarm within 30 s. With the space shut the air exchange is the leakage alone and the muster is complete before the release; nothing is discharged before the time delay, more than 85 % of the charge within two minutes of it, about a third of the space is CO₂ and the oxygen falls below 15 %: flames out, no re-ignition, the seat cools, nobody in the space. With one damper open the air keeps coming: the oxygen climbs back above 16 % and the fire comes back. With the pilot line blocked the valves release nothing; the release by hand discharges the charge. Released at once: three persons in the space, and with the engine and fans running the gas is pumped out to a few per cent.',
+  'The gas only works in a closed space and it kills: the order (people counted, fuel and air shut off, every opening checked, then the gas, then cooling and patience) is what the exercise trains. The size of the fire, the quantities of gas and the times are the simulator\'s own, the quantity of gas follows the rule usually quoted for machinery spaces.',
+  () => {
+    const proc = (a, hand) => {
+      a.fault('fire_er', 1); a.run(1); a.s.fire.er = 0.5; a.run(29); const det = a.s.fire.zones[0] === 1 && alarm(a.s, 'FIRE-ER');
+      a.fire('evac'); a.bridge(4); a.telegraph(4); a.run(60);
+      a.set('fire.qcv', 1, 'Quick-closing valves tripped'); a.motor('erf1', 'stop'); a.motor('erf2', 'stop'); a.fire('damp'); a.fire('flap'); a.run(10);
+      if (hand) a.fire('dhand');
+      a.run(110); const qv = a.s.fire.qv, mu = a.s.fire.muster;
+      a.fire('cabinet'); a.fire('pv1'); a.fire('pv2'); a.run(ERF.delay - 2); const before = a.s.fire.mOut; a.run(122);
+      return { det, qv, mu, before, two: a.s.fire.m0 ? a.s.fire.mOut / a.s.fire.m0 : 0 };
+    };
+    const a = ic('sea'), A = a.s, x = A.fire, R = proc(a); a.run(600); Object.assign(R, { co2: x.cco2, o2: x.o2, out: !!x.out && !x.er }); a.motor('efp', 'start'); a.run(20); a.fire('bc'); a.run(2400);
+    Object.assign(R, { re: x.reflash, seat: x.tSeat, cas: x.cas, dis: alarm(A, 'CO2-DIS'), o2al: alarm(A, 'ER-O2-L') });
+    const b = ic('sea'), B = b.s; b.fault('fire_damper', 1); proc(b); b.run(2700); const D = { re: B.fire.reflash, o2: B.fire.o2, qv: B.fire.qv };
+    const c = ic('sea'), C = c.s; c.fault('co2_pilot', 1); proc(c); const P = { two: C.fire.mOut }; c.fire('manual'); c.run(ERF.manual + 120); P.man = C.fire.mOut / C.fire.m0;
+    const d = ic('sea'), E = d.s; d.fault('fire_er', 1); d.run(40); d.fire('cabinet'); d.fire('pv1'); d.fire('pv2'); d.run(60); const H = { cas: E.fire.cas }; d.run(840); H.co2 = E.fire.cco2;
+    const pass = R.det && R.qv <= ERF.qLeak + 1e-9 && R.mu && R.before === 0 && R.two > 0.85 && Math.abs(R.co2 - co2Final(co2Mass())) < 2 && R.o2 < ERF.o2Out && R.out && R.re === 0 && R.seat < ERF.tIgn && R.cas === 0 && R.dis && R.o2al
+      && D.re >= 1 && D.o2 > ERF.o2Out + 1 && D.qv > 1
+      && P.two === 0 && P.man > 0.85
+      && H.cas === ERF.crew && H.co2 < 10;
+    return { pass: !!pass, obs: `shut: ${f1(R.qv)} m³/s of air, muster ${R.mu ? 'complete' : 'NOT complete'}, ${f0(100 * R.two)} % of ${f0(co2Mass())} kg within two minutes of the delay, CO₂ ${f1(R.co2)} %, oxygen ${f1(R.o2)} %, flames ${R.out ? 'out' : 'BURNING'}, seat ${f0(R.seat)} °C after 50 min, ${R.re} re-ignitions; damper open: ${f1(D.qv)} m³/s, oxygen ${f1(D.o2)} %, ${D.re} re-ignition(s); pilot line blocked: ${f0(P.two)} kg by the valves, ${f0(100 * P.man)} % by hand; released at once: ${H.cas} persons in the space, CO₂ ${f1(H.co2)} % after 15 min` };
   });
 
 // ------------------------------------------------------------------ Table 4-5 operating environment

@@ -253,6 +253,12 @@ add('scr_foul', 'Emissions', 'SCR catalyst fouling (ammonium bisulphate / soot)'
 add('scr_urea_nozzle', 'Emissions', 'SCR urea injection nozzle partly blocked', true, 'Dosing demand rises, NOx stays high');
 add('scr_nox_sensor', 'Emissions', 'NOx analyser reading high (drift)', true, 'Over-dosing: ammonia slip, urea consumption');
 add('fire_er', 'Fire', 'Fire in engine room (purifier room)', false);
+add('fire_dg', 'Fire', 'Fire in engine room (generator flat)', false);
+add('fire_damper', 'Fire', 'Engine room fire damper stuck open', false, 'Lamp "not closed" after the dampers have been shut; CO2 escapes, the oxygen comes back and the fire re-ignites');
+add('co2_pilot', 'Fire', 'CO2 system: pilot cylinders have lost their pressure', false, 'Both valves in the cabinet open and nothing happens: release by hand in the CO2 room');
+add('co2_short', 'Fire', 'CO2 system: bottles have lost content', true, 'Concentration after the discharge below what the space needs; the fire is knocked down but not out');
+add('fd_loop', 'Fire', 'Fire detection: loop A open (purifier room, boiler flat not monitored)', false, 'Fault alarm of the fire detection; a fire in these zones is found late, by the smoke in other zones');
+add('fd_false', 'Fire', 'Fire detection: dirty detector in the workshop gives false alarms', false, 'Alarm in one zone that comes and goes with no smoke anywhere else');
 add('fm_leak', 'Fire', 'Fire main burst in the engine room', true, 'Pump delivers far more than the hoses take, bilge well aft fills. Stop the main fire pump, shut the isolating valve, emergency fire pump on the deck main');
 add('fm_relief', 'Fire', 'Fire main relief valve stuck open', true, 'Pump flow with every hydrant shut, less pressure with hoses in use');
 add('firep_wear', 'Fire', 'Fire & GS pump: impeller and wear rings worn', true, 'Pressure against the closed main below the pump curve; too little at the highest hydrant');

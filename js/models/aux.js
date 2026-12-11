@@ -5,6 +5,7 @@ import { initFwg, stepFwg } from './fwg.js';
 import { newSteering, stepSteering } from './steering.js';
 import { initIncin, stepIncin } from './incin.js';
 import { STP, initSewage, stepSewage } from './sewage.js';
+import { initErFire, stepErFire } from './erfire.js';
 
 export function initAux(s) {
   initFwg(s);
@@ -12,6 +13,7 @@ export function initAux(s) {
   s.blg = { wFwd: 0.25, wAftP: 0.3, wAftS: 0.3, hold: 6, ppm: 0, ovb: 0, owsFlow: 0, qIn: 0, flood: 0, oilToSludge: 0, illegal: 0 };
   s.sg = newSteering();
   s.fire = { er: 0, detect: 0, zone: '', co2: 0, co2T: 0, fmP: 0, qcv: 0, mist: 0, out: 0 };
+  initErFire(s);
   Object.assign(s.v, {
     fwgJw: 0, fwgFeed: 0, fwgVac: 1, fwgToTank: 0,
     blgFwd: 0, blgAftP: 0, blgAftS: 0, owsOvb: 0, blgEmerg: 0, slShore: 0,
@@ -76,20 +78,6 @@ export function stepAux(s, dt) {
 
   // provision refrigeration: see provision.js
 
-  // ======================= fire =======================
-  const fi = s.fire;
-  // pressure of the fire main: see firemain.js
-  if (f.fire_er && !fi.er && !fi.out) { fi.er = 0.05; fi.zone = 'Purifier room'; }
-  if (fi.er > 0) {
-    fi.detect = 1;
-    const vent = (m.erf1.on || m.erf2.on) ? 1 : 0, fuelFeed = fi.qcv ? 0 : 1;
-    let grow = 0.0025 * (0.4 + 0.6 * vent) * (0.3 + 0.7 * fuelFeed);
-    if (fi.mistOn && fi.er < 0.35) grow -= 0.012;                              // local water-mist effective on a small fire
-    if (s.fm.jetsEr && fi.er < 0.6) grow -= 0.004 * Math.min(s.fm.jetsEr, 2);   // hose jets in the engine room, as long as the space can be entered
-    if (fi.co2) { fi.co2T += dt; grow -= vent ? 0.002 : 0.03; }
-    fi.er = clamp(fi.er + grow * dt, 0, 1);
-    if (fi.er <= 0) { fi.er = 0; fi.out = 1; delete f.fire_er; }
-    if (fi.er > 0.45) { m.hpur1.trip = 1; m.hpur2.trip = 1; m.lopur.trip = 1; }
-  } else if (!f.fire_er) { fi.detect = 0; fi.out = 0; }
-  if (fi.qcv) { v.qcSett = 0; v.qcServ = 0; v.qcDo = 0; }
+  // ======================= fire: see erfire.js =======================
+  stepErFire(s, dt);
 }

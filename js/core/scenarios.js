@@ -1346,6 +1346,39 @@ export const SCENARIOS = [
       { text: 'At the end: dosing pump running, discharge pump in AUTO, overboard valve shut as long as the effluent is above the limits', pts: 20, check: (s) => !!s.scn.after && s.m.sewd.on && !!s.wst.sewAuto && (!s.wst.stp.bad || !s.v.sewOvbV) },
     ],
   },
+  {
+    id: 'erco2', title: '52. At sea: engine room fire, release of the CO₂ system', level: 'Management', ic: 'sea', minutes: 50,
+    stcw: 'A-III/2 · emergency procedures · operation of fixed fire-extinguishing systems · A-VI/3 control of fire-fighting operations',
+    brief: 'Sea passage. A fuel pipe bursts in the purifier room and the spray ignites on the heater: within seconds the fire is too large for the local water mist, and nobody can enter with a hose. The master decides to use the fixed CO₂ system and stops the ship. You are in charge of the engine room side: get everybody out and counted, stop the engine, cut off fuel and air, close the space completely, release the gas, cool the boundaries and keep the space shut. The gas only smothers the flames: what is hot stays hot, and any air that still gets in brings the fire back.',
+    hints: [
+      'Page "Engine room fire: detection, boundary, CO₂". The evacuation alarm first: the count at the muster station takes about two minutes and must be complete before the gas is released.',
+      'Before the release: main engine stopped, quick-closing valves tripped, both engine room fans stopped, fire dampers and funnel flaps closed.',
+      'Look at the indication of every damper after closing them: one that has not closed is closed by hand on deck; it takes a minute and a half.',
+      'The release cabinet: opening the door sounds the alarm in the space and stops the fans; both valves open start the time delay, then the bottles discharge.',
+      'After the quick-closing valves the generators stop: the emergency generator feeds the emergency fire pump for boundary cooling of the casing and the deck above.',
+      'Oxygen below 15 %: the flames are out. The seat of the fire cools only slowly: do not open anything, watch the temperature and the oxygen.',
+    ],
+    setup: (sim) => { sim.fault('fire_damper', 1); },
+    events: [
+      { at: 60, run: fault('fire_er') }, { at: 63, run: (sim) => { const x = sim.s.fire; x.er = Math.max(x.er, 0.5); } },
+      { at: 100, run: msg('Master: the fire is too large for a first attack. We use the CO2: I am stopping the ship, report when the engine room is shut and everybody is accounted for.') }, { at: 100, run: order(4) },
+    ],
+    tick: (sim) => {
+      const s = sim.s, x = s.fire, c = s.scn;
+      if (c.re0 === undefined) c.re0 = x.reflash;
+      if (x.used && c.rel === undefined) c.rel = { mu: x.muster ? 1 : 0, cas: x.cas, shut: !s.m.erf1.on && !s.m.erf2.on && x.damp && x.flap ? 1 : 0, cut: Math.abs(s.me.rpm) < 5 && x.qcv ? 1 : 0 };
+    },
+    diag: ['fire_er', 'fire_damper'],
+    tasks: [
+      { text: 'Before the release: main engine stopped and quick-closing valves tripped', pts: 15, check: (s) => !!s.scn.rel && !!s.scn.rel.cut },
+      { text: 'Before the release: both fans stopped, fire dampers and funnel flaps closed', pts: 15, check: (s) => !!s.scn.rel && !!s.scn.rel.shut },
+      { text: 'Muster complete before the release, nobody in the space when the gas came', pts: 20, check: (s) => !!s.scn.rel && !!s.scn.rel.mu && s.scn.rel.cas === 0 },
+      { text: 'CO₂ released within twelve minutes of the fire alarm', pts: 10, from: 60, within: 720, check: (s) => !!s.fire.used },
+      { text: 'The damper that did not close found and closed by hand', pts: 15, check: (s) => !!s.fire.dHand },
+      { text: 'Boundary cooling on, fed by a fire pump with pressure on the main', pts: 10, check: (s) => !!s.fire.used && !!s.fire.bc && s.fm.pDeck > 4 },
+      { text: 'After 45 minutes: flames out, no re-ignition, the space still shut', pts: 15, from: 2700, check: (s) => !!s.fire.used && !s.fire.er && !!s.fire.out && s.fire.reflash === s.scn.re0 && !!s.fire.damp && !!s.fire.flap && !s.m.erf1.on && !s.m.erf2.on },
+    ],
+  },
 ];
 
 const cmpGood = (s, i) => { const c = s.air.c[i]; return !!c.ld && c.tOn > 120 && c.pI > 4 && c.pI < 6 && c.tHp < 185 && c.tHp > 120; };
@@ -1433,7 +1466,7 @@ export class ScenarioEngine {
     const diag = sc.diag || [];
     const dOk = st.reports.filter((r) => r.ok && diag.includes(r.id)).length;
     max += diag.length * 5; got += dOk * 5;
-    const pen = st.pen.blackout * (sc.id === 'blackout' || sc.id === 'erfire' ? 0 : 15) + st.pen.sd * (sc.id === 'blackout' ? 0 : 10) + st.pen.sld * (sc.id === 'scavfire' ? 0 : 5) + st.pen.wrong * 3;
+    const pen = st.pen.blackout * (sc.id === 'blackout' || sc.id === 'erfire' || sc.id === 'erco2' ? 0 : 15) + st.pen.sd * (sc.id === 'blackout' ? 0 : 10) + st.pen.sld * (sc.id === 'scavfire' ? 0 : 5) + st.pen.wrong * 3;
     return { got, max, pen, pct: Math.max(0, Math.round(((got - pen) / max) * 100)) };
   }
 }

@@ -124,7 +124,7 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
     const g6 = await ins.evaluate(() => ({ fire: !!ers.sim.s.f.scavfire4, follow: ers.ui.guide.follow, bar: document.querySelector('#guidebar').innerText, head: document.querySelector('#ghead').innerText, log: ers.sim.s.log.some((l) => /^GUIDE  Situation set/.test(l.x)), t4: ers.sim.s.me.cyl[3].tScav }));
     await ins.click('#guidebar button[data-x]'); await ins.waitForTimeout(200);
     await ins.evaluate(async () => { ers.sim.restore(await (await fetch('ics/inport.json')).text()); }); await ins.waitForTimeout(300);
-    check('guided procedures: thirty-eight, the emergency ones load their situation with the initial condition', g5.n === 38 && /Situation set with the initial condition/.test(g5.txt) && /AND SET THE SITUATION/.test(g5.btn) && g6.fire && g6.follow === 'scavfire' && /scavenge fire/i.test(g6.bar) && /scavenge fire/i.test(g6.head) && g6.log && g6.t4 > 100, `unit 4 scavenge box ${g6.t4.toFixed(0)} °C; ${g6.bar.replace(/\s+/g, ' ').slice(0, 70)}`);
+    check('guided procedures: thirty-nine, the emergency ones load their situation with the initial condition', g5.n === 39 && /Situation set with the initial condition/.test(g5.txt) && /AND SET THE SITUATION/.test(g5.btn) && g6.fire && g6.follow === 'scavfire' && /scavenge fire/i.test(g6.bar) && /scavenge fire/i.test(g6.head) && g6.log && g6.t4 > 100, `unit 4 scavenge box ${g6.t4.toFixed(0)} °C; ${g6.bar.replace(/\s+/g, ' ').slice(0, 70)}`);
     // generator engines, local panels
     await ins.evaluate(async () => { ers.sim.restore(await (await fetch('ics/sea.json')).text()); ers.ui.go('dglocal'); }); await ins.waitForTimeout(600);
     const d1 = await ins.evaluate(() => ({ txt: document.querySelector('#page').textContent, bars: document.querySelectorAll('#page svg rect').length }));
@@ -221,6 +221,19 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
     });
     check('incinerator: waste oil tank, furnace, flue gas and record; start, burning in the working range, damper by hand, solid waste and stop from the mimic', /Incinerator/.test(inA.a) && /WASTE OIL TANK/.test(inA.a) && /FURNACE/.test(inA.a) && /PREPARING THE WASTE OIL/.test(inA.a) && /STOPPED/.test(inA.a)
       && inA.ph === 'fire' && inA.flame === 1 && inA.rate === 40 && inA.tF > 850 && inA.tF < 1150 && inA.o2 > 6 && inA.o2 < 12 && inA.man === 0 && inA.auto === 1 && inA.sol > 3.5 && inA.ph2 === 'cool' && /COOLING DOWN/.test(inA.t1) && inA.lines >= 2, `furnace ${inA.tF.toFixed(0)} °C, oxygen ${inA.o2.toFixed(1)} %`);
+    const frA = await ins.evaluate(async () => {
+      const x = ers.sim; x.restore(await (await fetch('ics/sea.json')).text()); x.run(5); ers.ui.go('erfire'); await new Promise((r) => setTimeout(r, 600));
+      const a = document.querySelector('#page').textContent, btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.textContent.trim()) && g.classList.contains('btn'));
+      const click = (re) => btn(re)[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      const f = x.s.fire; click(/^VALVE 1/); const shut = f.pv1;
+      click(/^FIRE DAMPERS: SHUT$/); click(/^FUNNEL FLAPS/); click(/^STOP BOTH FANS$/); click(/^BOUNDARY COOLING$/); click(/^ISOLATE$/); click(/^GENERAL ALARM/);
+      const st = { damp: f.damp, flap: f.flap, bc: f.bc, iso: f.iso[0], evac: f.evac, fans: x.s.m.erf1.cmd + x.s.m.erf2.cmd };
+      click(/^CABINET DOOR$/); click(/^VALVE 1/); click(/^VALVE 2/); x.run(40); await new Promise((r) => setTimeout(r, 400));
+      const t1 = document.querySelector('#page').textContent;
+      return { a, t1, shut, ...st, cab: f.cab, used: f.used, cas: f.cas, mOut: f.mOut, co2: f.cco2 };
+    });
+    check('engine room fire: detection panel, boundary, persons, CO₂ cabinet; valves locked behind the cabinet door, release with time delay from the mimic', /FIRE DETECTION/i.test(frA.a) && /Purifier room/.test(frA.a) && /CABINET DOOR/.test(frA.a) && /BOUNDARY COOLING/.test(frA.a)
+      && frA.shut === 0 && frA.damp === 1 && frA.flap === 1 && frA.bc === 1 && frA.iso === 1 && frA.evac === 1 && frA.fans === 0 && frA.cab === 1 && frA.used === 1 && frA.cas === 0 && frA.mOut > 100 && frA.co2 > 1, `${frA.mOut.toFixed(0)} kg of gas out after 40 s, ${frA.co2.toFixed(1)} % in the space, nobody in the space`);
     const swA = await ins.evaluate(async () => {
       const x = ers.sim; x.restore(await (await fetch('ics/sea.json')).text()); x.run(5); ers.ui.go('sewage'); await new Promise((r) => setTimeout(r, 600));
       const a = document.querySelector('#page').textContent, btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.textContent.trim()) && g.classList.contains('btn'));
@@ -421,7 +434,7 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
     const lead = await sa.evaluate(() => document.querySelector('#page').innerText);
     const [scr] = await Promise.all([ctx.waitForEvent('page'), sa.click('#btnScreen')]); await scr.waitForTimeout(3000);
     const two = await scr.evaluate(() => ({ tag: document.querySelector('#linkTag').innerText, name: window.ers && ers.sim.s.name }));
-    check('standalone file opened from disk: plant runs, initial condition loads from the file, all pages there', !!a.sa && a.name === 'Full away at sea' && a.rpm > 100 && a.t > 0.5 && a.guides === 38 && a.net === false && /standalone file/i.test(lead), `release ${a.sa}, ${(fs.statSync(file).size / 1e6).toFixed(2)} MB, ${a.rpm.toFixed(0)} r/min`);
+    check('standalone file opened from disk: plant runs, initial condition loads from the file, all pages there', !!a.sa && a.name === 'Full away at sea' && a.rpm > 100 && a.t > 0.5 && a.guides === 39 && a.net === false && /standalone file/i.test(lead), `release ${a.sa}, ${(fs.statSync(file).size / 1e6).toFixed(2)} MB, ${a.rpm.toFixed(0)} r/min`);
     check('standalone file: a second screen of the same plant opens', /SCREEN/.test(two.tag) && two.name === 'Full away at sea', two.tag);
     check('standalone file: no script errors, nothing requested from outside the file', serr.length === 0, serr.slice(0, 3).join(' | '));
     fs.rmSync(dir, { recursive: true, force: true });

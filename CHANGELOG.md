@@ -7,6 +7,51 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.43.0 – 2026-12-11
+
+Engine room fire, its boundary and the fixed CO₂ system in detail.
+
+The engine room fire was a single number that grew, was put out by water mist or hoses or
+by CO₂, and the CO₂ was one switch that put any fire out.
+
+- **The space as a gas volume** (`js/models/erfire.js`). Oxygen, CO₂ and smoke in 6000 m³
+  with the air exchange of the fans, the natural draught through open fire dampers and
+  funnel flaps, the leakage of the closed space and the air drawn by the running engines.
+- **The fire** grows with its fuel (until the quick-closing valves are tripped) and with
+  forced air, is limited by the oxygen between 18 and 15 % and goes out below 15 %.
+- **Boundary.** Fire dampers and funnel flaps from the fire control station; a damper
+  that does not close is indicated and closed by hand on deck in 90 s. Boundary cooling
+  from the fire main.
+- **Persons.** Three persons work in the space; after the general alarm they leave one
+  after the other and are counted at the muster station. Smoke in the space gives the
+  alarm by itself.
+- **CO₂ system.** 96 bottles of 45 kg. The release cabinet: its door sounds the alarm in
+  the space and stops the fans; valve 1 to the engine room main valve and valve 2 to the
+  bottles start a time delay of 30 s. A blocked pilot line releases nothing: release by
+  hand in the CO₂ room. The gas gives about 33 % and 14 % oxygen in the closed space;
+  persons still inside are lost.
+- **Hot surfaces and re-ignition.** The seat of the fire cools with 30 minutes, faster
+  with boundary cooling or water; above 250 °C with oxygen coming back the fire starts
+  again.
+- **Detection.** Six zones with alarm, fault and isolation; a loop fault, a dirty
+  detector that comes and goes.
+- Second water mist section for the generator flat.
+- 6 malfunctions (399, 373 with a repair: generator fire, fire damper stuck, pilot line
+  blocked, bottles short, detection loop open, dirty detector), 4 alarms (372), 5 jobs
+  (314; weighing the bottles leads to their recharge), page *Engine room fire:
+  detection, boundary, CO₂* (66 pages), exercise 52 (release of the CO₂ system), a
+  guided procedure (39 procedures, 29 with their situation set), check-list 63, four
+  conditions for the exercise editor.
+- Functional test B-34 (57 tests). `tools/erfire.mjs` in `npm test`; browser check of the
+  page.
+
+Exercise 11 (engine room fire, first attack) is worked as before. States saved by earlier
+releases get the new fire state; a CO₂ release recorded by them counts as discharged.
+All figures of this release are the simulator's own; the quantity of gas follows the
+rule usually quoted for machinery spaces (free gas for 40 % of the gross volume, 85 % of
+it within two minutes) and should be checked against the current text of the Fire
+Safety Systems Code.
+
 ## 1.42.0 – 2026-12-10
 
 Sewage treatment plant in detail.

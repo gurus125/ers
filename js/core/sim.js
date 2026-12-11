@@ -24,6 +24,7 @@ import { upgradeSteering } from '../models/steering.js';
 import { EMG, initEmGen, upgradeEmGen, startEmGen } from '../models/emgen.js';
 import { upgradeIncin, chargeSolid } from '../models/incin.js';
 import { STP, upgradeSewage, takeSample, sewageInService } from '../models/sewage.js';
+import { upgradeErFire, fireCmd, ZONES } from '../models/erfire.js';
 import { newHps, stepHps, upgradeHps } from '../models/hps.js';
 import { initShaft, stepShaft, upgradeShaft } from '../models/shaft.js';
 import { initFiremain, stepFiremain, upgradeFiremain } from '../models/firemain.js';
@@ -224,6 +225,17 @@ export class Sim {
     this.log(`ACTION Emergency generator: ${name}${r ? ' -> ' + r : ''}`, 'action');
     return r;
   }
+  /** Fire control station: evac, damp, flap, dhand, bc, iso:<zone>, cabinet, pv1, pv2, manual, reset. */
+  fire(op) {
+    const r = fireCmd(this.s, op), x = this.s.fire;
+    const name = op.startsWith('iso:') ? `detection zone "${ZONES[+op.slice(4)] || '?'}" ${x.iso[+op.slice(4)] ? 'isolated' : 'back in service'}`
+      : { evac: 'general alarm, engine room to be left, muster and head count', damp: `fire dampers ${x.damp ? 'shut' : 'opened'}`, flap: `funnel flaps and skylight ${x.flap ? 'shut' : 'opened'}`,
+        dhand: 'a man sent to close the stuck fire damper by hand', bc: `boundary cooling ${x.bc ? 'started' : 'stopped'}`, cabinet: `CO2 release cabinet ${x.cab ? 'opened' : 'shut'}`,
+        pv1: `CO2 pilot valve to the engine room main valve ${x.pv1 ? 'opened' : 'shut'}`, pv2: `CO2 pilot valve to the bottles ${x.pv2 ? 'opened' : 'shut'}`,
+        manual: 'men sent to the CO2 room to release the bottles by hand', reset: 'fire panel and release cabinet reset' }[op] || op;
+    this.log(`ACTION Fire control station: ${name}${r ? ' -> ' + r : ''}`, 'action');
+    return r;
+  }
   /** Sewage treatment plant: sample (test kit), refill (dosing tank), dose+ / dose- (stroke of the dosing pump). */
   sewage(op) {
     const p = this.s.wst.stp;
@@ -319,6 +331,7 @@ export class Sim {
     upgradeOws(s);                                                      // states saved before 1.38.0
     upgradeCtlAir(s);                                                  // states saved before 1.39.0
     upgradeEmGen(s);                                                   // states saved before 1.40.0
+    upgradeErFire(s);                                                  // states saved before 1.43.0
     upgradeSewage(s);                                                  // states saved before 1.42.0
     upgradeIncin(s);                                                   // states saved before 1.41.0
     if (s.fo.pur[0].n === undefined || s.fo.sett.rho === undefined) upgradeSeparators(s);

@@ -1717,7 +1717,41 @@
 - For the work on the diffusers the blower is stopped, isolated and locked off; the job is on the Maintenance page.
 - After the repair: isolation removed, blower started, a new sample. The culture needs hours to recover: the effluent stays on board until a sample is within the limits.
 
-## Guided procedures (38)
+### 52. At sea: engine room fire, release of the CO₂ system
+
+| | |
+|---|---|
+| Level | Management |
+| STCW / model course | A-III/2 · emergency procedures · operation of fixed fire-extinguishing systems · A-VI/3 control of fire-fighting operations |
+| Initial condition | Full away at sea |
+| Time allowed | 50 min (simulated) |
+
+**Briefing.** Sea passage. A fuel pipe bursts in the purifier room and the spray ignites on the heater: within seconds the fire is too large for the local water mist, and nobody can enter with a hose. The master decides to use the fixed CO₂ system and stops the ship. You are in charge of the engine room side: get everybody out and counted, stop the engine, cut off fuel and air, close the space completely, release the gas, cool the boundaries and keep the space shut. The gas only smothers the flames: what is hot stays hot, and any air that still gets in brings the fire back.
+
+**Programmed events** at 1:00, 1:03, 1:40, 1:40 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Before the release: main engine stopped and quick-closing valves tripped | 15 | action |
+| Before the release: both fans stopped, fire dampers and funnel flaps closed | 15 | action |
+| Muster complete before the release, nobody in the space when the gas came | 20 | action |
+| CO₂ released within twelve minutes of the fire alarm | 10 | within 12:00 of 1:00 |
+| The damper that did not close found and closed by hand | 15 | action |
+| Boundary cooling on, fed by a fire pump with pressure on the main | 10 | action |
+| After 45 minutes: flames out, no re-ignition, the space still shut | 15 | after 45:00 |
+
+**Malfunctions to be diagnosed (5 points each):** Fire – Fire in engine room (purifier room); Fire – Engine room fire damper stuck open.
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Engine room fire: detection, boundary, CO₂". The evacuation alarm first: the count at the muster station takes about two minutes and must be complete before the gas is released.
+- Before the release: main engine stopped, quick-closing valves tripped, both engine room fans stopped, fire dampers and funnel flaps closed.
+- Look at the indication of every damper after closing them: one that has not closed is closed by hand on deck; it takes a minute and a half.
+- The release cabinet: opening the door sounds the alarm in the space and stops the fans; both valves open start the time delay, then the bottles discharge.
+- After the quick-closing valves the generators stop: the emergency generator feeds the emergency fire pump for boundary cooling of the casing and the deck above.
+- Oxygen below 15 %: the flames are out. The seat of the fire cools only slowly: do not open anything, watch the temperature and the oxygen.
+
+## Guided procedures (39)
 
 For the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. Procedures that begin from a situation (water in the bilges, a bunker barge alongside, a black-out, a scavenge fire) set it when the initial condition is loaded with the button on their page; the two emergencies can so be practised by a trainee alone, as often as needed, before they are met in a scored exercise. A procedure followed is noted in the event log (`GUIDE`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.
 
@@ -2216,6 +2250,21 @@ From the initial condition *Full away at sea*, with this situation set when it i
 10. No trip of the incinerator *(to hold throughout)*
 11. Less than 5 litres of oil drained with the water *(to hold throughout)*
 
+### Engine room fire: closing the space and releasing the CO₂
+
+From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: At sea. A burst fuel pipe in the purifier room has ignited: the fire is already too large for the local water mist. The master has decided to use the fixed CO₂ system and has put the telegraph to STOP. The gas of a fixed CO₂ system does one thing: it pushes the oxygen in the space below what flames need. It does not cool. It works only if the space is closed, because every cubic metre of air that still comes in dilutes it, and it kills whoever is still inside. The order is therefore always the same: people out and counted; engine stopped, fuel shut off; fans stopped, every opening closed; only then the gas; afterwards cooling from outside and patience.
+
+1. General alarm: everybody leaves the engine room
+2. Telegraph answered, main engine stopped
+3. Quick-closing valves of the fuel tanks tripped
+4. Both engine room fans stopped, fire dampers and funnel flaps closed, every damper indicated closed
+5. Muster complete: everybody counted at the muster station
+6. Release cabinet opened, both valves opened, the bottles discharge after the time delay
+7. Emergency fire pump running, boundary cooling on
+8. Flames out: oxygen below 15 %
+9. Nobody in the space when the gas is released *(to hold throughout)*
+10. After the release the space stays shut *(to hold throughout)*
+
 ### Sewage plant: sample, change over to the holding tank before port
 
 From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: At sea, some hours before a port that allows no discharge of sewage. The plant is in service and discharges overboard; the dosing tank is getting low. A biological sewage plant is a culture of bacteria that is kept alive: it needs air without interruption, its sludge returned from the settling chamber, and no disinfecting cleaners in the toilets. What leaves the plant is disinfected with a small dose of chlorine: enough to kill the coliform bacteria, not so much that the chlorine itself is above its limit. None of this can be seen from the control room, so the plant is judged by a sample. Before a port that allows no discharge the plant is changed over to the holding tank and pumped down, so that the tank volume of the plant itself is available as well.
@@ -2260,7 +2309,7 @@ From the initial condition *Full away at sea*, with this situation set when it i
 11. Drain receiver 2 in the same way
 12. Starting air above 25 bar *(to hold throughout)*
 
-## Malfunction library (393)
+## Malfunction library (399)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -2626,6 +2675,12 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Malfunction | Severity | Typical symptoms |
 |---|---|---|
 | Fire in engine room (purifier room) | on/off |  |
+| Fire in engine room (generator flat) | on/off |  |
+| Engine room fire damper stuck open | on/off | Lamp "not closed" after the dampers have been shut; CO2 escapes, the oxygen comes back and the fire re-ignites |
+| CO2 system: pilot cylinders have lost their pressure | on/off | Both valves in the cabinet open and nothing happens: release by hand in the CO2 room |
+| CO2 system: bottles have lost content | variable | Concentration after the discharge below what the space needs; the fire is knocked down but not out |
+| Fire detection: loop A open (purifier room, boiler flat not monitored) | on/off | Fault alarm of the fire detection; a fire in these zones is found late, by the smoke in other zones |
+| Fire detection: dirty detector in the workshop gives false alarms | on/off | Alarm in one zone that comes and goes with no smoke anywhere else |
 | Fire main burst in the engine room | variable | Pump delivers far more than the hoses take, bilge well aft fills. Stop the main fire pump, shut the isolating valve, emergency fire pump on the deck main |
 | Fire main relief valve stuck open | variable | Pump flow with every hydrant shut, less pressure with hoses in use |
 | Fire & GS pump: impeller and wear rings worn | variable | Pressure against the closed main below the pump curve; too little at the highest hydrant |
@@ -2727,7 +2782,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 | Provision Rooms Defrost Heaters: overload trip | on/off |  |
 
-## Alarm list (368)
+## Alarm list (372)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -2974,6 +3029,10 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | HW-TH | Hot water calorifier temperature high | > 80 | 30 |
 | HW-RET-TL | Hot water return temperature low | < 45 | 600 |
 | FIRE-ER | FIRE ALARM - ENGINE ROOM | status | 0 |
+| FIRE-FAULT | Fire detection system fault (loop open or zone isolated) | status | 5 |
+| CO2-CAB | CO2 release cabinet open - engine room alarm sounding, ventilation stopped | status | 0 |
+| CO2-DIS | CO2 DISCHARGED INTO THE ENGINE ROOM | status | 0 |
+| ER-O2-L | Engine room atmosphere: oxygen low - do not enter | < 19.5 | 10 |
 | FM-P-L | Fire main pressure low with a fire pump running | < 4 | 45 |
 | EFP-SUC | Emergency fire pump: no suction or cavitating | status | 45 |
 | FP-TH | Fire pump casing temperature high (running without flow) | > 60 | 10 |

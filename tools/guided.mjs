@@ -366,6 +366,21 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   T('burned without draining and without the mill pump: the water layer reaches the burner, the flame goes out, recorded against the procedure', r2.viol.length > 0 && B.wst.inc.ph === 'trip' && /water/.test(B.wst.inc.trip) && !!B.al.st['INC-TRIP'].a, B.wst.inc.trip);
 }
 {
+  const g = GUIDE_BY_ID.co2release, sim = start(g), s = sim.s, x = s.fire; sim.run(30);
+  T('fire burning in the purifier room and detected, three persons in the engine room, telegraph at STOP not yet answered', x.er > 0.4 && x.zones[0] === 1 && x.in === 3 && !x.used && Math.abs(s.me.rpm) > 50 && !!s.al.st['FIRE-ER'].a);
+  const r = follow(sim, 'co2release', (q) => {
+    q.fire('evac'); q.telegraph(4); q.run(60);
+    q.set('fire.qcv', 1, 'Quick-closing valves tripped'); q.motor('erf1', 'stop'); q.motor('erf2', 'stop'); q.fire('damp'); q.fire('flap');
+    until(q, (z) => !!z.fire.muster && Math.abs(z.me.rpm) < 5, 600, 2);
+    q.fire('cabinet'); q.fire('pv1'); q.fire('pv2'); until(q, (z) => !!z.fire.used, 120, 1);
+    q.motor('efp', 'start'); q.run(20); q.fire('bc'); until(q, (z) => !!z.fire.out, 900, 2); q.run(20);
+  }); report(r);
+  T('flames out with nobody in the space, oxygen below 15 %, emergency fire pump on the emergency switchboard', !!x.out && !x.er && x.cas === 0 && x.o2 < 15 && x.cco2 > 25 && !!s.m.efp.on && !s.el.bus.live, `oxygen ${x.o2.toFixed(1)} %, CO₂ ${x.cco2.toFixed(1)} %`);
+  const b = start(g), B = b.s; b.run(10);
+  const r2 = follow(b, 'co2release', (q) => { q.fire('cabinet'); q.fire('pv1'); q.fire('pv2'); q.run(60); });
+  T('gas released at once: persons still in the space, recorded against it', r2.viol.length > 0 && B.fire.cas > 0);
+}
+{
   const g = GUIDE_BY_ID.sewport, sim = start(g), s = sim.s, w = s.wst, p = w.stp; sim.run(30);
   T('sewage plant in service and discharging overboard, dosing tank low but not in alarm, nothing in alarm', !!s.v.sewOvbV && !s.v.sewHoldV && p.clTank < 6 && !p.bad && s.al.n === 0);
   const o0 = w.sewOvb, h0 = p.hold;

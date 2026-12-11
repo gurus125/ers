@@ -428,6 +428,15 @@ const PLAYS = {
     sim.set('mt.req', 'start:fofm', 'Permit to work signed'); wait((s) => !s.f.fo_fm, 1500, 5); sim.run(20);
     sim.valve('foFmByp', 0, 'By-pass of the FO flow meter'); sim.run(120);
   },
+  erco2({ sim, at, wait, report }) {
+    at(75); sim.fire('evac'); report('fire_er');
+    at(110); sim.telegraph(4);
+    at(170); sim.set('fire.qcv', 1, 'Quick-closing valves tripped'); sim.motor('erf1', 'stop'); sim.motor('erf2', 'stop'); sim.fire('damp'); sim.fire('flap');
+    at(185); sim.fire('dhand'); report('fire_damper');
+    wait((s) => !!s.fire.muster && !!s.fire.dHand && Math.abs(s.me.rpm) < 5, 600, 2);
+    sim.fire('cabinet'); sim.fire('pv1'); sim.fire('pv2'); wait((s) => !!s.fire.used, 120, 1);
+    sim.motor('efp', 'start'); sim.run(20); sim.fire('bc');
+  },
   sewupset({ sim, at, wait, report }) {
     at(90); sim.sewage('sample');
     at(150); sim.valve('sewOvbV', 0, 'Sewage plant overboard discharge valve'); sim.valve('sewHoldV', 1, 'Sewage plant discharge to the holding tank'); report('sew_diff');

@@ -191,15 +191,16 @@ export function safety(host, ui) {
   m.bar(80, 200, 400, 18, { horiz: true, min: 0, max: 1, fn: (s) => s.fire.er, cls: 'o', warn: (s) => s.fire.er > 0.45 });
   m.pump(110, 290, 'firep', { label: 'Fire & GS pump', r: 22, ly: 40 }); m.pump(260, 290, 'efp', { label: 'Emergency fire pump (ESB)', r: 22, ly: 40 });
   m.val(380, 275, { label: 'Fire main pressure', fn: (s) => s.fire.fmP, unit: 'bar', w: 120 });
-  tog(m, 80, 380, 200, 44, 'LOCAL WATER MIST\npurifier room', 'fire.mist', { color: 'blue', name: 'Local water mist release' });
+  tog(m, 80, 380, 96, 44, 'WATER MIST\npurifier room', 'fire.mist', { color: 'blue', name: 'Local water mist release, purifier room' });
+  tog(m, 184, 380, 96, 44, 'WATER MIST\ngenerators', 'fire.mistDg', { color: 'blue', name: 'Local water mist release, generator flat' });
   m.button(300, 380, 200, 44, 'QUICK-CLOSING VALVES\nTRIP', () => ui.confirm('Trip all fuel tank quick-closing valves?', () => sim.set('fire.qcv', 1, 'Quick-closing valves tripped')), { active: (s) => s.fire.qcv, color: 'red', cls: 'danger' });
   m.button(520, 380, 200, 44, 'RESET QUICK-CLOSING\nVALVES', () => { sim.set('fire.qcv', 0, 'Quick-closing valves reset'); ['qcSett', 'qcServ', 'qcDo'].forEach((v) => sim.set('v.' + v, 1, null)); });
   m.button(80, 440, 200, 44, 'STOP ER VENTILATION', () => { sim.motor('erf1', 'stop'); sim.motor('erf2', 'stop'); }, { active: (s) => !s.m.erf1.on && !s.m.erf2.on, color: 'amber' });
   m.button(300, 440, 200, 44, 'EMERGENCY STOP\nFO PUMPS & PURIFIERS', () => ['fsp1', 'fsp2', 'fcp1', 'fcp2', 'ftp', 'hpur1', 'hpur2', 'dpur', 'lopur', 'bfp'].forEach((id) => { sim.set(`m.${id}.cmd`, 0, null); sim.set(`m.${id}.stby`, 0, null); }) || sim.log('ACTION Emergency stop of FO pumps and purifiers', 'action'), { cls: 'danger' });
-  m.button(520, 440, 200, 44, 'RELEASE CO₂\nengine room', () => ui.confirm('Release CO2 into the engine room? All personnel must be evacuated and counted.', () => sim.set('fire.co2', 1, 'CO2 released to engine room')), { active: (s) => s.fire.co2, color: 'red', cls: 'danger' });
+  m.button(520, 440, 200, 44, 'CO₂ RELEASE CABINET\n(page Engine room fire)', () => ui.go('erfire'), { active: (s) => !!s.fire.cab || !!s.fire.used, color: 'red' });
   m.pump(110, 540, 'erf1', { sym: 'fan', label: 'ER fan 1', lx: 60, ly: 4, r: 15 }); m.pump(300, 540, 'erf2', { sym: 'fan', label: 'ER fan 2', lx: 60, ly: 4, r: 15 });
   m.val(480, 525, { label: 'Engine room temp', fn: (s) => s.env.tER, unit: '°C', w: 120, alarm: 'ER-TH' });
-  m.text(60, 620, 'CO₂ is effective only with ventilation stopped and fuel shut off. Tripping the quick-closing valves will stop the generators:', { cls: 'note' });
+  m.text(60, 620, 'Zones, dampers, muster and the CO₂ cabinet: page "Engine room fire". Tripping the quick-closing valves will stop the generators:', { cls: 'note' });
   m.text(60, 638, 'the emergency generator then supplies the emergency fire pump and steering gear.', { cls: 'note' });
   // refrigeration
   m.box(840, 90, 730, 500, 'PROVISION REFRIGERATION PLANT (R134a)');

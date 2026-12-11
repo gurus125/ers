@@ -4,6 +4,7 @@ import { cooling, jacket, lube, fuel, transfer } from './pages/systems1.js';
 import { air, steam, bilge, safety, waste } from './pages/systems2.js';
 import { incin } from './pages/incin.js';
 import { sewage } from './pages/sewage.js';
+import { erfire } from './pages/erfire.js';
 import { msb, esb } from './pages/power.js';
 import { session, alarms, trends, eventLog, instructor, assess, help, logbook } from './pages/info.js';
 import { sgtg, ballast, bunker } from './pages/systems3.js';
@@ -99,6 +100,7 @@ export const PAGES = [
   P('igs', 'Systems', 'Inert gas & cargo discharge', inertgas),
   P('emis', 'Systems', 'Exhaust gas cleaning', emission),
   P('safety', 'Systems', 'Fire & refrigeration', safety, ['FIRE']),
+  P('erfire', 'Systems', 'Engine room fire: detection, boundary, CO₂', erfire, ['FIRE']),
   P('firemain', 'Systems', 'Fire main & emergency fire pump', firemain, ['FIRE']),
   P('hvac', 'Systems', 'Air conditioning', hvac, ['AC']),
   P('fwg', 'Systems', 'Fresh water generator', fwg),

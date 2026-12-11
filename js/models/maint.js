@@ -4,6 +4,7 @@
 // starts and stay true until it is finished. Work that is finished rectifies the defects it covers:
 // the malfunctions are cleared, completely or in part, and the result is recorded. Work on the
 // wrong machine costs the time and finds nothing.
+import { rechargeCo2 } from './erfire.js';
 import { MOTORS } from '../core/plant.js';
 import { FAULT_BY_ID } from '../core/faults.js';
 
@@ -255,6 +256,11 @@ J('iggr', 'Cargo', 'Inert gas generator: calibrate the air / fuel ratio controll
 J('iggsw', 'Cargo', 'Inert gas scrubber: clean the sea water strainer', 0.5, [locked('igsw')], ['igg_sw']);
 J('iggseal', 'Cargo', 'Deck water seal: clear the supply line', 0.7, [], ['igg_seal']);
 J('pv', 'Cargo', 'Cargo tank pressure / vacuum valve: overhaul', 1.5, [], ['igg_leak']);
+J('fddamper', 'Fire', 'Engine room fire damper: free the spindle, grease, test the closing', 2, [['No fire in the engine room', (s) => !s.fire.er]], ['fire_damper']);
+J('co2pilot', 'Fire', 'CO2 system: renew the pilot cylinders, test the release lines with air', 2, [['CO2 release cabinet shut', (s) => !s.fire.cab]], ['co2_pilot']);
+J('co2weigh', 'Fire', 'CO2 system: weigh the bottles (level check), recharge ashore what is short or discharged', 8, [PORT, ['No fire in the engine room', (s) => !s.fire.er]], ['co2_short'], { done: (s) => rechargeCo2(s) });
+J('fdloop', 'Fire', 'Fire detection: find and repair the open loop', 3, [], ['fd_loop']);
+J('fddet', 'Fire', 'Fire detection: clean or renew the dirty detector, test the zone', 1, [], ['fd_false']);
 J('fmpipe', 'Fire', 'Fire main in the engine room: renew the burst pipe section', 4, [locked('firep'), shut('fmIsoEr', 'Isolating valve of the fire main between engine room and deck')], ['fm_leak']);
 J('fmrelief', 'Fire', 'Fire main: overhaul and set the relief valve', 2, [locked('firep'), shut('fmIsoEr', 'Isolating valve of the fire main between engine room and deck')], ['fm_relief']);
 J('firepoh', 'Fire', 'Fire & GS pump: overhaul, new impeller and wear rings', 8, [locked('firep')], ['firep_wear']);

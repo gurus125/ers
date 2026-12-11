@@ -1,6 +1,6 @@
 # Instrument and Equipment List
 
-*Engine Room Simulator 1.42.0 (2026-12-10) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.43.0 (2026-12-10) · MT TRAINING STAR · two-stroke diesel product tanker*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.2.4]. Part A lists what the training centre installs; part B lists the
@@ -17,7 +17,7 @@ simulated machinery, which is identical on every station because it is part of t
 | Server | Any PC with Node.js 18 or later running `tools/serve.mjs` (static files and classroom relay); or any static web host for stand-alone stations | |
 | Network | Local network or internet between stations and server; about 5 kbit/s per station, about 150 kbit/s to each station of a watch team | |
 | Printer (optional) | Any printer of the instructor PC for the alarm and event log and the debriefing report | |
-| Software release | Engine Room Simulator 1.42.0 of 2026-12-10 | |
+| Software release | Engine Room Simulator 1.43.0 of 2026-12-10 | |
 
 The simulator needs no licence dongle, no database and no connection to the internet. For remote (cloud) delivery
 the same folder is placed on a web server reachable by the students; see the operation manual.
@@ -135,7 +135,7 @@ the same folder is placed on a web server reachable by the students; see the ope
 | Galley & Laundry | 55 | Main switchboard 450 V | 1 |
 | Deck Machinery / Workshop | 40 | Main switchboard 450 V | 2 |
 
-### Alarm and monitoring system (368 alarm points)
+### Alarm and monitoring system (372 alarm points)
 
 | Group | Points | With automatic action (slow-down, shut-down, trip) |
 |---|---|---|
@@ -149,11 +149,11 @@ the same folder is placed on a web server reachable by the students; see the ope
 | Provision refrigeration | 5 | 0 |
 | Air conditioning | 7 | 0 |
 | Domestic fresh water | 10 | 0 |
-| Fire and safety | 4 | 0 |
+| Fire and safety | 8 | 0 |
 
 The complete alarm list with limits and delays is printed in the instructor guide (`docs/instructor-guide.md`).
 
-### Malfunction library (393)
+### Malfunction library (399)
 
 | System | Malfunctions | Of which with variable severity |
 |---|---|---|
@@ -168,7 +168,7 @@ The complete alarm list with limits and delays is printed in the instructor guid
 | Steam | 20 | 16 |
 | Auxiliaries | 58 | 44 |
 | Emissions | 6 | 6 |
-| Fire | 6 | 4 |
+| Fire | 12 | 5 |
 | Cargo | 6 | 5 |
 | Motor trips | 79 | 0 |
 
