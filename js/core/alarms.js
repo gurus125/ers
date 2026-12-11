@@ -25,6 +25,11 @@ import { SG } from '../models/steering.js';
 import { HPS } from '../models/hps.js';
 import { SFT } from '../models/shaft.js';
 import { EG } from '../models/economiser.js';
+import { OW } from '../models/owsep.js';
+import { CA } from '../models/ctlair.js';
+import { EMG } from '../models/emgen.js';
+import { INC } from '../models/incin.js';
+import { STP } from '../models/sewage.js';
 const A = [];
 const def = (tag, text, grp, fn, type, lim, dly = 2, inh = null, act = '') => A.push({ tag, text, grp, fn, type, lim, dly, inh, act });
 
@@ -42,6 +47,7 @@ def('ME-LO-WAT', 'ME LO water content high', 'ME', (s) => s.lo.water, 'hi', 0.5,
 def('ME-THR-TH', 'Thrust bearing temperature high - SLOW DOWN', 'ME', (s) => s.lo.tThrust, 'hi', 75, 5, null, 'sld');
 def('ME-THR-THH', 'Thrust bearing temperature high-high - SHUT DOWN', 'ME', (s) => s.lo.tThrust, 'hi', 90, 3, (s) => !run(s), 'sd');
 def('ME-BRG-TH', 'Main bearing temperature high', 'ME', (s) => Math.max(...s.lo.brg), 'hi', 75, 5, null, 'sld');
+def('ME-ASPR', 'Exhaust valve air spring pressure low - SLOW DOWN', 'ME', (s) => s.air.ca.spring, 'lo', CA.pSpring, 3, (s) => !run(s), 'sld');
 def('ME-OMD', 'Crankcase oil mist concentration high - SLOW DOWN', 'ME', (s) => s.lo.mist, 'hi', 0.8, 3, null, 'sld');
 def('ME-CCX', 'Crankcase explosion: relief valve lifted - SHUT DOWN', 'ME', (s) => s.lo.ccx, 'on', 1, 0, null, 'sd');
 def('ME-OMD-F', 'Oil mist detector failure', 'ME', (s) => (s.lo.omOk === 0 ? 1 : 0), 'on', 1, 5);
@@ -132,8 +138,17 @@ def('FO-OVF', 'FO overflow tank level high', 'FUEL', (s) => s.fo.ovf, 'hi', 8, 5
 def('FO-SLUDGE', 'Sludge tank level high', 'FUEL', (s) => s.fo.sludge, 'hi', 8.5, 5);
 def('SEW-LH', 'Sewage treatment plant level high', 'AUX', (s) => s.wst.sew, 'hi', 3.6, 10);
 def('SEW-AIR', 'Sewage treatment plant aeration failure', 'AUX', (s) => (s.wst.airT > 120 ? 1 : 0), 'on', 1, 0, (s) => !s.el.bus.live);
+def('SEW-BLOW-PH', 'Sewage treatment plant blower pressure high', 'AUX', (s) => s.wst.stp.pBlow, 'hi', 0.42, 30);
+def('SEW-CL-LL', 'Sewage treatment plant dosing tank level low', 'AUX', (s) => s.wst.stp.clTank, 'lo', STP.clLow, 30);
+def('SEW-HOLD-LH', 'Sewage holding tank level high', 'AUX', (s) => s.wst.stp.hold, 'hi', STP.holdHi, 10);
 def('INC-TRIP', 'Incinerator tripped', 'AUX', (s) => (s.wst.inc.trip ? 1 : 0), 'on', 1, 0);
-def('INC-FLUE-TH', 'Incinerator flue gas temperature high', 'AUX', (s) => s.wst.inc.tFlue, 'hi', 350, 5);
+def('INC-FLUE-TH', 'Incinerator flue gas temperature high', 'AUX', (s) => s.wst.inc.tFlue, 'hi', INC.tFlueAl, 5);
+def('INC-FUR-TL', 'Incinerator furnace temperature low with sludge burning', 'AUX', (s) => s.wst.inc.tFur, 'lo', 800, 240, (s) => !(s.wst.inc.rate > 0));
+def('INC-PF', 'Incinerator furnace draught low', 'AUX', (s) => s.wst.inc.pF, 'hi', INC.pFAl, 10, (s) => s.wst.inc.ph !== 'fire');
+def('INC-WO-TH', 'Incinerator waste oil tank temperature high', 'AUX', (s) => s.wst.inc.wo.t, 'hi', 98, 10);
+def('INC-WO-TL', 'Incinerator waste oil temperature low for burning', 'AUX', (s) => s.wst.inc.wo.t, 'lo', 70, 20, (s) => !(s.wst.inc.rate > 0));
+def('INC-WO-LL', 'Incinerator waste oil tank level low', 'AUX', (s) => s.wst.inc.wo.vol, 'lo', 0.08, 10);
+def('INC-WO-LH', 'Incinerator waste oil tank level high', 'AUX', (s) => s.wst.inc.wo.vol, 'hi', 0.95, 10);
 def('FO-FILT', 'FO automatic filter differential pressure high', 'FUEL', (s) => s.fo.dpFilt, 'hi', 0.9, 5);
 def('FO-SUP-PL', 'FO supply pressure low (venting box)', 'FUEL', (s) => s.fo.pSup, 'lo', 3.0, 5, (s) => !s.m.fsp1.on && !s.m.fsp2.on);
 def('FO-MIX-GAS', 'FO venting box: gas (level low)', 'FUEL', (s) => s.fo.sys.gas / FS.vBox, 'hi', FS.gasAl, 10);
@@ -150,6 +165,9 @@ def('FO-PUR2-N', 'No.2 HFO purifier bowl speed low', 'FUEL', (s) => (s.m.hpur2.o
 // ---- air ----
 def('AIR-ST-L', 'Starting air pressure low', 'AIR', (s) => s.air.pMain, 'lo', 15, 3);
 def('AIR-CTL-L', 'Control air pressure low', 'AIR', (s) => s.air.pCtl, 'lo', 5.5, 3);
+def('AIR-CTL-H', 'Control air pressure high', 'AIR', (s) => s.air.pCtl, 'hi', CA.hiAl, 10);
+def('AIR-CTL-DP', 'Control air filter differential pressure high', 'AIR', (s) => s.air.ca.dpF, 'hi', CA.dpAl, 30);
+def('AIR-CTL-RV', 'Control air on the stand-by reducing valve', 'AIR', (s) => (s.air.ca.rv === 2 && s.air.pCtl < CA.set2 + 0.2 ? 1 : 0), 'on', 1, 20);
 def('AIR-SV', 'Air receiver safety valve lifting', 'AIR', (s) => s.air.sv, 'on', 1, 1);
 def('AIR-C1-T', 'No.1 air compressor air temperature high (second stage)', 'AIR', (s) => s.air.c[0].tHp, 'hi', CMP.tAl, 5);
 def('AIR-C1-LO', 'No.1 air compressor lubricating oil pressure low', 'AIR', (s) => (s.m.mac1.on && s.air.c[0].tOn > 15 ? s.air.c[0].pLo : 9), 'lo', CMP.pLoAl, 3);
@@ -170,6 +188,13 @@ def('EL-LOAD', 'Generator load high', 'ELEC', (s) => (s.el.bus.cap ? (s.el.bus.p
 def('EL-PREF', 'Preferential trip - non-essential consumers tripped', 'ELEC', (s) => (s.el.ne1 && s.el.ne2 ? 0 : 1), 'on', 1, 0);
 def('EL-EDG', 'Emergency generator running', 'ELEC', (s) => (s.el.edg.phase === 'run' ? 1 : 0), 'on', 1, 0);
 def('EL-EDG-FAIL', 'Emergency generator start failure', 'ELEC', (s) => s.el.edg.fail, 'on', 1, 0);
+def('EL-EDG-BATT', 'Emergency generator starting battery voltage low', 'ELEC', (s) => s.el.edg.vb, 'lo', EMG.battAl, 10);
+def('EL-EDG-CHG', 'Emergency generator battery charger failure', 'ELEC', (s) => (s.f.edg_charger ? 1 : 0), 'on', 1, 5);
+def('EL-EDG-LO', 'Emergency generator lubricating oil pressure low', 'ELEC', (s) => s.el.edg.pLo, 'lo', EMG.loAl, 4, (s) => !(s.el.edg.phase === 'run' && s.el.edg.n > 0.8 * EMG.nRated));
+def('EL-EDG-TW', 'Emergency generator cooling water temperature high', 'ELEC', (s) => s.el.edg.tw, 'hi', EMG.twAl, 3);
+def('EL-EDG-ROOM', 'Emergency generator room temperature high', 'ELEC', (s) => s.el.edg.tRoom, 'hi', 55, 10);
+def('EL-EDG-FUEL', 'Emergency generator fuel tank level low', 'ELEC', (s) => s.el.edg.fuel, 'lo', EMG.fuelAl, 10);
+def('EL-EDG-NV', 'Emergency generator running without voltage', 'ELEC', (s) => (s.el.edg.phase === 'run' && s.el.edg.n > 0.95 * EMG.nRated && !s.el.edg.ready ? 1 : 0), 'on', 1, 10);
 def('EL-24V', '24 V DC battery voltage low', 'ELEC', (s) => s.el.v24, 'lo', INS.vLow, 5);
 def('EL-CHG', '24 V DC battery charger failure - battery discharging', 'ELEC', (s) => (s.el.esb.live && s.el.iChg <= 0 ? 1 : 0), 'on', 1, 10);
 def('EL-EF450', '450 V system insulation low - earth fault', 'ELEC', (s) => s.ins.r450, 'lo', INS.alarm, 5, (s) => !bus(s));
@@ -216,7 +241,10 @@ def('BLG-AFTP', 'Bilge well aft port level high', 'AUX', (s) => s.blg.wAftP, 'hi
 def('BLG-AFTS', 'Bilge well aft starboard level high', 'AUX', (s) => s.blg.wAftS, 'hi', 1.2, 5);
 def('BLG-FLOOD', 'ENGINE ROOM FLOODING - water above tank top', 'AUX', (s) => s.blg.flood, 'hi', 1, 2);
 def('BLG-HOLD', 'Bilge holding tank level high', 'AUX', (s) => s.blg.hold, 'hi', 21, 5);
-def('OWS-15', 'OWS oil content above 15 ppm', 'AUX', (s) => s.blg.ppm, 'hi', 15, 3);
+def('OWS-15', 'OWS oil content above 15 ppm', 'AUX', (s) => (s.ows.test > 0 && s.m.owsp.on ? Math.max(s.blg.ppm, 30) : s.blg.ppm), 'hi', OW.limit, 3);
+def('OWS-OCM', '15 ppm alarm: fault or no sample flow', 'AUX', (s) => (s.m.owsp.on && s.ows.st === 2 ? 1 : 0), 'on', 1, 5);
+def('OWS-3W', 'OWS three-way valve to overboard with the 15 ppm alarm active', 'AUX', (s) => (s.m.owsp.on && s.ows.st > 0 && s.ows.tw > 0.5 ? 1 : 0), 'on', 1, 8);
+def('OWS-DP', 'OWS coalescer differential pressure high', 'AUX', (s) => s.ows.dp, 'hi', OW.dpAl, 20);
 def('SG-FAIL', 'Steering gear - no pump running', 'AUX', (s) => (s.m.sgp1.on || s.m.sgp2.on ? 0 : 1), 'on', 1, 2, (s) => !s.el.wasLive || (s.env.inPort && s.mec.state === 'stop' && s.mec.tgEngaged));
 def('SG-OIL', 'Steering gear hydraulic oil tank level low', 'AUX', (s) => s.sg.tank, 'lo', SG.lvlLow, 3);
 def('SG-DEV', 'Rudder angle deviation - steering failure', 'AUX', (s) => s.sg.devT, 'hi', 10, 0);

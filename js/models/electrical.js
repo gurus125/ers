@@ -6,6 +6,7 @@
 //  rotate synchronously: one common swing equation, electrical power of each machine follows from
 //  its own mechanical power and inertia share. Reactive power is shared by AVR voltage droop.
 //  Synchronising: phase angle difference integrates the slip frequency (synchroscope).
+import { stepEmGen, startEmGen } from './emgen.js';
 import { clamp, lag, ramp } from '../core/util.js';
 import { MOTORS, FEEDERS, LIGHTING } from '../core/plant.js';
 import { stepPTO, PTO } from './pto.js';
@@ -225,22 +226,24 @@ function motorsAndLoads(s, dt) {
   return { pM, pE };
 }
 
-export function stepEL(s, dt) {
+export function stepEL(s, dt, log = () => {}) {
   const el = s.el, E = EL, f = s.f, pms = el.pms;
   const { pM, pE } = motorsAndLoads(s, dt);
   el.pMotors = pM;
 
   // ---------------- emergency switchboard & EDG ----------------
   const edg = el.edg;
-  if (edg.phase === 'start') { edg.t += dt; if (edg.t > 9) { edg.phase = f.edg_fail ? 'stop' : 'run'; edg.fail = f.edg_fail ? 1 : 0; edg.t = 0; } }
-  if (edg.phase === 'run') { edg.fuel -= ((edg.p * 0.24 + 6) / 3600 / 900) * dt; if (edg.fuel <= 0) { edg.phase = 'stop'; edg.cb = 0; } }
-  if (edg.phase !== 'run') edg.cb = 0;
+  stepEmGen(s, dt, log);                                   // engine, battery, starting, fuel, cooling: emgen.js
+  if (edg.phase !== 'run' || !edg.ready) edg.cb = 0;
   if (!el.bus.live && el.tie && !edg.cb) { /* ESB dead via tie */ }
+  if (!edg.auto) edg.test = 0;
   if (edg.auto) {
-    if (!el.bus.live) {
+    if (!el.bus.live || edg.test) {                         // main supply lost, or its loss simulated by the test switch
+      if (edg.tDead === 0) edg.tc0 = s.t;
       edg.tDead += dt; edg.tBack = 0;
-      if (edg.tDead > 4 && edg.phase === 'stop' && !edg.fail) { edg.phase = 'start'; edg.t = 0; }
-      if (edg.phase === 'run' && !edg.cb) { el.tie = 0; edg.cb = 1; }
+      if (edg.tDead > 4 && edg.phase === 'stop' && !edg.fail) startEmGen(s, 'batt', 1);
+      if (edg.phase !== 'stop') edg.em = 1;                 // on a black-out the engine runs on with its alarms only
+      if (edg.phase === 'run' && edg.ready && !edg.cb && !f.edg_cb) { el.tie = 0; edg.cb = 1; }
     } else {
       edg.tDead = 0;
       if (edg.cb || !el.tie) { edg.tBack += dt; if (edg.tBack > 12) { edg.cb = 0; el.tie = 1; edg.tBack = 0; } }
@@ -249,7 +252,8 @@ export function stepEL(s, dt) {
   }
   if (edg.cb && el.tie && el.bus.live) edg.cb = 0;         // no paralleling with main bus
   let pMain = pM;
-  if (edg.cb) { el.esb.live = 1; el.esb.src = 'edg'; el.esb.f = 60; el.esb.v = 1; edg.p = pE; if (pE > E.edgPr * 1.15) { edg.cb = 0; } }
+  if (edg.cb && edg.tc0 >= 0) { edg.tConn = s.t - edg.tc0; edg.tc0 = -1; }
+  if (edg.cb) { el.esb.live = 1; el.esb.src = 'edg'; el.esb.f = edg.hz; el.esb.v = edg.volt; edg.p = pE; if (pE > E.edgPr * 1.15) { edg.cb = 0; } }
   else if (el.tie && el.bus.live) { el.esb.live = 1; el.esb.src = 'msb'; el.esb.f = el.bus.f; el.esb.v = el.bus.v; pMain += pE; edg.p = 0; }
   else { el.esb.live = 0; el.esb.src = 'none'; el.esb.f = 0; el.esb.v = 0; edg.p = 0; }
   el.esb.p = el.esb.live ? pE : 0;

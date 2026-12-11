@@ -48,6 +48,7 @@ export function air(host, ui) {
   m.box(1200, 580, 360, 190, 'CONTROL AIR');
   m.val(1220, 620, { label: 'Control air', fn: (s) => s.air.pCtl, unit: 'bar', dec: 2, w: 100, alarm: 'AIR-CTL-L' });
   m.valve(1400, 640, 'meCtlAir', { label: 'To ME manoeuvring system', name: 'Control air to manoeuvring system' });
+  m.text(1220, 770, 'Reducing station, filter, water in the lines', { cls: 'note' }); m.text(1220, 788, 'and the consumers: page "Control air".', { cls: 'note' });
   m.val(1220, 700, { label: 'Dew point after drier', fn: (s) => s.air.dew, unit: '°C', w: 120, alarm: 'AIR-CTL-DEW' });
   m.text(1220, 756, 'Pneumatic valves, governor, safety system', { cls: 'note' });
   // emergency
@@ -155,19 +156,20 @@ export function bilge(host, ui) {
   m.pipe([[400, 210], [400, 630]], 'blg', (s) => s.m.blgp.on); m.pipe([[400, 420], [560, 420]], 'blg', (s) => s.m.blgp.on);
   m.pump(480, 420, 'blgp', { label: 'Bilge pump' });
   m.tank(560, 340, 220, 160, { label: 'BILGE HOLDING TANK', level: (s) => s.blg.hold / 25, text: (s) => fmt(s.blg.hold, 1) + ' m³', kind: 'blg' });
-  const ows = (s) => s.m.owsp.on && s.blg.hold > 0.3;
+  const ows = (s) => s.ows.q > 0;
   m.pipe([[780, 420], [960, 420]], 'blg', ows); m.pump(860, 420, 'owsp', { label: 'OWS pump' });
   m.box(960, 340, 200, 160, 'OILY WATER SEPARATOR'); m.text(1060, 390, '15 ppm', { cls: 'mid', anchor: 'middle' });
   m.val(990, 420, { label: 'Oil content', fn: (s) => s.blg.ppm, unit: 'ppm', w: 110, alarm: 'OWS-15' });
   m.pipe([[1160, 420], [1300, 420]], 'blg', ows);
   m.box(1300, 395, 70, 50, '3-WAY', { cls: 'dark', labelY: 425 });
-  m.pipe([[1370, 420], [1520, 420]], 'sw', (s) => ows(s) && s.v.owsOvb && s.blg.ppm < 15); m.valve(1440, 420, 'owsOvb', { label: 'Overboard', name: 'OWS overboard discharge valve' });
+  m.pipe([[1370, 420], [1520, 420]], 'sw', (s) => s.ows.qOvb > 0); m.valve(1440, 420, 'owsOvb', { label: 'Overboard', name: 'OWS overboard discharge valve' });
   m.arrow(1528, 420, 0, 'sw'); m.text(1500, 395, 'OVERBOARD', { cls: 'note' });
-  m.pipe([[1335, 395], [1335, 290], [670, 290], [670, 340]], 'blg', (s) => ows(s) && (!s.v.owsOvb || s.blg.ppm >= 15), { thin: true }); m.text(1000, 282, 'recirculation above 15 ppm', { cls: 'note', anchor: 'middle' });
-  m.pipe([[1060, 500], [1060, 600]], 'fo', ows, { thin: true });
+  m.pipe([[1335, 395], [1335, 290], [670, 290], [670, 340]], 'blg', (s) => s.ows.qRec > 0, { thin: true }); m.text(1000, 282, 'recirculation above 15 ppm', { cls: 'note', anchor: 'middle' });
+  m.pipe([[1060, 500], [1060, 600]], 'fo', (s) => s.ows.qOil > 0, { thin: true });
   m.tank(970, 600, 180, 110, { label: 'SLUDGE TANK', level: (s) => s.fo.sludge / 10, text: (s) => fmt(s.fo.sludge, 2) + ' m³', kind: 'blg' });
   m.val(1200, 600, { label: 'Discharged overboard', fn: (s) => s.blg.ovb, unit: 'm³', dec: 2, w: 140 });
-  m.lamp(1215, 665, { label: 'Discharge in port waters - VIOLATION', fn: (s) => s.blg.illegal, color: 'red' });
+  m.lamp(1215, 665, { label: 'Unlawful discharge - VIOLATION', fn: (s) => s.blg.illegal, color: 'red' });
+  m.text(1200, 700, 'Separator, 15 ppm alarm and three-way valve in detail:', { cls: 'note' }); m.text(1200, 718, 'page "Oily water separator: 15 ppm alarm".', { cls: 'note' });
   // emergency
   m.box(60, 720, 720, 150, 'EMERGENCY BILGE SUCTION');
   m.valve(140, 790, 'blgEmerg', { label: 'Emergency suction', name: 'Emergency bilge suction valve (main SW pump)' });
@@ -227,17 +229,17 @@ export function waste(host, ui) {
   m.pipe([[640, 360], [730, 360]], 'sw', (s) => s.m.sewp.on && s.v.sewOvbV && !s.f.sew_block && s.wst.sew > 0.4); m.arrow(738, 360, 0, 'sw'); m.text(690, 338, 'OVERBOARD', { cls: 'note' });
   m.button(455, 420, 110, 30, 'PUMP AUTO', () => sim.set('wst.sewAuto', sim.s.wst.sewAuto ? 0 : 1, 'Sewage discharge pump AUTO'), { active: (s) => s.wst.sewAuto, color: 'green' });
   m.text(455, 470, 'AUTO: start at 70 %, stop at 30 %', { cls: 'note' });
-  m.val(470, 170, { label: 'Biological activity', fn: (s) => s.wst.bio * 100, unit: '%', dec: 0, w: 110 });
-  m.val(610, 170, { label: 'Effluent solids', fn: (s) => s.wst.tss, unit: 'mg/l', dec: 0, w: 110, warn: (s) => s.wst.tss > 35 });
+  m.val(470, 170, { label: 'Blower pressure', fn: (s) => s.wst.stp.pBlow, unit: 'bar', dec: 2, w: 110, alarm: 'SEW-BLOW-PH' });
+  m.val(610, 170, { label: 'Holding tank', fn: (s) => s.wst.stp.hold, unit: 'm³', dec: 2, w: 110, alarm: 'SEW-HOLD-LH' });
   m.val(470, 235, { label: 'Discharged', fn: (s) => s.wst.sewOvb, unit: 'm³', dec: 2, w: 110 });
   m.val(610, 235, { label: 'Above standard', fn: (s) => s.wst.sewBad, unit: 'm³', dec: 2, w: 110, warn: (s) => s.wst.sewBad > 0.01 });
   m.lamp(70, 530, { label: 'Level high', fn: (s) => s.al.st['SEW-LH'] && s.al.st['SEW-LH'].a, color: 'red' });
   m.lamp(230, 530, { label: 'Aeration failure', fn: (s) => s.al.st['SEW-AIR'] && s.al.st['SEW-AIR'].a, color: 'red' });
-  m.text(60, 570, 'The bacteria need continuous aeration: after a stop the effluent takes hours to meet the 35 mg/l standard again.', { cls: 'note' });
-  m.text(60, 588, 'Keep the overboard valve shut in port and where local rules forbid any discharge – the tank then holds about a day.', { cls: 'note' });
+  m.text(60, 570, 'The bacteria need continuous aeration: after a stop the effluent takes hours to meet the limits again.', { cls: 'note' });
+  m.text(60, 588, 'Chambers, sludge return, dosing, holding tank, shore connection and the effluent sample: page "Sewage treatment plant".', { cls: 'note' });
   // ---------------- incinerator ----------------
   m.box(820, 100, 750, 500, 'INCINERATOR · sludge oil and solid waste');
-  m.tank(850, 180, 170, 150, { label: 'SLUDGE TANK', level: (s) => s.fo.sludge / 10, text: (s) => fmt(s.fo.sludge, 2) + ' m³', kind: 'blg' });
+  m.tank(850, 180, 170, 150, { label: 'WASTE OIL TANK', level: (s) => s.wst.inc.wo.vol, text: (s) => fmt(s.wst.inc.wo.vol * 1000, 0) + ' l · ' + fmt(s.wst.inc.wo.t, 0) + ' °C', kind: 'blg' });
   m.pipe([[1020, 290], [1200, 290]], 'fo', (s) => s.wst.inc.rate > 0, { thin: true }); m.pump(1100, 290, 'incp', { label: 'Sludge dosing pump' });
   m.box(1200, 170, 170, 210, 'FURNACE', { cls: 'dark' });
   m.bar(1220, 205, 26, 150, { min: 0, max: 1300, fn: (s) => s.wst.inc.tFur, cls: 'o', mark: 850 });
@@ -254,6 +256,7 @@ export function waste(host, ui) {
   m.button(850, 460, 110, 36, 'START', () => { const r = sim.incin('start'); if (r) ui.toast('Incinerator: ' + r, 'bad'); }, { active: (s) => s.wst.inc.ph === 'purge' || s.wst.inc.ph === 'fire', color: 'green' });
   m.button(970, 460, 110, 36, 'STOP', () => sim.incin('stop'), { active: (s) => s.wst.inc.ph === 'cool', color: 'amber' });
   m.button(1090, 460, 110, 36, 'RESET', () => sim.incin('reset'), { active: (s) => !!s.wst.inc.trip, color: 'red' });
+  m.text(850, 512, 'Waste oil tank, air, oxygen, draught and solid waste: page "Incinerator: waste oil tank, furnace, flue gas".', { cls: 'note' });
   m.text(850, 530, 'START: fan, 30 s pre-purge, MDO burner. Dose sludge only above 650 °C; keep the furnace at 850–1150 °C.', { cls: 'note' });
   m.text(850, 548, 'STOP: the fan keeps running until the furnace is below 180 °C. Never stop the fan on a hot furnace.', { cls: 'note' });
   m.text(850, 566, 'Trips: flame failure, fan failure, furnace above 1200 °C, flue gas above 380 °C. Enter every operation in the', { cls: 'note' });

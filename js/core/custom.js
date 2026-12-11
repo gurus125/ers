@@ -5,6 +5,10 @@
 // classroom network), therefore a station does not need the exercise installed beforehand.
 import { FS } from '../models/fosys.js';
 import { EG } from '../models/economiser.js';
+import { OW } from '../models/owsep.js';
+import { CA } from '../models/ctlair.js';
+import { EMG } from '../models/emgen.js';
+import { INC } from '../models/incin.js';
 import { JW } from '../models/jacket.js';
 import { TELEGRAPH, MOTORS } from './plant.js';
 import { FAULT_BY_ID } from './faults.js';
@@ -46,6 +50,18 @@ export const CONDITIONS = [
   { id: 'sg', grp: 'Electrical', text: 'Shaft generator connected', check: (s) => !!s.el.sg.cb },
   { id: 'tgen', grp: 'Electrical', text: 'Turbo generator connected', check: (s) => !!s.el.tg.cb },
   { id: 'esb_edg', grp: 'Electrical', text: 'Emergency switchboard fed by the emergency generator', check: (s) => s.el.esb.live && s.el.esb.src === 'edg' },
+  { id: 'inc_wo_ready', grp: 'Auxiliaries', text: 'Incinerator waste oil tank ready: 80 °C or more, water layer below 5 litres, mill pump running', check: (s) => { const w = s.wst.inc.wo; return w.t >= 80 && w.fw < 0.005 && !!s.m.incm.on; } },
+  { id: 'inc_window', grp: 'Auxiliaries', text: 'Incinerator burning sludge with the furnace between 850 and 1150 °C', check: (s) => s.wst.inc.rate > 0 && s.wst.inc.tFur >= INC.tLow && s.wst.inc.tFur <= INC.tCut },
+  { id: 'inc_no_trip', grp: 'Auxiliaries', text: 'Incinerator not tripped', check: (s) => !s.wst.inc.trip },
+  { id: 'inc_cooled', grp: 'Auxiliaries', text: 'Incinerator stopped and cooled down: fan stopped by the sequence, lining not left hot without the fan', check: (s) => s.wst.inc.ph === 'off' && !s.m.incf.on && s.wst.inc.tFur < INC.tOff && !s.wst.inc.hot },
+  { id: 'sew_service', grp: 'Auxiliaries', text: 'Sewage plant in service: blower and dosing pump running, sludge return flowing, discharge pump in AUTO', check: (s) => s.m.sewb.on && s.m.sewd.on && !!s.wst.stp.ret && !!s.wst.sewAuto },
+  { id: 'sew_limits', grp: 'Auxiliaries', text: 'Sewage plant effluent within the limits (solids, BOD, coliforms, residual chlorine)', check: (s) => !s.wst.stp.bad },
+  { id: 'sew_hold', grp: 'Auxiliaries', text: 'Sewage plant discharging to the holding tank: overboard valve shut, valve to the holding tank open', check: (s) => !s.v.sewOvbV && !!s.v.sewHoldV },
+  { id: 'sew_sampled', grp: 'Auxiliaries', text: 'Sewage plant: a sample taken during the exercise', check: (s) => !!s.wst.stp.smp && s.wst.stp.smp.t >= (s.scn && s.scn.t0 !== undefined ? s.scn.t0 : 0) },
+  { id: 'edg_ready', grp: 'Electrical', text: 'Emergency generator ready for a black-out: AUTO STAND-BY, no start failure, fuel valve open, no air in the fuel system, battery above 24 V', check: (s) => { const e = s.el.edg; return !!e.auto && !e.fail && !e.air && !!s.v.edgFuel && e.vb > 24; } },
+  { id: 'edg_tested', grp: 'Electrical', text: 'Emergency generator: on load within 45 s at the last black-out or black-out test', check: (s) => s.el.edg.tConn > 0 && s.el.edg.tConn <= EMG.tConnMax },
+  { id: 'edg_acc_full', grp: 'Electrical', text: 'Emergency generator: accumulator of the hydraulic starter at 190 bar or more', check: (s) => s.el.edg.acc >= 190 },
+  { id: 'edg_fuel_ok', grp: 'Electrical', text: 'Emergency generator: fuel tank above its low level alarm', check: (s) => s.el.edg.fuel >= EMG.fuelAl },
   { id: 'ins450', grp: 'Electrical', text: 'Insulation of the 450 V system at least', p: 'num', unit: 'MΩ', def: 1, check: (s, v) => s.ins.r450 >= v },
   { id: 'ins220', grp: 'Electrical', text: 'Insulation of the 220 V system at least', p: 'num', unit: 'MΩ', def: 1, check: (s, v) => s.ins.r220 >= v },
   { id: 'motor_iso', grp: 'Electrical', text: 'Isolated and locked off:', p: 'motor', def: 'ltp1', check: (s, v) => !!s.m[v].iso },
@@ -106,6 +122,14 @@ export const CONDITIONS = [
   { id: 'ege_no_fire', grp: 'Auxiliaries', text: 'Economiser: no soot fire, gas outlet not above the inlet', check: (s) => !s.stm.ege.lit && s.stm.ege.fire < 0.05 },
   { id: 'ege_circ_ok', grp: 'Auxiliaries', text: 'Economiser: circulation in service, tubes wetted', check: (s) => s.stm.ege.flow >= EG.flowLow && s.stm.ege.wet > 0.9 },
   { id: 'ege_tight', grp: 'Auxiliaries', text: 'Economiser: no boiler water lost into the gas side', check: (s) => s.stm.ege.mLeak < 0.01 },
+  { id: 'ows_full', grp: 'Auxiliaries', text: 'Oily water separator full of water', check: (s) => s.ows.fill >= 1 },
+  { id: 'ows_tested', grp: 'Auxiliaries', text: '15 ppm alarm tested: the three-way valve changes over', check: (s) => s.ows.testN >= 1 && !s.ows.testFail },
+  { id: 'ows_alarm_ready', grp: 'Auxiliaries', text: '15 ppm alarm in service: sample valve open, flushing water shut, no fault', check: (s) => !!s.v.owsSmp && !s.v.owsFlush && s.ows.st !== 2 },
+  { id: 'ows_coal_ok', grp: 'Auxiliaries', text: 'Oily water separator: coalescer pressure loss below its alarm', check: (s) => s.ows.dp < OW.dpAl },
+  { id: 'ca_ok', grp: 'Compressed air', text: 'Control air at 6.8 bar or more', check: (s) => s.air.pCtl >= 6.8 },
+  { id: 'ca_station_normal', grp: 'Compressed air', text: 'Control air reducing station normal: both reducing valves open, emergency supply shut', check: (s) => !!s.v.caRv1 && !!s.v.caRv2 && !s.v.caEm && !!s.v.airCtl },
+  { id: 'ca_dry', grp: 'Compressed air', text: 'Control air lines dry, dew point below the coldest line', check: (s) => s.air.ca.slug < 0.02 && s.air.dew <= s.air.ca.tLine },
+  { id: 'ca_filter_ok', grp: 'Compressed air', text: 'Control air filter: pressure loss below its alarm', check: (s) => s.air.ca.dpF < CA.dpAl },
   { id: 'lt_at_sp', grp: 'Auxiliaries', text: 'LT cooling water within 1 °C of its set point', check: (s) => Math.abs(s.lt.tSup - s.ctl.ltT.sp) < 1 },
   { id: 'fm_deck_ok', grp: 'Auxiliaries', text: 'Fire main: 5 bar or more in the deck main', check: (s) => s.fm.pDeck >= 5 },
   { id: 'fm_efp_alone', grp: 'Auxiliaries', text: 'Emergency fire pump supplying the deck main with the engine room section isolated', check: (s) => !!s.m.efp.on && !(s.v.fmIsoEr > 0) && s.fm.prime >= 1 && s.fm.pDeck >= 5 },

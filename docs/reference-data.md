@@ -52,7 +52,7 @@ screens is about 5 % higher).
 | Scavenge air cooler heat, sensible kW | 206 / 270 (−24 %) | 988 / 1 060 (−7 %) | 1 996 / 2 280 (−12 %) | 2 847 / 3 190 (−11 %) | none stated |
 | Jacket water heat kW | 553 / 580 (−5 %) | 809 / 820 (−1 %) | 1 029 / 1 070 (−4 %) | 1 297 / 1 310 (−1 %) | +10 / −15 % |
 | Lubricating oil heat kW | 288 / 310 (−7 %) | 434 / 440 (−1 %) | 571 / 560 (+2 %) | 661 / 690 (−4 %) | ±10 % |
-| Steam from the exhaust gas boiler kg/h | 558 / 710 (−21 %) | 670 / 930 (−28 %) | 729 / 900 (−19 %) | 1 725 / 2 100 (−18 %) | guidance figure |
+| Steam from the exhaust gas boiler kg/h | 560 / 710 (−21 %) | 683 / 930 (−27 %) | 730 / 900 (−19 %) | 1 725 / 2 100 (−18 %) | guidance figure |
 <!-- /table:iso -->
 
 **Tropical conditions** – air 45 °C, 60 % relative humidity, scavenge air coolant 36 °C
@@ -85,11 +85,11 @@ were not used to set the model: they are a check of it.
 | Air consumption kg/s | 6.8 / 6.9 (−1 %) | 11.6 / 11.8 (−1 %) | 16.0 / 17.2 (−7 %) | 19.4 / 20.1 (−4 %) |
 | Scavenge air pressure bar abs | 1.42 / 1.48 (−4 %) | 2.27 / 2.25 (+1 %) | 3.20 / 3.27 (−2 %) | 3.86 / 3.94 (−2 %) |
 | Scavenge air temperature °C | 17 / 18 | 14 / 14 | 18 / 19 | 22 / 23 |
-| Scavenge air cooler heat, sensible kW | 198 / 270 (−27 %) | 960 / 1 040 (−8 %) | 1 945 / 2 230 (−13 %) | 2 796 / 3 130 (−11 %) |
+| Scavenge air cooler heat, sensible kW | 198 / 270 (−27 %) | 960 / 1 040 (−8 %) | 1 946 / 2 230 (−13 %) | 2 796 / 3 130 (−11 %) |
 | Jacket water heat kW | 539 / 570 (−6 %) | 793 / 810 (−2 %) | 1 013 / 1 050 (−4 %) | 1 274 / 1 290 (−1 %) |
 | Lubricating oil heat kW | 288 / 310 (−7 %) | 433 / 430 (+1 %) | 571 / 550 (+4 %) | 660 / 690 (−4 %) |
 | Condensate from the air cooler t/24 h | 0.0 / 0.0 | 0.0 / 0.5 | 0.6 / 1.3 | 0.0 / 1.7 |
-| Steam from the exhaust gas boiler kg/h | 402 / 440 (−9 %) | 376 / 560 (−33 %) | 239 / 400 (−40 %) | 1 245 / 1 540 (−19 %) |
+| Steam from the exhaust gas boiler kg/h | 405 / 440 (−8 %) | 376 / 560 (−33 %) | 240 / 400 (−40 %) | 1 245 / 1 540 (−19 %) |
 <!-- /table:cold -->
 
 First figure: simulator; second: maker. The present figures are printed by `node tools/reference.mjs`;
@@ -255,16 +255,16 @@ Simulator at five loads (`node tools/reference.mjs`; the sets share the load equ
 <!-- table:gen -->
 | Engine load | 25 % | 50 % | 75 % | 85 % | 100 % | Published, full load |
 |---|---|---|---|---|---|---|
-| Electrical output kW | 236 | 472 | 707 | 801 | 945 |  |
-| Fuel consumption g/kWh (simulator / published) | 224.2 / 219.6 (+2.1 %) | 198.5 / 194.5 (+2.1 %) | 192.0 / 188.2 (+2 %) | 192.1 / 188.3 (+2 %) | 192.1 / 188.3 (+2 %) | tolerance +5 % |
+| Electrical output kW | 236 | 472 | 708 | 802 | 945 |  |
+| Fuel consumption g/kWh (simulator / published) | 224.1 / 219.6 (+2.1 %) | 198.5 / 194.5 (+2 %) | 192.0 / 188.2 (+2 %) | 192.1 / 188.3 (+2 %) | 192.1 / 188.3 (+2 %) | tolerance +5 % |
 | Lubricating oil pressure bar | 4.2 | 4.1 | 4.1 | 4.1 | 4.0 | 3.1 to 4.5 |
 | Lubricating oil at the engine inlet °C | 62 | 64 | 66 | 67 | 68 | 50 to 72 |
 | Cooling water at the engine outlet °C | 79 | 81 | 82 | 82 | 83 | 70 to 85 |
-| Exhaust gas after the cylinders °C | 237 | 293 | 349 | 372 | 405 | 315 to 430 |
-| Exhaust gas after the turbocharger °C | 220 | 250 | 281 | 292 | 310 | 305 to 385 |
-| Charge air pressure bar | 0.51 | 1.11 | 1.78 | 2.04 | 2.43 | 2.2 to 2.7 |
+| Exhaust gas after the cylinders °C | 236 | 292 | 349 | 371 | 405 | 315 to 430 |
+| Exhaust gas after the turbocharger °C | 220 | 250 | 280 | 292 | 310 | 305 to 385 |
+| Charge air pressure bar | 0.51 | 1.12 | 1.78 | 2.04 | 2.43 | 2.2 to 2.7 |
 | Charge air temperature °C | 44 | 47 | 49 | 50 | 52 | 35 to 55 |
-| Heat to the cooling water kW | 177 | 308 | 428 | 489 | 574 | coolers 901 kW at 100 % |
+| Heat to the cooling water kW | 178 | 309 | 430 | 491 | 575 | coolers 901 kW at 100 % |
 <!-- /table:gen -->
 
 - **Heat to the cooling water.** The publication gives the capacities of the coolers (cylinder

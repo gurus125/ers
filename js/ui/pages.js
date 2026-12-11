@@ -2,6 +2,8 @@
 import { overview, ecr, cylinders, turbo } from './pages/propulsion.js';
 import { cooling, jacket, lube, fuel, transfer } from './pages/systems1.js';
 import { air, steam, bilge, safety, waste } from './pages/systems2.js';
+import { incin } from './pages/incin.js';
+import { sewage } from './pages/sewage.js';
 import { msb, esb } from './pages/power.js';
 import { session, alarms, trends, eventLog, instructor, assess, help, logbook } from './pages/info.js';
 import { sgtg, ballast, bunker } from './pages/systems3.js';
@@ -25,6 +27,9 @@ import { jwsys } from './pages/jwsys.js';
 import { fosys } from './pages/fosys.js';
 import { sasys } from './pages/sasys.js';
 import { egesys } from './pages/egesys.js';
+import { owssys } from './pages/owssys.js';
+import { ctlair } from './pages/ctlair.js';
+import { emgen } from './pages/emgen.js';
 import { steering } from './pages/steering.js';
 import { hps } from './pages/hps.js';
 import { shaft } from './pages/shaft.js';
@@ -59,6 +64,7 @@ export const PAGES = [
   P('voyage', 'Propulsion', 'Voyage & energy efficiency', voyage),
   P('msb', 'Electrical', 'Main switchboard', msb, ['ELEC']),
   P('esb', 'Electrical', 'Emergency & distribution', esb),
+  P('emgen', 'Electrical', 'Emergency generator: engine, starting, room', emgen, ['ELEC']),
   P('sgtg', 'Electrical', 'Shaft & turbo generator', sgtg),
   P('dglocal', 'Electrical', 'Generator engines (local)', dglocal),
   P('eltest', 'Electrical', 'Insulation & protection', eltest),
@@ -74,6 +80,7 @@ export const PAGES = [
   P('transfer', 'Systems', 'Fuel transfer & purifiers', transfer),
   P('separator', 'Systems', 'Fuel separators', separator),
   P('air', 'Systems', 'Compressed air', air, ['AIR']),
+  P('ctlair', 'Systems', 'Control air: reducing station, drier, consumers', ctlair, ['AIR']),
   P('compressor', 'Systems', 'Starting air compressors', compressor),
   P('steam', 'Systems', 'Steam plant', steam, ['STEAM']),
   P('boiler', 'Systems', 'Boiler combustion', boiler),
@@ -81,9 +88,12 @@ export const PAGES = [
   P('egesys', 'Systems', 'Exhaust gas economiser: soot & circulation', egesys, ['STEAM']),
   P('lab', 'Systems', 'Water treatment & laboratory', lab),
   P('bilge', 'Systems', 'Bilge & OWS', bilge, ['AUX']),
+  P('owssys', 'Systems', 'Oily water separator: 15 ppm alarm', owssys, ['AUX']),
   P('orb', 'Systems', 'Oil Record Book', orb),
   P('steering', 'Systems', 'Steering gear', steering),
   P('waste', 'Systems', 'Sewage & incinerator', waste),
+  P('sewage', 'Systems', 'Sewage treatment plant: chambers, dosing, holding tank, sample', sewage, ['AUX']),
+  P('incin', 'Systems', 'Incinerator: waste oil tank, furnace, flue gas', incin, ['AUX']),
   P('ballast', 'Systems', 'Ballast & water treatment', ballast),
   P('bunker', 'Systems', 'Bunkering & deck machinery', bunker),
   P('igs', 'Systems', 'Inert gas & cargo discharge', inertgas),

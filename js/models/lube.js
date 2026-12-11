@@ -9,6 +9,7 @@
 //  reserve the excess ash builds deposits on the piston top land.
 //  Screw pumps with relief valve; engine inlet pressure depends on flow and oil viscosity
 //  (Walther viscosity-temperature equation); oil cooler by epsilon-NTU with three-way valve.
+import { actuate } from './ctlair.js';
 import { clamp, lag, pid, newCtl, hxEff, sat01 } from '../core/util.js';
 import { CP_LO, loVisc, hfg, tSat } from '../core/props.js';
 import { ME } from './mainengine.js';
@@ -69,7 +70,8 @@ export function stepLube(s, dt) {
   // ---- thermal ----
   const cOil = lo.flow * CP_LO;
   const x = pid(s.ctl.loT, lo.tIn, dt, { kp: 0.08, ti: 50, rev: true });
-  const hx = hxEff(170e3 * (1 - 0.7 * (f.loc_foul || 0)), cOil * x, s.lt.cLoc);
+  const xl = actuate(s, 'lo', x, 1, dt);
+  const hx = hxEff(170e3 * (1 - 0.7 * (f.loc_foul || 0)), cOil * xl, s.lt.cLoc);
   const qc = hx.eps * hx.cmin * (lo.tSump - s.lt.tSup);
   lo.qCool = Math.max(qc, 0);
   const tAfter = cOil > 500 ? lo.tSump - lo.qCool / cOil : lo.tSump;

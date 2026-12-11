@@ -2,6 +2,7 @@
 //  Hydraulics: centrifugal pump curves against quadratic system resistance.
 //  Thermal: lumped water inventories, counter-flow heat exchangers by the epsilon-NTU method,
 //  three-way temperature control valves driven by PI controllers.
+import { actuate } from './ctlair.js';
 import { clamp, lag, pid, newCtl, pumpSys, hxEff, sat01 } from '../core/util.js';
 import { CP_W, CP_SW, CP_LO, hfg, tSat } from '../core/props.js';
 import { MOTORS } from '../core/plant.js';
@@ -115,9 +116,10 @@ export function stepCooling(s, dt) {
   // three-way valve: share of the LT water sent through the coolers. With a failed actuator it stays where it is,
   // until it is moved by its handwheel.
   const x = pid(s.ctl.ltT, lt.tSup, dt, { kp: 0.06, ti: 40, rev: true });
-  if (!f.lt_valve_stuck && !lt.hand) lt.xHold = x;
+  const xa = actuate(s, 'lt', x, 1, dt);                               // pneumatic actuator: full cooling without air
+  if (!f.lt_valve_stuck && !lt.hand) lt.xHold = xa;
   const nF = (vF[0] > 0.05 ? 1 : 0) + (vF[1] > 0.05 ? 1 : 0);
-  const xe = nF ? clamp(lt.hand ? lt.xHand : f.lt_valve_stuck ? lt.xHold : x, 0, 1) : 0;
+  const xe = nF ? clamp(lt.hand ? lt.xHand : f.lt_valve_stuck ? lt.xHold : xa, 0, 1) : 0;
   lt.x = xe;
 
   // central coolers: two plate coolers in parallel on both sides
@@ -182,7 +184,7 @@ export function stepCooling(s, dt) {
   ht.tAfterFwg = tAf;
   // jacket water cooler with three-way valve controlling the engine outlet temperature
   const xh = pid(s.ctl.htT, ht.tOut, dt, { kp: 0.05, ti: 90, rev: true });
-  const xhe = f.ht_valve_stuck ? Math.min(xh, 0.05) : xh;
+  const xhe = f.ht_valve_stuck ? Math.min(xh, 0.05) : actuate(s, 'ht', xh, 1, dt);
   const hx = hxEff(120e3 * (1 - 0.6 * (f.jwc_foul || 0)), cHt * xhe, lt.cJwc);
   const qJwc = hx.eps * hx.cmin * (tAf - lt.tSup);
   ht.qJwc = Math.max(qJwc, 0);

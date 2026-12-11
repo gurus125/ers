@@ -1,6 +1,7 @@
 // Scripted watch-keeper: brings the plant from dead ship to full sea speed using only the
 // normal operator commands. Used for automated testing and to generate the initial conditions.
 import { TELEGRAPH } from './plant.js';
+import { sewageInService } from '../models/sewage.js';
 
 /** Run until cond(s) is true or timeout [s]; returns elapsed simulated seconds (or -1 on timeout). */
 export function until(sim, cond, timeout, chunk = 1) {
@@ -13,7 +14,7 @@ export const STAGES = {
   /** Dead ship -> one generator on the board, basic services running. */
   power(sim) {
     const s = sim.s;
-    sim.edg('start'); until(sim, (x) => x.el.edg.phase === 'run', 30);
+    sim.edg('start'); until(sim, (x) => x.el.edg.phase === 'run' && !!x.el.edg.ready, 30);
     sim.edg('close'); sim.run(2);
     sim.motor('eac', 'start'); sim.valve('airEmOut', 1); sim.valve('airDg', 0);
     until(sim, (x) => x.air.pEm > 16, 1800);
@@ -23,7 +24,7 @@ export const STAGES = {
     sim.edg('auto'); sim.run(20);
     for (const id of ['swp1', 'ltp1', 'erf1', 'erf2', 'hwcp']) sim.motor(id, 'start');
     sim.set('dw.sel', 1, 'Hydrophore: pump 1 duty, pump 2 stand-by'); sim.set('dw.uv', 1, 'Fresh water steriliser ON'); sim.set('dw.elh', 1, 'Calorifier electric heater AUTO');
-    sim.motor('sewb', 'start'); sim.set('wst.sewAuto', 1, 'Sewage discharge pump AUTO');
+    sim.motor('sewb', 'start'); sim.motor('sewd', 'start'); sim.set('wst.sewAuto', 1, 'Sewage discharge pump AUTO');
     sim.motor('dsp', 'start');                            // the deck water seal is supplied at all times
     sim.motor('acf', 'start'); sim.set('ac.sw', 1, 'Air conditioning plant ON');
     sim.motor('swp2', 'stby'); sim.motor('ltp2', 'stby');
@@ -38,11 +39,11 @@ export const STAGES = {
     sim.set('ctl.blrLvl.auto', 0, 'Boiler level controller MANUAL'); sim.set('ctl.blrLvl.out', 0, 'Boiler feed valve shut');
     sim.motor('bfw1', 'start'); sim.motor('bfw2', 'stby');
     sim.set('stm.brn.auto', 1, 'Boiler burner AUTO'); sim.set('stm.brn.sw', 1, 'Boiler burner ON');
-    sim.s.wst.bio = 1;                                    // the sewage plant has been in service for days
+    sewageInService(sim.s);                               // the sewage plant has been in service for days
     until(sim, (x) => x.stm.p > 1, 7200, 5); sim.valve('stmVent', 0);
     until(sim, (x) => x.stm.p > 4, 7200, 5); sim.valve('stmMain', 1);
     sim.set('ctl.blrLvl.auto', 1, 'Boiler level controller AUTO');
-    for (const v of ['stmSett', 'stmServ', 'stmBunk', 'stmTrace', 'stmPur', 'stmLoPur', 'stmFoH']) sim.valve(v, 1);
+    for (const v of ['stmSett', 'stmServ', 'stmBunk', 'stmTrace', 'stmPur', 'stmLoPur', 'stmFoH', 'incHeat']) sim.valve(v, 1);
     sim.motor('hpur1', 'start'); sim.run(40); sim.valve('hpur1Feed', 1);
     sim.set('fo.ftpAuto', 1, 'HFO transfer pump AUTO');
   },

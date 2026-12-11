@@ -16,15 +16,20 @@ import { newStartAir, stepStartAir, upgradeStartAir } from '../models/startair.j
 import { EG, upgradeEconomiser } from '../models/economiser.js';
 import { upgradeSeparators } from '../models/separator.js';
 import { initAir, stepAir } from '../models/air.js';
+import { upgradeCtlAir } from '../models/ctlair.js';
 import { upgradeCompressors } from '../models/compressor.js';
 import { upgradeFwg } from '../models/fwg.js';
 import { upgradeBoiler } from '../models/boiler.js';
 import { upgradeSteering } from '../models/steering.js';
+import { EMG, initEmGen, upgradeEmGen, startEmGen } from '../models/emgen.js';
+import { upgradeIncin, chargeSolid } from '../models/incin.js';
+import { STP, upgradeSewage, takeSample, sewageInService } from '../models/sewage.js';
 import { newHps, stepHps, upgradeHps } from '../models/hps.js';
 import { initShaft, stepShaft, upgradeShaft } from '../models/shaft.js';
 import { initFiremain, stepFiremain, upgradeFiremain } from '../models/firemain.js';
 import { initSteam, stepSteam, burnerReset } from '../models/steam.js';
 import { initAux, initWaste, stepAux } from '../models/aux.js';
+import { initOws, stepOws, upgradeOws } from '../models/owsep.js';
 import { initPTO, sgCmd, tgCmd } from '../models/pto.js';
 import { initHull, stepHull, bunkerCmd } from '../models/hull.js';
 import { initEmission, stepEmission } from '../models/emission.js';
@@ -56,8 +61,8 @@ export function coldState() {
   };
   for (const id in MOTORS) s.m[id] = newMotor();
   s.al = initAlarms(); initWatch(s);
-  s.me = initME(); s.mec = initMEC(); s.ship = initShip(); s.el = initEL(); s.el.edg.auto = 0;
-  initSteam(s); initAux(s); initWaste(s); initCooling(s); initLube(s); initFuel(s); initAir(s); initPTO(s); initHull(s); initEmission(s); initInertGas(s); initInsul(s); initHvac(s); initDomestic(s); initProvision(s); initVoyage(s); initMaint(s); initChem(s); initOrb(s);
+  s.me = initME(); s.mec = initMEC(); s.ship = initShip(); s.el = initEL(); s.el.edg.auto = 0; initEmGen(s);
+  initSteam(s); initAux(s); initOws(s); initWaste(s); initCooling(s); initLube(s); initFuel(s); initAir(s); initPTO(s); initHull(s); initEmission(s); initInertGas(s); initInsul(s); initHvac(s); initDomestic(s); initProvision(s); initVoyage(s); initMaint(s); initChem(s); initOrb(s);
   s.hps = newHps();
   initShaft(s);
   initFiremain(s);
@@ -83,10 +88,10 @@ export class Sim {
     stepWatch(s, dt);
     stepAlarms(s, dt, this.log);
     stepMEC(s, dt);
-    stepEL(s, dt);
+    stepEL(s, dt, this.log);
     stepInsul(s, dt, this.log);
     this.standby(dt);
-    stepAir(s, dt);
+    stepAir(s, dt, this.log);
     stepCooling(s, dt);
     stepLube(s, dt);
     stepShaft(s, dt);
@@ -95,6 +100,7 @@ export class Sim {
     stepSteam(s, dt, this.log);
     stepFiremain(s, dt);
     stepAux(s, dt);
+    stepOws(s, dt, this.log);
     stepHvac(s, dt);
     stepDomestic(s, dt);
     stepProvision(s, dt);
@@ -201,15 +207,40 @@ export class Sim {
   }
   edg(op) {
     const el = this.s.el, e = el.edg;
-    if (op === 'start') { if (e.phase === 'stop') { e.phase = 'start'; e.t = 0; e.fail = 0; } }
-    else if (op === 'stop') { e.phase = 'stop'; e.cb = 0; }
-    else if (op === 'close') { if (e.phase === 'run' && !(el.tie && el.bus.live)) { el.tie = 0; e.cb = 1; } }
+    let r = '';
+    if (op === 'start') r = e.seized ? 'engine seized' : startEmGen(this.s, 'batt');
+    else if (op === 'hstart') r = e.seized ? 'engine seized' : startEmGen(this.s, 'hyd');
+    else if (op === 'stop') { e.phase = 'stop'; e.cb = 0; e.em = 0; }
+    else if (op === 'reset') { e.fail = e.seized ? 1 : 0; e.trip = e.seized ? e.trip : ''; }
+    else if (op === 'pump') e.pumpT = EMG.pumpT;
+    else if (op === 'prime') e.primeT = EMG.primeT;
+    else if (op === 'louvre') e.louvHand = e.louvHand ? 0 : 1;
+    else if (op === 'test') { if (e.test) e.test = 0; else if (!e.auto) r = 'only in AUTO stand-by'; else { e.test = 1; if (!e.cb) el.tie = 0; } }
+    else if (op === 'close') { if (e.phase === 'run' && e.ready && !(el.tie && el.bus.live)) { el.tie = 0; e.cb = 1; } else r = e.phase !== 'run' ? 'not running' : !e.ready ? 'no voltage' : 'main switchboard feeds the emergency switchboard'; }
     else if (op === 'open') e.cb = 0;
     else if (op === 'auto') e.auto = e.auto ? 0 : 1;
     else if (op === 'tie') { if (!e.cb) el.tie = el.tie ? 0 : 1; }
-    this.log(`ACTION Emergency generator: ${op.toUpperCase()}`, 'action');
+    const name = { hstart: 'HYDRAULIC START', pump: 'hand pump of the accumulator', prime: 'fuel priming pump', louvre: `louvres ${e.louvHand ? 'opened by hand' : 'back to automatic'}`, reset: 'RESET', test: `black-out simulation ${e.test ? 'ON' : 'OFF'}` }[op] || op.toUpperCase();
+    this.log(`ACTION Emergency generator: ${name}${r ? ' -> ' + r : ''}`, 'action');
+    return r;
   }
-  /** Incinerator push buttons: start (pre-purge, burner), stop (cool down on the fan), reset after a trip. */
+  /** Sewage treatment plant: sample (test kit), refill (dosing tank), dose+ / dose- (stroke of the dosing pump). */
+  sewage(op) {
+    const p = this.s.wst.stp;
+    if (op === 'sample') {
+      const r = takeSample(this.s);
+      this.log(`ACTION Sewage plant sample: oxygen ${r.o2} mg/l, solids ${r.tss} mg/l, BOD ${r.bod} mg/l, coliforms ${r.coli}/100 ml, chlorine ${r.cl} mg/l, settled sludge ${r.sv} ml/l`, 'action');
+      return '';
+    }
+    if (op === 'refill') { p.clTank = STP.clCap; this.log('ACTION Sewage plant: dosing tank filled with fresh solution', 'action'); return ''; }
+    if (op === 'dose+' || op === 'dose-') {
+      p.set = Math.min(1, Math.max(0, +(p.set + (op === 'dose+' ? 0.02 : -0.02)).toFixed(2)));
+      this.log(`ACTION Sewage plant: dosing pump stroke ${Math.round(100 * p.set)} %`, 'action');
+      return '';
+    }
+    return 'unknown operation';
+  }
+  /** Incinerator: start (pre-purge, burner), stop (cool down on the fan), reset after a trip, charge (one bag of solid waste), air (damper AUTO / MANUAL). */
   incin(op) {
     const inc = this.s.wst.inc, m = this.s.m;
     if (op === 'start') {
@@ -218,6 +249,9 @@ export class Sim {
       m.incf.cmd = 1; m.incf.lost = 0; inc.ph = 'purge'; inc.t = 0;
     } else if (op === 'stop') { if (inc.ph === 'purge' || inc.ph === 'fire') { inc.ph = 'cool'; inc.t = 0; } }
     else if (op === 'reset') { if (inc.trip) { inc.trip = ''; inc.ph = 'cool'; inc.t = 0; } }
+    else if (op === 'charge') { const r = chargeSolid(this.s); this.log(`ACTION Incinerator: solid waste through the sluice${r ? ' -> ' + r : ''}`, 'action'); return r; }
+    else if (op === 'air') { inc.airAuto = inc.airAuto ? 0 : 1; this.log(`ACTION Incinerator: combustion air damper ${inc.airAuto ? 'AUTO' : 'MANUAL'}`, 'action'); return ''; }
+    else return 'unknown command';
     this.log(`ACTION Incinerator: ${op.toUpperCase()}`, 'action');
     return '';
   }
@@ -248,7 +282,7 @@ export class Sim {
     if (s.ver !== VERSION) throw new Error('Snapshot is from a different simulator version');
     // states saved before equipment was added: fill in the new parts in their stopped condition
     for (const id in MOTORS) if (!s.m[id]) s.m[id] = newMotor();
-    if (!s.wst) { initWaste(s); if (s.el.bus.live) { s.m.sewb.cmd = 1; s.wst.sewAuto = 1; s.wst.bio = 1; } }   // plant in service
+    if (!s.wst) { initWaste(s); if (s.el.bus.live) { s.m.sewb.cmd = 1; if (s.m.sewd) s.m.sewd.cmd = 1; s.wst.sewAuto = 1; sewageInService(s); } }   // plant in service
     if (!s.el.sg) initPTO(s);
     if (!s.bal) initHull(s);
     if (!s.egc) initEmission(s);
@@ -282,6 +316,11 @@ export class Sim {
     upgradeFoSys(s);                                                    // states saved before 1.35.0
     upgradeStartAir(s);                                                 // states saved before 1.36.0
     upgradeEconomiser(s);                                               // states saved before 1.37.0
+    upgradeOws(s);                                                      // states saved before 1.38.0
+    upgradeCtlAir(s);                                                  // states saved before 1.39.0
+    upgradeEmGen(s);                                                   // states saved before 1.40.0
+    upgradeSewage(s);                                                  // states saved before 1.42.0
+    upgradeIncin(s);                                                   // states saved before 1.41.0
     if (s.fo.pur[0].n === undefined || s.fo.sett.rho === undefined) upgradeSeparators(s);
     if (s.lo.frf === undefined) upgradeLube(s.lo, s.v);             // states saved before the cylinder oil feed rate control
     if (s.env.rh === undefined) s.env.rh = 60;                      // states saved before air humidity was modelled

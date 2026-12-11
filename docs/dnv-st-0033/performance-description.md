@@ -1,6 +1,6 @@
 # Performance Description and STCW Cross-Reference
 
-*Engine Room Simulator 1.37.0 (2026-12-10) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.42.0 (2026-12-10) · MT TRAINING STAR · two-stroke diesel product tanker*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.3]. It states what the simulator can be used for, within which limits,
@@ -18,12 +18,12 @@ and which STCW competences its exercises address.
 
 ## 2. Capabilities
 
-- Complete plant operation from dead ship to full sea speed and back, with 77 motor starters, 343 alarm points and 60 operating pages.
+- Complete plant operation from dead ship to full sea speed and back, with 79 motor starters, 368 alarm points and 65 operating pages.
 - Deterministic, first-principles models (mass, energy and momentum balances; see the software description) computed with a fixed time step of 0.05 s; time factor 1× to 60×, freeze.
-- 364 malfunctions, with severity where physically meaningful, activated at once, at a set time or from the exercise programme.
-- 46 exercises with briefing, objectives, automatic scoring and debriefing report; 5 initial conditions; snapshots.
+- 393 malfunctions, with severity where physically meaningful, activated at once, at a set time or from the exercise programme.
+- 51 exercises with briefing, objectives, automatic scoring and debriefing report; 5 initial conditions; snapshots.
 - Recording of every exercise with replay at ¼× to 30×, restart from any replay position, recordings saved to a file.
-- Exercise editor: instructors define further exercises (events, objectives, scoring) from a library of 141 plant conditions; they are scored, recorded and reported like the built-in ones.
+- Exercise editor: instructors define further exercises (events, objectives, scoring) from a library of 161 plant conditions; they are scored, recorded and reported like the built-in ones.
 - Classroom network: monitoring and control of all stations by the instructor, text communication, collection of results.
 - Watch team: several stations operate one plant together with roles (control room, engine room, switchboard, bridge, observer); the instructor can join the plant of any station live. Several monitors per station: further windows show and operate the same plant.
 - Bridge end of the propulsion plant: telegraph with reply, sub-telegraph, bridge panel of the remote control, steering stand, group alarm panel; wrong-way alarm; local (emergency) control stand with emergency telegraph for manoeuvring without the remote control.
@@ -95,16 +95,21 @@ and which STCW competences its exercises address.
 | 44. At sea: fuel oil pressure falling and swinging | Operational | 45 min | ● | ○ |  |  |  |
 | 45. Departure: the main engine does not turn on starting air | Operational | 50 min | ● | ○ |  |  |  |
 | 46. At sea: soot fire in the exhaust gas economiser | Operational | 75 min | ● | ○ |  |  |  |
+| 47. At sea: bilge water discharge with 15 ppm equipment that has to be tested first | Operational | 80 min |  | ● |  |  |  |
+| 48. At sea: control air pressure falling | Operational | 60 min | ● |  | ○ |  |  |
+| 49. In port: weekly test of the emergency generator | Operational | 75 min | ○ |  | ● |  |  |
+| 50. At sea: prepare the waste oil and burn it | Operational | 120 min | ○ | ● |  |  |  |
+| 51. At sea: the sewage plant upset | Operational | 90 min | ○ | ● |  |  |  |
 
 ● main competence of the exercise · ○ also exercised
 
 ### Exercises per competence
 
-**Table A-III/1.4 Operate main and auxiliary machinery and associated control systems.** 41 exercises: 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46.
+**Table A-III/1.4 Operate main and auxiliary machinery and associated control systems.** 45 exercises: 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 48, 49, 50, 51.
 
-**Table A-III/1.5 Operate fuel, lubrication, ballast and other pumping systems and associated control systems.** 33 exercises: 2, 3, 5, 6, 10, 13, 14, 15, 17, 18, 21, 22, 24, 25, 26, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46.
+**Table A-III/1.5 Operate fuel, lubrication, ballast and other pumping systems and associated control systems.** 36 exercises: 2, 3, 5, 6, 10, 13, 14, 15, 17, 18, 21, 22, 24, 25, 26, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 50, 51.
 
-**Table A-III/1.6 Operate electrical, electronic and control systems.** 8 exercises: 1, 7, 8, 11, 16, 18, 19, 27.
+**Table A-III/1.6 Operate electrical, electronic and control systems.** 10 exercises: 1, 7, 8, 11, 16, 18, 19, 27, 48, 49.
 
 **Table A-III/2.4 Manage fuel, lubrication and ballast operations.** 5 exercises: 5, 14, 15, 21, 26.
 
@@ -179,5 +184,10 @@ and are not part of the class C / D claim.
 | 44. At sea: fuel oil pressure falling and swinging | Full away at sea | 6 | 105 | 1 |
 | 45. Departure: the main engine does not turn on starting air | Stand-by for departure | 6 | 105 | 1 |
 | 46. At sea: soot fire in the exhaust gas economiser | Full away at sea | 6 | 105 | 1 |
+| 47. At sea: bilge water discharge with 15 ppm equipment that has to be tested first | Full away at sea | 6 | 105 | 1 |
+| 48. At sea: control air pressure falling | Full away at sea | 5 | 105 | 1 |
+| 49. In port: weekly test of the emergency generator | In port - plant warm | 6 | 105 | 1 |
+| 50. At sea: prepare the waste oil and burn it | Full away at sea | 7 | 105 | 1 |
+| 51. At sea: the sewage plant upset | Full away at sea | 6 | 105 | 1 |
 
 The pass mark is 70 %. Briefings, objectives and guidance of every exercise are printed in the instructor guide.

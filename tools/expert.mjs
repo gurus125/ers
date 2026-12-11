@@ -32,7 +32,7 @@ function play(id, script) {
 function orbEnter(sim, k, more = {}) {
   const s = sim.s, op = s.orb.ops.filter((x) => x.k === k).at(-1); if (!op) return;
   const min = (c) => Math.round(c / 60) * 60 % 86400, r3 = (x, d) => +x.toFixed(d);
-  sim.set('orb.req', { op: 'add', k, q: r3(op.q, k === 'inc' ? 3 : k === 'bunk' ? 1 : 2), c0: min(op.c0), c1: min(op.c1), ret: r3(k === 'inc' ? s.fo.sludge : s.blg.hold, 2), grade: op.grade, ...more }, 'Oil Record Book: entry signed');
+  sim.set('orb.req', { op: 'add', k, q: r3(op.q, k === 'inc' || k === 'drain' ? 3 : k === 'bunk' ? 1 : 2), c0: min(op.c0), c1: min(op.c1), ret: r3(k === 'inc' || k === 'drain' ? s.wst.inc.wo.vol : k === 'wo' ? s.fo.sludge : s.blg.hold, 2), grade: op.grade, ...more }, 'Oil Record Book: entry signed');
   sim.run(1);
 }
 
@@ -427,6 +427,57 @@ const PLAYS = {
     for (const [a, b] of [['fsp1', 'fsp2'], ['fcp1', 'fcp2']]) if (sim.s.m[a].on && sim.s.m[b].on) { sim.motor(b, 'stop'); sim.run(3); sim.motor(b, 'stby'); }
     sim.set('mt.req', 'start:fofm', 'Permit to work signed'); wait((s) => !s.f.fo_fm, 1500, 5); sim.run(20);
     sim.valve('foFmByp', 0, 'By-pass of the FO flow meter'); sim.run(120);
+  },
+  sewupset({ sim, at, wait, report }) {
+    at(90); sim.sewage('sample');
+    at(150); sim.valve('sewOvbV', 0, 'Sewage plant overboard discharge valve'); sim.valve('sewHoldV', 1, 'Sewage plant discharge to the holding tank'); report('sew_diff');
+    at(240); sim.motor('sewb', 'stop'); sim.run(5); sim.set('m.sewb.iso', 1, 'Sewage Plant Aeration Blower isolated and locked off');
+    sim.set('mt.req', 'start:sewdiff', 'Permit to work signed'); wait((s) => s.mt.hist.some((r) => r.id === 'sewdiff' && r.res === 'done'), 3000, 5);
+    sim.set('m.sewb.iso', 0, 'Sewage Plant Aeration Blower isolation removed'); sim.motor('sewb', 'start'); sim.run(120); sim.sewage('sample');
+  },
+  incburn({ sim, at, wait, report }) {
+    const inc = sim.s.wst.inc;
+    at(20); sim.valve('slInc', 1, 'Sludge pump discharge to the waste oil tank'); sim.motor('slp', 'start');
+    wait((s) => s.wst.inc.wo.vol >= 0.6, 1500, 2); sim.motor('slp', 'stop'); sim.valve('slInc', 0, 'Sludge pump discharge to the waste oil tank');
+    sim.run(130); orbEnter(sim, 'wo');
+    wait((s) => s.wst.inc.wo.t >= 86 && s.wst.inc.wo.fw >= 0.1, 4000, 5);
+    sim.incin('start');
+    sim.valve('incDrain', 1, 'Drain of the waste oil tank'); wait((s) => s.wst.inc.atDrain === 2, 2400, 1); sim.valve('incDrain', 0, 'Drain of the waste oil tank'); report('inc_water');
+    sim.motor('incm', 'start');
+    wait((s) => s.wst.inc.tFur > 670, 1500, 2); const b0 = inc.burned; sim.set('wst.inc.dose', 50, 'Sludge dosing pump'); sim.motor('incp', 'start');
+    sim.run(130); orbEnter(sim, 'drain');
+    wait((s) => s.wst.inc.burned - b0 >= 0.0215, 3000, 5); sim.motor('incp', 'stop'); sim.run(30); sim.incin('stop');
+    sim.run(130); orbEnter(sim, 'inc');
+    wait((s) => s.wst.inc.ph === 'off', 2400, 5); sim.run(20);
+  },
+  edgready({ sim, at, wait, report }) {
+    const done = (id) => (s) => s.mt.hist.some((r) => r.id === id && r.res === 'done');
+    at(20); sim.valve('edgFuel', 1, 'Quick-closing valve of the emergency generator fuel tank'); sim.edg('auto');
+    sim.edg('start'); wait((s) => !!s.el.edg.fail, 90, 1); report('edg_batt'); sim.edg('reset');
+    sim.edg('pump'); sim.run(32); sim.edg('hstart'); wait((s) => !!s.el.edg.ready, 30, 1);
+    sim.edg('tie'); sim.run(2); sim.edg('close'); sim.run(310); sim.edg('open'); sim.run(1); sim.edg('tie'); sim.run(5); sim.edg('stop'); sim.run(10);
+    sim.set('mt.req', 'start:edgbatt', 'Permit to work signed'); wait(done('edgbatt'), 3600, 5); sim.run(5);
+    sim.edg('start'); wait((s) => !!s.el.edg.ready, 30, 1); sim.run(30); sim.edg('stop'); sim.run(10);
+    sim.edg('pump'); sim.run(32); sim.edg('pump'); sim.run(32); sim.edg('auto'); sim.run(30);
+  },
+  ctlairloss({ sim, at, wait, report }) {
+    const done = (id) => (s) => s.mt.hist.some((r) => r.id === id && r.res === 'done');
+    wait((s) => s.air.pCtl < 6.7, 900, 2); sim.valve('caRv2', 1, 'Isolating valve of No.2 control air reducing valve'); sim.run(30); report('ca_rv1');
+    sim.valve('caRv1', 0, 'Isolating valve of No.1 control air reducing valve');
+    sim.set('mt.req', 'start:carv1', 'Permit to work signed'); wait(done('carv1'), 1800, 5); sim.run(5);
+    sim.valve('caRv1', 1, 'Isolating valve of No.1 control air reducing valve'); sim.run(120);
+  },
+  owsvalve({ sim, at, wait, report }) {
+    const done = (id) => (s) => s.mt.hist.some((r) => r.id === id && r.res === 'done');
+    at(20); sim.motor('owsp', 'start'); sim.run(15); sim.set('ows.test', 30, '15 ppm alarm: test'); sim.run(35); report('ows_3way');
+    sim.motor('owsp', 'stop'); sim.run(3); sim.set('m.owsp.iso', 1, 'Oily Water Separator Pump: isolated and locked off');
+    sim.set('mt.req', 'start:ows3w', 'Permit to work signed'); wait(done('ows3w'), 1800, 5); sim.run(5);
+    sim.set('m.owsp.iso', 0, 'Oily Water Separator Pump: lock removed'); sim.motor('owsp', 'start'); sim.run(15);
+    sim.set('ows.test', 30, '15 ppm alarm: test'); sim.run(40);
+    sim.valve('owsOvb', 1); const o1 = sim.s.blg.ovb;
+    wait((s) => s.blg.ovb - o1 >= 0.55, 4200, 5);
+    sim.motor('owsp', 'stop'); sim.valve('owsOvb', 0); sim.run(130);
+    orbEnter(sim, 'ows'); orbEnter(sim, 'fail', { txt: 'three-way valve did not change over on test; overhauled, tested' });
   },
   sootfire({ sim, at, wait, report }) {
     wait((s) => s.al.st['EGE-TH'] && s.al.st['EGE-TH'].a, 600, 2); sim.run(20); report('ege_fire');

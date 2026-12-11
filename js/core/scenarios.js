@@ -255,7 +255,7 @@ export const SCENARIOS = [
   {
     id: 'marpol', title: '13. Pollution prevention watch: bilge, sludge and sewage', level: 'Operational', ic: 'sea', minutes: 75, stcw: 'A-III/1 · MARPOL Annex I, IV, VI',
     brief: 'Sea passage, en route and outside special areas. The bilge wells and the bilge holding tank are high and the sludge tank needs to be reduced. Pump the wells to the holding tank, discharge at least 1 m³ through the 15 ppm oily water separator, and incinerate at least 15 litres of sludge. Keep the sewage treatment plant in service. Nothing may go overboard except through the approved equipment. Use time acceleration.',
-    hints: ['Bilge: open the well suctions, run the bilge pump to the holding tank; then OWS pump and overboard valve. Stop and close when finished.', 'Incinerator: START, wait for the furnace to pass 650 °C, then start the sludge dosing pump. Hold 850–1150 °C.', 'Oil Record Book: note the counters and the time before and after each operation. Enter the transfer of the wells (D 15.3), the discharge overboard (D 15.1) and the incineration (C 12.3) when each is finished; a wrong entry is struck through and written again.', 'Stop the incinerator with STOP and leave the fan to cool the furnace – it stops by itself below 180 °C.', 'A sewage plant without air loses its bacteria: restart the aeration blower promptly after any stop.'],
+    hints: ['Bilge: open the well suctions, run the bilge pump to the holding tank; then OWS pump and overboard valve. Stop and close when finished.', 'Incinerator: the waste oil tank is ready (warm, water drained). START, wait for the furnace to pass 650 °C, then start the sludge dosing pump. Hold 850–1150 °C. The quantity retained for the Oil Record Book is that of the waste oil tank.', 'Oil Record Book: note the counters and the time before and after each operation. Enter the transfer of the wells (D 15.3), the discharge overboard (D 15.1) and the incineration (C 12.3) when each is finished; a wrong entry is struck through and written again.', 'Stop the incinerator with STOP and leave the fan to cool the furnace – it stops by itself below 180 °C.', 'A sewage plant without air loses its bacteria: restart the aeration blower promptly after any stop.'],
     setup: (sim) => { const s = sim.s; s.blg.wFwd = 0.9; s.blg.wAftP = 1.1; s.blg.wAftS = 1.0; s.blg.hold = 14; s.fo.sludge = 4.5; s.wst.sew = 2.75; },
     events: [{ at: 300, run: (sim) => { sim.s.m.sewb.trip = 1; sim.log('EVENT  Sewage plant aeration blower tripped on overload', 'alarm'); } }],
     tasks: [
@@ -1192,6 +1192,158 @@ export const SCENARIOS = [
       { text: 'Fire out, gas outlet below 200 °C, tubes not damaged', pts: 15, from: 180, check: (s) => !!s.scn.seen && !s.stm.ege.lit && s.stm.tEgeOut < 200 && !s.stm.ege.dmg && s.mec.state === 'stop' },
       { text: 'Economiser washed under a permit before the engine is used again', pts: 20, from: 180, check: (s) => !!s.scn.seen && jobDone('egewash')(s) && !s.stm.ege.dmg },
       { text: 'Steam kept by the oil-fired boiler: 5 bar or more when the washing is finished', pts: 15, from: 180, check: (s) => !!s.scn.seen && jobDone('egewash')(s) && s.stm.p >= 5 },
+    ],
+  },
+  {
+    id: 'owsvalve', title: '47. At sea: bilge water discharge with 15 ppm equipment that has to be tested first', level: 'Operational', ic: 'sea', minutes: 80,
+    stcw: 'A-III/1 · ensure compliance with pollution prevention requirements · operate pumping systems and associated control systems',
+    brief: 'Sea passage, well clear of the land and outside special areas. The bilge holding tank stands at 16 m³ and the chief engineer wants it down before the coast: discharge at least half a cubic metre through the 15 ppm equipment. The separator was last used three weeks ago. The bridge has warned that the ship will alter course during your watch and roll for a few minutes. Whatever happens, nothing above 15 ppm goes overboard, and the Oil Record Book says what was done.',
+    hints: [
+      'Page "Oily water separator: 15 ppm alarm". Equipment that has stood for weeks is tested before the overboard valve is opened: pump running, overboard valve shut, TEST.',
+      'The test simulates an oil content above the limit. The three-way valve must go to recirculation. If it stays to overboard, the 15 ppm alarm protects nothing.',
+      'A valve that does not change over is a failure of the oil filtering equipment: stop, lock the pump off, have the valve overhauled under a permit, and enter the failure (code F) with its reason.',
+      'After a repair the test is made again.',
+      'Rolling stirs up the holding tank. The oil content at the meter rises, the alarm comes, and the water is returned until the tank has settled. That takes a quarter of an hour or more; nothing has to be done but wait.',
+      'Never open the clean water filling or the flushing water to get the reading down.',
+    ],
+    setup: (sim) => { const s = sim.s; s.blg.hold = 16; s.ows.oilH = 0.12; s.ows.cell = 0.05; sim.fault('ows_3way', 1); },
+    tick: (sim, st) => {
+      const s = sim.s, o = s.ows, c = s.scn;
+      if (c.o0 === undefined) c.o0 = s.blg.ovb;
+      if (!c.pre && o.testN + o.testFail > 0 && s.blg.ovb - c.o0 < 0.005) c.pre = 1;
+      if (c.n1 === undefined && s.mt.hist.some((r) => r.id === 'ows3w' && r.res === 'done')) { c.n1 = o.testN; c.o1 = s.blg.ovb; }
+      if (!c.roll && s.blg.ovb - c.o0 > 0.02) { c.roll = s.t + 15; }
+      if (c.roll && s.t >= c.roll && s.t < c.roll + 240) { if (!st.msg) { st.msg = 1; sim.log('BRIDGE Altering course now. She will roll for a few minutes.', 'msg'); } o.stir = Math.max(o.stir, 1800); }
+    },
+    diag: ['ows_3way'],
+    tasks: [
+      { text: '15 ppm alarm tested with the pump running before anything went overboard', pts: 20, check: (s) => s.scn.pre === 1 },
+      { text: 'Nothing above 15 ppm overboard, nothing diluted', pts: 20, maintain: true, check: (s) => !s.blg.illegal },
+      { text: 'Three-way valve overhauled under a permit to work', pts: 20, check: jobDone('ows3w') },
+      { text: 'Test repeated after the repair: the valve goes to recirculation', pts: 10, check: (s) => s.scn.n1 !== undefined && s.ows.testN > s.scn.n1 },
+      { text: 'At least 0.5 m³ discharged below 15 ppm after the repair', pts: 15, check: (s) => s.scn.o1 !== undefined && s.blg.ovb - s.scn.o1 >= 0.5 },
+      { text: 'Separator stopped and overboard valve shut; Oil Record Book: the discharge and the failure of the equipment entered, no wrong entry left standing', pts: 15, check: (s) => !s.m.owsp.on && !s.v.owsOvb && orbOk('ows', 'fail')(s) },
+    ],
+  },
+  {
+    id: 'ctlairloss', title: '48. At sea: control air pressure falling', level: 'Operational', ic: 'sea', minutes: 60,
+    stcw: 'A-III/1 · operate main and auxiliary machinery and associated control systems · maintain a safe engineering watch · A-III/2 · detect and identify the cause of machinery malfunctions',
+    brief: 'Sea passage at full speed, unmanned machinery space routines. The control air reducing station was overhauled in the last port. Keep the watch. The plant hangs on its control air: the temperature control valves, the fuel oil heater, the start of the main engine and the air spring of its exhaust valves. Whatever happens, the main engine is not to slow down.',
+    hints: [
+      'Page "Control air". A watchkeeper who looks at the reducing station at the start of the watch sees which valve supplies the plant and whether the stand-by valve could take over.',
+      'Pressure falling with the starting air receivers full is a matter of supply, not of consumption: supply and consumption are shown beside the receiver.',
+      'The stand-by reducing valve takes over by itself half a bar lower, but only if its isolating valve is open. The emergency supply from the emergency air receiver is the last resort.',
+      'The alarm comes at 5.5 bar, six minutes after the supply has gone. From there it is about five minutes to the slow-down from the air spring of the exhaust valves.',
+      'A reducing valve is overhauled with its isolating valve shut and a permit to work. Afterwards the station is put back as it should be: duty valve supplying, stand-by valve open, emergency supply shut.',
+    ],
+    setup: (sim) => { sim.s.v.caRv2 = 0; },
+    events: [{ at: 240, run: fault('ca_rv1') }],
+    tick: (sim) => { const s = sim.s; if (s.f.ca_rv1) s.scn.f = 1; },
+    diag: ['ca_rv1'],
+    tasks: [
+      { text: 'Supply restored after the failure: control air back above 6 bar', pts: 25, check: (s) => s.scn.f === 1 && s.air.pCtl >= 6 && (s.air.ca.q2 > 0 || s.air.ca.q3 > 0 || !s.f.ca_rv1) },
+      { text: 'Control air never below 5 bar', pts: 20, maintain: true, check: (s) => s.air.pCtl >= 5 },
+      { text: 'Failed reducing valve isolated and overhauled under a permit to work', pts: 20, check: jobDone('carv1') },
+      { text: 'Station back to normal: No.1 valve supplying at 7 bar, stand-by valve open, emergency supply shut', pts: 20, check: (s) => jobDone('carv1')(s) && !!s.v.caRv1 && !!s.v.caRv2 && !s.v.caEm && s.air.ca.rv === 1 && s.air.pCtl >= 6.8 },
+      { text: 'Jacket water outlet 70 to 90 °C and lubricating oil inlet 40 to 50 °C all the time', pts: 15, maintain: true, check: (s) => s.ht.tOut >= 70 && s.ht.tOut <= 90 && s.lo.tIn >= 40 && s.lo.tIn <= 50 },
+    ],
+  },
+  {
+    id: 'edgready', title: '49. In port: weekly test of the emergency generator', level: 'Operational', ic: 'inport', minutes: 75,
+    stcw: 'A-III/1 · operate electrical, electronic and control systems · maintain a safe engineering watch · A-III/2 · detect and identify the cause of machinery malfunctions',
+    brief: 'In port, cargo work going on. The weekly test of the emergency generator is due and it is yours. Last week there was a drill on the quick-closing valves, and the batteries of the generator are the ones the ship was delivered with. Go through the check-list, start the engine by each of its two means, run it under load on the emergency switchboard for at least five minutes, and leave it ready for a black-out. Whatever you find is to be put right before you sign for the test.',
+    hints: [
+      'Page "Emergency generator". Look before you start: fuel valve, tank, battery voltage, accumulator pressure, jacket heater.',
+      'A quick-closing valve left shut does not prevent the start. The engine runs on what is in the line for a minute and a half and then stops with air in the injection system; after that it has to be primed by hand.',
+      'For a start by hand take the generator out of AUTO STAND-BY first, then START. Watch the battery voltage while it cranks: on the charger every battery shows 27 V.',
+      'After a start failure: RESET. The hydraulic starter needs 150 bar in the accumulator; the hand pump gives 60 bar a spell.',
+      'Under load: open the bus tie, close the generator breaker. Afterwards open the breaker and close the bus tie again.',
+      'Batteries are renewed under a permit, with the engine stopped and out of AUTO. Then the battery start is tested again.',
+      'Left ready means: stopped, AUTO STAND-BY, fuel valve open, accumulator full, emergency switchboard on the main switchboard.',
+    ],
+    setup: (sim) => { const s = sim.s, e = s.el.edg; s.v.edgFuel = 0; e.acc = 120; e.starts = []; e.nStart = 0; sim.fault('edg_batt', 0.7); },
+    tick: (sim, st) => {
+      const s = sim.s, e = s.el.edg, c = s.scn;
+      if (e.air) c.air = 1;
+      const dtk = c.tk === undefined ? 0 : s.t - c.tk; c.tk = s.t;
+      if (s.el.esb.src === 'edg' && e.p > 10) c.load = (c.load || 0) + dtk;
+      if (c.n1 === undefined && s.mt.hist.some((r) => r.id === 'edgbatt' && r.res === 'done')) c.n1 = e.nStart;
+      if (c.n1 !== undefined && e.nStart > c.n1 && e.phase === 'run' && e.how === 'batt' && e.att === 0) c.ok2 = 1;
+    },
+    diag: ['edg_batt'],
+    tasks: [
+      { text: 'Fuel valve found shut and opened before the engine ran out of fuel', pts: 15, check: (s) => !!s.v.edgFuel && !s.scn.air && !s.el.edg.air },
+      { text: 'Battery start tested: start failure with the voltage collapsing', pts: 15, check: (s) => s.el.edg.starts.some((r) => r.h === 'batt' && !r.ok) },
+      { text: 'Started with the hydraulic starter and run under load on the emergency switchboard for five minutes', pts: 20, check: (s) => s.el.edg.starts.some((r) => r.h === 'hyd' && r.ok) && (s.scn.load || 0) >= 300 },
+      { text: 'Starting batteries renewed under a permit to work', pts: 20, check: jobDone('edgbatt') },
+      { text: 'Battery start after the renewal: the engine fires at the first attempt', pts: 10, check: (s) => s.scn.ok2 === 1 },
+      { text: 'Left ready: stopped, AUTO STAND-BY, fuel valve open, accumulator at 180 bar or more, emergency switchboard fed from the main switchboard, no start failure', pts: 20, check: (s) => { const e = s.el.edg; return jobDone('edgbatt')(s) && e.phase === 'stop' && !!e.auto && !e.fail && !e.air && !!s.v.edgFuel && e.acc >= 180 && s.el.esb.src === 'msb' && !!s.el.tie; } },
+    ],
+  },
+  {
+    id: 'incburn', title: '50. At sea: prepare the waste oil and burn it', level: 'Operational', ic: 'sea', minutes: 120,
+    stcw: 'A-III/1 · operate main and auxiliary machinery and associated control systems · ensure compliance with pollution-prevention requirements · MARPOL Annex I and VI',
+    brief: 'Sea passage, far from land. The sludge tank is nearly two thirds full and the waste oil tank of the incinerator is almost empty. Pump at least 0.4 m³ of sludge over, prepare it (heat it, let the water settle, drain the water, homogenise what is left) and burn at least 20 litres with the furnace in its working range. Stop the incinerator properly and enter the transfer, the water drained and the incineration in the Oil Record Book. The engineer of the last watch remarked that the waste oil tank "makes water".',
+    hints: [
+      'Page "Incinerator". Sludge pump and the valve "To the tank": stop before the high level alarm at 950 litres.',
+      'Fresh sludge is nearly one third water. Warm and standing still it separates within some twenty minutes; cold it takes hours. Leave the mill pump stopped while it settles.',
+      'Drain until the sight glass shows oil, not longer: what you drain goes to the bilge holding tank and through the 15 ppm equipment later.',
+      'Before burning start the mill pump. A water layer with the mill pump stopped reaches the burner in one piece and puts the flame out.',
+      'START, heat up on the primary burner, dosing pump on above 650 °C. Working range 850 to 1150 °C; the dosing pump can be set between 10 and 60 l/h.',
+      'Stop the dosing pump, press STOP and leave the fan to the sequence: it runs until the furnace is below 180 °C.',
+      'Oil Record Book: note the time and the tank contents before and after each operation. Three entries: C 12.2 transfer, C 12.2 water drained, C 12.3 incinerated.',
+      'A tank whose level rises while nothing is pumped in is getting water from somewhere.',
+    ],
+    setup: (sim) => { const s = sim.s, w = s.wst.inc.wo; s.fo.sludge = 6.2; w.vol = 0.12; w.em = 0.006; w.fw = 0; w.t = 88; sim.fault('inc_water', 0.5); },
+    tick: (sim) => {
+      const s = sim.s, inc = s.wst.inc, c = s.scn;
+      if (c.b0 === undefined) { c.b0 = inc.burned; c.tr0 = inc.trIn; c.dr0 = inc.drained; c.do0 = inc.drOil; c.bl = inc.burned; c.good = 0; }
+      const d = inc.burned - c.bl; c.bl = inc.burned;
+      if (inc.rate > 0) {
+        if (c.fT === undefined) { c.fT = inc.wo.t; c.fM = s.m.incm.on ? 1 : 0; }
+        if (!s.m.incm.on) c.noMill = 1;
+        if (inc.tFur >= 850 && inc.tFur <= 1150) c.good += d;
+      }
+      if (inc.trip) c.trip = 1;
+      if (inc.wo.vol > 0.95) c.lh = 1;
+    },
+    diag: ['inc_water'],
+    tasks: [
+      { text: 'At least 0.4 m³ of sludge pumped to the waste oil tank without a high level alarm; pump stopped and valve shut afterwards', pts: 15, check: (s) => s.wst.inc.trIn - (s.scn.tr0 || 0) >= 0.4 && !s.scn.lh && !s.m.slp.on && !s.v.slInc },
+      { text: 'Water drained from the waste oil tank: at least 80 litres, less than 5 litres of oil with it, drain shut', pts: 15, check: (s) => s.scn.dr0 !== undefined && s.wst.inc.drained - s.scn.dr0 >= 0.08 && s.wst.inc.drOil - s.scn.do0 < 0.005 && !s.v.incDrain },
+      { text: 'First sludge fed with the tank at 85 °C or more and the mill pump running', pts: 15, check: (s) => s.scn.fT >= 85 && s.scn.fM === 1 },
+      { text: 'At least 20 litres of sludge burned with the furnace between 850 and 1150 °C', pts: 20, check: (s) => (s.scn.good || 0) >= 0.02 },
+      { text: 'No trip of the incinerator and no feeding with the mill pump stopped', pts: 10, check: (s) => (s.scn.good || 0) >= 0.005 && !s.scn.trip && !s.scn.noMill },
+      { text: 'Incinerator stopped and cooled down on its fan (the fan stopped by the sequence)', pts: 10, check: (s) => (s.scn.good || 0) >= 0.02 && s.wst.inc.ph === 'off' && !s.m.incf.on && !s.wst.inc.trip && !s.wst.inc.hot },
+      { text: 'Oil Record Book: transfer to the waste oil tank, water drained and incineration entered with the right times and quantities, no wrong entry left standing', pts: 15, check: orbOk('wo', 'drain', 'inc') },
+    ],
+  },
+  {
+    id: 'sewupset', title: '51. At sea: the sewage plant upset', level: 'Operational', ic: 'sea', minutes: 90,
+    stcw: 'A-III/1 · operate main and auxiliary machinery and associated control systems · ensure compliance with pollution-prevention requirements · MARPOL Annex IV',
+    brief: 'Sea passage. The crew complain about a smell near the sewage plant and the effluent in the sight glass is grey. The plant is nearly full: in about twenty minutes the discharge pump will start by itself and pump overboard. Find out what the effluent is like, keep effluent above the limits on board, find the cause, repair it under a permit to work and bring the plant back into service. Report the cause on the Assessment page.',
+    hints: [
+      'Page "Sewage treatment plant". TAKE A SAMPLE gives what the test kit shows: values above their limit are red.',
+      'While the effluent is above the limits: overboard valve shut, discharge to the holding tank open. The pump may stay in AUTO.',
+      'Low oxygen in the aeration chamber: too little air. Compare the blower pressure with its normal 0.30 bar.',
+      'High oxygen with a bad effluent would point to a dead culture, no flow in the sight glass of the sludge return to the air lift.',
+      'For the work on the diffusers the blower is stopped, isolated and locked off; the job is on the Maintenance page.',
+      'After the repair: isolation removed, blower started, a new sample. The culture needs hours to recover: the effluent stays on board until a sample is within the limits.',
+    ],
+    setup: (sim) => { const s = sim.s, w = s.wst, p = w.stp; sim.fault('sew_diff', 0.9); w.bio = 0.78; p.o2 = 1.1; p.cl = 0; w.sew = 2.77; },
+    tick: (sim) => {
+      const s = sim.s, w = s.wst, p = w.stp, c = s.scn;
+      if (c.n0 === undefined) { c.n0 = p.nSmp; c.nl = p.nSmp; c.b0 = w.sewBad; c.h0 = p.toHold; }
+      if (p.nSmp > c.nl) { c.nl = p.nSmp; if (!s.f.sew_diff && s.m.sewb.on) c.after = 1; }
+    },
+    diag: ['sew_diff'],
+    tasks: [
+      { text: 'Sample of the effluent taken within the first ten minutes', pts: 10, from: 0, within: 600, check: (s) => s.wst.stp.nSmp > s.scn.n0 },
+      { text: 'Nothing above the limits overboard: at least 0.3 m³ pumped to the holding tank instead', pts: 20, check: (s) => s.scn.b0 !== undefined && s.wst.sewBad - s.scn.b0 < 0.005 && s.wst.stp.toHold - s.scn.h0 >= 0.3 },
+      { text: 'Aeration diffusers cleaned under a permit to work', pts: 25, check: (s) => !s.f.sew_diff && s.mt.hist.some((r) => r.id === 'sewdiff' && r.res === 'done') },
+      { text: 'Blower back in service: isolation removed, pressure normal, sludge return flowing', pts: 15, check: (s) => !s.f.sew_diff && s.m.sewb.on && !s.m.sewb.iso && s.wst.stp.pBlow < 0.35 && !!s.wst.stp.ret },
+      { text: 'Sample taken after the repair with the blower running', pts: 10, check: (s) => !!s.scn.after },
+      { text: 'At the end: dosing pump running, discharge pump in AUTO, overboard valve shut as long as the effluent is above the limits', pts: 20, check: (s) => !!s.scn.after && s.m.sewd.on && !!s.wst.sewAuto && (!s.wst.stp.bad || !s.v.sewOvbV) },
     ],
   },
 ];

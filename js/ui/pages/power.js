@@ -191,7 +191,7 @@ export function esb(host, ui) {
   m.button(1488, 120, 70, 30, 'STOP', () => sim.edg('stop'));
   m.button(1412, 156, 146, 30, 'AUTO STAND-BY', () => sim.edg('auto'), { active: (s) => s.el.edg.auto, color: 'green' });
   m.val(1412, 215, { label: 'Load', fn: (s) => s.el.edg.p, unit: 'kW', dec: 0, w: 70 }); m.val(1488, 215, { label: 'Fuel tank', fn: (s) => s.el.edg.fuel * 100, unit: '%', dec: 0, w: 70 });
-  m.text(1120, 345, `${EL.edgPr} kW · auto start 5 s after loss of the main bus`, { cls: 'note' });
+  m.text(1120, 345, `${EL.edgPr} kW · auto start 5 s after loss of the main bus · engine: page "Emergency generator"`, { cls: 'note' });
   m.val(1120, 380, { label: 'ESB voltage', fn: (s) => s.el.esb.v * EL.Vn, unit: 'V', dec: 0, w: 96 }); m.val(1230, 380, { label: 'ESB load', fn: (s) => s.el.esb.p, unit: 'kW', dec: 0, w: 96 });
   m.text(1340, 372, 'Fed from', { cls: 'note' }); m.dyn(1340, 396, (s) => ({ msb: 'MAIN SWBD', edg: 'EM. GENERATOR', none: '— DEAD —' }[s.el.esb.src] || s.el.esb.src), { cls: 'mid' });
   m.val(1120, 435, { label: '24 V DC battery', fn: (s) => s.el.batt * 100, unit: '%', dec: 0, w: 96, alarm: 'EL-24V' });

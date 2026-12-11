@@ -3,6 +3,7 @@
 // compressors themselves are in compressor.js.
 import { clamp, lag } from '../core/util.js';
 import { CMP, newCmp, stepCompressor, xSat, dewAfterReducing } from './compressor.js';
+import { initCtlAir, stepCtlAir } from './ctlair.js';
 
 export const AIR = { V: 6.0, Vem: 0.5, T: 308, R: 287 };
 const pOf = (mass, V) => (mass * AIR.R * AIR.T) / V / 1e5;         // bar abs
@@ -17,9 +18,10 @@ export function initAir(s) {
     dew: CMP.dew,                    // pressure dew point of the control air, degC
   };
   Object.assign(s.v, { airRec1In: 1, airRec2In: 1, airRec1Out: 1, airRec2Out: 0, meStartV: 0, meCtlAir: 0, airDg: 1, airCtl: 1, airEmOut: 0, airRec1Drn: 0, airRec2Drn: 0 });
+  initCtlAir(s);
 }
 
-export function stepAir(s, dt) {
+export function stepAir(s, dt, log = () => {}) {
   const a = s.air, v = s.v, m = s.m, f = s.f;
 
   // ---- compressor automation (pressure switches, lead / lag) ----
@@ -66,14 +68,13 @@ export function stepAir(s, dt) {
   a.pMe = lag(a.pMe, v.meStartV ? pMain : 0, 0.5, dt);
   const pDgSrc = Math.max(v.airDg ? pMain : 0, v.airEmOut ? a.pEm : 0);
   a.pDg = lag(a.pDg, pDgSrc, 0.5, dt);
-  // control air through reducing valve (7 bar), small receiver
-  const pCtlSrc = v.airCtl ? Math.min(7.0, pMain) : 0;
-  // drier (refrigeration type, needs power); without it the air is only as dry as the expansion from receiver pressure makes it
+  // control air: drier (refrigeration type, needs power); without it the air is only as dry as the expansion
+  // from receiver pressure makes it. Reducing station, receiver and consumers: see ctlair.js
   const drier = s.el.bus.live && !f.ctl_drier;
   a.dew = lag(a.dew, drier ? CMP.dew : dewAfterReducing(AIR.T - 273.15, Math.max(pMain, 0) + 1.013, Math.min(7, Math.max(pMain, 0)) + 1.013), 240, dt);
-  a.pCtl = pCtlSrc > a.pCtl ? lag(a.pCtl, pCtlSrc, 6, dt) : Math.max(pCtlSrc, a.pCtl - (0.004 + 0.05 * (f.ctl_air_leak || 0)) * dt);
+  const qCa = stepCtlAir(s, dt, pMain, log);
 
-  let draw = s.me.airFlow * dt + (v.airCtl && pMain > 1 ? (0.003 + 0.04 * (f.ctl_air_leak || 0)) * dt : 0) + (f.air_leak || 0) * 0.06 * (pMain / 30) * dt;
+  let draw = s.me.airFlow * dt + qCa * dt + (f.air_leak || 0) * 0.06 * (pMain / 30) * dt;
   let dgDraw = s.el.dgAir; s.el.dgAir = 0;
   if (dgDraw > 0) {
     if (v.airDg && pMain >= (v.airEmOut ? a.pEm : 0)) draw += dgDraw;

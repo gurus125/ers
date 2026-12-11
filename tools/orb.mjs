@@ -18,7 +18,7 @@ const ows = (sim, sec) => { sim.motor('owsp', 'start'); sim.valve('owsOvb', 1); 
 
 // ---------------- definitions ----------------
 {
-  T('every kind of entry has its code letter, item numbers and fields', KIND_IDS.length === 8 && KIND_IDS.every((k) => /^[C-H]$/.test(KINDS[k].code) && KINDS[k].items && KINDS[k].f.length));
+  T('every kind of entry has its code letter, item numbers and fields', KIND_IDS.length === 10 && KIND_IDS.every((k) => /^[C-H]$/.test(KINDS[k].code) && KINDS[k].items && KINDS[k].f.length));
   const a = { t: 0 }, b = { t: 0 }; initOrb(a); initOrb(b);
   T('the book starts empty and the same on every station', JSON.stringify(a) === JSON.stringify(b) && a.orb.ent.length === 0);
   const old = JSON.parse(load('sea')); delete (old.s || old).orb; const sim = new Sim(); sim.restore(JSON.stringify(old)); sim.run(5);
@@ -100,8 +100,8 @@ const ows = (sim, sec) => { sim.motor('owsp', 'start'); sim.valve('owsOvb', 1); 
   sim.incin('start'); let n = 0; while (s.wst.inc.tFur < 700 && n++ < 2000) sim.run(1);
   const b0 = s.wst.inc.burned; sim.motor('incp', 'start'); sim.run(1500); sim.motor('incp', 'stop'); sim.run(140); sim.incin('stop');
   const oi = last(s, 'inc');
-  T('incineration: litres burned from the dosing counter', !!oi && Math.abs(oi.q - (s.wst.inc.burned - b0)) < 1e-6 && oi.q > 0.005 && Math.abs(oi.ret - s.fo.sludge) < 0.01, `${(oi.q * 1000).toFixed(1)} l in ${Math.round((oi.t1 - oi.t0) / 60)} min`);
-  add(sim, { k: 'inc', q: +oi.q.toFixed(3), c0: oi.c0, c1: oi.c1, ret: +s.fo.sludge.toFixed(2) });
+  T('incineration: litres burned from the dosing counter', !!oi && Math.abs(oi.q - (s.wst.inc.burned - b0)) < 1e-6 && oi.q > 0.005 && Math.abs(oi.ret - s.wst.inc.wo.vol) < 0.01, `${(oi.q * 1000).toFixed(1)} l in ${Math.round((oi.t1 - oi.t0) / 60)} min`);
+  add(sim, { k: 'inc', q: +oi.q.toFixed(3), c0: oi.c0, c1: oi.c1, ret: +s.wst.inc.wo.vol.toFixed(2) });
   T('incineration entered under C 12.3 with the time of operation', orbAudit(s).clean && /^12\.3 0\.0\d\d m³ of sludge .* \(\d+ min\); retained/.test(entryText(s, s.orb.ent.at(-1))));
 }
 

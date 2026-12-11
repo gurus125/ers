@@ -3,11 +3,13 @@
 import { clamp, lag, sat01, rnd } from '../core/util.js';
 import { initFwg, stepFwg } from './fwg.js';
 import { newSteering, stepSteering } from './steering.js';
+import { initIncin, stepIncin } from './incin.js';
+import { STP, initSewage, stepSewage } from './sewage.js';
 
 export function initAux(s) {
   initFwg(s);
   s.fw = { tank: 140, distTank: 60, p: 0, use: 0 };
-  s.blg = { wFwd: 0.25, wAftP: 0.3, wAftS: 0.3, hold: 6, ppm: 5, ovb: 0, owsFlow: 0, flood: 0, oilToSludge: 0, illegal: 0 };
+  s.blg = { wFwd: 0.25, wAftP: 0.3, wAftS: 0.3, hold: 6, ppm: 0, ovb: 0, owsFlow: 0, qIn: 0, flood: 0, oilToSludge: 0, illegal: 0 };
   s.sg = newSteering();
   s.fire = { er: 0, detect: 0, zone: '', co2: 0, co2T: 0, fmP: 0, qcv: 0, mist: 0, out: 0 };
   Object.assign(s.v, {
@@ -17,68 +19,22 @@ export function initAux(s) {
 }
 
 
-/** Sewage treatment plant and sludge incinerator (MARPOL Annex IV and VI). */
+/** Waste handling: the sewage treatment plant is in sewage.js, the incinerator in incin.js. */
 export function initWaste(s) {
   s.wst = {
     sew: 1.6, bio: 0.15, tss: 250, sewAuto: 0, sewOvb: 0, sewBad: 0, airT: 0,
     inc: { ph: 'off', t: 0, tFur: 30, tFlue: 30, flame: 0, rate: 0, burned: 0, trip: '', door: 0 },
   };
   Object.assign(s.v, { sewOvbV: 0 });
+  initSewage(s);
+  initIncin(s);
 }
-export const WASTE = { sewCap: 4.0, sewIn: 0.075, sewPump: 3.0, incRate: 0.045, incMdo: 14 };
+export const WASTE = { sewCap: STP.cap, sewIn: STP.in, sewPump: STP.pump };
 
 function stepWaste(s, dt) {
-  const f = s.f, m = s.m, v = s.v, env = s.env, w = s.wst, inc = w.inc;
-  // ---- sewage: extended aeration (activated sludge) plant with chlorination ----
-  w.sew += (WASTE.sewIn / 3600) * dt;
-  w.bio = lag(w.bio, m.sewb.on ? 1 : 0, m.sewb.on ? 5400 : 10800, dt);        // the bacteria need air for hours to recover
-  w.airT = m.sewb.on ? 0 : w.airT + dt;
-  w.tss = 20 + 300 * Math.pow(1 - w.bio, 1.5);                                // suspended solids in the effluent [mg/l]
-  if (w.sewAuto) { if (w.sew > 2.8) m.sewp.cmd = 1; else if (w.sew < 1.2) m.sewp.cmd = 0; }
-  if (m.sewp.on) {
-    const q = v.sewOvbV && !f.sew_block && w.sew > 0.4 ? WASTE.sewPump / 3600 : 0;
-    const d = Math.min(q * dt, Math.max(w.sew - 0.4, 0));
-    w.sew -= d; w.sewOvb += d;
-    if (d > 0 && w.tss > 35) w.sewBad += d;                                   // effluent above the 35 mg/l standard
-    m.sewp.lf = q ? 0.9 : 0.35;
-  }
-  if (w.sew > WASTE.sewCap) w.sew = WASTE.sewCap;                             // overflow to the bilge well
-  // ---- incinerator: MDO burner, sludge dosing above 650 C, flue gas fan ----
-  const tripInc = (why) => { inc.ph = 'trip'; inc.trip = why; inc.flame = 0; m.incp.cmd = 0; };
-  inc.t += dt; inc.rate = 0;
-  const fuelOk = v.qcDo && s.fo.doServ.vol > 0.4;
-  if (inc.ph === 'purge') {
-    if (!m.incf.on && inc.t > 8) tripInc('Flue gas fan not running');
-    else if (inc.t > 30) { inc.ph = 'fire'; inc.t = 0; }
-  } else if (inc.ph === 'fire') {
-    if (!m.incf.on) tripInc('Flue gas fan stopped');
-    else if (!fuelOk) tripInc('Flame failure - no fuel');
-    else if (f.inc_flame && inc.t > 4) tripInc('Flame failure');
-    else inc.flame = inc.t > 4 ? 1 : 0;
-  } else if (inc.ph === 'cool') {
-    inc.flame = 0; m.incp.cmd = 0;
-    if (inc.tFur < 180) { inc.ph = 'off'; m.incf.cmd = 0; }
-  } else inc.flame = 0;
-  let q = 0;                                                                   // heat release [kW]
-  inc.mf = 0;
-  if (inc.flame) {
-    const mod = clamp((980 - inc.tFur) / 130, 0.25, 1);                        // burner modulates down once the furnace is hot
-    q += 160 * mod; inc.mf = (WASTE.incMdo * mod) / 3600;                      // kg/s of marine diesel oil
-    s.fo.doServ.vol = Math.max(0, s.fo.doServ.vol - (inc.mf / 870) * dt);
-    if (m.incp.on && inc.tFur > 650 && s.fo.sludge > 0.15) {
-      inc.rate = WASTE.incRate * 1000;                                         // l/h
-      const d = (WASTE.incRate / 3600) * dt; s.fo.sludge -= d; inc.burned += d;
-      q += 150 * (1 - 1.6 * (f.inc_water || 0));                               // wet sludge takes heat instead of giving it
-    }
-  }
-  m.incp.lf = inc.rate ? 1 : 0.4;
-  const air = m.incf.on ? 1 : 0.12;                                            // combustion and dilution air
-  const tEq = 30 + q / (0.045 + 0.15 * air);
-  inc.tFur = lag(inc.tFur, Math.max(tEq, env.tER), inc.flame ? 260 : m.incf.on ? 500 : 2400, dt);
-  inc.tFlue = lag(inc.tFlue, env.tER + (inc.tFur - env.tER) * (m.incf.on ? 0.27 : 0.62), 40, dt);
-  if (inc.ph === 'fire' && inc.tFur > 1200) tripInc('Furnace temperature high');
-  if (inc.ph === 'fire' && inc.tFlue > 380) tripInc('Flue gas temperature high');
-  if (inc.ph === 'trip' && !m.incf.on && inc.tFur > 400) inc.hot = 1;          // refractory damage risk: no cooling air
+  stepSewage(s, dt);                                                        // sewage treatment plant: see sewage.js
+  // incinerator and waste oil tank: see incin.js
+  stepIncin(s, dt);
 }
 
 export function stepAux(s, dt) {
@@ -100,10 +56,11 @@ export function stepAux(s, dt) {
   const leakBase = 0.03 / 3600;
   b.wFwd += leakBase * dt; b.wAftP += leakBase * dt;
   b.wAftS += (leakBase + ((f.bilge_flood || 0) * 25) / 3600) * dt;
+  b.qIn = 0;
   if (m.blgp.on) {
     const wells = [['wFwd', v.blgFwd], ['wAftP', v.blgAftP], ['wAftS', v.blgAftS]].filter((w) => w[1] && b[w[0]] > 0.05);
     const dv = (5 / 3600) * dt;
-    for (const [k] of wells) { const d = Math.min(dv / wells.length, b[k]); b[k] -= d; b.hold += d; b.toHold = (b.toHold || 0) + d; }
+    for (const [k] of wells) { const d = Math.min(dv / wells.length, b[k]); b[k] -= d; b.hold += d; b.toHold = (b.toHold || 0) + d; b.qIn += (d / dt) * 3600; }
     m.blgp.lf = wells.length ? 1 : 0.3;
   }
   // emergency bilge suction through a main sea water pump: direct overboard
@@ -111,14 +68,7 @@ export function stepAux(s, dt) {
   if (b.wAftS > 2.5) { b.flood += b.wAftS - 2.5; b.wAftS = 2.5; }
   if (b.flood > 0 && b.wAftS < 2.4) { const d = Math.min(b.flood, 2.4 - b.wAftS); b.flood -= d; b.wAftS += d; }
   b.hold = Math.min(b.hold, 25);
-  b.owsFlow = 0;
-  b.ppm = lag(b.ppm, m.owsp.on ? 6 + 2 * Math.sin(s.t / 17) + 45 * (f.ows_fail || 0) : 0, 15, dt);
-  if (m.owsp.on && b.hold > 0.3) {
-    const dv = (2.5 / 3600) * dt;
-    b.owsFlow = 2.5;
-    if (v.owsOvb && b.ppm < 15) { b.hold -= dv; b.ovb += dv * 0.98; s.fo.sludge += dv * 0.02; if (env.inPort) b.illegal = 1; }
-    // above 15 ppm the three-way valve recirculates to the holding tank
-  }
+  // oily water separator and 15 ppm alarm: see owsep.js
   if (m.slp.on && v.slShore && env.inPort) { const d = Math.min(s.fo.sludge, (4 / 3600) * dt); s.fo.sludge -= d; b.shore = (b.shore || 0) + d; }
 
   // steering gear: see steering.js

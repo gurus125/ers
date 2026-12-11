@@ -5,6 +5,7 @@
 //  so an HFO <-> MDO change-over develops gradually as the loop is flushed by consumption.
 //  Catalyst fines (Al + Si, mg/kg) travel with the oil from tank to tank: some settle in the warm
 //  settling tank, the purifiers take out the more the hotter the feed and the lower the throughput.
+import { actuate } from './ctlair.js';
 import { clamp, lag, pid, newCtl, sat01 } from '../core/util.js';
 import { CP_FO, fuelVisc, fuelLHV, fuelRho, rhoHFO, rhoMDO, tSat, hfg } from '../core/props.js';
 import { newSep, stepSeparators, upgradeSeparators } from './separator.js';
@@ -135,7 +136,7 @@ export function stepFuel(s, dt) {
   // steam heaters under viscosity control
   fo.viscMeas = lag(fo.viscMeas, Math.min(visc, 100) * (1 - 0.5 * (f.fo_visc_sensor || 0)), 8, dt);
   const u = pid(s.ctl.visc, fo.viscMeas, dt, { kp: 0.035, ti: 45, rev: true });
-  const ue = f.fo_heater_fail ? 0 : u;
+  const ue = f.fo_heater_fail ? 0 : actuate(s, 'visc', u, 0, dt);       // steam valve: shut without control air
   let q = 0;
   const hi = y.htr === 2 ? 1 : 0, foul = Math.max(y.foul[hi], hi === 0 ? f.fo_heater_foul || 0 : 0);
   if (v.stmFoH && pStm > 1 && nCirc) q = Math.max(0, ue * heaterUa(foul) * (tStm - L.t)) * sat01(y.qCirc / (0.3 * FS.qCirc));

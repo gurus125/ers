@@ -137,6 +137,8 @@ J('drain_mac2', 'Compressed air', 'No.2 main air compressor: overhaul the automa
 J('unl_mac2', 'Compressed air', 'No.2 main air compressor: overhaul the unloader', 1.5, [locked('mac2')], ['mac2_unl']);
 J('lo_mac2', 'Compressed air', 'No.2 main air compressor: renew the lubricating oil pump, change the oil', 2, [locked('mac2')], ['mac2_lo']);
 J('ctldrier', 'Compressed air', 'Control air drier: repair', 1.5, [], ['ctl_drier']);
+J('carv1', 'Compressed air', 'Control air: overhaul No.1 reducing valve, set to 7 bar', 1.5, [shut('caRv1', 'Isolating valve of No.1 control air reducing valve')], ['ca_rv1', 'ca_rv_creep']);
+J('cafilt', 'Compressed air', 'Control air filter: renew the element, clean the drain trap', 0.5, [], ['ca_filter'], { int: 4000, done: (s) => { s.air.ca.filt = 0; } });
 
 for (let i = 0; i < 3; i++) {
   const k = i + 1;
@@ -146,7 +148,16 @@ for (let i = 0; i < 3; i++) {
   J('dginj' + k, 'Electrical', `DG${k}: change the fuel valve of cylinder 3`, 1.5, [genOff(i)], ['dg_inj' + k]);
 }
 J('dgfuel', 'Electrical', 'Generator fuel supply: clean the choked filter', 0.5, [], ['dg_fuel_block']);
-J('edg', 'Electrical', 'Emergency generator: starting system (battery, starter motor)', 1.5, [['Emergency generator stopped, automatic start off', (s) => s.el.edg.phase === 'stop' && !s.el.edg.auto]], ['edg_fail']);
+const EDG_OFF = ['Emergency generator stopped, automatic start off', (s) => s.el.edg.phase === 'stop' && !s.el.edg.auto];
+J('edg', 'Electrical', 'Emergency generator: overhaul the starter motor', 1.5, [EDG_OFF], ['edg_fail']);
+J('edgbatt', 'Electrical', 'Emergency generator: renew the starting batteries', 1, [EDG_OFF], ['edg_batt'], { done: (s) => { s.el.edg.soc = 1; } });
+J('edgchg', 'Electrical', 'Emergency generator: repair the battery charger', 1, [], ['edg_charger']);
+J('edglouv', 'Electrical', 'Emergency generator room: free the louvres and their actuator', 1, [EDG_OFF], ['edg_louvre']);
+J('edghtr', 'Electrical', 'Emergency generator: renew the element of the jacket heater', 1, [EDG_OFF], ['edg_heater']);
+J('edglo', 'Electrical', 'Emergency generator: renew the lubricating oil pump', 3, [EDG_OFF], ['edg_lo']);
+J('edgavr', 'Electrical', 'Emergency generator: renew the voltage regulator', 1.5, [EDG_OFF], ['edg_avr']);
+J('edgcb', 'Electrical', 'Emergency generator breaker: closing circuit repaired and tested', 1, [EDG_OFF], ['edg_cb']);
+J('edgovh', 'Electrical', 'Emergency generator: engine overhauled after seizing', 24, [EDG_OFF], [], { done: (s) => { const e = s.el.edg; e.seized = 0; e.dmg = 0; e.fail = 0; e.trip = ''; } });
 J('sgconv', 'Electrical', 'Shaft generator converter: change the power module, clean the cooler', 2, [['Shaft generator off, breaker open', (s) => !s.el.sg.on && !s.el.sg.cb]], ['sg_conv', 'sg_cool']);
 J('tgcond', 'Electrical', 'Turbo generator: find and seal the air leak of the condenser', 2, [TG_OFF], ['tg_vac']);
 J('tgoh', 'Electrical', 'Turbo generator: clean the nozzles, balance the rotor', 8, [TG_OFF], ['tg_vib', 'tg_nozzle'], { int: 16000, key: 'tgen' });
@@ -182,7 +193,11 @@ J('fwgfeed', 'Auxiliaries', 'Fresh water generator: clean the feed strainer and 
 J('fwgdem', 'Auxiliaries', 'Fresh water generator: renew the demister', 3, [FWG_OFF], ['fwg_demister']);
 J('fwgdp', 'Auxiliaries', 'Fresh water generator: overhaul the distillate pump', 2, [locked('fwdp')], ['fwg_dpump']);
 J('pipe', 'Auxiliaries', 'Damage control: clamp and blank the ruptured sea water pipe', 1, [], ['bilge_flood']);
-J('ows', 'Auxiliaries', 'Oily water separator: clean the coalescer, calibrate the 15 ppm monitor', 2, [locked('owsp')], ['ows_fail'], { int: 2000, key: 'owsp' });
+J('ows', 'Auxiliaries', 'Oily water separator: renew the coalescer element, clean the plate pack (the separator is left empty)', 2, [locked('owsp'), shut('owsOvb', 'Overboard valve of the separator')], ['ows_fail'], { int: 2000, key: 'owsp', done: (s) => { const o = s.ows; o.coal = 0; o.dome = 0; o.fill = 0; if (o.bad === 'empty') o.bad = ''; } });
+J('owsprobe', 'Auxiliaries', 'Oily water separator: clean the oil level probes, test the oil discharge', 1, [locked('owsp')], ['ows_probe']);
+J('owsoilv', 'Auxiliaries', 'Oily water separator: overhaul the oil discharge valve', 1.5, [locked('owsp')], ['ows_oilv']);
+J('ows3w', 'Auxiliaries', 'Oily water separator: overhaul the three-way valve and its actuator', 1.5, [locked('owsp'), shut('owsOvb', 'Overboard valve of the separator')], ['ows_3way'], { done: (s) => { s.ows.tw = 0; s.ows.testFail = 0; } });
+J('ocm', 'Auxiliaries', '15 ppm alarm: renew the measuring cell, calibration check', 1, [locked('owsp')], ['ocm_fail', 'ocm_dirty'], { done: (s) => { s.ows.cell = 0; } });
 const SG_ONE = ['Not more than one steering gear pump running', (s) => !(s.m.sgp1.on && s.m.sgp2.on)];
 J('sgleak', 'Auxiliaries', 'Steering gear: repair the leaking pipe joint of system No.1, adjust the pump control', 1.5, [ME_STOP], ['sg_leak', 'sg_slow']);
 J('sgctl', 'Auxiliaries', 'Steering gear: change the follow-up control amplifier', 1, [], ['sg_ctl_fail']);
@@ -213,7 +228,21 @@ J('dwstm', 'Auxiliaries', 'Calorifier: overhaul the thermostatic steam valve', 1
 J('dwuv', 'Auxiliaries', 'Fresh water steriliser: change the UV lamp, clean the quartz sleeve', 0.5, [['Steriliser switched OFF', (s) => !s.dw.uv]], ['dw_uv'], { done: (s) => { s.dw.uvH = 0; } });
 J('dwmin', 'Auxiliaries', 'Mineraliser: refill with dolomite', 1, [['Distillate valve to the fresh water tank closed', (s) => !s.v.fwgToTank]], [], { done: (s) => { s.dw.min = 1; } });
 J('sewline', 'Auxiliaries', 'Sewage discharge line: clear the blockage', 1, [locked('sewp')], ['sew_block']);
-J('incb', 'Auxiliaries', 'Incinerator burner: clean, check the flame eye', 0.7, [['Incinerator off', (s) => s.wst.inc.ph === 'off']], ['inc_flame']);
+J('sewdiff', 'Auxiliaries', 'Sewage plant: clean the aeration diffusers', 3, [locked('sewb')], ['sew_diff']);
+J('sewret', 'Auxiliaries', 'Sewage plant: clear the sludge return air lift', 1, [locked('sewb')], ['sew_ret']);
+J('sewseed', 'Auxiliaries', 'Sewage plant: flush the toilet system, dose a new bacteria culture, instruct the crew', 1, [], ['sew_toxic']);
+J('sewdose', 'Auxiliaries', 'Sewage plant: overhaul the dosing pump (diaphragm, valves)', 1, [locked('sewd')], ['sew_dose']);
+J('sewfloat', 'Auxiliaries', 'Sewage plant: clean and test the float switches', 1, [locked('sewp')], ['sew_float']);
+J('sewsludge', 'Auxiliaries', 'Sewage plant: desludge the settling chamber', 2, [['Ship at sea', (s) => !s.env.inPort]], ['sew_sludge'], { int: 2000, key: 'sewb' });
+const INC_OFF = ['Incinerator off', (s) => s.wst.inc.ph === 'off'];
+J('incb', 'Auxiliaries', 'Incinerator burner: clean, check the flame eye', 0.7, [INC_OFF], ['inc_flame']);
+J('incnoz', 'Auxiliaries', 'Incinerator sludge burner: clean the nozzle and the atomising air passages', 1, [INC_OFF, ['Dosing pump stopped', (s) => !s.m.incp.on]], ['inc_nozzle']);
+J('incdoor', 'Auxiliaries', 'Incinerator: renew the door seal', 2, [INC_OFF, ['Furnace below 100 °C', (s) => s.wst.inc.tFur < 100]], ['inc_door']);
+J('incdil', 'Auxiliaries', 'Incinerator: clear the dilution air inlet', 0.5, [INC_OFF], ['inc_dil']);
+J('incfan', 'Auxiliaries', 'Incinerator flue gas fan: clean the impeller', 3, [INC_OFF, ['Flue gas fan stopped', (s) => !s.m.incf.on]], ['inc_fan']);
+J('incoil', 'Auxiliaries', 'Incinerator waste oil tank: renew the leaking heating coil', 6, [INC_OFF, shut('incHeat', 'Heating steam valve of the waste oil tank')], ['inc_water']);
+J('incthermo', 'Auxiliaries', 'Incinerator waste oil tank: overhaul the thermostatic steam valve', 1.5, [shut('incHeat', 'Heating steam valve of the waste oil tank')], ['inc_heat']);
+J('incash', 'Auxiliaries', 'Incinerator: remove the ash, inspect the lining', 1.5, [INC_OFF, ['Furnace below 100 °C', (s) => s.wst.inc.tFur < 100]], [], { int: 100, key: 'inc' });
 J('uv', 'Auxiliaries', 'Ballast water treatment plant: change the UV lamps', 2, [locked('bwts')], ['bwts_uv'], { int: 3000, key: 'bwts' });
 J('deckhyd', 'Auxiliaries', 'Deck hydraulics: repair the leaking pipe', 1.5, [idle('Deck hydraulic pumps stopped', 'dhp1', 'dhp2')], ['deck_hyd_leak']);
 
@@ -262,7 +291,7 @@ export const MACHINES = {
 const AGE = 43800;
 const hash = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 10000) / 10000; };
 const DUTY = { me: 0.63, dg1: 0.45, dg2: 0.42, dg3: 0.38, edg: 0.004, sgen: 0.3, tgen: 0.25, blr: 0.3, igg: 0.03, inc: 0.05, cal: 1, lopur: 0.85, hpur1: 0.5, hpur2: 0.45, dpur: 0.1, mac1: 0.06, mac2: 0.06, eac: 0.002, blw1: 0.08, blw2: 0.08,
-  erf1: 0.9, erf2: 0.85, tg: 0.01, firep: 0.02, efp: 0.003, wmp: 0.001, stlo: 0.95, fwhp: 0.08, fwhp2: 0.01, hwcp: 0.97, hwh: 0.05, sewb: 0.95, dsp: 0.95, accp: 0.5, acf: 0.97, refc1: 0.55, refc2: 0.05, refdh: 0.02, bfd: 0.3, bfp: 0.3, fwej: 0.55, fwdp: 0.5, sgp1: 0.4, sgp2: 0.35 };
+  erf1: 0.9, erf2: 0.85, tg: 0.01, firep: 0.02, efp: 0.003, wmp: 0.001, stlo: 0.95, fwhp: 0.08, fwhp2: 0.01, hwcp: 0.97, hwh: 0.05, sewb: 0.95, sewd: 0.95, dsp: 0.95, accp: 0.5, acf: 0.97, refc1: 0.55, refc2: 0.05, refdh: 0.02, bfd: 0.3, bfp: 0.3, fwej: 0.55, fwdp: 0.5, sgp1: 0.4, sgp2: 0.35 };
 const dutyOf = (k) => DUTY[k] ?? (MOTORS[k] && MOTORS[k].seq ? 0.48 : MOTORS[k] && MOTORS[k].ne ? 0.04 : 0.12);
 const DUE = { bowl_lopur: 1.06, valv_mac2: 1.14, tcwc: 1.3, ccflush: 1.03, burner: 0.96, tcfilter: 0.93 };   // work that is due in every initial condition
 

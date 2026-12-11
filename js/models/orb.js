@@ -7,6 +7,7 @@
 // with that record: an operation without an entry is missing, an entry whose times or quantities do
 // not agree is wrong, an entry without an operation is false. Entries cannot be changed or removed:
 // a wrong entry is struck through and written again, as in the book on board.
+import { owsFailed } from './owsep.js';
 import { clamp } from '../core/util.js';
 
 export const ORB = {
@@ -26,7 +27,9 @@ export const ORB = {
  */
 export const KINDS = {
   inv: { code: 'C', items: '11.1 – 11.3', name: 'Weekly inventory of the sludge tank', f: ['ret'], unit: 'm³' },
-  inc: { code: 'C', items: '12.3', name: 'Sludge incinerated', f: ['q', 't0', 't1', 'ret'], unit: 'm³', min: 0.004, abs: 0.004, tank: 'sludge' },
+  wo: { code: 'C', items: '12.2', name: 'Sludge transferred to the waste oil tank of the incinerator', f: ['q', 't0', 't1', 'ret'], unit: 'm³', min: 0.05, abs: 0.05, tank: 'sludge' },
+  drain: { code: 'C', items: '12.2', name: 'Water drained from the waste oil tank to the bilge holding tank', f: ['q', 't0', 't1', 'ret'], unit: 'm³', min: 0.01, abs: 0.02, tank: 'wo' },
+  inc: { code: 'C', items: '12.3', name: 'Sludge incinerated', f: ['q', 't0', 't1', 'ret'], unit: 'm³', min: 0.004, abs: 0.004, tank: 'wo' },
   shore: { code: 'C', items: '12.1', name: 'Sludge delivered to a reception facility', f: ['q', 't0', 't1', 'ret', 'txt'], unit: 'm³', min: 0.05, abs: 0.1, tank: 'sludge' },
   well: { code: 'D', items: '13, 14, 15.3', name: 'Bilge wells pumped to the bilge holding tank', f: ['q', 't0', 't1', 'ret'], unit: 'm³', min: 0.1, abs: 0.15, tank: 'hold' },
   ows: { code: 'D', items: '13, 14, 15.1', name: 'Bilge water discharged overboard through the 15 ppm equipment', f: ['q', 't0', 't1', 'ret'], unit: 'm³', min: 0.05, abs: 0.1, tank: 'hold', pos: true },
@@ -35,6 +38,7 @@ export const KINDS = {
   bunk: { code: 'H', items: '26.1 – 26.3', name: 'Bunkering of fuel oil', f: ['q', 't0', 't1', 'grade', 'txt'], unit: 't', min: 1, abs: 2 },
 };
 export const KIND_IDS = Object.keys(KINDS);
+const OWS_FAULTS = ['ows_fail', 'ows_probe', 'ows_3way', 'ows_oilv', 'ocm_fail', 'ocm_dirty'];
 
 export function initOrb(s) {
   s.orb = {
@@ -45,11 +49,11 @@ export function initOrb(s) {
   };
 }
 
-const tank = (s, k) => (k === 'sludge' ? s.fo.sludge : k === 'hold' ? s.blg.hold : 0);
+const tank = (s, k) => (k === 'sludge' ? s.fo.sludge : k === 'hold' ? s.blg.hold : k === 'wo' ? s.wst.inc.wo.vol : 0);
 /** Flow counters of the plant that mark an operation [m3, bunkers in tonnes]. */
 function counters(s) {
   const b = s.blg, bk = s.bk;
-  return { ows: b.ovb, well: b.toHold || 0, inc: s.wst.inc.burned, shore: b.shore || 0, bunk: (bk.recvHfo || 0) * ORB.rhoHfo + (bk.recvDo || 0) * ORB.rhoMdo, acc: bk.spill };
+  return { ows: b.ovb, well: b.toHold || 0, inc: s.wst.inc.burned, wo: s.wst.inc.trIn || 0, drain: s.wst.inc.drained || 0, shore: b.shore || 0, bunk: (bk.recvHfo || 0) * ORB.rhoHfo + (bk.recvDo || 0) * ORB.rhoMdo, acc: bk.spill };
 }
 
 /** Position at simulator time t from the track [degrees]. */
@@ -72,7 +76,9 @@ export function entryText(s, e) {
   const where = (t) => (e.port ? ORB.port : posText(posAt(s, t)));
   switch (e.k) {
     case 'inv': return `11.1 Sludge tank · 11.2 capacity ${ORB.capSludge} m³ · 11.3 retained ${num(e.ret)} m³`;
-    case 'inc': return `12.3 ${num(e.q, 3)} m³ of sludge from the sludge tank burned in the incinerator, ${hm(e.c0)} to ${hm(e.c1)} (${Math.max(0, Math.round((e.t1 - e.t0) / 60))} min); retained ${num(e.ret)} m³`;
+    case 'wo': return `12.2 ${num(e.q)} m³ of sludge from the sludge tank to the waste oil tank of the incinerator, ${hm(e.c0)} to ${hm(e.c1)}; retained in the sludge tank ${num(e.ret)} m³`;
+    case 'drain': return `12.2 ${num(e.q, 3)} m³ of water drained from the waste oil tank to the bilge holding tank, ${hm(e.c0)} to ${hm(e.c1)}; retained in the waste oil tank ${num(e.ret)} m³`;
+    case 'inc': return `12.3 ${num(e.q, 3)} m³ of sludge from the waste oil tank burned in the incinerator, ${hm(e.c0)} to ${hm(e.c1)} (${Math.max(0, Math.round((e.t1 - e.t0) / 60))} min); retained ${num(e.ret)} m³`;
     case 'shore': return `12.1 ${num(e.q)} m³ of sludge from the sludge tank to the reception facility at ${ORB.port}, ${hm(e.c0)} to ${hm(e.c1)}; retained ${num(e.ret)} m³${e.txt ? '; receipt: ' + e.txt : ''}`;
     case 'well': return `13 ${num(e.q)} m³ from the engine room bilge wells · 14 ${hm(e.c0)} to ${hm(e.c1)} · 15.3 to the bilge holding tank, retained ${num(e.ret)} m³`;
     case 'ows': return `13 ${num(e.q)} m³ from the bilge holding tank, retained ${num(e.ret)} m³ · 14 ${hm(e.c0)} to ${hm(e.c1)} · 15.1 through the 15 ppm equipment; start ${where(e.t0)}, stop ${where(e.t1)}`;
@@ -139,10 +145,11 @@ export function stepOrb(s, dt, log) {
       }
     }
   }
-  // failure of the 15 ppm equipment: separator in service and the oil content above 15 ppm for a minute
-  const bad = s.m.owsp.on && s.blg.ppm >= 15;
-  if (bad) { o.failT += h; if (o.failT >= 60 && !o.act.fail) { o.act.fail = { t0: s.t - o.failT, c0: (s.clock - o.failT + 86400) % 86400 }; o.ops.push({ k: 'fail', t0: o.act.fail.t0, t1: o.act.fail.t0, c0: o.act.fail.c0, c1: o.act.fail.c0, q: 0, port: s.env.inPort ? 1 : 0 }); } }
-  else { o.failT = 0; if (o.act.fail && !s.f.ows_fail) delete o.act.fail; }
+  // failure of the 15 ppm equipment: in service with one of its faults and the oil content above 15 ppm for a minute,
+  // a failed meter, or a three-way valve that stays to overboard on alarm
+  const bad = owsFailed(s), need = s.f.ows_3way || s.f.ocm_fail ? 10 : 60;
+  if (bad) { o.failT += h; if (o.failT >= need && !o.act.fail) { o.act.fail = { t0: s.t - o.failT, c0: (s.clock - o.failT + 86400) % 86400 }; o.ops.push({ k: 'fail', t0: o.act.fail.t0, t1: o.act.fail.t0, c0: o.act.fail.c0, c1: o.act.fail.c0, q: 0, port: s.env.inPort ? 1 : 0 }); } }
+  else { o.failT = 0; if (o.act.fail && !OWS_FAULTS.some((k) => s.f[k])) delete o.act.fail; }
 }
 
 const dClock = (a, b) => { const d = Math.abs(a - b) % 86400; return Math.min(d, 86400 - d); };
@@ -164,8 +171,8 @@ export function orbAudit(s, since = 0) {
     const e = m.e, why = [];
     if (dClock(e.c0, op.c0) > ORB.tolT) why.push(`start time (${hm(op.c0)})`);
     if (K.f.includes('t1') && dClock(e.c1, op.c1) > ORB.tolT) why.push(`stop time (${hm(op.c1)})`);
-    if (K.f.includes('q') && !qOk(K, e.q, op.q)) why.push(`quantity (${num(op.q, op.k === 'inc' ? 3 : 2)} ${K.unit})`);
-    if (K.f.includes('ret') && Math.abs(e.ret - op.ret) > Math.max(0.1 * op.ret, 0.3)) why.push(`quantity retained (${num(op.ret)} m³)`);
+    if (K.f.includes('q') && !qOk(K, e.q, op.q)) why.push(`quantity (${num(op.q, op.k === 'inc' || op.k === 'drain' ? 3 : 2)} ${K.unit})`);
+    if (K.f.includes('ret') && Math.abs(e.ret - op.ret) > Math.max(0.1 * op.ret, K.tank === 'wo' ? 0.05 : 0.3)) why.push(`quantity retained (${num(op.ret)} m³)`);
     if (op.k === 'bunk' && e.grade !== op.grade) why.push('grade of fuel');
     if ((op.k === 'fail' || op.k === 'acc') && !(e.txt && e.txt.trim().length >= 4)) why.push('reason or circumstances not stated');
     rows.push({ op, i: m.i, why });

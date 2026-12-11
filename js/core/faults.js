@@ -103,6 +103,9 @@ add('pur_disc2', 'Fuel', 'No.2 HFO purifier: gravity disc one size too large fit
 // air
 add('air_leak', 'Compressed air', 'Starting air system leakage');
 add('ctl_air_leak', 'Compressed air', 'Control air leakage');
+add('ca_rv1', 'Compressed air', 'Control air: No.1 reducing valve failed shut', false, 'Control air falls to the setting of the stand-by reducing valve, half a bar lower, if that valve is in service; if it is isolated the pressure keeps falling');
+add('ca_rv_creep', 'Compressed air', 'Control air: No.1 reducing valve not shutting tight', true, 'Control air pressure creeps up above its setting until the safety valve blows; isolate the valve and run on the stand-by valve');
+add('ca_filter', 'Compressed air', 'Control air filter choked', true, 'Pressure loss across the filter high, control air pressure low with the starting air receivers full and both reducing valves in service');
 add('mac1_wear', 'Compressed air', 'No.1 air compressor: first-stage valves leaking (low capacity)', true, 'Long charging, pressure between the stages low, second-stage temperature high; overhaul the valves');
 add('mac2_wear', 'Compressed air', 'No.2 air compressor: first-stage valves leaking (low capacity)', true, 'Long charging, pressure between the stages low, second-stage temperature high; overhaul the valves');
 add('mac1_hpv', 'Compressed air', 'No.1 air compressor: second-stage valves leaking', true, 'Pressure between the stages high, relief valve of the first stage lifting, long charging; overhaul the valves');
@@ -132,7 +135,14 @@ for (let k = 1; k <= 3; k++) {
   add('dg_inj' + k, 'Electrical', `DG${k}: fuel valve of cylinder 3 dripping (that cylinder runs hot)`, true, 'Local panel of the engine: exhaust temperature of one cylinder away from the mean. Change to another set, stop, change the fuel valve under a permit');
 }
 add('dg_fuel_block', 'Electrical', 'Fuel supply to generators interrupted (black-out)', false);
-add('edg_fail', 'Electrical', 'Emergency generator fails to start', false);
+add('edg_fail', 'Electrical', 'Emergency generator: starter motor defective', false, 'The battery starter does not turn the engine: start failure after three attempts. The hydraulic starter still works');
+add('edg_batt', 'Electrical', 'Emergency generator: starting battery aged', true, 'Voltage normal on the charger. While cranking it collapses and the engine turns slowly or not at all; found only by a test start');
+add('edg_charger', 'Electrical', 'Emergency generator: battery charger failed', false, 'The battery voltage falls from the float voltage to the open-circuit voltage at once, then slowly as the panel drains it');
+add('edg_louvre', 'Electrical', 'Emergency generator room: louvres do not open', false, 'Room and cooling water temperature climb under load. The louvres can be opened by hand');
+add('edg_heater', 'Electrical', 'Emergency generator: jacket heater failed', false, 'Cooling water at room temperature in stand-by: in cold weather the engine needs longer cranking, and more than one attempt with a weak battery');
+add('edg_lo', 'Electrical', 'Emergency generator: lubricating oil pump worn', true, 'Oil pressure low. A test run is stopped by the trip; started by a black-out the engine runs on with the alarm until it is damaged');
+add('edg_avr', 'Electrical', 'Emergency generator: no excitation (voltage regulator)', false, 'The engine runs at speed without voltage and the breaker does not close');
+add('edg_cb', 'Electrical', 'Emergency generator breaker does not close automatically', false, 'Engine running with voltage beside a dead emergency switchboard: close the breaker by hand');
 add('el_extra_load', 'Electrical', 'Abnormal additional electrical load (0-600 kW)');
 add('sg_conv', 'Electrical', 'Shaft generator frequency converter fault (trip)', false, 'Black-out if the shaft generator is alone on the bus');
 add('sg_cool', 'Electrical', 'Shaft generator converter cooling reduced (capacity limited)');
@@ -186,7 +196,13 @@ add('fwg_feed', 'Auxiliaries', 'FWG feed strainer and orifice choked', true, 'Fe
 add('fwg_demister', 'Auxiliaries', 'FWG demister damaged', true, 'Salinity high at normal output with a normal shell temperature, lower with less vapour; renew the demister');
 add('fwg_dpump', 'Auxiliaries', 'FWG distillate pump worn', true, 'Distillate standing in the condenser, production falling, shell temperature rising; overhaul the pump');
 add('bilge_flood', 'Auxiliaries', 'Sea water pipe rupture - engine room flooding');
-add('ows_fail', 'Auxiliaries', 'Oily water separator malfunction (ppm high)');
+add('ows_fail', 'Auxiliaries', 'Oily water separator: coalescer element torn (ppm high)', true, 'Oil content above 15 ppm with a settled tank and a low pressure loss across the second stage; the water is returned to the holding tank');
+add('ows_probe', 'Auxiliaries', 'Oily water separator: oil level probe fouled (no oil discharge)', false, 'The oil in the dome is never discharged to the sludge tank; when the dome is full the oil is carried into the second stage, the oil content climbs. Discharging the oil by hand brings it back');
+add('ows_oilv', 'Auxiliaries', 'Oily water separator: oil discharge valve leaking', true, 'Sludge tank rising while the separator runs, less water at the outlet than the pump delivers');
+add('ows_3way', 'Auxiliaries', 'Oily water separator: three-way valve sticking in the overboard position', false, 'Found by the test of the 15 ppm alarm before a discharge: alarm, but the valve stays to overboard. In service: oil content alarm and water still going overboard. Shut the overboard valve at once');
+add('ocm_dirty', 'Auxiliaries', '15 ppm alarm: measuring cell fouled (reads high)', true, 'Reading well above zero with clean flushing water in the cell; alarms with a settled tank. Cleaning the cell with the brush brings it back');
+add('ocm_fail', 'Auxiliaries', '15 ppm alarm: failure of the oil content meter', false, 'Status FAULT, no reading; the three-way valve returns the water to the holding tank, nothing can be discharged');
+add('blg_emul', 'Auxiliaries', 'Cleaning chemicals in the bilge water (emulsified oil)', true, 'Oil content stays above 15 ppm whatever the separator does: a settled tank, a clean coalescer and a clean cell do not help. The water has to stay on board');
 add('sg_leak', 'Auxiliaries', 'Steering gear hydraulic oil leak, system No.1 (rams 1 and 2)', true, 'The tank of the running unit falls; at low-low level the gear is divided and the leaking system stops');
 add('sg_leak2', 'Auxiliaries', 'Steering gear hydraulic oil leak, system No.2 (rams 3 and 4)', true, 'As above on the other system: after the isolation the tank that goes on falling shows which one');
 add('sg_slow', 'Auxiliaries', 'Steering gear slow response (pump control worn)', true, 'Rudder slow at any load, slower still against pressure; no alarm until the deviation alarm');
@@ -214,8 +230,19 @@ add('dw_stm', 'Auxiliaries', 'Calorifier: thermostatic steam valve stuck open', 
 add('dw_uv', 'Auxiliaries', 'Fresh water steriliser: UV lamp failed', false, 'Intensity zero with the unit switched on');
 add('ac_stm', 'Auxiliaries', 'Air conditioning: steam valve of the heating coil stuck open', true, 'Supply air hot, compressor on full capacity against the heating');
 add('sew_block', 'Auxiliaries', 'Sewage discharge line blocked', false, 'Pump runs, level keeps rising');
+add('sew_diff', 'Auxiliaries', 'Sewage plant: aeration diffusers fouled', true, 'Blower pressure high, little oxygen in the aeration chamber, the effluent turns grey and smells');
+add('sew_ret', 'Auxiliaries', 'Sewage plant: sludge return air lift blocked', false, 'No flow in the sight glass of the sludge return, the sludge blanket rises in the settling chamber');
+add('sew_toxic', 'Auxiliaries', 'Sewage plant: bacteria killed by disinfecting toilet cleaner', true, 'Oxygen high but BOD and solids high: the bacteria no longer work');
+add('sew_dose', 'Auxiliaries', 'Sewage plant: dosing pump diaphragm ruptured', false, 'Pump runs, the dosing tank level does not fall, no residual chlorine, coliforms high');
+add('sew_float', 'Auxiliaries', 'Sewage plant: high level float switch stuck', false, 'Discharge pump does not start in AUTO, level high alarm');
+add('sew_sludge', 'Auxiliaries', 'Sewage plant: settling chamber full of sludge (desludging overdue)', true, 'Settled sludge volume high, solids carried over with the effluent although the bacteria work');
 add('inc_flame', 'Auxiliaries', 'Incinerator burner flame failure', false, 'Trip during firing');
-add('inc_water', 'Auxiliaries', 'Water in the sludge fed to the incinerator', true, 'Furnace temperature falls, unstable');
+add('inc_water', 'Auxiliaries', 'Incinerator waste oil tank: heating coil leaking (condensate into the oil)', true, 'The level of the tank rises without a transfer, much water at the drain, water in the feed rising; with the mill pump stopped the water reaches the burner and the flame goes out');
+add('inc_nozzle', 'Auxiliaries', 'Incinerator: sludge burner nozzle coked', true, 'Feed rate below the setting of the dosing pump, soot number up, furnace temperature low for the setting');
+add('inc_door', 'Auxiliaries', 'Incinerator: door seal leaking (false air)', true, 'Draught in the furnace weak, oxygen high, furnace cold: the sludge is released and shut off in turns');
+add('inc_dil', 'Auxiliaries', 'Incinerator: dilution air inlet blocked', true, 'Flue gas temperature high at a normal furnace temperature');
+add('inc_fan', 'Auxiliaries', 'Incinerator: flue gas fan impeller fouled', true, 'Draught weak, no oxygen left, soot, the furnace runs into the cut-back');
+add('inc_heat', 'Auxiliaries', 'Incinerator waste oil tank: thermostatic steam valve stuck open', false, 'Tank temperature above the set point, the water boils in the tank');
 add('bwts_uv', 'Auxiliaries', 'Ballast water treatment: UV lamps ageing (intensity low)');
 add('bwts_filter', 'Auxiliaries', 'Ballast water filter clogging quickly (muddy harbour water)');
 add('deck_hyd_leak', 'Auxiliaries', 'Deck machinery hydraulic oil leak');

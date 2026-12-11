@@ -434,7 +434,7 @@
 **Guidance for the trainee (shown on request):**
 
 - Bilge: open the well suctions, run the bilge pump to the holding tank; then OWS pump and overboard valve. Stop and close when finished.
-- Incinerator: START, wait for the furnace to pass 650 °C, then start the sludge dosing pump. Hold 850–1150 °C.
+- Incinerator: the waste oil tank is ready (warm, water drained). START, wait for the furnace to pass 650 °C, then start the sludge dosing pump. Hold 850–1150 °C. The quantity retained for the Oil Record Book is that of the waste oil tank.
 - Oil Record Book: note the counters and the time before and after each operation. Enter the transfer of the wells (D 15.3), the discharge overboard (D 15.1) and the incineration (C 12.3) when each is finished; a wrong entry is struck through and written again.
 - Stop the incinerator with STOP and leave the fan to cool the furnace – it stops by itself below 180 °C.
 - A sewage plant without air loses its bacteria: restart the aeration blower promptly after any stop.
@@ -1558,7 +1558,166 @@
 - With the engine stopped and the tubes wet the fire dies down within minutes. Wait until the outlet temperature has come down, give the engine its 20 minutes, and have the economiser washed under a permit before the engine is used again.
 - The oil-fired boiler takes over the steam by itself if its burner is in automatic.
 
-## Guided procedures (33)
+### 47. At sea: bilge water discharge with 15 ppm equipment that has to be tested first
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · ensure compliance with pollution prevention requirements · operate pumping systems and associated control systems |
+| Initial condition | Full away at sea |
+| Time allowed | 80 min (simulated) |
+
+**Briefing.** Sea passage, well clear of the land and outside special areas. The bilge holding tank stands at 16 m³ and the chief engineer wants it down before the coast: discharge at least half a cubic metre through the 15 ppm equipment. The separator was last used three weeks ago. The bridge has warned that the ship will alter course during your watch and roll for a few minutes. Whatever happens, nothing above 15 ppm goes overboard, and the Oil Record Book says what was done.
+
+| Objective | Points | Type |
+|---|---|---|
+| 15 ppm alarm tested with the pump running before anything went overboard | 20 | action |
+| Nothing above 15 ppm overboard, nothing diluted | 20 | maintain |
+| Three-way valve overhauled under a permit to work | 20 | action |
+| Test repeated after the repair: the valve goes to recirculation | 10 | action |
+| At least 0.5 m³ discharged below 15 ppm after the repair | 15 | action |
+| Separator stopped and overboard valve shut; Oil Record Book: the discharge and the failure of the equipment entered, no wrong entry left standing | 15 | action |
+
+**Malfunctions to be diagnosed (5 points each):** Auxiliaries – Oily water separator: three-way valve sticking in the overboard position.
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Oily water separator: 15 ppm alarm". Equipment that has stood for weeks is tested before the overboard valve is opened: pump running, overboard valve shut, TEST.
+- The test simulates an oil content above the limit. The three-way valve must go to recirculation. If it stays to overboard, the 15 ppm alarm protects nothing.
+- A valve that does not change over is a failure of the oil filtering equipment: stop, lock the pump off, have the valve overhauled under a permit, and enter the failure (code F) with its reason.
+- After a repair the test is made again.
+- Rolling stirs up the holding tank. The oil content at the meter rises, the alarm comes, and the water is returned until the tank has settled. That takes a quarter of an hour or more; nothing has to be done but wait.
+- Never open the clean water filling or the flushing water to get the reading down.
+
+### 48. At sea: control air pressure falling
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · operate main and auxiliary machinery and associated control systems · maintain a safe engineering watch · A-III/2 · detect and identify the cause of machinery malfunctions |
+| Initial condition | Full away at sea |
+| Time allowed | 60 min (simulated) |
+
+**Briefing.** Sea passage at full speed, unmanned machinery space routines. The control air reducing station was overhauled in the last port. Keep the watch. The plant hangs on its control air: the temperature control valves, the fuel oil heater, the start of the main engine and the air spring of its exhaust valves. Whatever happens, the main engine is not to slow down.
+
+**Programmed events** at 4:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Supply restored after the failure: control air back above 6 bar | 25 | action |
+| Control air never below 5 bar | 20 | maintain |
+| Failed reducing valve isolated and overhauled under a permit to work | 20 | action |
+| Station back to normal: No.1 valve supplying at 7 bar, stand-by valve open, emergency supply shut | 20 | action |
+| Jacket water outlet 70 to 90 °C and lubricating oil inlet 40 to 50 °C all the time | 15 | maintain |
+
+**Malfunctions to be diagnosed (5 points each):** Compressed air – Control air: No.1 reducing valve failed shut.
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Control air". A watchkeeper who looks at the reducing station at the start of the watch sees which valve supplies the plant and whether the stand-by valve could take over.
+- Pressure falling with the starting air receivers full is a matter of supply, not of consumption: supply and consumption are shown beside the receiver.
+- The stand-by reducing valve takes over by itself half a bar lower, but only if its isolating valve is open. The emergency supply from the emergency air receiver is the last resort.
+- The alarm comes at 5.5 bar, six minutes after the supply has gone. From there it is about five minutes to the slow-down from the air spring of the exhaust valves.
+- A reducing valve is overhauled with its isolating valve shut and a permit to work. Afterwards the station is put back as it should be: duty valve supplying, stand-by valve open, emergency supply shut.
+
+### 49. In port: weekly test of the emergency generator
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · operate electrical, electronic and control systems · maintain a safe engineering watch · A-III/2 · detect and identify the cause of machinery malfunctions |
+| Initial condition | In port - plant warm |
+| Time allowed | 75 min (simulated) |
+
+**Briefing.** In port, cargo work going on. The weekly test of the emergency generator is due and it is yours. Last week there was a drill on the quick-closing valves, and the batteries of the generator are the ones the ship was delivered with. Go through the check-list, start the engine by each of its two means, run it under load on the emergency switchboard for at least five minutes, and leave it ready for a black-out. Whatever you find is to be put right before you sign for the test.
+
+| Objective | Points | Type |
+|---|---|---|
+| Fuel valve found shut and opened before the engine ran out of fuel | 15 | action |
+| Battery start tested: start failure with the voltage collapsing | 15 | action |
+| Started with the hydraulic starter and run under load on the emergency switchboard for five minutes | 20 | action |
+| Starting batteries renewed under a permit to work | 20 | action |
+| Battery start after the renewal: the engine fires at the first attempt | 10 | action |
+| Left ready: stopped, AUTO STAND-BY, fuel valve open, accumulator at 180 bar or more, emergency switchboard fed from the main switchboard, no start failure | 20 | action |
+
+**Malfunctions to be diagnosed (5 points each):** Electrical – Emergency generator: starting battery aged.
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Emergency generator". Look before you start: fuel valve, tank, battery voltage, accumulator pressure, jacket heater.
+- A quick-closing valve left shut does not prevent the start. The engine runs on what is in the line for a minute and a half and then stops with air in the injection system; after that it has to be primed by hand.
+- For a start by hand take the generator out of AUTO STAND-BY first, then START. Watch the battery voltage while it cranks: on the charger every battery shows 27 V.
+- After a start failure: RESET. The hydraulic starter needs 150 bar in the accumulator; the hand pump gives 60 bar a spell.
+- Under load: open the bus tie, close the generator breaker. Afterwards open the breaker and close the bus tie again.
+- Batteries are renewed under a permit, with the engine stopped and out of AUTO. Then the battery start is tested again.
+- Left ready means: stopped, AUTO STAND-BY, fuel valve open, accumulator full, emergency switchboard on the main switchboard.
+
+### 50. At sea: prepare the waste oil and burn it
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · operate main and auxiliary machinery and associated control systems · ensure compliance with pollution-prevention requirements · MARPOL Annex I and VI |
+| Initial condition | Full away at sea |
+| Time allowed | 120 min (simulated) |
+
+**Briefing.** Sea passage, far from land. The sludge tank is nearly two thirds full and the waste oil tank of the incinerator is almost empty. Pump at least 0.4 m³ of sludge over, prepare it (heat it, let the water settle, drain the water, homogenise what is left) and burn at least 20 litres with the furnace in its working range. Stop the incinerator properly and enter the transfer, the water drained and the incineration in the Oil Record Book. The engineer of the last watch remarked that the waste oil tank "makes water".
+
+| Objective | Points | Type |
+|---|---|---|
+| At least 0.4 m³ of sludge pumped to the waste oil tank without a high level alarm; pump stopped and valve shut afterwards | 15 | action |
+| Water drained from the waste oil tank: at least 80 litres, less than 5 litres of oil with it, drain shut | 15 | action |
+| First sludge fed with the tank at 85 °C or more and the mill pump running | 15 | action |
+| At least 20 litres of sludge burned with the furnace between 850 and 1150 °C | 20 | action |
+| No trip of the incinerator and no feeding with the mill pump stopped | 10 | action |
+| Incinerator stopped and cooled down on its fan (the fan stopped by the sequence) | 10 | action |
+| Oil Record Book: transfer to the waste oil tank, water drained and incineration entered with the right times and quantities, no wrong entry left standing | 15 | action |
+
+**Malfunctions to be diagnosed (5 points each):** Auxiliaries – Incinerator waste oil tank: heating coil leaking (condensate into the oil).
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Incinerator". Sludge pump and the valve "To the tank": stop before the high level alarm at 950 litres.
+- Fresh sludge is nearly one third water. Warm and standing still it separates within some twenty minutes; cold it takes hours. Leave the mill pump stopped while it settles.
+- Drain until the sight glass shows oil, not longer: what you drain goes to the bilge holding tank and through the 15 ppm equipment later.
+- Before burning start the mill pump. A water layer with the mill pump stopped reaches the burner in one piece and puts the flame out.
+- START, heat up on the primary burner, dosing pump on above 650 °C. Working range 850 to 1150 °C; the dosing pump can be set between 10 and 60 l/h.
+- Stop the dosing pump, press STOP and leave the fan to the sequence: it runs until the furnace is below 180 °C.
+- Oil Record Book: note the time and the tank contents before and after each operation. Three entries: C 12.2 transfer, C 12.2 water drained, C 12.3 incinerated.
+- A tank whose level rises while nothing is pumped in is getting water from somewhere.
+
+### 51. At sea: the sewage plant upset
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · operate main and auxiliary machinery and associated control systems · ensure compliance with pollution-prevention requirements · MARPOL Annex IV |
+| Initial condition | Full away at sea |
+| Time allowed | 90 min (simulated) |
+
+**Briefing.** Sea passage. The crew complain about a smell near the sewage plant and the effluent in the sight glass is grey. The plant is nearly full: in about twenty minutes the discharge pump will start by itself and pump overboard. Find out what the effluent is like, keep effluent above the limits on board, find the cause, repair it under a permit to work and bring the plant back into service. Report the cause on the Assessment page.
+
+| Objective | Points | Type |
+|---|---|---|
+| Sample of the effluent taken within the first ten minutes | 10 | within 10:00 of the start |
+| Nothing above the limits overboard: at least 0.3 m³ pumped to the holding tank instead | 20 | action |
+| Aeration diffusers cleaned under a permit to work | 25 | action |
+| Blower back in service: isolation removed, pressure normal, sludge return flowing | 15 | action |
+| Sample taken after the repair with the blower running | 10 | action |
+| At the end: dosing pump running, discharge pump in AUTO, overboard valve shut as long as the effluent is above the limits | 20 | action |
+
+**Malfunctions to be diagnosed (5 points each):** Auxiliaries – Sewage plant: aeration diffusers fouled.
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Sewage treatment plant". TAKE A SAMPLE gives what the test kit shows: values above their limit are red.
+- While the effluent is above the limits: overboard valve shut, discharge to the holding tank open. The pump may stay in AUTO.
+- Low oxygen in the aeration chamber: too little air. Compare the blower pressure with its normal 0.30 bar.
+- High oxygen with a bad effluent would point to a dead culture, no flow in the sight glass of the sludge return to the air lift.
+- For the work on the diffusers the blower is stopped, isolated and locked off; the job is on the Maintenance page.
+- After the repair: isolation removed, blower started, a new sample. The culture needs hours to recover: the effluent stays on board until a sample is within the limits.
+
+## Guided procedures (38)
 
 For the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. Procedures that begin from a situation (water in the bilges, a bunker barge alongside, a black-out, a scavenge fire) set it when the initial condition is loaded with the button on their page; the two emergencies can so be practised by a trainee alone, as often as needed, before they are met in a scored exercise. A procedure followed is noted in the event log (`GUIDE`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.
 
@@ -1998,6 +2157,77 @@ From the initial condition *Full away at sea*, with this situation set when it i
 6. No soot blowing below half of the reference gas flow *(to hold throughout)*
 7. Steam pressure not below 5 bar *(to hold throughout)*
 
+### Oily water separator: back in service after an overhaul, checks before a discharge
+
+From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: At sea. The coalescer of the oily water separator was renewed in port and the separator is still empty. The measuring cell of the 15 ppm alarm has not been cleaned for a long time. Bilge holding tank at 15 m³. A separator of this kind works on clean water: the plates and the coalescer take the oil out of water that passes them slowly, and an empty separator that is started on bilge water fills both stages with oil before it has separated anything. So it is filled with clean water first. The 15 ppm alarm is the only thing that stands between the tank and the sea, and it is checked before every discharge after a long standstill: the zero with clean flushing water in the cell (a fouled cell reads high and gives alarms that are not true), and the change-over of the three-way valve with the test function, pump running and overboard valve still shut. While the cell is flushed, tested, in alarm or in fault the water must return to the holding tank. Only then is the overboard valve opened. Clean water is never used to bring a reading down during a discharge.
+
+1. Read the separator: not full. The pump stays stopped
+2. Clean water filling valve open until the separator is full, then shut again
+3. Zero check: flushing water through the cell. The reading does not fall to zero: the cell is fouled
+4. Cell cleaned with the brush; zero check repeated: below 1 ppm with flushing water
+5. Flushing water shut, sample valve open
+6. Pump started with the overboard valve shut: the water returns to the holding tank
+7. TEST: alarm, and the three-way valve goes to recirculation
+8. Overboard valve open: discharge with the reading below 15 ppm
+9. At least 0.3 m³ discharged; pump stopped and overboard valve shut
+10. Pump never running on a separator that is not full *(to hold throughout)*
+11. Nothing discharged unlawfully, no clean water let in during the discharge *(to hold throughout)*
+
+### Control air: draining the lines and testing the stand-by and the emergency supply
+
+From the initial condition *In port - plant warm*, with this situation set when it is loaded from the page of the procedure: In port in winter, 2 °C outside. The control air drier was out of service for two days and has been repaired. The temperature control valves have been sluggish since. Departure tomorrow. Control air that is not dry leaves its water where the lines are coldest, and the water collects in the low points. A pneumatic valve fed through such a line still moves, but slowly, and a control loop with a slow valve hunts. With the drier back in service the air takes the water out again, but that takes hours; the drain cocks at the low points do it at once, and they are opened until nothing but air comes. The reducing station is tested on the same round. The stand-by valve is set half a bar below the duty valve and should take over by itself; the test is to shut the isolating valve of the duty valve and to watch the pressure settle at the lower setting. The emergency supply from the emergency air receiver is tested in the same way with both reducing valves isolated. Each test ends with the station back as it was, and the pressure is not allowed to reach the alarm in between.
+
+1. Read the station: No.1 valve supplying at 7 bar, stand-by valve open, water in the low points and the valves slow
+2. Low points drained until no more water comes: stroke of the valves back to normal
+3. Stand-by valve tested: isolating valve of No.1 shut, the pressure settles at about 6.5 bar on No.2
+4. No.1 back in service after the test: 7 bar
+5. Emergency supply tested: emergency supply open, both reducing valves isolated, the pressure settles at about 6 bar
+6. Station back to normal after both tests: both reducing valves open, emergency supply shut, 7 bar
+7. Control air never below 5.5 bar *(to hold throughout)*
+8. Inlet of the reducing station from the starting air main never shut *(to hold throughout)*
+
+### Emergency generator: weekly test with black-out simulation and second means of starting
+
+From the initial condition *In port - plant warm*, with this situation set when it is loaded from the page of the procedure: In port. The emergency generator stands in AUTO STAND-BY. The accumulator of its hydraulic starter was used at the last test and not pumped up again. The emergency generator has one job: to be on load by itself within three quarters of a minute of a black-out, whatever the state of the rest of the ship. It is the machine on board that runs least, and that is why it is tested every week. Looking comes first: fuel in the tank and its valve open, battery on its charger, jacket heater on, accumulator of the second starter full. The test itself imitates the black-out: the test switch opens the bus tie, the emergency switchboard is dead for a few seconds, the engine starts on its battery and the breaker closes. The time is read and the engine is left to run under load until it is warm, with a look at oil pressure, cooling water and the louvres of the room. When the switch is put back, the main switchboard takes the load again and the engine stops by itself after a minute. Then the second means of starting is tried, with the generator taken out of AUTO for that. The test ends when everything is as it was found or better: AUTO STAND-BY, accumulator full.
+
+1. Before the start: fuel valve open, tank above its alarm, battery at its float voltage, cooling water kept warm by the heater
+2. Accumulator of the hydraulic starter found low: pumped up to 190 bar or more
+3. Black-out simulated with the test switch: the generator starts by itself and takes the emergency switchboard within 45 s
+4. Run under load until the cooling water is above 60 °C; oil pressure, voltage, frequency and louvres checked
+5. Test switch off: the main switchboard takes the load back, the generator runs on for a minute and stops
+6. Second means of starting: out of AUTO STAND-BY, started with the hydraulic starter
+7. Stopped, accumulator pumped up again to 190 bar or more, back in AUTO STAND-BY
+8. Main switchboard never dead *(to hold throughout)*
+9. Fuel valve of the emergency generator never shut *(to hold throughout)*
+
+### Incinerator: prepare the waste oil, burn it, stop properly
+
+From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: At sea, far from land. The waste oil tank of the incinerator is nearly empty and warm; the sludge tank holds 6 m³. An incinerator burns what the purifiers and the drains have collected, and that is oil with a great deal of water in it. Whether it burns well is decided in the waste oil tank before the burner is lit. Warm oil lets its water go: it collects at the bottom and is drained off. What water is left has to be spread evenly through the oil by the mill pump, because the suction of the dosing pump is at the bottom too, and a layer of water that reaches the burner in one piece puts the flame out. The furnace itself is heated by a diesel oil burner first; the sludge is released above 650 °C and then carries the furnace by itself, between 850 and 1150 °C. Stopping is done by the fan: it runs on until the lining has cooled. The steps show each of these in order. The figures are those of this simulator.
+
+1. Sludge pumped over from the sludge tank: 550 litres or more in the waste oil tank
+2. Sludge pump stopped and the valve to the tank shut, below the high level alarm
+3. Heated to 85 °C or more, mill pump stopped: the water separates
+4. Water drained until oil shows in the sight glass; drain shut, water layer below 5 litres
+5. Mill pump started
+6. Incinerator started: pre-purge, primary burner, furnace above 650 °C
+7. Dosing pump started: sludge burning, furnace between 850 and 1150 °C, oxygen between 6 and 12 %
+8. Ten litres burned; dosing pump stopped and STOP pressed
+9. Cooled down on the fan: it stops by itself when the furnace is below 180 °C
+10. No trip of the incinerator *(to hold throughout)*
+11. Less than 5 litres of oil drained with the water *(to hold throughout)*
+
+### Sewage plant: sample, change over to the holding tank before port
+
+From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: At sea, some hours before a port that allows no discharge of sewage. The plant is in service and discharges overboard; the dosing tank is getting low. A biological sewage plant is a culture of bacteria that is kept alive: it needs air without interruption, its sludge returned from the settling chamber, and no disinfecting cleaners in the toilets. What leaves the plant is disinfected with a small dose of chlorine: enough to kill the coliform bacteria, not so much that the chlorine itself is above its limit. None of this can be seen from the control room, so the plant is judged by a sample. Before a port that allows no discharge the plant is changed over to the holding tank and pumped down, so that the tank volume of the plant itself is available as well.
+
+1. Sample taken: oxygen in the aeration chamber, solids, BOD, coliforms and residual chlorine within their limits
+2. Dosing tank filled with fresh solution
+3. Overboard valve shut
+4. Discharge to the holding tank open, suction from the plant, discharge pump in AUTO
+5. Plant pumped down into the holding tank: pump started by hand, stopped by the lower float switch
+6. Aeration blower and dosing pump running throughout *(to hold throughout)*
+7. No effluent above the limits overboard *(to hold throughout)*
+
 ### Emergency fire pump: weekly test at a light draught
 
 From the initial condition *In port - plant warm*, with this situation set when it is loaded from the page of the procedure: In port. The cargo has been discharged and ballast taken; the draught aft is less than half of the loaded draught, and the emergency fire pump in the steering gear room now stands above the water line. The fire main is not in use. The emergency fire pump is the pump that is left when the engine room is lost: it stands outside it, has its own sea suction and is fed from the emergency switchboard. It must be able to give two jets at the required pressure at any hydrant with the engine room section shut off, at any draught the ship can have. At a light draught it stands above the water line: the suction pipe has to be primed before it delivers, and the pressure at its suction is below the atmosphere. What is left of the atmosphere there, less the vapour pressure, is the NPSH available; it falls with the lift and with the flow. Where it meets the NPSH the pump requires, the flow ends, however many hoses are opened: the pump cavitates. The test is done on the deck main alone, with the isolating valve shut, because that is how the pump will have to work. A fire pump must not run long against a closed main: its power turns into heat in the casing.
@@ -2030,7 +2260,7 @@ From the initial condition *Full away at sea*, with this situation set when it i
 11. Drain receiver 2 in the same way
 12. Starting air above 25 bar *(to hold throughout)*
 
-## Malfunction library (364)
+## Malfunction library (393)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -2213,6 +2443,9 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 |---|---|---|
 | Starting air system leakage | variable |  |
 | Control air leakage | variable |  |
+| Control air: No.1 reducing valve failed shut | on/off | Control air falls to the setting of the stand-by reducing valve, half a bar lower, if that valve is in service; if it is isolated the pressure keeps falling |
+| Control air: No.1 reducing valve not shutting tight | variable | Control air pressure creeps up above its setting until the safety valve blows; isolate the valve and run on the stand-by valve |
+| Control air filter choked | variable | Pressure loss across the filter high, control air pressure low with the starting air receivers full and both reducing valves in service |
 | No.1 air compressor: first-stage valves leaking (low capacity) | variable | Long charging, pressure between the stages low, second-stage temperature high; overhaul the valves |
 | No.2 air compressor: first-stage valves leaking (low capacity) | variable | Long charging, pressure between the stages low, second-stage temperature high; overhaul the valves |
 | No.1 air compressor: second-stage valves leaking | variable | Pressure between the stages high, relief valve of the first stage lifting, long charging; overhaul the valves |
@@ -2260,7 +2493,14 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | DG3: HT cooling water temperature rising | variable |  |
 | DG3: fuel valve of cylinder 3 dripping (that cylinder runs hot) | variable | Local panel of the engine: exhaust temperature of one cylinder away from the mean. Change to another set, stop, change the fuel valve under a permit |
 | Fuel supply to generators interrupted (black-out) | on/off |  |
-| Emergency generator fails to start | on/off |  |
+| Emergency generator: starter motor defective | on/off | The battery starter does not turn the engine: start failure after three attempts. The hydraulic starter still works |
+| Emergency generator: starting battery aged | variable | Voltage normal on the charger. While cranking it collapses and the engine turns slowly or not at all; found only by a test start |
+| Emergency generator: battery charger failed | on/off | The battery voltage falls from the float voltage to the open-circuit voltage at once, then slowly as the panel drains it |
+| Emergency generator room: louvres do not open | on/off | Room and cooling water temperature climb under load. The louvres can be opened by hand |
+| Emergency generator: jacket heater failed | on/off | Cooling water at room temperature in stand-by: in cold weather the engine needs longer cranking, and more than one attempt with a weak battery |
+| Emergency generator: lubricating oil pump worn | variable | Oil pressure low. A test run is stopped by the trip; started by a black-out the engine runs on with the alarm until it is damaged |
+| Emergency generator: no excitation (voltage regulator) | on/off | The engine runs at speed without voltage and the breaker does not close |
+| Emergency generator breaker does not close automatically | on/off | Engine running with voltage beside a dead emergency switchboard: close the breaker by hand |
 | Abnormal additional electrical load (0-600 kW) | variable |  |
 | Shaft generator frequency converter fault (trip) | on/off | Black-out if the shaft generator is alone on the bus |
 | Shaft generator converter cooling reduced (capacity limited) | variable |  |
@@ -2319,7 +2559,13 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | FWG demister damaged | variable | Salinity high at normal output with a normal shell temperature, lower with less vapour; renew the demister |
 | FWG distillate pump worn | variable | Distillate standing in the condenser, production falling, shell temperature rising; overhaul the pump |
 | Sea water pipe rupture - engine room flooding | variable |  |
-| Oily water separator malfunction (ppm high) | variable |  |
+| Oily water separator: coalescer element torn (ppm high) | variable | Oil content above 15 ppm with a settled tank and a low pressure loss across the second stage; the water is returned to the holding tank |
+| Oily water separator: oil level probe fouled (no oil discharge) | on/off | The oil in the dome is never discharged to the sludge tank; when the dome is full the oil is carried into the second stage, the oil content climbs. Discharging the oil by hand brings it back |
+| Oily water separator: oil discharge valve leaking | variable | Sludge tank rising while the separator runs, less water at the outlet than the pump delivers |
+| Oily water separator: three-way valve sticking in the overboard position | on/off | Found by the test of the 15 ppm alarm before a discharge: alarm, but the valve stays to overboard. In service: oil content alarm and water still going overboard. Shut the overboard valve at once |
+| 15 ppm alarm: measuring cell fouled (reads high) | variable | Reading well above zero with clean flushing water in the cell; alarms with a settled tank. Cleaning the cell with the brush brings it back |
+| 15 ppm alarm: failure of the oil content meter | on/off | Status FAULT, no reading; the three-way valve returns the water to the holding tank, nothing can be discharged |
+| Cleaning chemicals in the bilge water (emulsified oil) | variable | Oil content stays above 15 ppm whatever the separator does: a settled tank, a clean coalescer and a clean cell do not help. The water has to stay on board |
 | Steering gear hydraulic oil leak, system No.1 (rams 1 and 2) | variable | The tank of the running unit falls; at low-low level the gear is divided and the leaking system stops |
 | Steering gear hydraulic oil leak, system No.2 (rams 3 and 4) | variable | As above on the other system: after the isolation the tank that goes on falling shows which one |
 | Steering gear slow response (pump control worn) | variable | Rudder slow at any load, slower still against pressure; no alarm until the deviation alarm |
@@ -2347,8 +2593,19 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Fresh water steriliser: UV lamp failed | on/off | Intensity zero with the unit switched on |
 | Air conditioning: steam valve of the heating coil stuck open | variable | Supply air hot, compressor on full capacity against the heating |
 | Sewage discharge line blocked | on/off | Pump runs, level keeps rising |
+| Sewage plant: aeration diffusers fouled | variable | Blower pressure high, little oxygen in the aeration chamber, the effluent turns grey and smells |
+| Sewage plant: sludge return air lift blocked | on/off | No flow in the sight glass of the sludge return, the sludge blanket rises in the settling chamber |
+| Sewage plant: bacteria killed by disinfecting toilet cleaner | variable | Oxygen high but BOD and solids high: the bacteria no longer work |
+| Sewage plant: dosing pump diaphragm ruptured | on/off | Pump runs, the dosing tank level does not fall, no residual chlorine, coliforms high |
+| Sewage plant: high level float switch stuck | on/off | Discharge pump does not start in AUTO, level high alarm |
+| Sewage plant: settling chamber full of sludge (desludging overdue) | variable | Settled sludge volume high, solids carried over with the effluent although the bacteria work |
 | Incinerator burner flame failure | on/off | Trip during firing |
-| Water in the sludge fed to the incinerator | variable | Furnace temperature falls, unstable |
+| Incinerator waste oil tank: heating coil leaking (condensate into the oil) | variable | The level of the tank rises without a transfer, much water at the drain, water in the feed rising; with the mill pump stopped the water reaches the burner and the flame goes out |
+| Incinerator: sludge burner nozzle coked | variable | Feed rate below the setting of the dosing pump, soot number up, furnace temperature low for the setting |
+| Incinerator: door seal leaking (false air) | variable | Draught in the furnace weak, oxygen high, furnace cold: the sludge is released and shut off in turns |
+| Incinerator: dilution air inlet blocked | variable | Flue gas temperature high at a normal furnace temperature |
+| Incinerator: flue gas fan impeller fouled | variable | Draught weak, no oxygen left, soot, the furnace runs into the cut-back |
+| Incinerator waste oil tank: thermostatic steam valve stuck open | on/off | Tank temperature above the set point, the water boils in the tank |
 | Ballast water treatment: UV lamps ageing (intensity low) | variable |  |
 | Ballast water filter clogging quickly (muddy harbour water) | variable |  |
 | Deck machinery hydraulic oil leak | variable |  |
@@ -2435,8 +2692,10 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Sludge Pump: overload trip | on/off |  |
 | Sewage Plant Aeration Blower: overload trip | on/off |  |
 | Sewage Discharge Pump: overload trip | on/off |  |
+| Sewage Plant Disinfectant Dosing Pump: overload trip | on/off |  |
 | Incinerator Flue Gas Fan: overload trip | on/off |  |
 | Incinerator Sludge Dosing Pump: overload trip | on/off |  |
+| Incinerator Waste Oil Mill Pump: overload trip | on/off |  |
 | Fire & GS Pump: overload trip | on/off |  |
 | Emergency Fire Pump: overload trip | on/off |  |
 | No.1 ME Hydraulic Start-up Pump: overload trip | on/off |  |
@@ -2468,7 +2727,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 | Provision Rooms Defrost Heaters: overload trip | on/off |  |
 
-## Alarm list (343)
+## Alarm list (368)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -2485,6 +2744,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | ME-THR-TH | Thrust bearing temperature high - SLOW DOWN | > 75 | 5 |
 | ME-THR-THH | Thrust bearing temperature high-high - SHUT DOWN | > 90 | 3 |
 | ME-BRG-TH | Main bearing temperature high | > 75 | 5 |
+| ME-ASPR | Exhaust valve air spring pressure low - SLOW DOWN | < 4.5 | 3 |
 | ME-OMD | Crankcase oil mist concentration high - SLOW DOWN | > 0.8 | 3 |
 | ME-CCX | Crankcase explosion: relief valve lifted - SHUT DOWN | status | 0 |
 | ME-OMD-F | Oil mist detector failure | status | 5 |
@@ -2570,8 +2830,17 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | FO-SLUDGE | Sludge tank level high | > 8.5 | 5 |
 | SEW-LH | Sewage treatment plant level high | > 3.6 | 10 |
 | SEW-AIR | Sewage treatment plant aeration failure | status | 0 |
+| SEW-BLOW-PH | Sewage treatment plant blower pressure high | > 0.42 | 30 |
+| SEW-CL-LL | Sewage treatment plant dosing tank level low | < 3 | 30 |
+| SEW-HOLD-LH | Sewage holding tank level high | > 8.5 | 10 |
 | INC-TRIP | Incinerator tripped | status | 0 |
 | INC-FLUE-TH | Incinerator flue gas temperature high | > 350 | 5 |
+| INC-FUR-TL | Incinerator furnace temperature low with sludge burning | < 800 | 240 |
+| INC-PF | Incinerator furnace draught low | > -8 | 10 |
+| INC-WO-TH | Incinerator waste oil tank temperature high | > 98 | 10 |
+| INC-WO-TL | Incinerator waste oil temperature low for burning | < 70 | 20 |
+| INC-WO-LL | Incinerator waste oil tank level low | < 0.08 | 10 |
+| INC-WO-LH | Incinerator waste oil tank level high | > 0.95 | 10 |
 | FO-FILT | FO automatic filter differential pressure high | > 0.9 | 5 |
 | FO-SUP-PL | FO supply pressure low (venting box) | < 3 | 5 |
 | FO-MIX-GAS | FO venting box: gas (level low) | > 0.35 | 10 |
@@ -2587,6 +2856,9 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | FO-PUR2-N | No.2 HFO purifier bowl speed low | status | 30 |
 | AIR-ST-L | Starting air pressure low | < 15 | 3 |
 | AIR-CTL-L | Control air pressure low | < 5.5 | 3 |
+| AIR-CTL-H | Control air pressure high | > 8 | 10 |
+| AIR-CTL-DP | Control air filter differential pressure high | > 0.6 | 30 |
+| AIR-CTL-RV | Control air on the stand-by reducing valve | status | 20 |
 | AIR-SV | Air receiver safety valve lifting | status | 1 |
 | AIR-C1-T | No.1 air compressor air temperature high (second stage) | > 190 | 5 |
 | AIR-C1-LO | No.1 air compressor lubricating oil pressure low | < 1.2 | 3 |
@@ -2606,6 +2878,13 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | EL-PREF | Preferential trip - non-essential consumers tripped | status | 0 |
 | EL-EDG | Emergency generator running | status | 0 |
 | EL-EDG-FAIL | Emergency generator start failure | status | 0 |
+| EL-EDG-BATT | Emergency generator starting battery voltage low | < 23.5 | 10 |
+| EL-EDG-CHG | Emergency generator battery charger failure | status | 5 |
+| EL-EDG-LO | Emergency generator lubricating oil pressure low | < 2 | 4 |
+| EL-EDG-TW | Emergency generator cooling water temperature high | > 95 | 3 |
+| EL-EDG-ROOM | Emergency generator room temperature high | > 55 | 10 |
+| EL-EDG-FUEL | Emergency generator fuel tank level low | < 0.6 | 10 |
+| EL-EDG-NV | Emergency generator running without voltage | status | 10 |
 | EL-24V | 24 V DC battery voltage low | < 23.5 | 5 |
 | EL-CHG | 24 V DC battery charger failure - battery discharging | status | 10 |
 | EL-EF450 | 450 V system insulation low - earth fault | < 0.5 | 5 |
@@ -2662,6 +2941,9 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | BLG-FLOOD | ENGINE ROOM FLOODING - water above tank top | > 1 | 2 |
 | BLG-HOLD | Bilge holding tank level high | > 21 | 5 |
 | OWS-15 | OWS oil content above 15 ppm | > 15 | 3 |
+| OWS-OCM | 15 ppm alarm: fault or no sample flow | status | 5 |
+| OWS-3W | OWS three-way valve to overboard with the 15 ppm alarm active | status | 8 |
+| OWS-DP | OWS coalescer differential pressure high | > 1.2 | 20 |
 | SG-FAIL | Steering gear - no pump running | status | 2 |
 | SG-OIL | Steering gear hydraulic oil tank level low | < 0.4 | 3 |
 | SG-DEV | Rudder angle deviation - steering failure | > 10 | 0 |
@@ -2783,8 +3065,10 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | TRIP-SLP | Sludge Pump tripped | status | 0 |
 | TRIP-SEWB | Sewage Plant Aeration Blower tripped | status | 0 |
 | TRIP-SEWP | Sewage Discharge Pump tripped | status | 0 |
+| TRIP-SEWD | Sewage Plant Disinfectant Dosing Pump tripped | status | 0 |
 | TRIP-INCF | Incinerator Flue Gas Fan tripped | status | 0 |
 | TRIP-INCP | Incinerator Sludge Dosing Pump tripped | status | 0 |
+| TRIP-INCM | Incinerator Waste Oil Mill Pump tripped | status | 0 |
 | TRIP-FIREP | Fire & GS Pump tripped | status | 0 |
 | TRIP-EFP | Emergency Fire Pump tripped | status | 0 |
 | TRIP-HSP1 | No.1 ME Hydraulic Start-up Pump tripped | status | 0 |

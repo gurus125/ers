@@ -37,7 +37,7 @@ for (const f of readdirSync(dir)) {
   for (const m of src.matchAll(/s\.ctl\.(\w+)/g)) if (!(m[1] in s.ctl)) err(`unknown controller s.ctl.${m[1]}`);
   for (const m of src.matchAll(/s\.f\.(\w+)/g)) if (!FAULT_BY_ID[m[1]]) err(`unknown fault s.f.${m[1]}`);
   // state paths s.a.b(.c) must resolve on a fresh state
-  for (const m of src.matchAll(/\bs\.((?:me|mec|el|sw|lt|ht|lo|fo|air|stm|fwg|fw|blg|sg|ref|fire|ship|env)(?:\.[a-zA-Z_]\w*)+)/g)) {
+  for (const m of src.matchAll(/\bs\.((?:me|mec|el|sw|lt|ht|lo|fo|air|stm|fwg|fw|blg|ows|sg|ref|fire|ship|env)(?:\.[a-zA-Z_]\w*)+)/g)) {
     let o = s, ok = true; const parts = m[1].split('.');
     for (const k of parts) { if (o == null || typeof o !== 'object') break; if (Array.isArray(o)) break; if (!(k in o)) { ok = ['length', 'map', 'filter', 'reduce', 'some', 'find', 'every', 'toFixed'].includes(k); break; } o = o[k]; }
     if (!ok) err(`unknown state path s.${m[1]}`);

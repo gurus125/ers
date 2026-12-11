@@ -343,6 +343,89 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   T('soot blowing at dead slow ahead: recorded against the procedure, and the soot is still there', r2.viol.length > 0 && B.stm.ege.dry > d0 - 0.005, `${(B.stm.ege.dry * 100).toFixed(0)} % dry soot`);
 }
 {
+  const g = GUIDE_BY_ID.incprep, sim = start(g), s = sim.s, inc = s.wst.inc, w = inc.wo; sim.run(30);
+  T('waste oil tank nearly empty and warm, sludge tank at 6 m³, incinerator stopped, nothing in alarm', Math.abs(w.vol - 0.15) < 0.01 && w.t > 85 && Math.abs(s.fo.sludge - 6) < 0.05 && inc.ph === 'off' && s.al.n === 0);
+  const hold0 = s.blg.hold, sl0 = s.fo.sludge;
+  const r = follow(sim, 'incprep', (q) => {
+    q.valve('slInc', 1, 'Sludge pump discharge to the waste oil tank'); q.motor('slp', 'start'); until(q, (z) => z.wst.inc.wo.vol >= 0.6, 1500, 2);
+    q.motor('slp', 'stop'); q.valve('slInc', 0, 'Sludge pump discharge to the waste oil tank');
+    until(q, (z) => z.wst.inc.wo.t >= 86 && z.wst.inc.wo.fw >= 0.09, 4000, 5);
+    q.valve('incDrain', 1, 'Drain of the waste oil tank'); until(q, (z) => z.wst.inc.atDrain === 2, 2400, 1); q.valve('incDrain', 0, 'Drain of the waste oil tank'); q.run(5);
+    q.motor('incm', 'start'); q.run(5);
+    q.incin('start'); until(q, (z) => z.wst.inc.tFur > 660, 1500, 2);
+    q.motor('incp', 'start'); until(q, (z) => z.wst.inc.burned - z.wst.inc.gb >= 0.0105, 2400, 5);
+    q.motor('incp', 'stop'); q.run(20); q.incin('stop'); until(q, (z) => z.wst.inc.ph === 'off', 2400, 5); q.run(10);
+  }); report(r);
+  T('sludge pumped over, water drained to the holding tank, ten litres burned in the working range, stopped by the sequence', Math.abs(sl0 - s.fo.sludge - inc.trIn) < 0.08 && inc.trIn > 0.44 && inc.drained - inc.gd > 0.09 && s.blg.hold - hold0 > inc.drained - inc.gd - 0.02 && inc.drOil - inc.go < 0.001 && inc.burned - inc.gb > 0.01 && inc.ph === 'off' && !s.m.incf.on && !inc.trip && !inc.hot, `${(inc.trIn * 1000).toFixed(0)} l over, ${((inc.drained - inc.gd) * 1000).toFixed(0)} l of water drained, ${((inc.burned - inc.gb) * 1000).toFixed(1)} l burned`);
+  const b = start(g), B = b.s; b.run(10);
+  const r2 = follow(b, 'incprep', (q) => {
+    q.valve('slInc', 1, 'Sludge pump discharge to the waste oil tank'); q.motor('slp', 'start'); until(q, (z) => z.wst.inc.wo.vol >= 0.6, 1500, 2); q.motor('slp', 'stop'); q.valve('slInc', 0, 'Sludge pump discharge to the waste oil tank');
+    until(q, (z) => z.wst.inc.wo.t >= 86 && z.wst.inc.wo.fw >= 0.09, 4000, 5);
+    q.incin('start'); until(q, (z) => z.wst.inc.tFur > 660, 1500, 2); q.motor('incp', 'start'); q.run(240);
+  });
+  T('burned without draining and without the mill pump: the water layer reaches the burner, the flame goes out, recorded against the procedure', r2.viol.length > 0 && B.wst.inc.ph === 'trip' && /water/.test(B.wst.inc.trip) && !!B.al.st['INC-TRIP'].a, B.wst.inc.trip);
+}
+{
+  const g = GUIDE_BY_ID.sewport, sim = start(g), s = sim.s, w = s.wst, p = w.stp; sim.run(30);
+  T('sewage plant in service and discharging overboard, dosing tank low but not in alarm, nothing in alarm', !!s.v.sewOvbV && !s.v.sewHoldV && p.clTank < 6 && !p.bad && s.al.n === 0);
+  const o0 = w.sewOvb, h0 = p.hold;
+  const r = follow(sim, 'sewport', (q) => {
+    q.sewage('sample'); q.sewage('refill');
+    q.valve('sewOvbV', 0, 'Sewage plant overboard discharge valve'); q.valve('sewHoldV', 1, 'Sewage plant discharge to the holding tank');
+    q.motor('sewp', 'start'); q.run(2); until(q, (z) => !z.m.sewp.on, 3600, 5); q.run(10);
+  }); report(r);
+  T('plant pumped down to the lower float switch into the holding tank, nothing overboard', Math.abs(w.sew - 1.2) < 0.05 && p.hold - h0 > 1.0 && w.sewOvb === o0 && p.clTank > 24 && w.sewBad === 0, `${(p.hold - h0).toFixed(2)} m³ to the holding tank`);
+  const b = start(g), B = b.s; b.run(10);
+  const r2 = follow(b, 'sewport', (q) => { q.sewage('sample'); q.motor('sewb', 'stop'); q.run(600); });
+  T('blower stopped during the procedure: recorded against it', r2.viol.length > 0 && !!B.al.st['SEW-AIR'].a);
+}
+{
+  const g = GUIDE_BY_ID.edgweekly, sim = start(g), s = sim.s, e = s.el.edg; sim.run(30);
+  T('emergency generator in stand-by with the accumulator of its second starter low, nothing in alarm', e.phase === 'stop' && !!e.auto && e.acc === 135 && e.vb > 27 && s.al.n === 0);
+  const r = follow(sim, 'edgweekly', (q) => {
+    q.edg('pump'); q.run(32);
+    q.edg('test'); until(q, (z) => z.el.esb.src === 'edg', 60, 0.5); until(q, (z) => z.el.edg.tw >= 60.5, 1800, 5);
+    q.edg('test'); until(q, (z) => z.el.edg.phase === 'stop', 200, 1); q.run(10);
+    q.edg('auto'); q.edg('hstart'); until(q, (z) => !!z.el.edg.ready, 30, 0.5); q.run(20);
+    q.edg('stop'); q.run(10); q.edg('pump'); q.run(32); q.edg('pump'); q.run(32); q.edg('auto'); q.run(10);
+  }); report(r);
+  T('on load within 45 s, warmed up, load given back, started by the second means, left in AUTO with the accumulator full', e.tConn > 5 && e.tConn < 45 && e.starts.length === 2 && e.starts[0].h === 'batt' && e.starts[1].h === 'hyd' && e.acc >= 190 && !!e.auto && e.phase === 'stop' && s.el.esb.src === 'msb' && s.al.n === 0, `${e.tConn.toFixed(1)} s, lowest battery voltage ${e.starts[0].v} V`);
+  const b = start(g), B = b.s; b.run(10); const r2 = follow(b, 'edgweekly', (q) => { q.valve('edgFuel', 0, 'Quick-closing valve of the emergency generator fuel tank'); q.edg('test'); q.run(240); });
+  T('tested with the fuel valve shut: recorded against the procedure, and the engine dies under load with air in its fuel system', r2.viol.length > 0 && B.el.edg.air === 1 && B.el.edg.phase === 'stop' && !B.el.esb.live, `stopped: ${B.el.edg.trip}`);
+}
+{
+  const g = GUIDE_BY_ID.ctlairtest, sim = start(g), s = sim.s, a = s.air, c = a.ca; sim.run(30);
+  const RV1 = 'Isolating valve of No.1 control air reducing valve', RV2 = 'Isolating valve of No.2 control air reducing valve', EM = 'Control air emergency supply valve', DR = 'Control air: low points of the lines drained';
+  T('in port in winter: 7 bar from No.1 reducing valve, water in the low points, valves sticking, drier running, no control air alarm', c.rv === 1 && a.pCtl > 6.9 && c.slug > 0.5 && a.dew < c.tLine && !s.al.st['AIR-CTL-L'].a && !s.al.st['AIR-CTL-DEW'].a, `${(c.wet * 1000).toFixed(0)} g of water, line ${c.tLine.toFixed(1)} °C`);
+  const e0 = a.pEm;
+  const r = follow(sim, 'ctlairtest', (q) => {
+    q.set('air.ca.drainReq', 1, DR); q.run(3); q.set('air.ca.drainReq', 1, DR); q.run(3);
+    q.valve('caRv1', 0, RV1); until(q, (z) => z.air.ca.rv === 2, 400, 1); q.run(30);
+    q.valve('caRv1', 1, RV1); q.run(60);
+    q.valve('caEm', 1, EM); q.valve('caRv1', 0, RV1); q.valve('caRv2', 0, RV2); until(q, (z) => z.air.ca.rv === 3, 600, 1); q.run(30);
+    q.valve('caRv1', 1, RV1); q.valve('caRv2', 1, RV2); q.valve('caEm', 0, EM); q.run(60);
+  }); report(r);
+  T('lines drained, stand-by valve and emergency supply seen to take over, station back to normal without an alarm', c.slug < 0.02 && c.drainN === 2 && c.sb > 10 && c.em > 10 && c.rv === 1 && a.pCtl > 6.9 && a.pEm < e0 && !s.al.st['AIR-CTL-L'].a && !s.log.some((e) => /AIR-CTL-L/.test(e.x || '')), `emergency receiver ${e0.toFixed(1)} to ${a.pEm.toFixed(1)} bar`);
+  const b = start(g), B = b.s; b.run(10); const r2 = follow(b, 'ctlairtest', (q) => { q.valve('caRv1', 0, RV1); q.valve('caRv2', 0, RV2); q.run(600); });
+  T('both reducing valves isolated with nothing else supplying: recorded against the procedure, low pressure alarm', r2.viol.length > 0 && B.air.pCtl < 5.5 && !!B.al.st['AIR-CTL-L'].a, `${B.air.pCtl.toFixed(2)} bar`);
+}
+{
+  const g = GUIDE_BY_ID.owstest, sim = start(g), s = sim.s, o = s.ows; sim.run(30);
+  T('separator after an overhaul: empty, new coalescer, fouled cell, pump stopped, nothing in alarm', o.fill === 0 && o.coal === 0 && o.cell === 0.5 && !s.m.owsp.on && s.al.n === 0);
+  const r = follow(sim, 'owstest', (q) => {
+    q.valve('owsFill', 1, 'Clean water filling valve'); until(q, (z) => z.ows.fill >= 1, 900, 1); q.valve('owsFill', 0, 'Clean water filling valve'); q.run(3);
+    q.valve('owsFlush', 1, 'Flushing water valve'); q.run(40);
+    q.set('ows.cleanT', 60, '15 ppm alarm: measuring cell opened for cleaning'); q.run(100);
+    q.valve('owsFlush', 0, 'Flushing water valve'); q.run(5);
+    q.motor('owsp', 'start'); q.run(30); q.set('ows.test', 30, '15 ppm alarm: test'); q.run(40);
+    q.valve('owsOvb', 1, 'OWS overboard discharge valve'); until(q, (z) => z.blg.ovb >= 0.32, 1200, 2);
+    q.motor('owsp', 'stop'); q.valve('owsOvb', 0, 'OWS overboard discharge valve'); q.run(5);
+  }); report(r);
+  T('discharged below 15 ppm through a clean coalescer with a clean cell and a tested alarm', s.blg.ovb >= 0.3 && !s.blg.illegal && o.testN === 1 && o.coal < 0.01 && o.cell < 0.01, `${s.blg.ovb.toFixed(2)} m³`);
+  const b = start(g), B = b.s; b.run(10); const r2 = follow(b, 'owstest', (q) => { q.motor('owsp', 'start'); q.valve('owsOvb', 1, 'OWS overboard discharge valve'); q.run(1200); });
+  T('started empty and unchecked: recorded against the procedure, new coalescer soiled, and the fouled cell keeps the water on board', r2.viol.length > 0 && B.ows.coal > 0.2 && B.blg.ovb < 0.02 && B.ows.st === 1, `coalescer ${(B.ows.coal * 100).toFixed(0)} % loaded, reading ${B.blg.ppm.toFixed(0)} ppm`);
+}
+{
   const g = GUIDE_BY_ID.efptest, sim = start(g), s = sim.s, x = s.fm; sim.run(600);
   T('emergency fire pump test: ballast draught, the pump stands above the water line and is not primed', suctionLift(s.bal.dA) > 2.5 && x.prime < 0.05 && !s.m.efp.on && x.pDeck < 0.05 && s.al.n === 0, `draught aft ${s.bal.dA.toFixed(1)} m, lift ${suctionLift(s.bal.dA).toFixed(1)} m`);
   let top = 0, lim = null;

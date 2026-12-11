@@ -4,6 +4,7 @@
 //    (M_w c_w + C_metal) dT/dt = Q_burner + Q_ege - m_steam h_fg(T) - m_feed c_w (T - T_feed) - Q_loss
 //  with drum pressure p = p_sat(T) (Antoine equation) and latent heat from the Watson relation.
 //  Water level, feed pumps, feed regulating valve, gauge glass and hotwell temperature: feedwater.js.
+import { actuate } from './ctlair.js';
 import { clamp, lag, pid, newCtl, sat01 } from '../core/util.js';
 import { pSat, tSat, hfg, CP_W, CP_GAS } from '../core/props.js';
 import { newCmb, stepCombustion } from './boiler.js';
@@ -125,7 +126,7 @@ export function stepSteam(s, dt, log = () => {}) {
   st.msSlow = lag(st.msSlow, st.steam / 3600, FW.tauFf, dt);
   // two-element control: a change of the steam flow moves the feed valve at once, the level controller trims
   if (c.auto && st.lc2) uf = clamp(uf + (st.steam / 3600 - st.msSlow) / FW.qNom, 0, 1);
-  st.fv = uf;
+  st.fv = actuate(s, 'fw', uf, null, dt);                                // feed valve: held by its air lock without control air
   const fp = feedPumps(s), nFw = fp.n;
   st.npsha = npshAvail(hw.t, hw.level, mFw0); st.npshr = npshReq(mFw0 / Math.max(nFw, 1));
   st.cav = lag(st.cav, nFw ? sat01((st.npsha - 0.7 * st.npshr) / (0.3 * st.npshr)) : 1, 2, dt);

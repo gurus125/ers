@@ -7,6 +7,266 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.42.0 – 2026-12-10
+
+Sewage treatment plant in detail.
+
+The sewage plant was one tank with a "biological activity" that followed the blower and
+decided the solids of the effluent; activity and solids were shown on the mimic. The only
+malfunction was a blocked discharge line.
+
+- **Aeration** (`js/models/sewage.js`). The dissolved oxygen follows from the air the
+  diffusers pass and from what the culture consumes: about 2.5 mg/l in service, none
+  without the blower, and more than normal when the culture has stopped working. Fouled
+  diffusers pass down to a fifth of the air and raise the blower pressure from 0.30 to
+  0.55 bar.
+- **Culture.** Its activity follows the oxygen up to 1.5 mg/l, falls within hours and
+  recovers more slowly. Disinfecting toilet cleaners kill it. BOD and suspended solids of
+  the effluent rise with the lost activity.
+- **Settling chamber.** The air lift returns the settled sludge; the flow is seen in a
+  sight glass. Without it the sludge blanket rises over hours until solids carry over.
+  The blanket also grows with the running hours since the last desludging, which is a
+  job of the maintenance system with its interval.
+- **Disinfection.** A dosing pump with a dosing tank and an adjustable stroke. Good
+  effluent uses up about 2 mg/l of chlorine and poor effluent more, so that the residual
+  falls and the coliforms rise when the plant is upset; a stroke set too high puts the
+  residual chlorine above its own limit.
+- **Sample.** None of this is shown on the mimic any more. TAKE A SAMPLE gives what a
+  test kit shows of the effluent and of the aeration chamber: oxygen, solids, BOD,
+  coliforms, residual chlorine and the settled sludge after 30 minutes, with values
+  above their limits in red.
+- **Discharge.** The discharge pump on its float switches can draw from the plant or from
+  a holding tank of 10 m³ and deliver overboard, to the holding tank or, in port, to the
+  shore connection. Effluent pumped to the holding tank keeps its quality: what went in
+  above the limits is counted as above the limits when it goes overboard. Overboard
+  discharge in port is counted on its own for exercises in ports that allow none.
+- 7 malfunctions (393, 368 with a repair: diffusers fouled, sludge return blocked,
+  disinfecting cleaner, dosing pump diaphragm, float switch stuck, settling chamber full,
+  dosing pump tripping), 4 alarms (368: blower pressure high, dosing tank low, holding
+  tank high, dosing pump trip), 7 jobs (309), page *Sewage treatment plant: chambers,
+  dosing, holding tank, sample* (65 pages), exercise 51 (the sewage plant upset), a
+  guided procedure (38 procedures, 28 with their situation set), check-list 62, four
+  conditions for the exercise editor.
+- Functional test B-33 (56 tests). `tools/sewage.mjs` in `npm test`; browser check of the
+  page.
+
+In the initial conditions with the plant in service the dosing pump runs and the effluent
+is within the limits, so that exercise 13 can be worked as before. States saved by earlier
+releases get a plant in the same condition.
+All figures of this release are the simulator's own, of the size usual for a plant for
+about 25 persons. The limits (suspended solids 35 mg/l, BOD5 25 mg/l, thermotolerant
+coliforms 100 per 100 ml, residual chlorine 0.5 mg/l) are those usually quoted for
+type-approved plants and should be checked against the current text of the guidelines.
+BOD5 and coliform counts need a laboratory and days; the simulator shows them at once.
+The simulator counts every overboard discharge above these limits; the separate rules
+for untreated sewage far from land are not modelled.
+
+## 1.41.0 – 2026-12-10
+
+Incinerator and waste oil tank in detail.
+
+The incinerator burned straight from the sludge tank at a fixed 45 l/h, and its furnace
+temperature followed from two fixed numbers. There was nothing to prepare and nothing to
+adjust; the one malfunction "water in the sludge" lowered the temperature by a factor.
+
+- **Waste oil tank** (`js/models/incin.js`). A service tank of 1 m³ between the sludge
+  tank and the burner. The sludge pump fills it through a valve; the sludge arrives with
+  nearly a third of water. A steam coil with a thermostatic valve heats it to 90 °C.
+  Standing warm, the water separates within some twenty minutes and collects at the
+  bottom; cold, it takes hours. A drain with a sight glass takes the water to the bilge
+  holding tank, and oil after it if it is left open. A mill pump keeps what is left
+  uniform.
+- **Water at the burner.** The dosing pump draws from the bottom of the tank. A water
+  layer with the mill pump stopped reaches the burner in one piece and the flame goes
+  out; with the mill pump running the same water only makes the furnace colder.
+- **Furnace.** The temperature follows from a heat balance: diesel oil of the primary
+  burner, oil and water of the sludge, solid waste, the combustion air that has to be
+  heated, the loss through the wall. The dosing pump can be set from 10 to 60 l/h; at
+  40 l/h the furnace runs at about 960 °C, at 60 l/h it is cut back at 1150 °C again and
+  again. Cold oil atomises badly: soot and less heat.
+- **Air.** The flue gas fan draws combustion air through a damper that follows the feed
+  or is set by hand, and dilution air for the flue gas. Air ratio, oxygen, soot number
+  and draught are shown. Too little air leaves no oxygen and drives the furnace into
+  the cut-back; too much, or a leaking door, cools it until it cannot hold the sludge.
+- **Solid waste** through a sluice that is released between 400 and 1050 °C, one bag of
+  4 kg at a time. Two bags on top of a full sludge feed trip the furnace on high
+  temperature.
+- **Sequence.** Sludge is released above 650 °C with atomising air available. New trips:
+  no draught, and water in the feed. The fan runs on after the stop as before.
+- **Oil Record Book.** Two more operations are found by the plant and expected in the
+  book: sludge transferred to the waste oil tank and water drained from it (both
+  C 12.2). The quantity retained after incineration is that of the waste oil tank.
+- The malfunction "water in the sludge" is now "heating coil of the waste oil tank
+  leaking": condensate enters the tank as long as the steam is on.
+- 6 malfunctions (386, 361 with a repair: sludge nozzle coked, door seal leaking,
+  dilution air inlet blocked, fan impeller fouled, thermostatic valve stuck open, mill
+  pump tripping), 7 alarms (364), 8 jobs (302), page *Incinerator: waste oil
+  tank, furnace, flue gas* (64 pages), exercise 50 (prepare the waste oil and burn it),
+  a guided procedure (37 procedures, 27 with their situation set), check-list 61, four
+  conditions for the exercise editor.
+- Functional test B-32 (55 tests). `tools/incin.mjs` in `npm test`; browser check of the
+  page.
+
+In the initial conditions with steam the tank stands half full, warm and drained, so
+that exercise 13 can be worked as before; the dosing pump then delivers 40 l/h instead
+of 45. States saved by earlier releases get such a tank.
+All figures of this release are the simulator's own, of the size usual for an incinerator
+of about 500 kW; the working range of the furnace and the range of oxygen are as usually
+quoted from the standard specification for shipboard incinerators and should be checked
+against its current text. The oxygen reading and the soot number are shown for teaching;
+instruments for them are not usually fitted.
+
+## 1.40.0 – 2026-12-10
+
+Emergency generator in detail.
+
+The emergency generator was a switch with a delay: nine seconds after the start order it
+ran, unless the one malfunction "fails to start" was set. There was nothing to test on it
+and nothing a test could find.
+
+- **Battery and starter** (`js/models/emgen.js`). The starting battery has a state of
+  charge and an internal resistance that grows as the charge falls, with age and in the
+  cold. The starter pulls its voltage down, and the cranking speed follows the voltage:
+  about 21 V and 200 rpm with a good battery. A charger on the emergency switchboard
+  keeps it on float, where every battery reads 27 V.
+- **Starting.** The engine fires after a cranking time that depends on how fast it is
+  turned and how warm it is. Three attempts of six seconds, then start failure and
+  lock-out until it is reset. A jacket heater keeps the engine at 40 °C in stand-by.
+- **Second means of starting**: a hydraulic starter fed from an accumulator, with a hand
+  pump.
+- **Fuel.** The tank has a quick-closing valve. With the valve shut the engine starts,
+  runs on what is in the line and stops with air in the injection system; it then has to
+  be primed by hand. Low level alarm.
+- **Engine and room.** Run-up and voltage build-up; governor droop (the frequency of the
+  emergency switchboard now depends on its load); lubricating oil pressure; cooling
+  water with a radiator whose air comes through the louvres of the room, and the room
+  temperature.
+- **Protection.** Started by hand, the engine is stopped by low oil pressure and by high
+  cooling water temperature. Started by a black-out it runs on with the alarms only and
+  is damaged after some minutes: without oil pressure, or badly overheated, it seizes.
+- **Black-out simulation.** A test switch opens the bus tie with the generator in AUTO
+  and lets the sequence run; the time to load is shown. Switched back, the main
+  switchboard takes the load and the engine stops after a minute, as after a real
+  black-out.
+- The breaker can only be closed when the generator has voltage. The dead-ship procedure
+  of the simulator waits for that.
+- The malfunction "emergency generator fails to start" is now "starter motor defective":
+  the battery starter does not turn the engine and the hydraulic starter still does. The
+  start failure alarm comes after the third attempt, about half a minute after the
+  black-out, instead of after nine seconds.
+- 7 malfunctions (380, 354 with a repair: battery aged, charger failed, louvres do not
+  open, jacket heater failed, oil pump worn, no excitation, breaker does not close by
+  itself), 7 alarms (357), 8 jobs (294), page *Emergency generator: engine, starting,
+  room* (63 pages), exercise 49 (weekly test of the emergency generator), guided
+  procedure for the weekly test (36 procedures, 26 with their situation set), check-list
+  60, four conditions for the exercise editor.
+- Functional test B-31 (54 tests). `tools/emgen.mjs` in `npm test`; browser check of the
+  page.
+
+States saved by earlier releases get a full battery, an open fuel valve and a full
+accumulator. On a black-out the emergency switchboard is fed again after about nine seconds
+(before: thirteen). On load within 45 s is the requirement that `tools/rules.mjs` already
+checked; all battery, starter, engine and room data of this release are the simulator's
+own, chosen to be plausible, and not data of a particular make.
+
+## 1.39.0 – 2026-12-10
+
+Control air in detail.
+
+Control air was one pressure that followed the starting air main through a single valve.
+Two things happened when it was low: an alarm, and a start block.
+
+- **Reducing station and receiver** (`js/models/ctlair.js`). The receiver has a mass
+  balance. It is fed through a duty reducing valve at 7.0 bar and a stand-by valve at
+  6.5 bar, each with its isolating valve, and through an emergency supply at 6.0 bar from
+  the emergency air receiver. Without supply the pressure falls by what the plant takes,
+  a quarter of a bar a minute. A safety valve at 8.5 bar.
+- **Filter** after the valves, loading slowly; its pressure loss has an alarm.
+- **Water in the lines.** Where the dew point of the air is above the temperature of the
+  coldest line, water collects in the low points. The drier keeps the dew point at 3 °C
+  and the coldest line is not below 5 °C, so that this only happens with the drier out of
+  service in cold weather. The low points can be drained; dry air takes the water out
+  again within hours.
+- **Pneumatic control valves.** The temperature control valves of the LT water, the jacket
+  water and the lubricating oil, the steam valve of the fuel oil heater and the boiler
+  feed valve now have actuators: they follow their controllers at once with 3.5 bar and
+  dry lines, get slower below that, and below 2 bar go to the position of their spring
+  (full cooling; steam shut) or are held by an air lock (feed valve). With water in the
+  lines they stick and move slowly, and the loops they belong to swing on a change of load.
+  The LT valve by its handwheel does not need air.
+- **Air spring of the exhaust valves**, fed through a non-return valve: new alarm with
+  slow-down of the main engine below 4.5 bar.
+- 3 malfunctions (373, 347 with a repair: duty reducing valve failed shut, duty reducing
+  valve not shutting tight, filter choked), 4 alarms (350: control air high, filter
+  pressure loss, stand-by valve supplying, air spring low), 2 jobs (286), page *Control
+  air: reducing station, drier, consumers* (62 pages), exercise 48 (control air pressure
+  falling), guided procedure for draining the lines and testing the stand-by valve and the
+  emergency supply (35 procedures, 25 with their situation set), check-list 59, four
+  conditions for the exercise editor.
+- Functional test B-30 (53 tests). `tools/ctlair.mjs` in `npm test`; browser check of the
+  page.
+
+States saved by earlier releases get the reducing station in service at the pressure they
+had. In a healthy plant the control air stands at 7 bar as before, and the alarm and the
+start block at 5.5 bar are unchanged. All settings, volumes, flows, times and limits of
+this release are the simulator's own, chosen to be plausible; they are not data of a
+particular installation.
+
+## 1.38.0 – 2026-12-10
+
+Oily water separator and 15 ppm alarm in detail.
+
+The separator was a pump, a reading that stayed near 6 ppm, and a rule that nothing went
+overboard above 15 ppm. Nothing about it could be tested, fouled or misused.
+
+- **Holding tank** (`js/models/owsep.js`). Free oil floats on the water. A settled tank
+  gives the suction water with little oil; pumping the wells into it stirs it up for a
+  quarter of an hour, and the last half cubic metre under the oil layer cannot be
+  discharged. Water from the wells brings its oil with it.
+- **Separator.** First stage with an oil dome: two probes open and shut the oil discharge
+  to the sludge tank, during which nothing leaves at the water outlet; oil can also be
+  discharged by hand. Coalescer with a loading and a pressure loss (new alarm). The
+  separator has a filling state: after the renewal of the coalescer it is empty and is
+  filled through a clean water valve; started empty, the pump fills it with bilge water
+  and the new coalescer is a quarter loaded before it has separated anything.
+- **15 ppm alarm.** Oil content meter on a sample of the outlet, with sample valve and
+  flushing water valve. Status normal, alarm, fault (also without sample flow; new alarm)
+  or flushing; in every status but normal the three-way valve returns the water to the
+  tank. A test function simulates the alarm so that the change-over can be seen before the
+  overboard valve is opened. The measuring cell fouls slowly and then reads high: with
+  flushing water it does not show zero, and it is cleaned with the brush. The alarm keeps
+  a record of time, reading and status.
+- **Three-way valve** with travel time and position; a valve that stays to overboard with
+  the alarm active raises a new alarm. With that malfunction the test fails; without the
+  test, water above 15 ppm goes overboard when the tank is stirred up.
+- **Unlawful discharges** are now also: more than 20 s above 15 ppm overboard, and clean
+  water let into the separator during a discharge (dilution). The page shows the reason.
+- **Emulsion.** Cleaning chemicals in the bilge water leave emulsified oil that neither
+  stage removes: the reading stays far above the limit with everything in order.
+- The Oil Record Book asks for a failure entry (code F) when the equipment itself has
+  failed in service: torn or exhausted coalescer, fouled probe or cell with the reading
+  above the limit, failed meter, three-way valve not changing over. A high reading from a
+  stirred tank or an emulsion is no longer taken for a failure of the equipment.
+- The malfunction "oily water separator malfunction" is now "coalescer element torn"; the
+  job that repairs it renews the coalescer and leaves the separator empty. The 2 % of the
+  flow that went to the sludge tank during every discharge is replaced by the oil
+  discharges of the dome. Reading at the meter in normal service about 6 to 8 ppm.
+- 6 malfunctions (370, 344 with a repair: oil level probe, oil discharge valve, three-way
+  valve, measuring cell fouled, oil content meter failed, emulsion), 3 alarms (346), 4 jobs
+  (284), page *Oily water separator: 15 ppm alarm* (61 pages), exercise 47 (bilge water
+  discharge with 15 ppm equipment that has to be tested first), guided procedure for the
+  separator back in service after an overhaul (34 procedures, 24 with their situation set),
+  check-list 58, four conditions for the exercise editor.
+- Functional test B-29 (52 tests). `tools/owsep.mjs` in `npm test`; browser check of the
+  page.
+
+States saved by earlier releases get the separator full of water and ready for service. The
+limit of 15 ppm, the return of the water to the tank on alarm, on fault and during flushing,
+and the recording of the alarm are what is usually required of such equipment; they are
+stated here from general knowledge of the rules, not quoted from them. Separation
+efficiencies, volumes, flows, times, the grace time and the fouling of the cell are the
+simulator's own, chosen to be plausible; they are not data of a particular make.
+
 ## 1.37.0 – 2026-12-10
 
 Exhaust gas economiser in detail.
