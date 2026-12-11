@@ -1401,6 +1401,30 @@ export const SCENARIOS = [
       { text: 'While one fan is stopped, the other runs at HIGH', pts: 10, maintain: true, check: (s) => (s.m.erf1.on || (s.m.erf2.on && s.erv.spd[1] === 1)) && (s.m.erf2.on || (s.m.erf1.on && s.erv.spd[0] === 1)) },
     ],
   },
+  {
+    id: 'blgwell', title: '54. At sea: a bilge well that fills and a pump that does not lift', level: 'Operational', ic: 'sea', minutes: 100,
+    stcw: 'A-III/1 · operate main and auxiliary machinery and associated control systems · operate pumping systems and their control systems · MARPOL Annex I',
+    brief: 'Sea passage, morning round. The aft starboard bilge well is far fuller than it should be, yet there has been no high level alarm. The previous watch says the bilge pump "does not lift any more". Pump the well down to the holding tank, find out where the water comes from and why the pump does not lift, and put it all right. Nothing goes overboard except through the separator.',
+    hints: [
+      'Page "Bilge & OWS": delivery and suction vacuum of the bilge pump, and the fill rate of each well while it is not pumped.',
+      'A piston pump with an open suction to an empty well draws air: it lifts nothing from the other wells. Open only the well that is pumped.',
+      'High vacuum with little delivery: the strainer (mud box) of that well is clogged. It is cleaned with the bilge pump stopped, isolated and locked off.',
+      'A fill rate of several hundred litres an hour has a source: a pump gland, a pipe, a seal. Change over to the other pump and watch the rate.',
+      'A well that reaches the tank top without an alarm has a level switch that does not work.',
+    ],
+    setup: (sim) => { const s = sim.s, b = s.blg; sim.fault('blg_gland', 1); sim.fault('blg_float', 1); sim.fault('blg_str3', 0.9); b.wAftS = 1.9; b.wFwd = 0.02; b.rate[2] = 0.6; s.v.blgFwd = 1; },
+    tick: (sim) => { const s = sim.s, c = s.scn; if (c.e0 === undefined) { c.e0 = s.blg.ovbEmerg || 0; } },
+    diag: ['blg_gland', 'blg_float', 'blg_str3'],
+    tasks: [
+      { text: 'Suction of the empty forward well shut', pts: 10, from: 0, within: 900, check: (s) => !s.v.blgFwd },
+      { text: 'Aft starboard well pumped down below 0.5 m³', pts: 15, check: (s) => s.blg.wAftS < 0.5 },
+      { text: 'Strainer of the aft starboard well cleaned under a permit to work', pts: 20, check: (s) => !s.f.blg_str3 && s.mt.hist.some((r) => r.id === 'blgstr3' && r.res === 'done') },
+      { text: 'Leak found: No.2 sea water pump in service, the gland of No.1 repacked', pts: 20, check: (s) => !s.f.blg_gland && s.mt.hist.some((r) => r.id === 'blggland' && r.res === 'done') },
+      { text: 'Level switch of the aft starboard well renewed', pts: 15, check: (s) => !s.f.blg_float && s.mt.hist.some((r) => r.id === 'blgfloat' && r.res === 'done') },
+      { text: 'Water never above the tank top', pts: 10, maintain: true, check: (s) => !(s.blg.flood > 0) },
+      { text: 'Nothing pumped overboard by the emergency suction', pts: 10, maintain: true, check: (s) => !s.v.blgEmerg && (s.blg.ovbEmerg || 0) <= (s.scn.e0 || 0) },
+    ],
+  },
 ];
 
 const cmpGood = (s, i) => { const c = s.air.c[i]; return !!c.ld && c.tOn > 120 && c.pI > 4 && c.pI < 6 && c.tHp < 185 && c.tHp > 120; };

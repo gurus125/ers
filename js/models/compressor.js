@@ -133,7 +133,7 @@ export function stepCompressor(s, c, k, mot, dt, pRec) {
     if (c.hot > 3) { c.trip = 'air temperature high'; mot.trip = 1; c.hot = 0; }
     else if (c.lo > 5) { c.trip = 'lubricating oil pressure low'; mot.trip = 1; c.lo = 0; }
   } else { c.hot = 0; c.lo = 0; }
-  return { q: out, x: x2, w: out > 0 ? carry : 0 };
+  return { q: out, x: x2, w: out > 0 ? carry : 0, t: c.tAc };
 }
 
 /** States saved before the compressors were machines with two stages. */

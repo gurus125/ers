@@ -116,8 +116,9 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   const g = GUIDE_BY_ID.ows, sim = start(g), s = sim.s;
   const min = (c) => Math.round(c / 60) * 60 % 86400, enter = (k) => { const op = s.orb.ops.filter((o) => o.k === k).at(-1); sim.set('orb.req', { op: 'add', k, q: +op.q.toFixed(2), c0: min(op.c0), c1: min(op.c1), ret: +s.blg.hold.toFixed(2) }, 'Oil Record Book: entry signed'); sim.run(1); };
   const r = follow(sim, 'ows', (x) => {
-    for (const v of ['blgFwd', 'blgAftP', 'blgAftS']) x.valve(v, 1); x.motor('blgp', 'start');
-    until(x, (q) => q.blg.wFwd < 0.25 && q.blg.wAftP < 0.25 && q.blg.wAftS < 0.25, 3000, 5); x.motor('blgp', 'stop'); for (const v of ['blgFwd', 'blgAftP', 'blgAftS']) x.valve(v, 0);
+    x.valve('blgFwd', 1); x.motor('blgp', 'start');   // one well at a time: an empty well left open lets air in
+    [['blgFwd', 'wFwd'], ['blgAftP', 'wAftP'], ['blgAftS', 'wAftS']].forEach(([v, k], i, a) => { x.valve(v, 1); until(x, (q) => q.blg[k] < 0.15, 3000, 5); if (i < 2) x.valve(a[i + 1][0], 1); x.valve(v, 0); });
+    x.motor('blgp', 'stop');
     x.run(10); x.motor('owsp', 'start'); x.valve('owsOvb', 1); until(x, (q) => q.blg.ovb >= 1.05, 3000, 5); x.motor('owsp', 'stop'); x.valve('owsOvb', 0);
     x.run(130); enter('well'); enter('ows');
   }); report(r);

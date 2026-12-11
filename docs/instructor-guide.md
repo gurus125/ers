@@ -1781,6 +1781,37 @@
 - While one fan is stopped the other carries the space: put it right first, so that it can run at HIGH during the second job.
 - The turbochargers draw the engine room air: every kelvin less is denser scavenge air and lower exhaust temperatures.
 
+### 54. At sea: a bilge well that fills and a pump that does not lift
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · operate main and auxiliary machinery and associated control systems · operate pumping systems and their control systems · MARPOL Annex I |
+| Initial condition | Full away at sea |
+| Time allowed | 100 min (simulated) |
+
+**Briefing.** Sea passage, morning round. The aft starboard bilge well is far fuller than it should be, yet there has been no high level alarm. The previous watch says the bilge pump "does not lift any more". Pump the well down to the holding tank, find out where the water comes from and why the pump does not lift, and put it all right. Nothing goes overboard except through the separator.
+
+| Objective | Points | Type |
+|---|---|---|
+| Suction of the empty forward well shut | 10 | within 15:00 of the start |
+| Aft starboard well pumped down below 0.5 m³ | 15 | action |
+| Strainer of the aft starboard well cleaned under a permit to work | 20 | action |
+| Leak found: No.2 sea water pump in service, the gland of No.1 repacked | 20 | action |
+| Level switch of the aft starboard well renewed | 15 | action |
+| Water never above the tank top | 10 | maintain |
+| Nothing pumped overboard by the emergency suction | 10 | maintain |
+
+**Malfunctions to be diagnosed (5 points each):** Auxiliaries – No.1 main sea water pump gland leaking heavily; Auxiliaries – Bilge well aft starboard: level switch stuck; Auxiliaries – Bilge well aft starboard: strainer (mud box) clogged.
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Bilge & OWS": delivery and suction vacuum of the bilge pump, and the fill rate of each well while it is not pumped.
+- A piston pump with an open suction to an empty well draws air: it lifts nothing from the other wells. Open only the well that is pumped.
+- High vacuum with little delivery: the strainer (mud box) of that well is clogged. It is cleaned with the bilge pump stopped, isolated and locked off.
+- A fill rate of several hundred litres an hour has a source: a pump gland, a pipe, a seal. Change over to the other pump and watch the rate.
+- A well that reaches the tank top without an alarm has a level switch that does not work.
+
 ## Guided procedures (40)
 
 For the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. Procedures that begin from a situation (water in the bilges, a bunker barge alongside, a black-out, a scavenge fire) set it when the initial condition is loaded with the button on their page; the two emergencies can so be practised by a trainee alone, as often as needed, before they are met in a scored exercise. A procedure followed is noted in the event log (`GUIDE`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.
@@ -1937,7 +1968,7 @@ From the initial condition *Full away at sea*. At steady sea speed the electrica
 
 From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: Water in the three bilge wells and 14 m³ in the bilge holding tank. Bilge water goes overboard only through the 15 ppm separator, with the ship en route and outside special areas, and every transfer and discharge is entered in the Oil Record Book. Note the time and the counters before you begin.
 
-1. Open the suction valves of the bilge wells and start the bilge pump to the holding tank
+1. Open the suction valve of one bilge well and start the bilge pump to the holding tank; pump the wells one after the other and shut each suction when its well is empty, or the pump draws air
 2. All three wells pumped down (below 0.3 m³ each)
 3. Bilge pump stopped and the well suctions shut
 4. Start the separator pump and open the overboard valve: discharge below 15 ppm
@@ -2350,7 +2381,7 @@ From the initial condition *Full away at sea*, with this situation set when it i
 11. Drain receiver 2 in the same way
 12. Starting air above 25 bar *(to hold throughout)*
 
-## Malfunction library (403)
+## Malfunction library (409)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -2703,6 +2734,12 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.2 engine room fan: filter mats clogged | variable | Filter differential pressure high, the fan delivers less, the engine room gets warmer and its over-pressure falls |
 | Funnel casing weather flaps stuck shut | on/off | Engine room over-pressure high, doors hard to open, less air passes through the space |
 | No.2 engine room fan: pole-changing contactor fails, the fan runs only at LOW | on/off | No.2 fan stays at LOW whatever is selected; little delivery, engine room warm in hot weather |
+| Bilge well forward: strainer (mud box) clogged | variable | Bilge pump suction vacuum high, the well empties slowly or not at all |
+| Bilge well aft port: strainer (mud box) clogged | variable | Bilge pump suction vacuum high, the well empties slowly or not at all |
+| Bilge well aft starboard: strainer (mud box) clogged | variable | Bilge pump suction vacuum high, the well empties slowly or not at all |
+| Bilge well forward: suction valve spindle broken, the valve stays shut | on/off | Valve indicated open, but the forward well does not go down; the pump runs at full vacuum if no other suction is open |
+| Bilge well aft starboard: level switch stuck | on/off | No high level alarm however full the well is: found only by looking at the well or at its fill rate |
+| No.1 main sea water pump gland leaking heavily | on/off | Aft starboard well fills at about 0.6 m3/h instead of a few litres an hour while No.1 pump runs |
 
 ### Emissions
 
@@ -2827,7 +2864,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 | Provision Rooms Defrost Heaters: overload trip | on/off |  |
 
-## Alarm list (377)
+## Alarm list (379)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -3038,6 +3075,8 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | BLG-FWD | Bilge well forward level high | > 1.2 | 5 |
 | BLG-AFTP | Bilge well aft port level high | > 1.2 | 5 |
 | BLG-AFTS | Bilge well aft starboard level high | > 1.2 | 5 |
+| BLGP-AIR | Bilge pump: no water, air in the suction | status | 60 |
+| BLGP-VAC | Bilge pump suction vacuum high | > 0.75 | 30 |
 | BLG-FLOOD | ENGINE ROOM FLOODING - water above tank top | > 1 | 2 |
 | BLG-HOLD | Bilge holding tank level high | > 21 | 5 |
 | OWS-15 | OWS oil content above 15 ppm | > 15 | 3 |

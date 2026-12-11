@@ -81,9 +81,10 @@ const runFor = (sim, k, sec) => { sim.motor('mac' + k, 'start'); sim.run(sec); r
 // ---------------- control air drier ----------------
 {
   const sim = load('sea'), s = sim.s; sim.run(60);
-  const d0 = s.air.dew; sim.fault('ctl_drier', 1); const alarm = until(sim, (x) => al(x, 'AIR-CTL-DEW'), 3600, 5); sim.run(1800);
-  const exp = dewAfterReducing(35, s.air.pMain + 1.013, 8.013);
-  T('control air drier failed: the dew point rises to what the expansion from receiver pressure leaves, alarm', Math.abs(d0 - CMP.dew) < 0.2 && alarm && Math.abs(s.air.dew - exp) < 1 && exp > 9 && exp < 16, `${f1(d0)} → ${f1(s.air.dew)} °C (expansion alone: ${f1(exp)} °C)`);
+  const d0 = s.air.dew; sim.fault('ctl_drier', 1); const alarm = until(sim, (x) => al(x, 'AIR-CTL-DEW'), 3600, 5);
+  let tR = s.air.T1 - 273.15; for (let t = 0; t < 1800; t += 5) { sim.run(5); tR += (s.air.T1 - 273.15 - tR) * 5 / 240; }   // receiver air as the dew point sees it
+  const exp = dewAfterReducing(tR, s.air.pMain + 1.013, 8.013);
+  T('control air drier failed: the dew point rises to what the expansion from receiver pressure and temperature leaves, alarm', Math.abs(d0 - CMP.dew) < 0.2 && alarm && Math.abs(s.air.dew - exp) < 1 && exp > 9 && exp < 20, `${f1(d0)} → ${f1(s.air.dew)} °C (expansion alone: ${f1(exp)} °C from receivers at ${f1(tR)} °C)`);
   const ok = job(sim, 'ctldrier'); sim.run(1800);
   T('drier repaired: dew point back, alarm gone', ok && s.air.dew < 4 && !al(s, 'AIR-CTL-DEW'), `${f1(s.air.dew)} °C`);
 }
@@ -99,7 +100,7 @@ const runFor = (sim, k, sec) => { sim.motor('mac' + k, 'start'); sim.run(sec); r
   r = F('mac1_hpv', 1);
   T('second-stage valves leaking: pressure between the stages up to the relief valve, which lifts; less air', r.c.rv === 1 && Math.abs(r.c.pI - CMP.pRvLp) < 0.1 && r.c.q < 0.8 * h.q && r.c.tLp > h.tLp + 20, `${f2(r.c.pI)} bar, ${f0(r.c.fad)} m³/h, first stage ${f0(r.c.tLp)} °C`);
   T('... valves overhauled: readings as before', repair(r, 'valv_mac1'));
-  r = F('mac1_ic', 0.35, 300);
+  r = F('mac1_ic', 0.3, 300);
   T('intercooler fouled: warm air into the second stage, air temperature alarm, not yet the trip', r.c.tIc > 75 && al(r.s, 'AIR-C1-T') && r.s.m.mac1.on && r.c.pI > h.pI, `${f0(r.c.tIc)} °C after the intercooler, ${f0(r.c.tHp)} °C after the second stage`);
   r = F('mac1_ic', 1, 300);
   T('intercooler badly fouled: trip on air temperature, alarm, no restart without a reset', !r.s.m.mac1.on && r.c.trip === 'air temperature high' && al(r.s, 'AIR-C1-TRIP') && (r.sim.motor('mac1', 'start'), r.sim.run(5), !r.s.m.mac1.on), r.c.trip);

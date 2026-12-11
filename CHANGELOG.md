@@ -7,6 +7,64 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.46.0 – 2026-12-11
+
+Starting air receivers with the energy balance of their air.
+
+The receivers were ideal-gas volumes at a fixed temperature, so that their pressure followed
+their mass alone.
+
+- **Energy balance** (`js/models/air.js`). Each starting air receiver and the emergency
+  receiver is an open system: the air charged brings its enthalpy at the aftercooler
+  temperature, the air drawn takes its own, and the steel shell exchanges heat with the air
+  inside (natural convection, stronger at high pressure and while the air is charged) and
+  with the engine room. A series of engine starts cools the air almost as an isentropic
+  expansion; twelve starts leave it about 20 K below the room, and with the receivers shut
+  the pressure then comes back by more than a bar as the shell warms it. Charging warms the
+  air to about 50 °C; after the compressors stop the pressure falls by about a bar as it
+  cools, with no air lost.
+- The water that condenses in the receivers depends on the temperature of their air, and so
+  does the dew point of the control air without the drier. In a cold engine room the air
+  reduced from cold receivers is drier than the lines.
+- **Water carried over.** A receiver holding more than 8 kg of water passes some of it with the
+  control air; the separator of the drier catches it, without the drier it collects in the
+  low points of the lines.
+- Air temperature of each receiver on the page *Compressed air*.
+- Functional test B-37 (60 tests). `tools/receivers.mjs` in `npm test`. Test B-30 and the
+  control air test now sail the winter case with receivers not drained: the air from the cold
+  receivers alone no longer wets the lines.
+
+States saved by earlier releases get the air at the temperature then assumed (35 °C), so that
+the pressure is unchanged. Heat transfer coefficients and shell masses are the simulator's own.
+
+## 1.45.0 – 2026-12-11
+
+Bilge system in detail.
+
+The bilge pump emptied every open well at its rated flow, whatever was open.
+
+- **Pump and suctions** (`js/models/bilge.js`). A reciprocating bilge pump of 5 m³/h lifts
+  its full stroke as long as the vacuum it needs stays below about 0.8 bar. The open
+  suctions to wells with water are parallel lines with their strainers; two open suctions
+  need less vacuum and share the flow. A clogged strainer raises the vacuum until the pump
+  cavitates and delivers less. An open suction to a well that has run dry lets air in: the
+  pump loses its suction for all wells and runs light, until that suction is shut or the
+  well has water again.
+- **Wells.** Each well fills by a small leak; the gland of No.1 main sea water pump can leak
+  heavily into the aft starboard well (less when the pump is stopped). The fill rate of
+  each well is shown on the page while it is not pumped. Water above the tank top when the
+  wells overflow; the emergency bilge suction through a running sea water pump.
+- 6 malfunctions (409, 383 with a repair: strainer of each well clogged, forward suction
+  valve spindle broken, aft starboard level switch stuck, sea water pump gland leaking),
+  2 alarms (379: air in the suction of the bilge pump, suction vacuum high), 6 jobs (324),
+  the bilge page shows the pump, its vacuum, air in the suction and the fill rates,
+  exercise 54, check-list 65, three conditions for the exercise editor.
+- Functional test B-36 (59 tests). `tools/bilge.mjs` in `npm test`; browser check of the
+  page. The guided procedure for bilge water pumps the wells one after the other.
+
+States saved by earlier releases get clean strainers and the usual fill rates. All
+figures are the simulator's own, of the size usual for a ship of this power.
+
 ## 1.44.0 – 2026-12-11
 
 Engine room ventilation and heat balance in detail.

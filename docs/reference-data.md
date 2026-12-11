@@ -69,7 +69,7 @@ screens is about 5 % higher).
 | Scavenge air cooler heat, sensible kW | 244 / 280 (−13 %) | 1 004 / 1 030 (−3 %) | 2 038 / 2 190 (−7 %) | 2 845 / 3 080 (−8 %) |
 | Jacket water heat kW | 572 / 590 (−3 %) | 831 / 830 (0 %) | 1 054 / 1 080 (−2 %) | 1 322 / 1 320 (0 %) |
 | Lubricating oil heat kW | 287 / 310 (−7 %) | 429 / 440 (−2 %) | 565 / 560 (+1 %) | 662 / 700 (−5 %) |
-| Condensate from the air cooler t/24 h | 2.9 / 5.2 | 12.5 / 15.4 | 21.0 / 26.7 | 25.4 / 32.6 |
+| Condensate from the air cooler t/24 h | 2.9 / 5.2 | 12.5 / 15.4 | 21.1 / 26.7 | 25.4 / 32.6 |
 | Steam from the exhaust gas boiler kg/h | 787 / 980 (−20 %) | 1 210 / 1 510 (−20 %) | 1 344 / 1 720 (−22 %) | 2 535 / 2 940 (−14 %) |
 <!-- /table:trop -->
 

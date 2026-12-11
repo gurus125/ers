@@ -111,7 +111,9 @@ T('coldest line: between engine room and weather, not below the 5 °C its space 
   const sim = load('sea'), s = sim.s, a = s.air, c = a.ca; s.env.tAir = -5; s.env.tSea = 4; sim.run(3 * 3600);
   T('winter with the drier running: the dew point stays below the coldest line, the lines stay dry', c.tLine === CA.tMin && a.dew < c.tLine && c.wet === 0, `dew point ${f1(a.dew)} °C, line ${f1(c.tLine)} °C`);
   sim.fault('ctl_drier', 1); sim.run(4 * 3600);
-  T('drier out of service for four hours: dew point above the line, water collects in the low points', a.dew > c.tLine + 5 && c.wet > 0.015 && c.slug > 0.3 && al(s, 'AIR-CTL-DEW'), `dew point ${f1(a.dew)} °C, ${f0(c.wet * 1000)} g`);
+  T('drier out of service for four hours: the air reduced from the cold receivers is still drier than the coldest line, the lines stay dry', a.dew < c.tLine && c.wet < 1e-5 && !al(s, 'AIR-CTL-DEW') && a.T1 < 273.15 + 25, `dew point ${f1(a.dew)} °C, receiver ${f1(a.T1 - 273.15)} °C`);
+  a.w1 = 15; a.w2 = 15; sim.run(4 * 3600);
+  T('... receivers not drained for weeks: water carried over with the air collects in the low points, though the dew point shows dry air', a.dew < c.tLine && c.wet > 0.015 && c.slug > 0.3 && a.w1 < 15, `dew point ${f1(a.dew)} °C, ${f0(c.wet * 1000)} g`);
   const swing = (n) => { let lo = 999, hi = 0; for (let i = 0; i < n; i++) { sim.run(10); lo = Math.min(lo, s.ht.tOut); hi = Math.max(hi, s.ht.tOut); } return hi - lo; };
   const w0 = c.wet; c.wet = CA.wetFull * 0.9; sim.telegraph(7); swing(120); sim.telegraph(9); const sw = swing(180);
   T('with water in the lines the valves stick: the temperatures swing on a change of load', sw > 4 && ['lt', 'ht', 'lo', 'visc'].some((k) => Math.abs(c.pos[k] - c.dem[k]) > 0.03), `jacket water over ${f1(sw)} K`);

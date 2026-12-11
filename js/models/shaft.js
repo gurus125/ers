@@ -154,7 +154,7 @@ export function stepShaft(s, dt) {
   x.fwdTk = clamp(x.fwdTk - fs * 0.004 * pump * dt / SFT.vFwd, 0, 1);
   const fwdDry = x.fwdTk < 0.03 ? 1 : 0, qEr = fwdDry * fs * 0.003 * pump;
   x.toEr += (fs * 0.004 * pump * (x.fwdTk > 0 ? 1 : 0) + qEr) * dt;
-  if (s.blg) s.blg.wAftP = Math.min(s.blg.wAftP + (fs * 0.004 * pump * (x.fwdTk > 0 ? 1 : 0) + qEr) * dt / 4000, 1);
+  if (s.blg) s.blg.wAftP = Math.min(s.blg.wAftP + (fs * 0.004 * pump * (x.fwdTk > 0 ? 1 : 0) + qEr) * dt / 4000, 2.5);   // up to the tank top (bilge.js)
   // ---- contents ----
   const out = (x.qOil + qEr) * dt;
   if (tkNow) {

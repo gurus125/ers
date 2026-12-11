@@ -20,8 +20,8 @@ export function air(host, ui) {
   m.pipe([[176, 200], [300, 200]], 'air', c1); m.pipe([[176, 360], [300, 360]], 'air', c2); m.pipe([[300, 200], [300, 360]], 'air', any);
   m.pipe([[300, 200], [480, 200]], 'air', (s) => any(s) && s.v.airRec1In); m.pipe([[300, 360], [480, 360]], 'air', (s) => any(s) && s.v.airRec2In);
   m.valve(400, 200, 'airRec1In', { label: 'Filling', name: 'No.1 air receiver filling valve' }); m.valve(400, 360, 'airRec2In', { label: 'Filling', name: 'No.2 air receiver filling valve' });
-  m.tank(480, 140, 220, 120, { label: 'STARTING AIR RECEIVER 1', level: (s) => s.air.p1 / 32, text: (s) => fmt(s.air.p1, 1) + ' bar', kind: 'air' });
-  m.tank(480, 300, 220, 120, { label: 'STARTING AIR RECEIVER 2', level: (s) => s.air.p2 / 32, text: (s) => fmt(s.air.p2, 1) + ' bar', kind: 'air' });
+  m.tank(480, 140, 220, 120, { label: 'STARTING AIR RECEIVER 1', level: (s) => s.air.p1 / 32, text: (s) => fmt(s.air.p1, 1) + ' bar · ' + fmt((s.air.T1 || 308.15) - 273.15, 0) + ' °C', kind: 'air' });
+  m.tank(480, 300, 220, 120, { label: 'STARTING AIR RECEIVER 2', level: (s) => s.air.p2 / 32, text: (s) => fmt(s.air.p2, 1) + ' bar · ' + fmt((s.air.T2 || 308.15) - 273.15, 0) + ' °C', kind: 'air' });
   const main = (s) => s.air.pMain > 1;
   // drains of the receivers
   const DR = ['', 'WATER is coming', 'air only'];
@@ -55,9 +55,10 @@ export function air(host, ui) {
   m.box(60, 520, 720, 220, 'EMERGENCY AIR (for dead-ship start)');
   m.pump(150, 630, 'eac', { sym: 'M', symText: 'C', r: 22, label: 'Emergency compressor (ESB)', ly: 40 });
   m.pipe([[172, 630], [320, 630]], 'air', (s) => s.m.eac.on);
-  m.tank(320, 575, 180, 110, { label: 'EMERGENCY RECEIVER', level: (s) => s.air.pEm / 32, text: (s) => fmt(s.air.pEm, 1) + ' bar', kind: 'air' });
+  m.tank(320, 575, 180, 110, { label: 'EMERGENCY RECEIVER', level: (s) => s.air.pEm / 32, text: (s) => fmt(s.air.pEm, 1) + ' bar · ' + fmt((s.air.TEm || 308.15) - 273.15, 0) + ' °C', kind: 'air' });
   m.pipe([[500, 630], [1100, 630], [1100, 440]], 'air', null, { thin: true }); m.valve(620, 630, 'airEmOut', { label: 'To generators start line', name: 'Emergency receiver to generator start line' });
   m.text(60, 800, 'Compressors need LT cooling water: without it they trip on high temperature. In AUTO the lead compressor cuts in at 25 bar, the lag at 22 bar; both stop at 30 bar.', { cls: 'note' });
+  m.text(60, 844, 'The air in a receiver warms while it is charged and cools when it is drawn quickly: after the compressors stop the pressure falls a little as it cools, after starts it comes back a little as the shell warms it.', { cls: 'note' });
   m.text(60, 822, 'Each main engine start uses roughly 1 bar from one receiver. A generator start needs at least 9 bar on its starting line.', { cls: 'note' });
   return m;
 }
@@ -178,6 +179,13 @@ export function bilge(host, ui) {
   m.val(220, 820, { label: 'Water above tank top', fn: (s) => s.blg.flood, unit: 'm³', w: 130, alarm: 'BLG-FLOOD' });
   m.val(370, 820, { label: 'Emergency discharge', fn: (s) => s.blg.ovbEmerg || 0, unit: 'm³', w: 130 });
   m.lamp(560, 832, { label: 'SW pump running', fn: (s) => s.m.swp1.on || s.m.swp2.on });
+  // bilge pump and wells
+  m.box(820, 740, 700, 130, 'BILGE PUMP (piston, 5 m³/h) · FILL RATE OF THE WELLS while not pumped');
+  m.val(840, 790, { label: 'Delivery', fn: (s) => s.blg.q || 0, unit: 'm³/h', dec: 1, w: 110 });
+  m.val(960, 790, { label: 'Suction vacuum', fn: (s) => s.blg.vac || 0, unit: 'bar', dec: 2, w: 120, alarm: 'BLGP-VAC' });
+  m.lamp(1100, 812, { label: 'AIR IN THE SUCTION', color: 'red', fn: (s) => !!s.blg.air && s.m.blgp.on });
+  [['Fwd', 0], ['Aft P', 1], ['Aft S', 2]].forEach(([l, k]) => m.val(1250 + 90 * k, 790, { label: l, fn: (s) => (s.blg.rate ? s.blg.rate[k] * 1000 : 0), unit: 'l/h', dec: 0, w: 80 }));
+  m.text(840, 856, 'Pump one well at a time: an open suction to an empty well lets air in and the pump loses its suction for all.', { cls: 'gnum' });
   return m;
 }
 

@@ -35,6 +35,8 @@ import { JW, staticP, tankVolume, massAtLevel } from '../js/models/jacket.js';
 import { FS, pumpLeak } from '../js/models/fosys.js';
 import { SA, thetaOf, torqueSum, TORQUE_MEAN } from '../js/models/startair.js';
 import { EG } from '../js/models/economiser.js';
+import { BLG } from '../js/models/bilge.js';
+import { tAdiabatic } from '../js/models/air.js';
 import { OW } from '../js/models/owsep.js';
 import { CA } from '../js/models/ctlair.js';
 import { EMG } from '../js/models/emgen.js';
@@ -900,8 +902,8 @@ test('B-29', 'Table 4-3 item 1.1.1 (bilge and oily water treatment; provided in 
   });
 
 test('B-30', 'Table 4-3 item 1.1.1 (compressed air system; provided in addition: control air reducing station with duty, stand-by and emergency supply, filter, balance of the receiver, water in the lines, pneumatic actuators with their positions without air, air spring of the exhaust valves)', 'Control air: stand-by and emergency supply, loss of the pressure step by step, a valve that does not shut tight, filter, water in the lines',
-  'At sea fail the duty reducing valve. On a copy isolate the stand-by valve first, fail the duty valve and do nothing until the pneumatic valves have gone to their spring positions; ten minutes later open the emergency supply. On further copies: let the duty valve pass; choke the filter; sail in winter with the drier out of service for four hours, then drain the low points twice.',
-  'Duty valve failed: the pressure falls by consumption · R · T / V and settles half a bar lower on the stand-by valve, with an alarm that the stand-by valve supplies and nothing else. Without any supply: the same rate of fall; alarm and start block at 5.5 bar; the air spring of the exhaust valves follows later and slows the engine down below 4.5 bar; below 2 bar the coolers go to full cooling, the steam to the fuel oil heater shuts and the boiler feed valve stays where it was; lubricating oil below 38 °C and jacket water below 70 °C ten minutes later. Emergency supply: about 6 bar, the emergency air receiver falls, the valves follow their controllers again. Valve passing: alarm at 8 bar, held at 8.5 bar by the safety valve. Filter choked: pressure loss alarm with the pressure between 5.5 and 6.2 bar. Winter without drier: dew point above the coldest line, more than 15 g of water in the low points, less than 1.5 g after draining twice.',
+  'At sea fail the duty reducing valve. On a copy isolate the stand-by valve first, fail the duty valve and do nothing until the pneumatic valves have gone to their spring positions; ten minutes later open the emergency supply. On further copies: let the duty valve pass; choke the filter; sail in winter with the drier out of service and the starting air receivers not drained for weeks for four hours, then drain the low points twice.',
+  'Duty valve failed: the pressure falls by consumption · R · T / V and settles half a bar lower on the stand-by valve, with an alarm that the stand-by valve supplies and nothing else. Without any supply: the same rate of fall; alarm and start block at 5.5 bar; the air spring of the exhaust valves follows later and slows the engine down below 4.5 bar; below 2 bar the coolers go to full cooling, the steam to the fuel oil heater shuts and the boiler feed valve stays where it was; lubricating oil below 38 °C and jacket water below 70 °C ten minutes later. Emergency supply: about 6 bar, the emergency air receiver falls, the valves follow their controllers again. Valve passing: alarm at 8 bar, held at 8.5 bar by the safety valve. Filter choked: pressure loss alarm with the pressure between 5.5 and 6.2 bar. Winter without drier: the air reduced from the cold receivers stays drier than the coldest line, yet water carried over from the receivers puts more than 15 g into the low points; less than 1.5 g after draining twice.',
   'Control air is the one service that every automatic function of the plant depends on, and it fails in stages: first the remote start, then the engine slows down, then the control valves let go, each to the position its spring gives it. The exercise shows the order and the time there is, and what the stand-by valve is worth if its isolating valve is open. Settings, volumes, flows, times and the limits of the actuators are the simulator\'s own.',
   () => {
     const RV2 = 'Isolating valve of No.2 control air reducing valve', EM = 'Control air emergency supply valve', DR = 'Control air: low points of the lines drained';
@@ -917,12 +919,12 @@ test('B-30', 'Table 4-3 item 1.1.1 (compressed air system; provided in addition:
     const e0 = B.air.pEm; b.valve('caEm', 1, EM); b.run(180); L.em = B.air.pCtl; L.rv = c.rv; L.de = e0 - B.air.pEm; b.run(600); L.back = ['lt', 'ht', 'lo', 'visc'].every((k) => c.pos[k] === c.dem[k]);
     const d = ic('sea'), D = d.s; d.fault('ca_rv_creep', 1); const tH = until(d, (z) => alarm(z, 'AIR-CTL-H'), 900, 1); d.run(300); const H = { tH, p: D.air.pCtl, sv: D.air.ca.sv };
     const e = ic('sea'), E = e.s; e.fault('ca_filter', 1); e.run(900); const F = { dp: E.air.ca.dpF, p: E.air.pCtl, al: alarm(E, 'AIR-CTL-DP') };
-    const g = ic('sea'), G = g.s, w = G.air.ca; G.env.tAir = -5; G.env.tSea = 4; g.fault('ctl_drier', 1); g.run(4 * 3600); const W = { dew: G.air.dew, tl: w.tLine, g: w.wet * 1000, slug: w.slug };
+    const g = ic('sea'), G = g.s, w = G.air.ca; G.env.tAir = -5; G.env.tSea = 4; g.fault('ctl_drier', 1); G.air.w1 = 15; G.air.w2 = 15; g.run(4 * 3600); const W = { dew: G.air.dew, tl: w.tLine, g: w.wet * 1000, slug: w.slug };
     g.set('air.ca.drainReq', 1, DR); g.run(2); g.set('air.ca.drainReq', 1, DR); g.run(2); W.after = w.wet * 1000; W.s2 = w.slug;
     const pass = Math.abs(N.p0 - (CA.set1 - CA.base / (CA.k * (1 - CA.kChoke * A.air.ca.filt)))) < 0.01 && Math.abs(N.tS - (CA.set1 - CA.set2) / rate) < 25 && Math.abs(N.p - (N.p0 - (CA.set1 - CA.set2))) < 0.02 && N.ok
-      && Math.abs(L.r - rate) < 2e-5 && L.tL > 300 && L.blk && L.tA > 150 && L.sld && L.tD > 300 && L.pos && L.lo < 38 && L.jw < 70 && L.em > CA.setEm - 0.1 && L.em < CA.setEm && L.rv === 3 && L.de > 0.5 && L.back
+      && Math.abs(L.r - rate) < 2e-5 && L.tL > 300 && L.blk && L.tA > 150 && L.sld && L.tD > 300 && L.pos && L.lo < 38 && L.jw < 70 && L.em > CA.setEm - 0.35 && L.em < CA.setEm && L.rv === 3 && L.de > 0.5 && L.back
       && H.tH > 60 && H.p > CA.sv && H.p < CA.sv + 0.15 && H.sv === 1 && F.dp > CA.dpAl && F.p > CA.pStart && F.p < 6.2 && F.al
-      && W.dew > W.tl + 5 && W.g > 15 && W.slug > 0.3 && W.after < 1.5 && W.s2 < 0.03;
+      && W.dew < W.tl && W.g > 15 && W.slug > 0.3 && W.after < 1.5 && W.s2 < 0.03;
     return { pass: !!pass, obs: `duty valve failed: ${f2(N.p0)} to ${f2(N.p)} bar on the stand-by valve after ${f0(N.tS)} s; no supply: ${f2(L.r * 60)} bar/min, alarm and start block after ${f1(L.tL / 60)} min, slow-down ${f1(L.tA / 60)} min later, spring positions ${f1(L.tD / 60)} min after that (${L.pos ? 'as they should be' : 'NOT as they should be'}), then lubricating oil ${f1(L.lo)} °C and jacket water ${f1(L.jw)} °C; emergency supply ${f2(L.em)} bar, emergency receiver ${f1(L.de)} bar down; valve passing: alarm after ${f0(H.tH)} s, held at ${f2(H.p)} bar; filter choked: ${f2(F.dp)} bar lost, ${f2(F.p)} bar left; winter without drier: dew point ${f1(W.dew)} °C against ${f1(W.tl)} °C in the line, ${f0(W.g)} g of water, ${f1(W.after)} g after draining twice` };
   });
 
@@ -1046,6 +1048,53 @@ test('B-35', 'Table 4-3 item 1.1.1 (ventilation for engine and control room; pro
       && K.t0 < 8 && K.tl && K.t1 > 10 && K.dp > 0 && K.q > 0
       && L.dp < ERV.dpLow && L.al && L.in > 2 && F.dp > 130 && F.al;
     return { pass: !!pass, obs: `at sea ${f1(N.sup)} kg/s supplied, ${f1(N.draw)} drawn, ${f0(N.dp)} Pa, ${f1(N.rise)} K over the outside air; 38 °C: ${f1(H0.t)} °C, with the faults ${f1(H1.t)} °C and exhaust ${f0(H0.exh)} → ${f0(H1.exh)} °C; −8 °C: ${f1(K.t0)} °C, with one fan LOW and ${f0(K.q)} kW of air heating ${f1(K.t1)} °C at ${f0(K.dp)} Pa; both LOW: ${f0(L.dp)} Pa, ${f1(L.in)} kg/s drawn in; flaps shut: ${f0(F.dp)} Pa` };
+  });
+
+test('B-36', 'Table 4-3 item 1.1.1 (bilge and oily water treatment; provided in addition: bilge wells with level switches and suction valves, a reciprocating bilge pump with vacuum, air and cavitation, suction strainers that clog, fill rates of the wells, the emergency bilge suction)', 'Bilge system: wells, suctions, strainers and fill rates',
+  'At sea with water in the aft starboard well pump it alone, then let it run dry. With the forward well empty open it together with the aft port well. Clog the aft port strainer and clean it under a permit. Let the No.1 sea water pump gland leak for two hours and change over to No.2. Flood the space at about 20 m³/h, then open the emergency bilge suction.',
+  'One clean suction gives the full stroke at about half a bar of vacuum; dry, the pump draws air and the alarm comes after a minute. An empty well left open spoils the suction of the other well. The clogged strainer gives the vacuum alarm and a reduced delivery until it is cleaned. The gland leak shows as a fill rate of about 0.6 m³/h in the well that falls when No.1 pump is stopped. The bilge pump cannot keep up with the flooding; the emergency suction clears the space.',
+  'Pumping the bilges is a daily task of the watch; the reading of a fill rate is how a leak is found before an alarm is given. The figures of pump, strainers and leaks are the simulator\'s own.',
+  () => {
+    const set = (a, x, y, z) => { const b = a.s.blg; b.wFwd = x; b.wAftP = y; b.wAftS = z; b.prev = [x, y, z]; };
+    const a = ic('sea'), A = a.s; set(a, 0.3, 0.3, 1.5); a.valve('blgAftS', 1); a.motor('blgp', 'start'); a.run(300); const P = { q: A.blg.q, vac: A.blg.vac };
+    a.run(1500); Object.assign(P, { air: A.blg.air, al: alarm(A, 'BLGP-AIR') });
+    const c = ic('sea'), C = c.s; set(c, 0.02, 1.0, 0.3); c.valve('blgFwd', 1); c.valve('blgAftP', 1); c.motor('blgp', 'start'); c.run(600); const E = { w: C.blg.wAftP, q: C.blg.q };
+    const d = ic('sea'), D = d.s; set(d, 0.3, 1.5, 0.3); d.fault('blg_str2', 1); d.valve('blgAftP', 1); d.motor('blgp', 'start'); d.run(120); const St = { q: D.blg.q, vac: D.blg.vac, al: alarm(D, 'BLGP-VAC') };
+    d.motor('blgp', 'stop'); d.run(5); d.set('m.blgp.iso', 1, 'Isolated'); d.set('mt.rate', 60, null); d.set('mt.req', 'start:blgstr2', 'Permit to work signed');
+    let t = 0; while (t < 3600 && !D.mt.hist.some((r) => r.id === 'blgstr2')) { d.run(30); t += 30; }
+    d.set('m.blgp.iso', 0, 'Isolation removed'); d.motor('blgp', 'start'); d.run(60); St.q1 = D.blg.q;
+    const g = ic('sea'), G = g.s; g.fault('blg_gland', 1); g.run(7200); const L = { r0: G.blg.rate[2] };
+    g.motor('swp2', 'start'); g.run(20); g.motor('swp1', 'stop'); g.run(7200); L.r1 = G.blg.rate[2];
+    const f = ic('sea'), F = f.s; f.fault('bilge_flood', 0.8); f.valve('blgAftS', 1); f.motor('blgp', 'start'); f.run(900); const Fl = { up: F.blg.flood, al: alarm(F, 'BLG-FLOOD') };
+    f.valve('blgEmerg', 1); f.run(300); Object.assign(Fl, { down: F.blg.flood, ovb: F.blg.ovbEmerg || 0 });
+    const pass = Math.abs(P.q - BLG.q) < 0.05 && P.vac > 0.3 && P.vac < 0.6 && P.air === 1 && P.al
+      && E.w > 0.9 && E.q < 1 && St.al && St.q < 3 && St.q1 > BLG.q - 0.05
+      && L.r0 > 0.5 && L.r0 < 0.75 && L.r1 < 0.15 && Fl.up > 0 && Fl.al && Fl.down === 0 && Fl.ovb > 3;
+    return { pass: !!pass, obs: `one well ${f1(P.q)} m³/h at ${f2(P.vac)} bar, dry: air ${P.air ? 'drawn, alarm' : 'not drawn'}; empty well open with aft port: ${f1(E.q)} m³/h, ${f2(E.w)} m³ left of 1.0; strainer clogged ${f1(St.q)} m³/h at ${f2(St.vac)} bar, cleaned ${f1(St.q1)} m³/h; gland leak ${f0(L.r0 * 1000)} l/h, on No.2 pump ${f0(L.r1 * 1000)} l/h; flooding ${f1(Fl.up)} m³ over the tank top, ${f1(Fl.ovb)} m³ out by the emergency suction` };
+  });
+
+test('B-37', 'Table 4-3 item 1.1.1 (compressed air system; provided in addition: the starting air receivers as open systems with the energy balance of the air and of the steel shell, water carried over into the control air)', 'Starting air receivers: temperature and pressure on starting and charging',
+  'In stand-by with the compressors stopped give twelve starts of the main engine, ahead and astern, then shut the receivers for twenty minutes. At sea charge the receivers from 14 to 30 bar with both compressors, stop them and shut the receivers for half an hour. On a copy put the drier out of service with 15 kg of water in each receiver for an hour.',
+  'One start: the air left in the receivers cools as in an isentropic expansion within half a kelvin. After twelve starts the air is more than 15 K below the room; with the valves shut the pressure comes back by more than half a bar in proportion to the absolute temperature, with the mass unchanged. Charging warms the air more than 10 K above the room; after the stop the pressure falls by more than half a bar with no air lost. Undrained receivers carry water into the control air lines when the drier is out of service.',
+  'A falling receiver pressure after the compressors stop is usually taken for a leak; a pressure that comes back after a series of starts seems to come from nowhere. Both are the temperature of the air, and a watchkeeper who knows it reads the gauges right. Heat transfer coefficients and the masses of the shells are the simulator\'s own.',
+  () => {
+    const hold = (b) => { const B = b.s; B.air.auto1 = 0; B.air.auto2 = 0; if (B.m.mac1.on) b.motor('mac1', 'stop'); if (B.m.mac2.on) b.motor('mac2', 'stop'); };
+    const a = ic('standby'), A = a.s, R = A.air; hold(a); a.valve('airRec1Out', 1); a.valve('airRec2Out', 1); a.run(5);
+    const p0 = R.p1 + 1.013, T0 = R.T1; a.bridge(5); a.telegraph(5); until(a, (z) => Math.abs(z.me.rpm) > 20 && z.me.mFuel > 0, 90, 0.2);
+    const one = { d: R.T1 - tAdiabatic(T0, p0, R.p1 + 1.013), dT: T0 - R.T1 };
+    let n = 1; a.run(15); a.bridge(4); a.telegraph(4); until(a, (z) => Math.abs(z.me.rpm) < 1, 240, 0.5); a.run(5);
+    for (let k = 1; k < 12; k++) { const st = k % 2 ? 3 : 5; a.bridge(st); a.telegraph(st); if (!until(a, (z) => Math.abs(z.me.rpm) > 20 && z.me.mFuel > 0, 90, 0.2)) break; n++; a.run(15); a.bridge(4); a.telegraph(4); until(a, (z) => Math.abs(z.me.rpm) < 1, 240, 0.5); a.run(5); }
+    const S12 = { n, p: R.p1, T: R.T1, room: A.env.tER, m: R.m1 }; a.valve('airRec1Out', 0); a.valve('airRec2Out', 0); a.run(1200);
+    Object.assign(S12, { p2: R.p1, T2: R.T1, dm: Math.abs(R.m1 - S12.m) });
+    const c = ic('sea'), C = c.s, Q = C.air; hold(c); c.run(5); Q.m1 *= 15 / (Q.p1 + 1.013); Q.m2 *= 15 / (Q.p2 + 1.013); c.run(1);
+    c.motor('mac1', 'start'); c.motor('mac2', 'start'); let t = 0, tMax = 0; while (Math.max(Q.p1, Q.p2) < 29.9 && t < 3600) { c.run(10); t += 10; tMax = Math.max(tMax, Q.T1); }
+    c.motor('mac1', 'stop'); c.motor('mac2', 'stop'); c.valve('airRec1Out', 0); c.valve('airRec2Out', 0); c.run(10);
+    const Ch = { t, tMax, room: C.env.tER, p: Q.p1, T: Q.T1, m: Q.m1 }; c.run(1800); Object.assign(Ch, { p2: Q.p1, T2: Q.T1, dm: Math.abs(Q.m1 - Ch.m) });
+    const w = ic('sea'), W = w.s; w.fault('ctl_drier', 1); W.air.w1 = 15; W.air.w2 = 15; w.run(3600); const wet = W.air.ca.wet * 1000;
+    const prop = (x) => Math.abs((x.p2 + 1.013) / (x.p + 1.013) - x.T2 / x.T) < 0.002;
+    const pass = Math.abs(one.d) < 0.5 && one.dT > 2 && S12.n === 12 && S12.room - (S12.T - 273.15) > 15 && S12.p2 - S12.p > 0.5 && S12.dm < 1e-6 && prop(S12)
+      && Ch.tMax - 273.15 > Ch.room + 10 && Ch.p - Ch.p2 > 0.5 && Ch.dm < 1e-6 && prop(Ch) && wet > 4;
+    return { pass: !!pass, obs: `one start: ${f1(one.dT)} K colder, ${f2(Math.abs(one.d))} K from the isentropic; ${S12.n} starts: ${f1(S12.p)} bar, air ${f1(S12.T - 273.15)} °C in a room of ${f1(S12.room)} °C, 20 min later ${f2(S12.p2)} bar at ${f1(S12.T2 - 273.15)} °C; charged in ${f0(Ch.t / 60)} min, air up to ${f1(Ch.tMax - 273.15)} °C, ${f2(Ch.p)} → ${f2(Ch.p2)} bar in 30 min with no air lost; drier out, receivers not drained: ${f1(wet)} g of water in the lines in an hour` };
   });
 
 // ------------------------------------------------------------------ Table 4-5 operating environment

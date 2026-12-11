@@ -15,7 +15,7 @@ import { upgradeFoSys } from '../models/fosys.js';
 import { newStartAir, stepStartAir, upgradeStartAir } from '../models/startair.js';
 import { EG, upgradeEconomiser } from '../models/economiser.js';
 import { upgradeSeparators } from '../models/separator.js';
-import { initAir, stepAir } from '../models/air.js';
+import { initAir, stepAir, upgradeAirTemp } from '../models/air.js';
 import { upgradeCtlAir } from '../models/ctlair.js';
 import { upgradeCompressors } from '../models/compressor.js';
 import { upgradeFwg } from '../models/fwg.js';
@@ -26,6 +26,7 @@ import { upgradeIncin, chargeSolid } from '../models/incin.js';
 import { STP, upgradeSewage, takeSample, sewageInService } from '../models/sewage.js';
 import { upgradeErFire, fireCmd, ZONES } from '../models/erfire.js';
 import { upgradeErVent, ventCmd } from '../models/ervent.js';
+import { upgradeBilge } from '../models/bilge.js';
 import { newHps, stepHps, upgradeHps } from '../models/hps.js';
 import { initShaft, stepShaft, upgradeShaft } from '../models/shaft.js';
 import { initFiremain, stepFiremain, upgradeFiremain } from '../models/firemain.js';
@@ -341,6 +342,8 @@ export class Sim {
     upgradeEmGen(s);                                                   // states saved before 1.40.0
     upgradeErFire(s);                                                  // states saved before 1.43.0
     upgradeErVent(s);                                                  // states saved before 1.44.0
+    upgradeBilge(s);                                                   // states saved before 1.45.0
+    upgradeAirTemp(s);                                                 // states saved before 1.46.0
     upgradeSewage(s);                                                  // states saved before 1.42.0
     upgradeIncin(s);                                                   // states saved before 1.41.0
     if (s.fo.pur[0].n === undefined || s.fo.sett.rho === undefined) upgradeSeparators(s);

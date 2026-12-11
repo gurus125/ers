@@ -448,6 +448,20 @@ const PLAYS = {
     sim.set('m.erf1.iso', 0, 'No.1 ER Supply Fan isolation removed'); sim.motor('erf1', 'start'); sim.run(30);
     if (sim.s.erv.spd[0] !== 1 || sim.s.erv.spd[1] !== 1) { sim.vent('auto'); if (sim.s.erv.spd[0] !== 1) sim.vent('spd1'); if (sim.s.erv.spd[1] !== 1) sim.vent('spd2'); }
   },
+  blgwell({ sim, at, wait, report }) {
+    at(60); sim.valve('blgFwd', 0, 'Bilge well fwd suction'); sim.valve('blgAftS', 1, 'Bilge well aft (S) suction'); sim.motor('blgp', 'start');
+    at(180); report('blg_str3'); report('blg_float'); report('blg_gland');
+    sim.motor('swp2', 'start'); sim.run(20); sim.motor('swp1', 'stop'); sim.run(5); sim.set('m.swp1.iso', 1, 'No.1 Main SW Cooling Pump isolated and locked off');
+    const done = (j) => (s) => s.mt.hist.some((r) => r.id === j && r.res === 'done');
+    sim.set('mt.req', 'start:blggland', 'Permit to work signed'); wait(done('blggland'), 3000, 5);
+    sim.set('mt.req', 'start:blgfloat', 'Permit to work signed'); wait(done('blgfloat'), 3000, 5);
+    wait((s) => s.blg.wAftS < 0.4, 3600, 10);
+    sim.motor('blgp', 'stop'); sim.run(5); sim.set('m.blgp.iso', 1, 'Bilge Pump isolated and locked off');
+    sim.set('mt.req', 'start:blgstr3', 'Permit to work signed');
+    wait(done('blgstr3'), 3000, 5);
+    sim.set('m.blgp.iso', 0, 'Bilge Pump isolation removed'); sim.motor('blgp', 'start'); sim.run(600); sim.motor('blgp', 'stop'); sim.valve('blgAftS', 0, 'Bilge well aft (S) suction');
+    sim.set('m.swp1.iso', 0, 'No.1 Main SW Cooling Pump isolation removed');
+  },
   sewupset({ sim, at, wait, report }) {
     at(90); sim.sewage('sample');
     at(150); sim.valve('sewOvbV', 0, 'Sewage plant overboard discharge valve'); sim.valve('sewHoldV', 1, 'Sewage plant discharge to the holding tank'); report('sew_diff');

@@ -106,7 +106,7 @@ export function compressor(host, ui) {
   m.val(1190, 720, { label: 'Engine room', fn: (s) => s.env.tER, unit: '°C', w: 105 });
   m.val(1310, 720, { label: 'Water in intake air', fn: (s) => xAmb(s.env) * 1000, unit: 'g/kg', w: 120 });
   m.val(1445, 720, { label: 'Control air dew point', fn: (s) => s.air.dew, unit: '°C', w: 120, alarm: 'AIR-CTL-DEW' });
-  m.dyn(1070, 790, (s) => { const pA = s.env.pAmb || 1.013, x = xAmb(s.env), xr = xSat(35, Math.max(s.air.p1, s.air.p2, 1) + pA); return `Of ${fmt(x * 1000, 1)} g of water in each kg of air drawn in, the air in the receivers can hold ${fmt(Math.min(x, xr) * 1000, 1)} g.`; }, { cls: 'note' });
+  m.dyn(1070, 790, (s) => { const pA = s.env.pAmb || 1.013, x = xAmb(s.env), xr = xSat(Math.min(s.air.T1 || 308.15, s.air.T2 || 308.15) - 273.15, Math.max(s.air.p1, s.air.p2, 1) + pA); return `Of ${fmt(x * 1000, 1)} g of water in each kg of air drawn in, the air in the receivers can hold ${fmt(Math.min(x, xr) * 1000, 1)} g.`; }, { cls: 'note' });
   ['The rest has to come out: at the separators after each cooler (automatic drains, every 15 min',
     'and at each stop) and, for what condenses when the air cools down in the receivers, by the',
     'drain valves above. Open them until only air comes. Cut-in 25 bar (lead) and 22 bar (lag),',

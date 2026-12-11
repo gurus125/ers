@@ -6,6 +6,7 @@
 // wrong machine costs the time and finds nothing.
 import { rechargeCo2 } from './erfire.js';
 import { cleanFilter } from './ervent.js';
+import { cleanStrainer } from './bilge.js';
 import { MOTORS } from '../core/plant.js';
 import { FAULT_BY_ID } from '../core/faults.js';
 
@@ -266,6 +267,12 @@ J('ervfilt1', 'Auxiliaries', 'No.1 engine room fan: change the filter mats', 1, 
 J('ervfilt2', 'Auxiliaries', 'No.2 engine room fan: change the filter mats', 1, [locked('erf2')], ['erv_filt2'], { int: 2000, key: 'erf2', done: (s) => cleanFilter(s, 1) });
 J('ervflap', 'Auxiliaries', 'Funnel casing weather flaps: free the hinges, check the actuator', 2, [['No fire in the engine room', (s) => !s.fire.er]], ['erv_flap']);
 J('ervspd', 'Auxiliaries', 'No.2 engine room fan: renew the pole-changing contactor', 2, [locked('erf2')], ['erv_spd']);
+J('blgstr1', 'Auxiliaries', 'Bilge well forward: open and clean the strainer (mud box)', 1, [locked('blgp')], ['blg_str1'], { done: (s) => cleanStrainer(s, 0) });
+J('blgstr2', 'Auxiliaries', 'Bilge well aft port: open and clean the strainer (mud box)', 1, [locked('blgp')], ['blg_str2'], { done: (s) => cleanStrainer(s, 1) });
+J('blgstr3', 'Auxiliaries', 'Bilge well aft starboard: open and clean the strainer (mud box)', 1, [locked('blgp')], ['blg_str3'], { done: (s) => cleanStrainer(s, 2) });
+J('blgvalve', 'Auxiliaries', 'Bilge well forward: renew the spindle of the suction valve', 2, [locked('blgp')], ['blg_valve']);
+J('blgfloat', 'Auxiliaries', 'Bilge well aft starboard: renew and test the level switch', 1, [], ['blg_float']);
+J('blggland', 'Auxiliaries', 'No.1 main sea water pump: repack the gland', 2, [locked('swp1')], ['blg_gland']);
 J('fmpipe', 'Fire', 'Fire main in the engine room: renew the burst pipe section', 4, [locked('firep'), shut('fmIsoEr', 'Isolating valve of the fire main between engine room and deck')], ['fm_leak']);
 J('fmrelief', 'Fire', 'Fire main: overhaul and set the relief valve', 2, [locked('firep'), shut('fmIsoEr', 'Isolating valve of the fire main between engine room and deck')], ['fm_relief']);
 J('firepoh', 'Fire', 'Fire & GS pump: overhaul, new impeller and wear rings', 8, [locked('firep')], ['firep_wear']);

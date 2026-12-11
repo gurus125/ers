@@ -7,11 +7,13 @@ import { initIncin, stepIncin } from './incin.js';
 import { STP, initSewage, stepSewage } from './sewage.js';
 import { initErFire, stepErFire } from './erfire.js';
 import { initErVent, stepErVent } from './ervent.js';
+import { initBilge, stepBilge } from './bilge.js';
 
 export function initAux(s) {
   initFwg(s);
   s.fw = { tank: 140, distTank: 60, p: 0, use: 0 };
   s.blg = { wFwd: 0.25, wAftP: 0.3, wAftS: 0.3, hold: 6, ppm: 0, ovb: 0, owsFlow: 0, qIn: 0, flood: 0, oilToSludge: 0, illegal: 0 };
+  initBilge(s);
   s.sg = newSteering();
   s.fire = { er: 0, detect: 0, zone: '', co2: 0, co2T: 0, fmP: 0, qcv: 0, mist: 0, out: 0 };
   initErFire(s);
@@ -53,25 +55,10 @@ export function stepAux(s, dt) {
   // fresh water generator: see fwg.js
   stepFwg(s, dt);
 
-  // ======================= bilge system and oily water separator =======================
-  const b = s.blg;
-  const leakBase = 0.03 / 3600;
-  b.wFwd += leakBase * dt; b.wAftP += leakBase * dt;
-  b.wAftS += (leakBase + ((f.bilge_flood || 0) * 25) / 3600) * dt;
-  b.qIn = 0;
-  if (m.blgp.on) {
-    const wells = [['wFwd', v.blgFwd], ['wAftP', v.blgAftP], ['wAftS', v.blgAftS]].filter((w) => w[1] && b[w[0]] > 0.05);
-    const dv = (5 / 3600) * dt;
-    for (const [k] of wells) { const d = Math.min(dv / wells.length, b[k]); b[k] -= d; b.hold += d; b.toHold = (b.toHold || 0) + d; b.qIn += (d / dt) * 3600; }
-    m.blgp.lf = wells.length ? 1 : 0.3;
-  }
-  // emergency bilge suction through a main sea water pump: direct overboard
-  if (v.blgEmerg && (m.swp1.on || m.swp2.on) && b.wAftS > 0.05) { const d = Math.min((250 / 3600) * dt, b.wAftS); b.wAftS -= d; b.ovbEmerg = (b.ovbEmerg || 0) + d; }
-  if (b.wAftS > 2.5) { b.flood += b.wAftS - 2.5; b.wAftS = 2.5; }
-  if (b.flood > 0 && b.wAftS < 2.4) { const d = Math.min(b.flood, 2.4 - b.wAftS); b.flood -= d; b.wAftS += d; }
-  b.hold = Math.min(b.hold, 25);
+  // ======================= bilge system: see bilge.js =======================
+  stepBilge(s, dt);
   // oily water separator and 15 ppm alarm: see owsep.js
-  if (m.slp.on && v.slShore && env.inPort) { const d = Math.min(s.fo.sludge, (4 / 3600) * dt); s.fo.sludge -= d; b.shore = (b.shore || 0) + d; }
+  if (m.slp.on && v.slShore && env.inPort) { const d = Math.min(s.fo.sludge, (4 / 3600) * dt); s.fo.sludge -= d; s.blg.shore = (s.blg.shore || 0) + d; }
 
   // steering gear: see steering.js
   stepSteering(s, dt);

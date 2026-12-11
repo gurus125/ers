@@ -7,8 +7,10 @@
 //  Receiver    mass balance of a small receiver: what the valves give less consumption, leakage and what
 //              the safety valve blows.
 //  Drier       refrigeration drier (in air.js): dew point 3 degC; without it the air is only as dry as the
-//              expansion from receiver pressure leaves it. Where a line is colder than the dew point, water
-//              collects in its low points; dry air takes it out again slowly, draining at once.
+//              expansion from receiver pressure and temperature leaves it. Where a line is colder than the dew
+//              point, water collects in its low points; so does liquid water carried over from a starting air
+//              receiver that has not been drained, which the separator of the drier would catch. Dry air takes
+//              it out again slowly, draining at once.
 //  Consumers   pneumatic actuators follow their controllers while there is pressure and the lines are dry.
 //              With water in the lines they stick and move slowly; without pressure a spring takes them to their
 //              safe position (coolers: full cooling; fuel oil heater: steam shut) or an air lock holds them
@@ -112,6 +114,7 @@ export function stepCtlAir(s, dt, pMain, log = () => {}) {
   const pa = a.pCtl + 1.013;
   if (a.dew > c.tLine && a.pCtl > 1) c.wet += use * Math.max(0, xSat(a.dew, pa) - xSat(c.tLine, pa)) * dt;
   else c.wet = Math.max(0, c.wet - c.wet * CA.dry * sat01((c.tLine - a.dew) / 5) * dt);
+  c.wet += (a.wCarry || 0) * dt;                                            // liquid carried over from a receiver not drained (air.js)
   if (c.drainReq) { c.drainReq = 0; c.drainN += 1; if (c.wet > 0.001) log(`Control air: ${(c.wet * CA.drain * 1000).toFixed(0)} g of water drained from the low points`); c.wet *= 1 - CA.drain; }
   c.slug = sat01(c.wet / CA.wetFull);
 

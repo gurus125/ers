@@ -232,6 +232,15 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
     });
     check('engine room ventilation: fans, filters, air balance, heat and temperatures; speed by hand, AUTO and air heaters from the mimic', /Engine Room Ventilation/.test(evA.a) && /AIR BALANCE OF THE SPACE/.test(evA.a) && /HEAT GIVEN OFF/.test(evA.a) && /Main engine block/.test(evA.a)
       && evA.refused === 1 && evA.auto === 0 && evA.spd[0] === 1 && evA.spd[1] === 0.5 && evA.htr === 1 && evA.dp > 0 && /heaters|outside air above/.test(evA.t1), `${evA.sup.toFixed(1)} kg/s, ${evA.dp.toFixed(0)} Pa with one fan at LOW`);
+    const blA = await ins.evaluate(async () => {
+      const x = ers.sim; x.restore(await (await fetch('ics/sea.json')).text()); x.run(5); const b = x.s.blg; b.wFwd = 0.02; b.wAftP = 1.0; b.prev = [0.02, 1.0, b.wAftS];
+      ers.ui.go('bilge'); x.valve('blgFwd', 1); x.valve('blgAftP', 1); x.motor('blgp', 'start'); x.run(30); await new Promise((r) => setTimeout(r, 600));
+      const a = document.querySelector('#page').textContent;
+      const air = b.air, q0 = b.q; x.valve('blgFwd', 0); x.run(30); await new Promise((r) => setTimeout(r, 400));
+      return { a, air, q0, q1: b.q, vac: b.vac };
+    });
+    check('bilge system: pump, vacuum, air in the suction and fill rates shown; an empty well left open spoils the suction', /BILGE PUMP/.test(blA.a) && /AIR IN THE SUCTION/.test(blA.a) && /FILL RATE/.test(blA.a)
+      && blA.air === 1 && blA.q0 < 1 && blA.q1 > 4.9 && blA.vac > 0.3, `${blA.q0.toFixed(1)} → ${blA.q1.toFixed(1)} m³/h at ${blA.vac.toFixed(2)} bar`);
     const frA = await ins.evaluate(async () => {
       const x = ers.sim; x.restore(await (await fetch('ics/sea.json')).text()); x.run(5); ers.ui.go('erfire'); await new Promise((r) => setTimeout(r, 600));
       const a = document.querySelector('#page').textContent, btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.textContent.trim()) && g.classList.contains('btn'));

@@ -263,6 +263,12 @@ add('erv_filt1', 'Auxiliaries', 'No.1 engine room fan: filter mats clogged', tru
 add('erv_filt2', 'Auxiliaries', 'No.2 engine room fan: filter mats clogged', true, 'Filter differential pressure high, the fan delivers less, the engine room gets warmer and its over-pressure falls');
 add('erv_flap', 'Auxiliaries', 'Funnel casing weather flaps stuck shut', false, 'Engine room over-pressure high, doors hard to open, less air passes through the space');
 add('erv_spd', 'Auxiliaries', 'No.2 engine room fan: pole-changing contactor fails, the fan runs only at LOW', false, 'No.2 fan stays at LOW whatever is selected; little delivery, engine room warm in hot weather');
+add('blg_str1', 'Auxiliaries', 'Bilge well forward: strainer (mud box) clogged', true, 'Bilge pump suction vacuum high, the well empties slowly or not at all');
+add('blg_str2', 'Auxiliaries', 'Bilge well aft port: strainer (mud box) clogged', true, 'Bilge pump suction vacuum high, the well empties slowly or not at all');
+add('blg_str3', 'Auxiliaries', 'Bilge well aft starboard: strainer (mud box) clogged', true, 'Bilge pump suction vacuum high, the well empties slowly or not at all');
+add('blg_valve', 'Auxiliaries', 'Bilge well forward: suction valve spindle broken, the valve stays shut', false, 'Valve indicated open, but the forward well does not go down; the pump runs at full vacuum if no other suction is open');
+add('blg_float', 'Auxiliaries', 'Bilge well aft starboard: level switch stuck', false, 'No high level alarm however full the well is: found only by looking at the well or at its fill rate');
+add('blg_gland', 'Auxiliaries', 'No.1 main sea water pump gland leaking heavily', false, 'Aft starboard well fills at about 0.6 m3/h instead of a few litres an hour while No.1 pump runs');
 add('fm_leak', 'Fire', 'Fire main burst in the engine room', true, 'Pump delivers far more than the hoses take, bilge well aft fills. Stop the main fire pump, shut the isolating valve, emergency fire pump on the deck main');
 add('fm_relief', 'Fire', 'Fire main relief valve stuck open', true, 'Pump flow with every hydrant shut, less pressure with hoses in use');
 add('firep_wear', 'Fire', 'Fire & GS pump: impeller and wear rings worn', true, 'Pressure against the closed main below the pump curve; too little at the highest hydrant');

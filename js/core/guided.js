@@ -189,7 +189,7 @@ export const GUIDES = [
     prepare: (sim) => { const b = sim.s.blg; b.wFwd = 0.9; b.wAftP = 1.1; b.wAftS = 1.0; b.hold = 14; },
     intro: 'Bilge water goes overboard only through the 15 ppm separator, with the ship en route and outside special areas, and every transfer and discharge is entered in the Oil Record Book. Note the time and the counters before you begin.',
     steps: [
-      { text: 'Open the suction valves of the bilge wells and start the bilge pump to the holding tank', once: true, page: 'bilge', done: (s) => s.m.blgp.on && (!!s.v.blgFwd || !!s.v.blgAftP || !!s.v.blgAftS) },
+      { text: 'Open the suction valve of one bilge well and start the bilge pump to the holding tank; pump the wells one after the other and shut each suction when its well is empty, or the pump draws air', once: true, page: 'bilge', done: (s) => s.m.blgp.on && (!!s.v.blgFwd || !!s.v.blgAftP || !!s.v.blgAftS) },
       { text: 'All three wells pumped down (below 0.3 m³ each)', page: 'bilge', done: (s) => s.blg.wFwd < 0.3 && s.blg.wAftP < 0.3 && s.blg.wAftS < 0.3 },
       { text: 'Bilge pump stopped and the well suctions shut', page: 'bilge', done: (s) => s.blg.wFwd < 0.3 && s.blg.wAftP < 0.3 && s.blg.wAftS < 0.3 && !s.m.blgp.on && !s.v.blgFwd && !s.v.blgAftP && !s.v.blgAftS },
       { text: 'Start the separator pump and open the overboard valve: discharge below 15 ppm', once: true, page: 'bilge', done: (s) => s.m.owsp.on && !!s.v.owsOvb },

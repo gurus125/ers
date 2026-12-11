@@ -240,7 +240,9 @@ def('FWG-SAL', 'Fresh water generator salinity high', 'AUX', (s) => s.fwg.sal, '
 def('FWG-TH', 'Fresh water generator shell temperature high', 'AUX', (s) => (s.v.fwgJw > 0.02 && s.ht.flow > 1 ? s.fwg.tB : 0), 'hi', FWG.tHigh, 60);
 def('BLG-FWD', 'Bilge well forward level high', 'AUX', (s) => s.blg.wFwd, 'hi', 1.2, 5);
 def('BLG-AFTP', 'Bilge well aft port level high', 'AUX', (s) => s.blg.wAftP, 'hi', 1.2, 5);
-def('BLG-AFTS', 'Bilge well aft starboard level high', 'AUX', (s) => s.blg.wAftS, 'hi', 1.2, 5);
+def('BLG-AFTS', 'Bilge well aft starboard level high', 'AUX', (s) => (s.f.blg_float ? 0 : s.blg.wAftS), 'hi', 1.2, 5);   // a stuck level switch gives nothing
+def('BLGP-AIR', 'Bilge pump: no water, air in the suction', 'AUX', (s) => s.blg.air || 0, 'on', 1, 60, (s) => !s.m.blgp.on);
+def('BLGP-VAC', 'Bilge pump suction vacuum high', 'AUX', (s) => s.blg.vac || 0, 'hi', 0.75, 30, (s) => !s.m.blgp.on);
 def('BLG-FLOOD', 'ENGINE ROOM FLOODING - water above tank top', 'AUX', (s) => s.blg.flood, 'hi', 1, 2);
 def('BLG-HOLD', 'Bilge holding tank level high', 'AUX', (s) => s.blg.hold, 'hi', 21, 5);
 def('OWS-15', 'OWS oil content above 15 ppm', 'AUX', (s) => (s.ows.test > 0 && s.m.owsp.on ? Math.max(s.blg.ppm, 30) : s.blg.ppm), 'hi', OW.limit, 3);
