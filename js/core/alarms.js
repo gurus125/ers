@@ -188,6 +188,7 @@ def('EL-VL', 'Main bus voltage low', 'ELEC', (s) => s.el.bus.v * 450, 'lo', 425,
 def('EL-VH', 'Main bus voltage high', 'ELEC', (s) => s.el.bus.v * 450, 'hi', 475, 3, (s) => !bus(s));
 def('EL-LOAD', 'Generator load high', 'ELEC', (s) => (s.el.bus.cap ? (s.el.bus.p / s.el.bus.cap) * 100 : 0), 'hi', 90, 5);
 def('EL-PREF', 'Preferential trip - non-essential consumers tripped', 'ELEC', (s) => (s.el.ne1 && s.el.ne2 ? 0 : 1), 'on', 1, 0);
+def('PMS-HC', 'Heavy consumer start request waiting for power', 'ELEC', (s) => (s.m.chp1.hcw || s.m.chp2.hcw ? 1 : 0), 'on', 1, 60);
 def('EL-EDG', 'Emergency generator running', 'ELEC', (s) => (s.el.edg.phase === 'run' ? 1 : 0), 'on', 1, 0);
 def('EL-EDG-FAIL', 'Emergency generator start failure', 'ELEC', (s) => s.el.edg.fail, 'on', 1, 0);
 def('EL-EDG-BATT', 'Emergency generator starting battery voltage low', 'ELEC', (s) => s.el.edg.vb, 'lo', EMG.battAl, 10);

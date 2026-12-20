@@ -1,6 +1,6 @@
 # Description of Functions Covered by Software
 
-*Engine Room Simulator 1.46.0. Document required by DNV-ST-0033 [1.8.2.5].*
+*Engine Room Simulator 1.47.0. Document required by DNV-ST-0033 [1.8.2.5].*
 
 ## 1. Software modules and versions
 
@@ -11,9 +11,9 @@ separately versioned modules: every station loads the same files from the server
 | Hardware unit | Software | Version |
 |---|---|---|
 | Trainee and instructor station | Web browser (Chrome, Edge or Firefox, current release) | as installed – record in the equipment list |
-| | Engine Room Simulator application (`index.html`, `css/`, `js/`, `ics/`) | 1.46.0 |
+| | Engine Room Simulator application (`index.html`, `css/`, `js/`, `ics/`) | 1.47.0 |
 | Server | Node.js runtime | 18 or later |
-| | `tools/serve.mjs` – file server, classroom relay, results store | 1.46.0 |
+| | `tools/serve.mjs` – file server, classroom relay, results store | 1.47.0 |
 
 The application uses no third-party libraries. Its parts:
 
@@ -21,13 +21,13 @@ The application uses no third-party libraries. Its parts:
 |---|---|---|
 | Simulation kernel | `js/core/sim.js` | Plant state, fixed-step integration, operator command interface, freeze and time factor, snapshot and restore |
 | Plant definition | `js/core/plant.js` | Vessel particulars, motors, feeders, telegraph |
-| Physical models | `js/models/*.js` | Forty-five model files, see section 3 |
-| Alarm system | `js/core/alarms.js` | 379 alarm points with limits, delays, inhibits and safety actions; channel test; dead-man alarm and unattended-machinery functions |
-| Malfunctions | `js/core/faults.js` | Library of 409 malfunctions and their scheduling |
+| Physical models | `js/models/*.js` | Forty-six model files, see section 3 |
+| Alarm system | `js/core/alarms.js` | 380 alarm points with limits, delays, inhibits and safety actions; channel test; dead-man alarm and unattended-machinery functions |
+| Malfunctions | `js/core/faults.js` | Library of 413 malfunctions and their scheduling |
 | Exercises | `js/core/scenarios.js` | Exercise definitions, programmed events, scoring |
 | Instructor exercises | `js/core/custom.js` | Library of plant conditions, validation and compilation of instructor-defined exercises |
 | Recorder | `js/core/recorder.js` | Key frames, action journal, replay, recording files |
-| User interface | `js/ui/*.js`, `js/ui/pages/*.js` | Mimic toolkit, 67 pages, pop-up panels, trends, sound |
+| User interface | `js/ui/*.js`, `js/ui/pages/*.js` | Mimic toolkit, 68 pages, pop-up panels, trends, sound |
 | Classroom client | `js/ui/net.js` | Station status, instructor commands, messages, results |
 | Plant link | `js/ui/link.js` | One plant on several windows and stations: publication of the plant, panels that show and operate it, rights of the roles |
 | Initial conditions | `ics/*.json` | Five complete plant states |
@@ -115,6 +115,7 @@ J moment of inertia, V volume, c specific heat. Units are SI with bar, °C, kW, 
 | Indicator diagram (`ui/indicator.js`) | Crank-angle-resolved single-zone cylinder: polytropic compression, Wiebe heat release, expansion; scaled to the maximum pressure and indicated mean pressure of the mean-value model |
 | Remote control (`mecontrol.js`) | Start sequence on air with fuel-on speed, starting air consumption, PI speed governor, scavenge-air and torque limiters, load-up programme, barred speed range, control position transfer, slow-down and shut-down logic, start interlocks; telegraph with reply, wrong-way detection (lever, reversing lever or firing direction against the order, at once after an action of the engineers, after 10 s otherwise); remote control failure holds the last speed setting; governor hunting as a sinusoidal disturbance of the fuel rack; at the local stand the fuel lever sets the rack directly, without governor and limiters |
 | Shaft, propeller, hull (`ship.js`) | Shaft: J·dω/dt = Q_engine − Q_propeller − Q_friction − Q_shaft generator. Propeller thrust and torque coefficients as functions of advance ratio in four quadrants. Surge: (m + m_added)·dv/dt = T(1 − t) − R; R ∝ v² with factors for weather, fouling, draught and trim (2 % per metre squared away from the best trim of the draught, at most 15 %), plus ice resistance. First-order Nomoto model for heading. Sea state: thrust and torque are multiplied by a wave factor of two components with the period of encounter (7–11 s); in heavy weather the propeller emerges while the stern lifts, earlier at light draught, and the torque falls by up to 40 % (racing) |
+| Motor starting (`motorstart.js`) | Per-unit equivalent circuit of the induction motor: I₂ = V/√((r₁ + r₂(s)/s)² + x²), r₂(s) = r₂ₙ(1 + k_d·s), T = I₂²r₂/s, Q = I₂²x + V²/x_m, normalised to the rated point; run-up 2H·dn/dt = T(s)·v²·k − T_load(n) with k = 1/3 in star, star-delta change-over on a timer; busbar voltage from A·v² + v = v_r + c + B with A and B from the starting and steady kvar and kW on the transient reactance of the source, c the recovery of the voltage regulators (first-order lag); contactor drop-out below 65 % for 60 ms; thermal overload relay ∫(i² − 1.15²)dt; heavy consumer start request against the spare power of the generators on line with the start of the stand-by generator; record of the last start |
 | Electrical plant (`electrical.js`) | Per generating set the swing equation 2H·dn/dt = (p_mech − p_el)/n; governor with droop, fuel-rack lag and charge-air limit; voltage regulator with reactive droop; phase angle between incoming set and bus θ = ∫2πΔf dt for the synchroscope; consequences of closing out of synchronism; reverse power, over-current, under-frequency and under-voltage protection; preferential trips in two stages; power management with load-dependent start and stop, priority, three load-sharing modes; sequential restart of motors after black-out; emergency generator and shore connection. Mechanical and pumping losses of 12 % of the rating, so that a set without fuel motors and is tripped by reverse power. Protection relay per breaker with adjustable settings: inverse-time overcurrent t = 0.44·T_set/((I/I_p)² − 1), integrated so that a varying current trips correctly, definite short-time element, reverse power, under-voltage and under-frequency with definite times; relay test by secondary injection with the breaker in the TEST position. Three synchronising lamps from the phase angle |
 | Insulation and control supply (`insul.js`) | Unearthed 450 V and 220 V systems. Every motor, feeder, lighting panel and generator winding has an insulation resistance to earth R(T) = R₄₀·0.5^((T − 40)/10), with the winding temperature T from a first-order heating model; an earth fault is a resistance of 4 MΩ (beginning) to 1 kΩ (dead earth) in parallel. Each insulation monitor reads everything connected to its bars, 1/R = Σ 1/R_i – a motor only while its contactor is closed – and drives the alarm and the three earth lamps. Insulation tester: allowed only on an isolated circuit, reading with charge absorption R(t) = R·(1 − 0.45·e^(−t/18)) for sound insulation, one-minute value recorded; a generator tested with the regulator connected loses the regulator. 24 V DC: battery sized for 30 minutes of the control load, voltage from the state of charge, charger with boost and float current, earth fault monitor; with the battery flat the remote control of the main engine holds its last order and the power management stops |
 | Shaft and turbo generator (`pto.js`) | Shaft generator with converter: capacity proportional to shaft speed between 72 and 86 rpm, P_shaft = P_el/η. Condensing turbine: steam flow = idle flow + specific steam consumption × P_el, taken from the steam header; condenser pressure from vacuum pump, sea temperature and load; casing warm-up; trips |

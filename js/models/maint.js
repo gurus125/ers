@@ -273,6 +273,10 @@ J('blgstr3', 'Auxiliaries', 'Bilge well aft starboard: open and clean the strain
 J('blgvalve', 'Auxiliaries', 'Bilge well forward: renew the spindle of the suction valve', 2, [locked('blgp')], ['blg_valve']);
 J('blgfloat', 'Auxiliaries', 'Bilge well aft starboard: renew and test the level switch', 1, [], ['blg_float']);
 J('blggland', 'Auxiliaries', 'No.1 main sea water pump: repack the gland', 2, [locked('swp1')], ['blg_gland']);
+J('msyd1', 'Electrical', 'No.1 cargo hydraulic power pack: renew the star contactor of the starter', 1, [locked('chp1')], ['ms_yd1']);
+J('mstimer', 'Electrical', 'No.1 ballast pump: set the star-delta timer and test the change-over', 0.5, [locked('bap1')], ['ms_timer']);
+J('mstight', 'Electrical', 'No.2 ballast pump: renew the bearings and wear rings', 6, [locked('bap2')], ['ms_tight']);
+J('pmshc', 'Electrical', 'Power management: repair and test the heavy consumer start interlock', 1, [], ['pms_hc']);
 J('fmpipe', 'Fire', 'Fire main in the engine room: renew the burst pipe section', 4, [locked('firep'), shut('fmIsoEr', 'Isolating valve of the fire main between engine room and deck')], ['fm_leak']);
 J('fmrelief', 'Fire', 'Fire main: overhaul and set the relief valve', 2, [locked('firep'), shut('fmIsoEr', 'Isolating valve of the fire main between engine room and deck')], ['fm_relief']);
 J('firepoh', 'Fire', 'Fire & GS pump: overhaul, new impeller and wear rings', 8, [locked('firep')], ['firep_wear']);
@@ -319,6 +323,13 @@ export function initMaint(s) {
   const last = {};
   for (const j of JOBS) if (j.int) last[j.id] = Math.round(h[j.key] - j.int * (DUE[j.id] ?? 0.05 + 0.8 * hash(j.id)));
   s.mt = { h, last, jobs: [], hist: [], fixed: {}, half: {}, rate: 6, crew: 2, unsafe: 0, done: 0, req: '', acc: 0, accH: 0 };
+}
+
+/** States saved by earlier releases: running hours and last overhaul for machines, drives and jobs added since (counted from now). */
+export function upgradeMaint(s) {
+  const mt = s.mt;
+  for (const k of [...Object.keys(MACHINES), ...Object.keys(MOTORS)]) if (!Number.isFinite(mt.h[k])) mt.h[k] = 0;
+  for (const j of JOBS) if (j.int && !Number.isFinite(mt.last[j.id])) mt.last[j.id] = mt.h[j.key];
 }
 
 /** Hours of work left of a planned job: negative when it is overdue. Null for work that is done on condition only. */

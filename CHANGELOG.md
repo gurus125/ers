@@ -7,6 +7,52 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.47.0 – 2026-12-11
+
+Starting of the induction motors and the heavy consumer start request.
+
+A motor was at full speed and at its running current from the moment its contactor closed, so that
+no start was ever seen on the switchboard.
+
+- **Motor starting** (`js/models/motorstart.js`). Every motor is the per-unit equivalent circuit
+  of an induction motor whose rotor resistance rises with the slip. At standstill it draws about
+  six times its rated current at a power factor near 0.4 and gives about twice its rated
+  torque; it runs up against the torque of its load (the cargo hydraulic packs start unloaded).
+  The ballast pumps, main lubricating oil pumps, deck hydraulic pumps and cargo hydraulic packs
+  have star-delta starters (a third of current and torque in star, change-over on a timer),
+  all others start direct on line.
+- **Voltage dip.** The starting current pulls the busbar voltage down through the transient
+  reactance of the generators on line (or of the shore supply); the voltage regulators bring
+  most of it back within half a second. The generator current includes the starting current,
+  so that too much started at once on one generator trips it on its short-time overcurrent
+  relay. Below 65 % for 60 ms the contactors of the running motors drop out; motors with a
+  restart sequence come back. A motor that does not reach its speed is tripped by its thermal
+  overload relay, with its trip alarm.
+- **Heavy consumer start request.** The cargo hydraulic packs start only when the generators on
+  line can spare their full-load power; otherwise the power management starts and synchronises
+  the stand-by generator first and then releases the pack. Alarm PMS-HC when a request has
+  waited a minute (380 alarms).
+- New page *Motor starting & heavy consumers* (68 pages): the large motors with their starters,
+  state, speed and current, the record of the last start (busbar voltage, frequency, current
+  and speed), the start request.
+- 4 malfunctions (413, 387 with a repair): star contactor of No.1 cargo hydraulic pack failed
+  (it starts direct on line), star-delta timer of No.1 ballast pump set to 1 s, No.2 ballast
+  pump tight, heavy consumer start interlock out of service; 4 jobs (328).
+- Exercise 55 *In port: starting the cargo hydraulic power packs*; check-list 66.
+- Functional test B-38 (61 tests). `tools/motorstart.mjs` in `npm test`.
+
+States saved by earlier releases get every running motor at its speed with its overload relay
+cold, so that nothing is started again. Fixed on the way: the running hours of a drive added
+after a state was saved (the sewage plant dosing pump, since 1.42.0) became undefined when such a
+state was loaded; they are now counted from zero. The frames sent to the other screens of a
+station, which carry only what changed, had grown at sea from about 9 kB to 14 to 18 kB, because
+each motor, whose speed, current and heating change at every step, was sent whole and a regulator
+value decayed without end: a motor is now sent field by field and that value is set to zero, so
+that a frame at sea is about 9 kB again. The end-to-end check of a heavy consumer held for
+power depended on how much power the plant had to spare in port; it now starts the other pack
+first, so that the hold it expects is there. Circuit constants are typical of standard motors;
+inertias, starter timer and generator reactance are the simulator's own.
+
 ## 1.46.0 – 2026-12-11
 
 Starting air receivers with the energy balance of their air.

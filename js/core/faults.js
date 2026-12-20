@@ -166,6 +166,11 @@ add('chg_fail', 'Electrical', '24 V DC battery charger failure', false, 'The bat
 add('sync_scope', 'Electrical', 'Synchroscope defective', false, 'Synchronise with the synchronising lamps');
 add('rp_fail2', 'Electrical', 'DG2 reverse power relay inoperative', false, 'Found only by testing the relay: no trip');
 add('ocr_slow3', 'Electrical', 'DG3 overcurrent relay time delay drifted (trips late)', true, 'Relay test: measured time longer than the setting');
+// motor starting (motorstart.js)
+add('ms_yd1', 'Electrical', 'No.1 cargo hydraulic power pack: star contactor failed, the motor starts direct in delta', true, 'Deep dip of busbar voltage and frequency when the pack starts; starting current six times the rated instead of twice');
+add('ms_timer', 'Electrical', 'No.1 ballast pump: star-delta timer set to 1 s', true, 'Change-over to delta at half speed: a second current peak nearly as high as a direct start');
+add('ms_tight', 'Electrical', 'No.2 ballast pump tight (worn bearing, impeller rubbing)', true, 'Long run-up; the motor runs above its rated current at reduced speed and its overload relay trips after some minutes');
+add('pms_hc', 'Electrical', 'Power management: heavy consumer start interlock out of service', true, 'Cargo hydraulic power packs start at once, whatever the generators on line can spare');
 // steam
 add('blr_flame', 'Steam', 'Boiler flame failure (photocell / fuel)', false);
 add('blr_burner_foul', 'Steam', 'Boiler burner nozzle fouled', true, 'Less fuel than the valve position asks for while the air follows the valve: oxygen in the flue gas high, steam pressure not held at full demand; clean the nozzle');

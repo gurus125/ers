@@ -10,6 +10,7 @@ import { stepEmGen, startEmGen } from './emgen.js';
 import { clamp, lag, ramp } from '../core/util.js';
 import { MOTORS, FEEDERS, LIGHTING } from '../core/plant.js';
 import { stepPTO, PTO } from './pto.js';
+import { heldForPower, stepMotorStart, voltageDip, recordStart, heavyRequests } from './motorstart.js';
 
 export const EL = {
   Pr: 900, Sr: 1125, Vn: 450, fn: 60, H: 1.3, droop: 0.04, dq: 0.04, Qr: 675,
@@ -189,12 +190,13 @@ export function genClose(s, i, auto) {
 export function genOpen(s, i) { s.el.gen[i].cb = 0; s.el.gen[i].unload = 0; }
 
 // ---------------- loads ----------------
-function motorsAndLoads(s, dt) {
+function motorsAndLoads(s, dt, log = () => {}) {
   const el = s.el, f = s.f;
   let pM = 0, pE = 0;
   for (const id in MOTORS) {
     const D = MOTORS[id], m = s.m[id];
     let live = D.bus === 'msb' ? el.bus.live : el.esb.live;
+    if (el.ms && el.ms.drop) live = 0;                         // contactors dropped out on a deep voltage dip
     if (D.ne === 1 && !el.ne1) live = 0;
     if (D.ne === 2 && !el.ne2) live = 0;
     if (f['trip_' + id]) m.trip = 1;
@@ -202,7 +204,8 @@ function motorsAndLoads(s, dt) {
     if (!live) { if (m.on || m.cmd) m.lost = 1; m.on = 0; m.tSeq = 0; }
     else if (m.trip) { m.on = 0; }
     else if (m.cmd) {
-      if (m.lost) {
+      if (heldForPower(s, id, m)) m.on = 0;                    // heavy consumer: waits for the power management
+      else if (m.lost) {
         m.tSeq += dt;
         if (D.seq > 0) { if (m.tSeq >= D.seq) { m.on = 1; m.lost = 0; } }
         else { m.cmd = 0; m.lost = 0; }
@@ -223,12 +226,14 @@ function motorsAndLoads(s, dt) {
     if (D.bus === 'msb') pM += D.kW * k; else pE += D.kW * k;
   }
   pM += (f.el_extra_load || 0) * 600;
+  const st = stepMotorStart(s, dt, log);                        // run-up of the motors just switched on: motorstart.js
+  pM += st.px;
   return { pM, pE };
 }
 
 export function stepEL(s, dt, log = () => {}) {
   const el = s.el, E = EL, f = s.f, pms = el.pms;
-  const { pM, pE } = motorsAndLoads(s, dt);
+  const { pM, pE } = motorsAndLoads(s, dt, log);
   el.pMotors = pM;
 
   // ---------------- emergency switchboard & EDG ----------------
@@ -299,6 +304,7 @@ export function stepEL(s, dt, log = () => {}) {
   // ---------------- bus swing equation ----------------
   const on = el.gen.filter((g) => g.cb);
   const bus = el.bus;
+  if (el.ms && bus.live) bus.v += el.ms.dipA || 0;          // the regulated voltage, without last step's starting dip
   let vTarget = 0;
   // shaft and turbo generator take their share; the diesel generators carry the remainder
   const pOther = sh.cb ? (stepPTO(s, dt, 0, []), 0) : stepPTO(s, dt, pMain, on);
@@ -338,6 +344,15 @@ export function stepEL(s, dt, log = () => {}) {
   } else { bus.live = 0; bus.n = 0; bus.v = 0; sh.p = 0; }
   bus.f = bus.n * E.fn; bus.p = bus.live ? pMain : 0; bus.q = bus.live ? pMain * 0.698 : 0;
   bus.cap = on.length * E.Pr + (el.sg.cb ? el.sg.cap : 0);
+  // starting currents: dip of the busbar voltage through the transient reactance of the source (motorstart.js)
+  if (el.ms) {
+    const kvaSrc = sh.cb ? E.shorePr / E.pf : on.length * E.Sr + (el.sg.cb ? el.sg.cap / 0.9 : 0);
+    const dip = bus.live ? voltageDip(s, dt, kvaSrc, !sh.cb, bus.v) : 0;
+    el.ms.dipA = dip; if (bus.live) { bus.v = Math.max(0, bus.v - dip); bus.q += el.ms.qx; }
+    for (const g of on) { g.v = bus.v; g.q += el.ms.qx / on.length; }
+    if (el.esb.src === 'msb') el.esb.v = bus.v;
+    recordStart(s, dt);
+  }
 
   // ---------------- individual machines ----------------
   for (let i = 0; i < 3; i++) {
@@ -420,7 +435,7 @@ export function stepEL(s, dt, log = () => {}) {
 
   el.scopeOk = f.sync_scope ? 0 : 1;                          // synchroscope instrument; the synchronising lamps are independent of it
   stepRelayTest(s, dt);
-  if (pms.auto && el.ctl24) stepPMS(s, dt);                   // the power management needs the 24 V DC control supply
+  if (pms.auto && el.ctl24) stepPMS(s, dt, log);                   // the power management needs the 24 V DC control supply
 }
 
 /**
@@ -473,7 +488,7 @@ function stepRelayTest(s, dt) {
 }
 
 // ---------------- power management system ----------------
-function stepPMS(s, dt) {
+function stepPMS(s, dt, log = () => {}) {
   const el = s.el, pms = el.pms, E = EL, bus = el.bus;
   const gens = el.gen;
   const auto = (g) => g.mode === 'auto' && !g.trip && !g.iso && !g.test && !g.loc;   // a set in LOCAL belongs to the engineer at the engine
@@ -512,6 +527,12 @@ function stepPMS(s, dt) {
     if (!gens.some((g) => g.syncReq || g.phase === 'start' || (g.phase === 'run' && auto(g)))) {
       const i = nextStandby(); if (i !== undefined) { genStart(s, i); gens[i].syncReq = 1; gens[i].ref = 1.0; }
     } else gens.forEach((g) => { if (auto(g) && g.phase === 'run' && !g.cb) g.syncReq = 1; });
+  }
+  // heavy consumer start requests (motorstart.js)
+  if (bus.live) {
+    const cap = el.shore.cb ? E.shorePr : gens.filter((g) => g.cb).length * E.Pr + (sg.cb ? sg.cap : 0);   // sets closed this step included
+    const pend = gens.some((g) => g.syncReq || g.phase === 'start');
+    heavyRequests(s, dt, cap, bus.p, pend, () => { if (el.shore.cb) return false; const i = nextStandby(); if (i === undefined) return false; genStart(s, i); gens[i].syncReq = 1; gens[i].ref = 1.0; return true; }, log);
   }
   if (!bus.live || el.shore.cb || online.length === 0) return;
   const loadPu = el.pDg / (online.length * E.Pr);

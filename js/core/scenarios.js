@@ -1425,6 +1425,30 @@ export const SCENARIOS = [
       { text: 'Nothing pumped overboard by the emergency suction', pts: 10, maintain: true, check: (s) => !s.v.blgEmerg && (s.blg.ovbEmerg || 0) <= (s.scn.e0 || 0) },
     ],
   },
+  {
+    id: 'hcstart', title: '55. In port: starting the cargo hydraulic power packs', level: 'Operational', ic: 'inport', minutes: 90,
+    stcw: 'A-III/1 · operate electrical, electronic and control systems · operate generators and distribution systems · A-III/6 · operate and maintain power systems in excess of 1000 V (switchboard practice)',
+    brief: 'Alongside the discharge berth, one generator on line. The cargo control room will soon ask for both cargo hydraulic power packs, 280 kW each, for the deepwell pumps. Yesterday the duty electrician wrote "lights dim badly when No.1 pack starts" in the log. Get both packs running without disturbing the switchboard, find out what is wrong and put it right.',
+    hints: [
+      'Page "Motor starting & heavy consumers": state of each large motor, the record of the last start, the heavy consumer start request.',
+      'A pack is a heavy consumer: the power management should hold its start until the generators on line can spare its power, and start the stand-by generator first. Does it?',
+      'A star-delta starter draws about twice the rated current; a direct start about six times. The record of the last start shows which it was.',
+      'A transient dip of more than about 15 % upsets other consumers: lights, contactors, electronic controls.',
+      'A starter is repaired with the motor stopped, isolated and locked off.',
+    ],
+    setup: (sim) => { const s = sim.s; sim.fault('ms_yd1', 1); sim.fault('pms_hc', 1); if (s.el.ms) s.el.ms.vLow = 1; },
+    tick: (sim) => { const s = sim.s, c = s.scn; if (c.first === undefined && (s.m.chp1.on || s.m.chp2.on)) c.first = s.el.gen.filter((g) => g.cb).length; },
+    events: [{ at: 120, run: msg('Cargo control room: terminal ready. Start both cargo hydraulic power packs for the discharge, please.') }],
+    diag: ['ms_yd1', 'pms_hc'],
+    tasks: [
+      { text: 'Second generator on line before the first power pack is started', pts: 15, check: (s) => (s.scn.first || 0) >= 2 },
+      { text: 'Star contactor of No.1 power pack renewed under a permit to work', pts: 20, check: (s) => !s.f.ms_yd1 && s.mt.hist.some((r) => r.id === 'msyd1' && r.res === 'done') },
+      { text: 'Heavy consumer start interlock of the power management repaired', pts: 15, check: (s) => !s.f.pms_hc && s.mt.hist.some((r) => r.id === 'pmshc' && r.res === 'done') },
+      { text: 'Both power packs running, each last started in star-delta', pts: 20, from: 120, check: (s) => s.m.chp1.on && s.m.chp2.on && s.m.chp1.sm === 1 && s.m.chp2.sm === 1 },
+      { text: 'Busbar voltage never below 85 % (a dip of at most 15 %)', pts: 15, maintain: true, check: (s) => !(s.el.ms && s.el.ms.vLow < 0.85) },
+      { text: 'No preferential trip of non-essential consumers', pts: 15, maintain: true, check: (s) => s.el.ne1 && s.el.ne2 },
+    ],
+  },
 ];
 
 const cmpGood = (s, i) => { const c = s.air.c[i]; return !!c.ld && c.tOn > 120 && c.pI > 4 && c.pI < 6 && c.tHp < 185 && c.tHp > 120; };

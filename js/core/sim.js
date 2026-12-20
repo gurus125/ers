@@ -16,6 +16,7 @@ import { newStartAir, stepStartAir, upgradeStartAir } from '../models/startair.j
 import { EG, upgradeEconomiser } from '../models/economiser.js';
 import { upgradeSeparators } from '../models/separator.js';
 import { initAir, stepAir, upgradeAirTemp } from '../models/air.js';
+import { initMotorStart, upgradeMotorStart } from '../models/motorstart.js';
 import { upgradeCtlAir } from '../models/ctlair.js';
 import { upgradeCompressors } from '../models/compressor.js';
 import { upgradeFwg } from '../models/fwg.js';
@@ -39,7 +40,7 @@ import { initEmission, stepEmission } from '../models/emission.js';
 import { initInertGas, stepInertGas, upgradeInertGas } from '../models/inertgas.js';
 import { initInsul, stepInsul } from '../models/insul.js';
 import { initVoyage, stepVoyage } from '../models/voyage.js';
-import { initMaint, stepMaint } from '../models/maint.js';
+import { initMaint, stepMaint, upgradeMaint } from '../models/maint.js';
 import { initChem, stepChem } from '../models/chem.js';
 import { initHvac, stepHvac } from '../models/hvac.js';
 import { initDomestic, stepDomestic } from '../models/domestic.js';
@@ -64,7 +65,7 @@ export function coldState() {
   };
   for (const id in MOTORS) s.m[id] = newMotor();
   s.al = initAlarms(); initWatch(s);
-  s.me = initME(); s.mec = initMEC(); s.ship = initShip(); s.el = initEL(); s.el.edg.auto = 0; initEmGen(s);
+  s.me = initME(); s.mec = initMEC(); s.ship = initShip(); s.el = initEL(); s.el.edg.auto = 0; initEmGen(s); initMotorStart(s);
   initSteam(s); initAux(s); initOws(s); initWaste(s); initCooling(s); initLube(s); initFuel(s); initAir(s); initPTO(s); initHull(s); initEmission(s); initInertGas(s); initInsul(s); initHvac(s); initDomestic(s); initProvision(s); initVoyage(s); initMaint(s); initChem(s); initOrb(s);
   s.hps = newHps();
   initShaft(s);
@@ -315,6 +316,7 @@ export class Sim {
     if (!s.ins) initInsul(s);
     if (!s.voy) initVoyage(s);
     if (!s.mt) initMaint(s);
+    else upgradeMaint(s);                                              // counters for drives added since the state was saved
     if (!s.chem) initChem(s);
     if (!s.ac) { initHvac(s); if (s.el.bus.live) { s.m.acf.cmd = 1; s.m.acf.on = 1; s.ac.sw = 1; s.ac.tRoom = 23.5; s.ac.xRoom = 0.0075; } }   // plant in service
     if (!s.ref || !s.ref.sol) upgradeProvision(s);                     // states saved before 1.21.0: rooms and charge kept
@@ -344,6 +346,7 @@ export class Sim {
     upgradeErVent(s);                                                  // states saved before 1.44.0
     upgradeBilge(s);                                                   // states saved before 1.45.0
     upgradeAirTemp(s);                                                 // states saved before 1.46.0
+    upgradeMotorStart(s);                                              // states saved before 1.47.0
     upgradeSewage(s);                                                  // states saved before 1.42.0
     upgradeIncin(s);                                                   // states saved before 1.41.0
     if (s.fo.pur[0].n === undefined || s.fo.sett.rho === undefined) upgradeSeparators(s);

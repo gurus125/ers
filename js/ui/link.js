@@ -12,8 +12,8 @@
 //
 // A frame is one line of JSON. The first frame for a new listener is complete (state and event
 // log). The following ones carry only what changed: the state is compared in pieces of two levels
-// (s.me.rpm, s.m.swp1; three for the alarm channels s.al.st.<tag>), values rounded to five
-// significant digits, plus the new log entries. This makes a frame about 4 kB instead of 27 kB.
+// (s.me.rpm, s.sg.rudder; three for the alarm channels s.al.st.<tag> and the motors s.m.<id>.<field>), values rounded to five
+// significant digits, plus the new log entries. This makes a frame about 9 kB instead of 59 kB at sea.
 // A panel that misses a frame notices the gap in the numbering and asks for a complete one.
 import { net } from './net.js';
 import { validate } from '../core/custom.js';
@@ -42,6 +42,7 @@ function pieces(s) {
     for (const k2 of Object.keys(v)) {
       const v2 = v[k2];
       if (k === 'al' && k2 === 'st' && plain(v2)) { for (const k3 of Object.keys(v2)) { const j = js(k3, v2[k3]); if (j !== undefined) cur[`al.st.${k3}`] = j; } continue; }
+      if (k === 'm' && plain(v2)) { for (const k3 of Object.keys(v2)) { const j = js(k3, v2[k3]); if (j !== undefined) cur[`m.${k2}.${k3}`] = j; } continue; }   // motors field by field: speed, current and heating change all the time
       const j = js(k2, v2); if (j !== undefined) cur[`${k}.${k2}`] = j;
     }
   }

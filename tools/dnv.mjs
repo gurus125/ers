@@ -1097,6 +1097,32 @@ test('B-37', 'Table 4-3 item 1.1.1 (compressed air system; provided in addition:
     return { pass: !!pass, obs: `one start: ${f1(one.dT)} K colder, ${f2(Math.abs(one.d))} K from the isentropic; ${S12.n} starts: ${f1(S12.p)} bar, air ${f1(S12.T - 273.15)} °C in a room of ${f1(S12.room)} °C, 20 min later ${f2(S12.p2)} bar at ${f1(S12.T2 - 273.15)} °C; charged in ${f0(Ch.t / 60)} min, air up to ${f1(Ch.tMax - 273.15)} °C, ${f2(Ch.p)} → ${f2(Ch.p2)} bar in 30 min with no air lost; drier out, receivers not drained: ${f1(wet)} g of water in the lines in an hour` };
   });
 
+test('B-38', 'Table 4-3 item 1.1.11 (power management; provided in addition: starting of the induction motors from their equivalent circuit, direct and star-delta starters, the voltage dip with the voltage regulators, the heavy consumer start request)', 'Motor starting: starting current, voltage dip and heavy consumer start',
+  'In port with one generator on line start the fire pump (direct on line) and No.1 ballast pump (star-delta). Order No.1 cargo hydraulic power pack started. On a copy put the star contactor of No.1 pack and the heavy consumer interlock out of service and start the pack on the one generator.',
+  'The fire pump draws about six times its rated current and dips the busbar by a few per cent; the ballast pump draws about twice its rated current in star. The pack waits while the stand-by generator is started and synchronised, then starts in star-delta with a dip of less than 15 %. Direct on line on one generator the pack draws about six times its rated current and dips the busbar by more than 15 %; the voltage regulator brings the voltage back within 3 % of rated within two seconds of the end of the run-up.',
+  'A heavy consumer started on a generator that cannot carry its starting current dims the lights, upsets contactors and electronic controls and can trip the generator. The start request of the power management and the reduced-current starter are the defences, and a watchkeeper must recognise when either has failed. The motor and generator data are the simulator\'s own, typical of the sizes.',
+  () => {
+    const run = (sim, id, sec) => {
+      const s = sim.s, r = { iMax: 0, vMin: 1, tAt: -1, tBack: -1 }; let t = 0; sim.motor(id, 'start');
+      while (t < sec) {
+        sim.run(0.05); t += 0.05; const m = s.m[id]; r.iMax = Math.max(r.iMax, m.ist || 0); r.vMin = Math.min(r.vMin, s.el.bus.v);
+        if (r.tAt < 0 && m.on && !m.ru && m.n > 0.9) r.tAt = t;
+        if (r.tAt >= 0 && r.tBack < 0 && Math.abs(s.el.bus.v - 1) < 0.03) r.tBack = t - r.tAt;
+      }
+      return r;
+    };
+    const a = ic('inport'), A = a.s, g1 = A.el.gen.filter((g) => g.cb).length;
+    const fp = run(a, 'firep', 8), bp = run(a, 'bap1', 15);
+    const gens0 = A.el.gen.filter((g) => g.cb).length; a.motor('chp1', 'start'); let t = 0, held = 0;
+    while (!A.m.chp1.on && t < 240) { a.run(0.5); t += 0.5; if (A.m.chp1.hcw) held = 1; }
+    let vMin = 1; for (let k = 0; k < 400; k++) { a.run(0.05); vMin = Math.min(vMin, A.el.bus.v); }
+    const hc = { t, held, gens: A.el.gen.filter((g) => g.cb).length, vMin, sm: A.m.chp1.sm, on: A.m.chp1.on };
+    const b = ic('inport'); b.fault('ms_yd1', 1); b.fault('pms_hc', 1); const dol = run(b, 'chp1', 15);
+    const pass = g1 === 1 && fp.iMax > 5 && fp.vMin > 0.9 && fp.vMin < 0.99 && bp.iMax > 1.6 && bp.iMax < 2.6 && gens0 === 1 && hc.held && hc.gens === 2 && hc.on && hc.sm === 1 && hc.vMin > 0.85
+      && dol.iMax > 5 && dol.vMin < 0.85 && dol.tBack >= 0 && dol.tBack < 2;
+    return { pass: !!pass, obs: `fire pump: ${f1(fp.iMax)} × In, busbar ${f0(fp.vMin * 100)} %; ballast pump in star: ${f1(bp.iMax)} × In, ${f0(bp.vMin * 100)} %; pack held ${f0(hc.t)} s until the stand-by set was on line (${hc.gens} generators), started in ${hc.sm ? 'star-delta' : 'direct'}, busbar ${f0(hc.vMin * 100)} %; direct on one generator: ${f1(dol.iMax)} × In, busbar ${f0(dol.vMin * 100)} %, within 3 % again ${f1(dol.tBack)} s after the run-up` };
+  });
+
 // ------------------------------------------------------------------ Table 4-5 operating environment
 test('B-04', 'Table 4-4 item 2.1.1 (provided in addition: fuel and carbon account, hull and propeller reference)', 'Speed, trim and hull condition on the propeller load; fuel account and carbon intensity',
   'At NAV. FULL keep the fuel account for half an hour and compare it with the tank contents. Reduce to 100 rpm and wait for steady speed. Fill the fore peak to 900 m³ (about one metre by the head). Empty it again and set 50 % hull fouling.',

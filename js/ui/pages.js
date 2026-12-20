@@ -6,6 +6,7 @@ import { incin } from './pages/incin.js';
 import { sewage } from './pages/sewage.js';
 import { erfire } from './pages/erfire.js';
 import { ervent } from './pages/ervent.js';
+import { mstart } from './pages/mstart.js';
 import { msb, esb } from './pages/power.js';
 import { session, alarms, trends, eventLog, instructor, assess, help, logbook } from './pages/info.js';
 import { sgtg, ballast, bunker } from './pages/systems3.js';
@@ -70,6 +71,7 @@ export const PAGES = [
   P('sgtg', 'Electrical', 'Shaft & turbo generator', sgtg),
   P('dglocal', 'Electrical', 'Generator engines (local)', dglocal),
   P('eltest', 'Electrical', 'Insulation & protection', eltest),
+  P('mstart', 'Electrical', 'Motor starting & heavy consumers', mstart, ['ELEC']),
   P('cooling', 'Systems', 'SW & LT cooling', cooling, ['COOL']),
   P('coolers', 'Systems', 'Central coolers & sea water', coolers, ['COOL']),
   P('jacket', 'Systems', 'Jacket water & FWG', jacket),

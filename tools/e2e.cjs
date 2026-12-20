@@ -241,6 +241,17 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
     });
     check('bilge system: pump, vacuum, air in the suction and fill rates shown; an empty well left open spoils the suction', /BILGE PUMP/.test(blA.a) && /AIR IN THE SUCTION/.test(blA.a) && /FILL RATE/.test(blA.a)
       && blA.air === 1 && blA.q0 < 1 && blA.q1 > 4.9 && blA.vac > 0.3, `${blA.q0.toFixed(1)} → ${blA.q1.toFixed(1)} m³/h at ${blA.vac.toFixed(2)} bar`);
+    const msA = await ins.evaluate(async () => {
+      const x = ers.sim; x.restore(await (await fetch('ics/inport.json')).text()); x.run(5); ers.ui.go('mstart');
+      x.motor('chp2', 'start'); x.run(20); x.motor('chp1', 'start'); x.run(2); await new Promise((r) => setTimeout(r, 600));   // the second pack is held until the power management has the power for it
+      const a = document.querySelector('#page').textContent, w = x.s.m.chp1.hcw;
+      for (let i = 0; i < 90 && !x.s.m.chp1.on; i++) x.run(2);
+      x.motor('firep', 'start'); x.run(5); await new Promise((r) => setTimeout(r, 600));
+      const l = x.s.el.ms.last || {};
+      return { a, w, b: document.querySelector('#page').textContent, on: x.s.m.chp1.on, sm: x.s.m.chp1.sm, id: l.id || '', i: l.iMax || 0 };
+    });
+    check('motor starting: starters of the large motors, a heavy consumer held for power and then started in star-delta, the last start recorded', /LARGE MOTORS/.test(msA.a) && /WAITING FOR POWER/.test(msA.a) && /HEAVY CONSUMER START REQUEST/.test(msA.a)
+      && msA.w === 1 && msA.on === 1 && msA.sm === 1 && msA.id === 'firep' && msA.i > 5 && /LAST START/.test(msA.b), `fire pump ${msA.i.toFixed(1)} × In`);
     const frA = await ins.evaluate(async () => {
       const x = ers.sim; x.restore(await (await fetch('ics/sea.json')).text()); x.run(5); ers.ui.go('erfire'); await new Promise((r) => setTimeout(r, 600));
       const a = document.querySelector('#page').textContent, btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.textContent.trim()) && g.classList.contains('btn'));

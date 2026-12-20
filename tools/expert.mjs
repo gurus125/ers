@@ -462,6 +462,17 @@ const PLAYS = {
     sim.set('m.blgp.iso', 0, 'Bilge Pump isolation removed'); sim.motor('blgp', 'start'); sim.run(600); sim.motor('blgp', 'stop'); sim.valve('blgAftS', 0, 'Bilge well aft (S) suction');
     sim.set('m.swp1.iso', 0, 'No.1 Main SW Cooling Pump isolation removed');
   },
+  hcstart({ sim, at, wait, report }) {
+    const s = sim.s, done = (j) => (x) => x.mt.hist.some((r) => r.id === j && r.res === 'done');
+    at(30); const i = s.el.gen.findIndex((g) => !g.cb && g.phase === 'stop');
+    sim.gen(i, 'start'); wait((x) => x.el.gen[i].phase === 'run' && x.el.gen[i].v > 0.95, 60); sim.set(`el.gen.${i}.mode`, 'auto', `DG${i + 1} PMS mode`); sim.gen(i, 'sync'); wait((x) => x.el.gen[i].cb, 120);
+    at(130); sim.motor('chp2', 'start'); sim.run(15); sim.motor('chp1', 'start'); sim.run(10);   // No.1 starts direct: six times its current
+    report('ms_yd1'); report('pms_hc');
+    sim.motor('chp1', 'stop'); sim.run(5); sim.set('m.chp1.iso', 1, 'No.1 Cargo Hydraulic Power Pack isolated and locked off');
+    sim.set('mt.req', 'start:msyd1', 'Permit to work signed'); wait(done('msyd1'), 3000, 5);
+    sim.set('mt.req', 'start:pmshc', 'Permit to work signed'); wait(done('pmshc'), 3000, 5);
+    sim.set('m.chp1.iso', 0, 'No.1 Cargo Hydraulic Power Pack isolation removed'); sim.motor('chp1', 'start'); wait((x) => x.m.chp1.on && !x.m.chp1.ru, 120);
+  },
   sewupset({ sim, at, wait, report }) {
     at(90); sim.sewage('sample');
     at(150); sim.valve('sewOvbV', 0, 'Sewage plant overboard discharge valve'); sim.valve('sewHoldV', 1, 'Sewage plant discharge to the holding tank'); report('sew_diff');

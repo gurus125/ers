@@ -1812,6 +1812,38 @@
 - A fill rate of several hundred litres an hour has a source: a pump gland, a pipe, a seal. Change over to the other pump and watch the rate.
 - A well that reaches the tank top without an alarm has a level switch that does not work.
 
+### 55. In port: starting the cargo hydraulic power packs
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · operate electrical, electronic and control systems · operate generators and distribution systems · A-III/6 · operate and maintain power systems in excess of 1000 V (switchboard practice) |
+| Initial condition | In port - plant warm |
+| Time allowed | 90 min (simulated) |
+
+**Briefing.** Alongside the discharge berth, one generator on line. The cargo control room will soon ask for both cargo hydraulic power packs, 280 kW each, for the deepwell pumps. Yesterday the duty electrician wrote "lights dim badly when No.1 pack starts" in the log. Get both packs running without disturbing the switchboard, find out what is wrong and put it right.
+
+**Programmed events** at 2:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Second generator on line before the first power pack is started | 15 | action |
+| Star contactor of No.1 power pack renewed under a permit to work | 20 | action |
+| Heavy consumer start interlock of the power management repaired | 15 | action |
+| Both power packs running, each last started in star-delta | 20 | after 2:00 |
+| Busbar voltage never below 85 % (a dip of at most 15 %) | 15 | maintain |
+| No preferential trip of non-essential consumers | 15 | maintain |
+
+**Malfunctions to be diagnosed (5 points each):** Electrical – No.1 cargo hydraulic power pack: star contactor failed, the motor starts direct in delta; Electrical – Power management: heavy consumer start interlock out of service.
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Motor starting & heavy consumers": state of each large motor, the record of the last start, the heavy consumer start request.
+- A pack is a heavy consumer: the power management should hold its start until the generators on line can spare its power, and start the stand-by generator first. Does it?
+- A star-delta starter draws about twice the rated current; a direct start about six times. The record of the last start shows which it was.
+- A transient dip of more than about 15 % upsets other consumers: lights, contactors, electronic controls.
+- A starter is repaired with the motor stopped, isolated and locked off.
+
 ## Guided procedures (40)
 
 For the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. Procedures that begin from a situation (water in the bilges, a bunker barge alongside, a black-out, a scavenge fire) set it when the initial condition is loaded with the button on their page; the two emergencies can so be practised by a trainee alone, as often as needed, before they are met in a scored exercise. A procedure followed is noted in the event log (`GUIDE`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.
@@ -2381,7 +2413,7 @@ From the initial condition *Full away at sea*, with this situation set when it i
 11. Drain receiver 2 in the same way
 12. Starting air above 25 bar *(to hold throughout)*
 
-## Malfunction library (409)
+## Malfunction library (413)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -2642,6 +2674,10 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Synchroscope defective | on/off | Synchronise with the synchronising lamps |
 | DG2 reverse power relay inoperative | on/off | Found only by testing the relay: no trip |
 | DG3 overcurrent relay time delay drifted (trips late) | variable | Relay test: measured time longer than the setting |
+| No.1 cargo hydraulic power pack: star contactor failed, the motor starts direct in delta | variable | Deep dip of busbar voltage and frequency when the pack starts; starting current six times the rated instead of twice |
+| No.1 ballast pump: star-delta timer set to 1 s | variable | Change-over to delta at half speed: a second current peak nearly as high as a direct start |
+| No.2 ballast pump tight (worn bearing, impeller rubbing) | variable | Long run-up; the motor runs above its rated current at reduced speed and its overload relay trips after some minutes |
+| Power management: heavy consumer start interlock out of service | variable | Cargo hydraulic power packs start at once, whatever the generators on line can spare |
 
 ### Steam
 
@@ -2864,7 +2900,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 | Provision Rooms Defrost Heaters: overload trip | on/off |  |
 
-## Alarm list (379)
+## Alarm list (380)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -3013,6 +3049,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | EL-VH | Main bus voltage high | > 475 | 3 |
 | EL-LOAD | Generator load high | > 90 | 5 |
 | EL-PREF | Preferential trip - non-essential consumers tripped | status | 0 |
+| PMS-HC | Heavy consumer start request waiting for power | status | 60 |
 | EL-EDG | Emergency generator running | status | 0 |
 | EL-EDG-FAIL | Emergency generator start failure | status | 0 |
 | EL-EDG-BATT | Emergency generator starting battery voltage low | < 23.5 | 10 |
