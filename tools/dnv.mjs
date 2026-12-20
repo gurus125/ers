@@ -51,6 +51,7 @@ import { pSat, CP_SW } from '../js/core/props.js';
 import { fuelSums, fuelOnBoard, ciiRating } from '../js/models/voyage.js';
 import { hullFactors, trimOpt } from '../js/models/ship.js';
 
+import { CH } from '../js/models/cargohyd.js';
 const ic = (name) => { const sim = new Sim(); sim.restore(readFileSync(new URL(`../ics/${name}.json`, import.meta.url), 'utf8')); sim.s.log = []; return sim; };
 const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
 const alarm = (s, tag) => !!(s.al.st[tag] && s.al.st[tag].a);
@@ -1200,6 +1201,32 @@ test('B-41', 'Table 4-3 item 1.1.1 (ballast control system with water treatment;
       && cPump >= 0 && cPump < 10 && cEdr > 10 && ok.q > 550 && ok.dose > 0.95 && lamp.uvi < 0.8 * ok.uvi && lamp.q < 0.85 * ok.q && lamp.lamp && sens.doseM > 0.95 && sens.dose < 0.8 && sens.ref < 0.75 * sens.uvi
       && fcv.q > 900 && fcv.dose < 0.8 && fcv.doseAl && tTrip > 600 && tTrip < 3600 && tR > 59 && warn && !!refused && notOn && tAfter < 45 && !again && on;
     return { pass: !!pass, obs: `READY after ${f0(tReady)} s; two pumps ${f0(q2)} m³/h at a dose of ${f2(dose2)}; air-bound after ${f0(tBound / 60)} min at ${f1(atBound.v)} m³ and ${f2(atBound.hs)} m over the bellmouth, alarm ${bound.al ? 'raised' : 'missing'}, flow ${bound.dead ? 'nil' : 'NOT nil'} while air-bound; aft peak filled: ${f2(trim.t)} m by the stern, ${f2(trim.hs)} m over the bellmouth, the pumps ${f0(trim.q)} m³/h again down to ${f1(trim.v)} m³; eductor ${f0(qE)} m³/h, stripped to ${f1(strip.v)} m³ (${f2(strip.hs)} m); discharged ${f1(cPump)} organisms/m³ through the reactor, ${f1(cEdr)} by the eductor; harbour uptake ${f0(ok.q)} m³/h at a dose of ${f2(ok.dose)}; failed lamp: intensity ${f0(lamp.uvi)} % (${f0(ok.uvi)} % in order), ${f0(lamp.q)} m³/h, alarm ${lamp.lamp ? 'raised' : 'missing'}; sensor high: shows ${f2(sens.doseM)}, true dose ${f2(sens.dose)}, reference ${f0(sens.ref)} % against ${f0(sens.uvi)} %; FCV stuck: ${f0(fcv.q)} m³/h at ${f2(fcv.dose)}, dose alarm ${fcv.doseAl ? 'raised' : 'missing'}; no flow: trip after ${f0(tTrip / 60)} min at ${f0(tR)} °C (warning ${warn ? 'raised' : 'missing'}), restart ${refused ? 'refused' : 'NOT refused'}, after the flush ${f0(tAfter)} °C and ${on ? 'started' : 'NOT started'}` };
+  });
+
+test('B-42', 'Table 4-3 item 1.1.1 (cargo pumping; provided in addition: the hydraulic power packs and ring main that drive the deepwell cargo pumps, the oil cooling, the trips and malfunctions of the system; cargo heating as a steam consumer with a leaking coil)', 'Cargo hydraulic power: packs against the pumps, oil cooling, a leak, a failed compensator; cargo heating and a leaking coil',
+  'Alongside, loaded, the tanks kept under inert gas: ask for 2800 m³/h with one power pack, then with both; run twenty minutes without sea water on the oil cooler, then a quarter of an hour with it. With 1200 m³/h asked for, fail the compensator of No.2 pack. Let a pipe leak on deck until the packs stop. At sea in winter put all six heating coils in steam for half an hour, then let the coil of COT 2S leak and shut it.',
+  'One pack: full displacement, about 70 bar, the pumps at half speed, about 1500 m³/h, pressure and rate alarms. Both packs: 2800 m³/h at 250 bar with each pack near its rating. Without cooling the oil climbs by more than 20 K and reaches its alarm within the twenty minutes; with the cooler it comes down. The failed compensator puts the ring main on the relief valve with the surplus of No.2 pack through it as heat. The leak lowers the tank level to its alarm at 30 % and the packs are stopped at 15 %. The heating takes about 1.1 MW and two tonnes of steam an hour, which the boiler carries; the leaking coil raises the oil in the condensate above 10 ppm, shutting it clears the condensate.',
+  'On a product tanker the cargo pumps are driven from the engine room; their hydraulic power, its cooling and its protection are the engineer\'s, as is the steam for the cargo heating and the condensate it returns.',
+  () => {
+    const wait = (sim, cond, max, step = 1) => { for (let t = 0; t < max; t += step) { if (cond(sim.s)) return t; sim.run(step); } return cond(sim.s) ? max : -1; };
+    const hold = (sim) => sim.hooks.push((sm) => { sm.s.igg.pDeck = 8; sm.s.igg.pInd = 8; });
+    const d = ic('inport'), D = d.s, c = D.chy; hold(d); d.set('env.cargoRate', 2800, null); d.motor('chp1', 'start'); d.run(120);
+    const one = { p: c.p, q: D.cargo.rate, disp: c.disp, al: alarm(D, 'CH-P-LO') && alarm(D, 'CH-RATE') };
+    d.motor('chp2', 'start'); d.run(120); const kw = ['chp1', 'chp2'].reduce((a, id) => a + (D.m[id].on ? (280 / 0.9) * D.m[id].lf : 0), 0);
+    const two = { p: c.p, q: D.cargo.rate, disp: c.disp, kw, t0: c.tOil };
+    d.run(1200); const hot = { t: c.tOil, al: alarm(D, 'CH-TOIL') }; d.valve('chCool', 1); d.run(900); const cooled = { t: c.tOil, al: alarm(D, 'CH-TOIL') };
+    const p = ic('inport'), P = p.s, pc = P.chy; hold(p); p.valve('chCool', 1); p.set('env.cargoRate', 1200, null); p.motor('chp1', 'start'); p.motor('chp2', 'start'); p.run(300); const h0 = pc.tOil; p.fault('ch_pcv', 1); p.run(300);
+    const pcv = { p: pc.p, relief: pc.relief, dT: pc.tOil - h0, al: alarm(P, 'CH-P-HI'), q: P.cargo.rate };
+    const l = ic('inport'), L = l.s, lc = L.chy; hold(l); l.valve('chCool', 1); l.set('env.cargoRate', 2800, null); l.motor('chp1', 'start'); l.motor('chp2', 'start'); l.run(120); l.fault('ch_leak', 1);
+    const tLv = wait(l, (x) => alarm(x, 'CH-LVL'), 3600, 10), lvAl = lc.lvl, tTr = wait(l, (x) => !!x.chy.trip, 3600, 10); const leak = { tLv, lvAl, tTr, trip: lc.trip, off: !L.m.chp1.on && !L.m.chp2.on, q: L.cargo.rate };
+    const h = ic('sea'), H = h.s, hc = H.chy, st = H.stm; H.env.tSea = 4; H.env.tAir = 0; for (const t of CH.tanks) hc.tC[t.id] = 44; h.run(60); const d0 = st.demand, p0 = st.p;
+    h.valve('stmCargo', 1); for (const t of CH.tanks) hc.coil[t.id] = 1; h.run(1800); const heat = { kw: hc.qHeat / 1000, kgh: hc.qStm, dem: st.demand - d0, p: st.p, p0 };
+    h.fault('ch_coil2s', 1); h.run(600); const oil1 = { ppm: st.oilCont, al: alarm(H, 'BLR-OIL') }; hc.coil['2s'] = 0; h.run(900); const oil2 = { ppm: st.oilCont, al: alarm(H, 'BLR-OIL'), kw: hc.qHeat / 1000 };
+    const pass = one.disp > 0.99 && one.p > 50 && one.p < 90 && one.q > 1300 && one.q < 1600 && one.al && Math.abs(two.q - 2800) < 20 && Math.abs(two.p - 250) < 1 && two.disp > 0.9 && two.kw > 500 && two.kw < 640
+      && hot.t - two.t0 > 20 && hot.al && cooled.t < hot.t - 5 && !cooled.al && Math.abs(pcv.p - CH.pRelief) < 1 && pcv.relief > 50 && pcv.dT > 3 && pcv.al && Math.abs(pcv.q - 1200) < 20
+      && leak.tLv > 0 && Math.abs(leak.lvAl - 0.3) < 0.02 && leak.tTr > 0 && /level/.test(leak.trip) && leak.off && leak.q < 1
+      && heat.kw > 1000 && heat.kw < 1250 && heat.kgh > 1700 && heat.kgh < 2300 && heat.dem > 1500 && heat.p > heat.p0 - 1 && heat.p > 5.5 && oil1.ppm > 10 && oil1.al && oil2.ppm < 5 && !oil2.al && oil2.kw > 800;
+    return { pass: !!pass, obs: `one pack: ${f0(one.p)} bar, ${f0(one.q)} m³/h, alarms ${one.al ? 'raised' : 'missing'}; two packs: ${f0(two.q)} m³/h at ${f0(two.p)} bar, ${f0(100 * two.disp)} % displacement, ${f0(two.kw)} kW; oil ${f1(two.t0)} → ${f1(hot.t)} °C in 20 min without cooling (alarm ${hot.al ? 'raised' : 'missing'}), ${f1(cooled.t)} °C after 15 min on the cooler; compensator failed: ${f0(pcv.p)} bar, ${f0(pcv.relief)} l/min over the relief valve, oil +${f1(pcv.dT)} K in 5 min, alarm ${pcv.al ? 'raised' : 'missing'}; leak: level alarm after ${f0(tLv / 60)} min at ${f0(100 * lvAl)} %, packs stopped ${f0((leak.tTr) / 60)} min later ("${leak.trip}"); heating: ${f0(heat.kw)} kW, ${f0(heat.kgh)} kg/h, demand +${f0(heat.dem)} kg/h, boiler ${f2(heat.p0)} → ${f2(heat.p)} bar; leaking coil ${f1(oil1.ppm)} ppm (alarm ${oil1.al ? 'raised' : 'missing'}), shut: ${f1(oil2.ppm)} ppm, ${f0(oil2.kw)} kW on the other tanks` };
   });
 
 // ------------------------------------------------------------------ Table 4-5 operating environment

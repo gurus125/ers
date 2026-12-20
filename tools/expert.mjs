@@ -494,6 +494,24 @@ const PLAYS = {
     for (const v of ['balEdr', 'balEsu', 'balOvb', 'bal_w1p', 'bal_w1s']) sim.valve(v, 0); sim.motor('firep', 'stop');
     sim.run(5); sim.set('bal.flush', 300, 'UV reactor flush'); sim.run(310);
   },
+  chydis({ sim, at, wait, report }) {
+    at(30); sim.set('el.pms.minGens', 2, 'PMS minimum generators'); wait((s) => s.el.gen.filter((g) => g.cb).length >= 2, 240, 2);
+    sim.valve('chCool', 1);
+    for (const id of ['igsw', 'igb1', 'igb2', 'igfp']) sim.motor(id, 'start'); sim.run(15);
+    sim.set('igg.cmd', 'start', 'Inert gas generator START'); wait((s) => s.igg.state === 'run' && s.igg.o2 <= 5, 200, 2);
+    sim.set('igg.capSet', 0.9, 'Inert gas generator capacity'); sim.valve('igDeck', 1);
+    sim.motor('chp1', 'start'); wait((s) => s.m.chp1.on, 150, 2); sim.motor('chp2', 'start'); wait((s) => s.m.chp2.on, 150, 2);
+    at(2700); report('ch_leak');                                                        // the tank level falls with the packs running: a leak on deck
+    sim.set('env.cargoRate', 0, 'Cargo discharge rate requested'); sim.log('BRIDGE Cargo control room: pumps stopped at the request of the engine room.', 'msg');
+    sim.run(30); sim.motor('chp1', 'stop'); sim.motor('chp2', 'stop'); sim.run(10);
+    sim.set('mt.req', 'start:chleak', 'Permit to work signed'); wait((s) => !s.f.ch_leak, 3000, 5);
+    sim.motor('chp1', 'start'); wait((s) => s.m.chp1.on, 150, 2); sim.motor('chp2', 'start'); wait((s) => s.m.chp2.on, 150, 2);
+    sim.set('env.cargoRate', 2800, 'Cargo discharge rate requested');
+  },
+  chheat({ sim, at, wait, report }) {
+    at(60); sim.valve('stmCargo', 1); for (const id of ['1p', '1s', '2p', '2s', '3p', '3s']) sim.set(`chy.coil.${id}`, 1, `COT ${id.toUpperCase()} heating coil opened`);
+    wait((s) => s.stm.oilCont > 10, 4000, 5); report('ch_coil2s'); sim.set('chy.coil.2s', 0, 'COT 2S heating coil shut');
+  },
   btarr({ sim, at, wait, report }) {
     const s = sim.s, done = (j) => (x) => x.mt.hist.some((r) => r.id === j && r.res === 'done');
     at(70); sim.motor('btp', 'start'); sim.run(10); sim.motor('bt', 'start');         // the power management brings in the stand-by set first

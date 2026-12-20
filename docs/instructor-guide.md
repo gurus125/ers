@@ -1943,7 +1943,72 @@
 - A UV lamp fails: the intensity falls and the controller holds the flow at what the dose allows. Renew the lamp (the plant stopped for the job) or carry on at the lower flow; never the by-pass.
 - Page "Ballast water treatment plant": the organisms in each tank and after the reactor, what the discharge has carried, the log of the operation for the Ballast Water Record Book.
 
-## Guided procedures (43)
+### 59. Cargo discharge: the hydraulic power packs under full load
+
+| | |
+|---|---|
+| Level | Operational / Management |
+| STCW / model course | A-III/1 · operate pumping systems and associated control systems · operate generators and distribution systems · A-III/2 · detect and identify the cause of machinery malfunctions |
+| Initial condition | In port - plant warm |
+| Time allowed | 150 min (simulated) |
+
+**Briefing.** Alongside, loaded, cargo tanks inerted and the inert gas generator ready to start. The cargo control room will discharge at 2800 m³/h in twenty minutes: both hydraulic power packs are needed, with the power for them and sea water to their oil cooler, and inert gas on the deck main before the pumps start. During the discharge a pipe of the hydraulic ring main springs a leak on deck.
+
+**Programmed events** at 0:20, 20:00, 40:00, 65:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Both power packs running within 15 minutes of the request | 10 | within 15:00 of 0:20 |
+| Sea water on the oil cooler before the pumps started | 10 | within 20:00 of the start |
+| Inert gas on the deck main, oxygen below 5 %, before the pumps started | 10 | within 20:00 of the start |
+| Discharge at the rate requested: 2700 m³/h reached | 15 | after 20:00 |
+| Oil temperature kept below 65 °C | 10 | maintain |
+| No black-out | 10 | maintain |
+| Packs stopped by the watch, not by the low-low level | 10 | maintain |
+| Leak reported | 10 | after 40:00 |
+| Pipe renewed and the discharge resumed at the rate requested | 15 | after 40:00 |
+
+**Malfunctions to be diagnosed (5 points each):** Cargo – Cargo hydraulic system: pipe leak on deck.
+
+**Guidance for the trainee (shown on request):**
+
+- Power first: a pack takes up to 310 kW and the power management holds its start until the sets on line can spare it. Two generators on the switchboard before the first pack.
+- Sea water to the oil cooler before the packs take load: at full load the oil reaches its alarm within twenty minutes without it.
+- Inert gas: the cargo pumps stop by themselves at low-low tank pressure. Start the generator, oxygen below 5 %, gas on the deck main (page "Inert gas & cargo discharge") before the cargo control room starts.
+- The oil tank level falls while the packs run: a leak on the deck piping. Tell the cargo control room, stop the packs before the low-low level stops them for you, report the fault and renew the pipe (both packs stopped for the job); then resume.
+
+### 60. Cargo heating at sea in winter: the steam balance and a leaking coil
+
+| | |
+|---|---|
+| Level | Management |
+| STCW / model course | A-III/2 · manage the operation of propulsion plant and auxiliary machinery · detect and identify the cause of machinery malfunctions · A-III/1 · operate steam boilers and associated systems |
+| Initial condition | Full away at sea |
+| Time allowed | 90 min (simulated) |
+
+**Briefing.** Full away at sea in winter, sea water 4 °C, the cargo at 44 °C. The cargo control room asks for heating on all six tanks. Supply the steam and keep the boiler and the condensate system in order: the heating is the largest steam consumer on board. Later a heating coil starts to leak.
+
+**Programmed events** at 0:30, 40:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| All six coils in steam within 15 minutes of the request | 15 | within 15:00 of 0:30 |
+| Boiler pressure kept above 5.5 bar | 15 | maintain |
+| Hotwell level kept between 20 and 90 % | 10 | maintain |
+| Leaking coil found: COT 2S isolated within 20 minutes of the oil alarm, the other five tanks kept in steam | 20 | within 23:00 of 40:00 |
+| Fault reported | 10 | after 40:00 |
+| Oil in the condensate back below 10 ppm with the heating on | 15 | after 40:00 |
+| Heating kept on the five sound tanks to the end | 15 | after 80:00 |
+
+**Malfunctions to be diagnosed (5 points each):** Cargo – Cargo heating coil of COT 2S leaking.
+
+**Guidance for the trainee (shown on request):**
+
+- Line up: cargo heating steam valve open, then the coil of each tank (page "Cargo hydraulic power & cargo heating"). About two tonnes of steam an hour: the exhaust gas economiser alone cannot carry it, the oil-fired boiler must come in (burner in AUTO, fuel and feed in order).
+- Watch the hotwell: the condensate comes back from the coils; make-up, level and temperature.
+- Oil in the condensate: a heating coil leaks cargo into it. Shut the coils one tank at a time and watch the oil content; keep the leaking coil shut, report it, drain the contaminated condensate if needed and keep the other five tanks in steam.
+
+## Guided procedures (44)
 
 For the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. Procedures that begin from a situation (water in the bilges, a bunker barge alongside, a black-out, a scavenge fire) set it when the initial condition is loaded with the button on their page; the two emergencies can so be practised by a trainee alone, as often as needed, before they are met in a scored exercise. A procedure followed is noted in the event log (`GUIDE`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.
 
@@ -2554,7 +2619,20 @@ From the initial condition *In port - plant warm*, with this situation set when 
 9. Reactor flushed with fresh water (five minutes)
 10. Nothing recorded as NOT treated *(to hold throughout)*
 
-## Malfunction library (435)
+### Cargo hydraulic power: making the packs ready for a discharge
+
+From the initial condition *In port - plant warm*. The cargo pumps are driven by hydraulic motors on a ring main that two electric power packs keep at 250 bar. A pack takes up to 310 kW and is a heavy consumer: the power management holds its start until the generators on line can spare the power. The oil is cooled by sea water; at full load it reaches its alarm within twenty minutes without the cooler.
+
+1. Oil tank level above 50 %, oil below 50 °C
+2. Sea water to the oil cooler open
+3. Two generators on the switchboard
+4. No.1 power pack started: ring main at 250 bar
+5. No.2 power pack started: both packs on the ring main
+6. Packs destroked while the cargo pumps stand still: hydraulic power below 20 kW
+7. Oil temperature below 65 °C *(to hold throughout)*
+8. No black-out: the switchboard supplied *(to hold throughout)*
+
+## Malfunction library (442)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -2929,6 +3007,24 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Bilge well aft starboard: level switch stuck | on/off | No high level alarm however full the well is: found only by looking at the well or at its fill rate |
 | No.1 main sea water pump gland leaking heavily | on/off | Aft starboard well fills at about 0.6 m3/h instead of a few litres an hour while No.1 pump runs |
 
+### Cargo
+
+| Malfunction | Severity | Typical symptoms |
+|---|---|---|
+| No.1 cargo hydraulic power pack: pump worn, 60 % of its flow | on/off | With both packs on line the ring main pressure falls once the cargo pumps want more than the packs can give: the discharge rate stays below what the cargo control room asks |
+| No.2 cargo hydraulic power pack: pressure compensator failed, pump at full displacement | on/off | The ring main rises to the relief valve (300 bar) whenever the consumers take less than the pack gives; the surplus goes through the relief valve as heat and the oil warms up |
+| Cargo hydraulic system: pipe leak on deck | variable | Oil leaves the ring main at a rate that follows the pressure; the tank level falls to its alarm, then the packs are stopped on low-low level |
+| Cargo hydraulic return filter clogging quickly (dirty oil) | variable | The filter differential pressure rises with the flow and the loading of the element |
+| Cargo hydraulic oil cooler fouled on the sea water side | variable | Less heat is taken out of the oil: under full load the oil temperature climbs towards its alarm |
+| Cargo pump COT 2S: hydraulic motor seized | on/off | The pump of COT 2S does not turn; the other pumps run on, the tank is left with its cargo |
+| Cargo heating coil of COT 2S leaking | variable | While steam is on that coil, cargo enters the condensate: oil in the hotwell rises to its alarm; the coil is to be isolated |
+| Inert gas generator: flame failure | on/off | Generator shuts down; reset, find the cause, restart (purge takes 40 s) |
+| Inert gas generator: air / fuel ratio controller drifting (air excess) | variable | Oxygen content rises above 5 %: gas vented, tank pressure falls. Trim the ratio |
+| Inert gas scrubber: sea water strainer choked | variable | Sea water pressure falls, gas temperature rises, shut-down |
+| Deck water seal: supply line blocked | variable | Seal level falls while gas flows; open the emergency supply from the fire main |
+| Cargo tank pressure / vacuum valve passing | variable | Tank pressure falls without discharge, more inert gas needed |
+| Inert gas oxygen analyser drifting (reads low) | variable | Tank oxygen rises although the analyser shows less than 5 %: check with span gas and adjust |
+
 ### Emissions
 
 | Malfunction | Severity | Typical symptoms |
@@ -2964,17 +3060,6 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Local water mist: boiler front section valve passing | variable | Stand-by pressure falls and the stand-by pump starts often; water drips from the boiler front nozzles |
 | Local water mist: nozzles of the main engine section partly blocked by scale | variable | Little flow and a poor mist on the engine with the pressure high: seen at a discharge test, or in a fire |
 | Local water mist: flame detector at the boiler front dirty | on/off | The detector does not see flames: the smoke detector alone gives only a pre-alarm, there is no automatic release |
-
-### Cargo
-
-| Malfunction | Severity | Typical symptoms |
-|---|---|---|
-| Inert gas generator: flame failure | on/off | Generator shuts down; reset, find the cause, restart (purge takes 40 s) |
-| Inert gas generator: air / fuel ratio controller drifting (air excess) | variable | Oxygen content rises above 5 %: gas vented, tank pressure falls. Trim the ratio |
-| Inert gas scrubber: sea water strainer choked | variable | Sea water pressure falls, gas temperature rises, shut-down |
-| Deck water seal: supply line blocked | variable | Seal level falls while gas flows; open the emergency supply from the fire main |
-| Cargo tank pressure / vacuum valve passing | variable | Tank pressure falls without discharge, more inert gas needed |
-| Inert gas oxygen analyser drifting (reads low) | variable | Tank oxygen rises although the analyser shows less than 5 %: check with span gas and adjust |
 
 ### Motor trips
 
@@ -3063,7 +3148,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 | Provision Rooms Defrost Heaters: overload trip | on/off |  |
 
-## Alarm list (402)
+## Alarm list (408)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -3355,6 +3440,12 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | BWTS-WIPE | Ballast water treatment: wiper drive failure | status | 30 |
 | BAL-SUC | Ballast pump suction lost (air drawn from a tank): stop the pump | status | 10 |
 | BAL-OVF | Ballast tank overflowing through its air pipe | status | 3 |
+| CH-P-LO | Cargo hydraulic ring main pressure low | status | 10 |
+| CH-P-HI | Cargo hydraulic ring main pressure high (relief valve) | > 290 | 5 |
+| CH-TOIL | Cargo hydraulic oil temperature high | > 65 | 5 |
+| CH-LVL | Cargo hydraulic oil tank level low | status | 5 |
+| CH-FDP | Cargo hydraulic return filter differential pressure high | > 2 | 10 |
+| CH-RATE | Cargo discharge rate below the rate requested (power packs) | status | 60 |
 | BK-TKH | Fuel bunker tank level high (90 %) | > 0.9 | 2 |
 | BK-TKHH | Fuel bunker tank level high-high (95 %) | > 0.95 | 1 |
 | BK-DOH | MDO storage tank level high (90 %) | > 0.9 | 2 |

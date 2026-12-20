@@ -39,6 +39,7 @@ import { initHull, stepHull, bunkerCmd } from '../models/hull.js';
 import { upgradeBallast, bwtsBlock } from '../models/ballast.js';
 import { initEmission, stepEmission } from '../models/emission.js';
 import { initInertGas, stepInertGas, upgradeInertGas } from '../models/inertgas.js';
+import { initCargoHyd, stepCargoHyd, upgradeCargoHyd } from '../models/cargohyd.js';
 import { initThruster, stepThruster, upgradeThruster, thrusterBlock } from '../models/thruster.js';
 import { initWaterMist, stepWaterMist, upgradeWaterMist } from '../models/watermist.js';
 import { initInsul, stepInsul } from '../models/insul.js';
@@ -69,7 +70,7 @@ export function coldState() {
   for (const id in MOTORS) s.m[id] = newMotor();
   s.al = initAlarms(); initWatch(s);
   s.me = initME(); s.mec = initMEC(); s.ship = initShip(); s.el = initEL(); s.el.edg.auto = 0; initEmGen(s); initMotorStart(s);
-  initSteam(s); initAux(s); initOws(s); initWaste(s); initCooling(s); initLube(s); initFuel(s); initAir(s); initPTO(s); initHull(s); initEmission(s); initInertGas(s); initThruster(s); initWaterMist(s); initInsul(s); initHvac(s); initDomestic(s); initProvision(s); initVoyage(s); initMaint(s); initChem(s); initOrb(s);
+  initSteam(s); initAux(s); initOws(s); initWaste(s); initCooling(s); initLube(s); initFuel(s); initAir(s); initPTO(s); initHull(s); initEmission(s); initInertGas(s); initCargoHyd(s); initThruster(s); initWaterMist(s); initInsul(s); initHvac(s); initDomestic(s); initProvision(s); initVoyage(s); initMaint(s); initChem(s); initOrb(s);
   s.hps = newHps();
   initShaft(s);
   initFiremain(s);
@@ -114,6 +115,7 @@ export class Sim {
     stepProvision(s, dt);
     stepHull(s, dt, this.log);
     stepEmission(s, dt);
+    stepCargoHyd(s, dt, this.log);
     stepInertGas(s, dt);
     stepThruster(s, dt, this.log);
     stepME(s, dt, this.log);
@@ -318,6 +320,7 @@ export class Sim {
     if (!s.egc) initEmission(s);
     if (!s.igg) { initInertGas(s); if (s.el.bus.live) s.m.dsp.cmd = 1; }                                       // deck seal supplied at all times
     else upgradeInertGas(s);
+    upgradeCargoHyd(s);
     if (!s.watch) initWatch(s);
     if (s.al.test === undefined) { s.al.test = ''; s.al.testT = 0; s.al.tests = 0; }
     upgradeEL(s.el); upgradeMEC(s.mec);

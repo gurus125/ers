@@ -243,7 +243,7 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
       && blA.air === 1 && blA.q0 < 1 && blA.q1 > 4.9 && blA.vac > 0.3, `${blA.q0.toFixed(1)} → ${blA.q1.toFixed(1)} m³/h at ${blA.vac.toFixed(2)} bar`);
     const msA = await ins.evaluate(async () => {
       const x = ers.sim; x.restore(await (await fetch('ics/inport.json')).text()); x.run(5); ers.ui.go('mstart');
-      x.motor('chp2', 'start'); x.run(20); x.motor('chp1', 'start'); x.run(2); await new Promise((r) => setTimeout(r, 600));   // the second pack is held until the power management has the power for it
+      x.motor('chp2', 'start'); x.set('env.cargoRate', 1200, null); x.run(20); x.motor('chp1', 'start'); x.run(2); await new Promise((r) => setTimeout(r, 600));   // with one pack loaded by a discharge the second is held until the power management has the power for it
       const a = document.querySelector('#page').textContent, w = x.s.m.chp1.hcw;
       for (let i = 0; i < 90 && !x.s.m.chp1.on; i++) x.run(2);
       x.motor('firep', 'start'); x.run(5); await new Promise((r) => setTimeout(r, 600));
@@ -290,6 +290,15 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
     });
     check('ballast water treatment plant: lamps switched on from the panel, READY after the warm-up; the ballast page shows the eductor and its button opens the plant page', /UV REACTOR/.test(bwA.a) && /OPERATIONS OF THE PLANT/.test(bwA.a) && /CONTROL PANEL/.test(bwA.b)
       && /EDUCTOR/.test(bwA.c) && /STRIPPING EDUCTOR/.test(bwA.c) && bwA.on === 1 && bwA.ready === 1 && bwA.uvi > 50 && bwA.hash === '#bwts', `UV intensity ${bwA.uvi.toFixed(0)} % after 150 s`);
+    const chA = await ins.evaluate(async () => {
+      const x = ers.sim; x.restore(await (await fetch('ics/inport.json')).text()); x.run(5); ers.ui.go('chyd'); await new Promise((r) => setTimeout(r, 400));
+      const a = document.querySelector('#page').textContent, find = (t) => [...document.querySelectorAll('#page g.btn')].find((g) => g.textContent.trim() === t);
+      x.set('v.stmCargo', 1, null); const b = find('COIL OPEN'); if (b) b.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      x.set('v.chCool', 1, null); x.motor('chp1', 'start'); x.run(120); await new Promise((r) => setTimeout(r, 600));
+      return { a, b: document.querySelector('#page').textContent, coil: x.s.chy.coil['1p'], q: x.s.chy.qHeat, on: x.s.m.chp1.on, p: x.s.chy.p };
+    });
+    check('cargo hydraulic power and heating page: a coil opened from its button takes steam; No.1 pack started and the ring main at its pressure', /HYDRAULIC RING MAIN/.test(chA.a) && /CARGO HEATING/.test(chA.a) && /COT 2S/.test(chA.b)
+      && chA.coil === 1 && chA.q > 50e3 && chA.on === 1 && chA.p > 240, `${(chA.q / 1000).toFixed(0)} kW to COT 1P, ring main ${chA.p.toFixed(0)} bar`);
     const frA = await ins.evaluate(async () => {
       const x = ers.sim; x.restore(await (await fetch('ics/sea.json')).text()); x.run(5); ers.ui.go('erfire'); await new Promise((r) => setTimeout(r, 600));
       const a = document.querySelector('#page').textContent, btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.textContent.trim()) && g.classList.contains('btn'));

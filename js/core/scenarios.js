@@ -19,6 +19,7 @@ import { tankInUse } from '../models/shaft.js';
 import { TCM } from '../models/mainengine.js';
 import { FM } from '../models/firemain.js';
 import { SECTIONS } from '../models/watermist.js';
+import { CH } from '../models/cargohyd.js';
 
 const run = (s) => s.mec.state === 'run';
 const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
@@ -1536,6 +1537,61 @@ export const SCENARIOS = [
       { text: 'Pumps not run air-bound for more than 3 minutes', pts: 5, maintain: true, check: (s) => s.bal.airT < 180 },
       { text: 'List within 1.5 degrees, trim not more than 3 m by the stern', pts: 10, maintain: true, check: (s) => Math.abs(s.bal.heel) < 1.5 && s.bal.trim <= 3 },
       { text: 'Secured: pumps stopped, eductor and overboard shut, plant stopped and flushed', pts: 5, check: (s) => s.bal.t.w1p < 15 && s.bal.t.w1s < 15 && !s.m.bap1.on && !s.m.bap2.on && !s.v.balEdr && !s.v.balOvb && !s.m.bwts.on && s.bal.flushed === 1 && s.bal.treated > 100 },
+    ],
+  },
+  {
+    id: 'chydis', title: '59. Cargo discharge: the hydraulic power packs under full load', level: 'Operational / Management', ic: 'inport', minutes: 150,
+    stcw: 'A-III/1 · operate pumping systems and associated control systems · operate generators and distribution systems · A-III/2 · detect and identify the cause of machinery malfunctions',
+    brief: 'Alongside, loaded, cargo tanks inerted and the inert gas generator ready to start. The cargo control room will discharge at 2800 m³/h in twenty minutes: both hydraulic power packs are needed, with the power for them and sea water to their oil cooler, and inert gas on the deck main before the pumps start. During the discharge a pipe of the hydraulic ring main springs a leak on deck.',
+    hints: [
+      'Power first: a pack takes up to 310 kW and the power management holds its start until the sets on line can spare it. Two generators on the switchboard before the first pack.',
+      'Sea water to the oil cooler before the packs take load: at full load the oil reaches its alarm within twenty minutes without it.',
+      'Inert gas: the cargo pumps stop by themselves at low-low tank pressure. Start the generator, oxygen below 5 %, gas on the deck main (page "Inert gas & cargo discharge") before the cargo control room starts.',
+      'The oil tank level falls while the packs run: a leak on the deck piping. Tell the cargo control room, stop the packs before the low-low level stops them for you, report the fault and renew the pipe (both packs stopped for the job); then resume.',
+    ],
+    setup: (sim) => { const s = sim.s; s.bal.cargo = 1; s.chy.lvl = 0.85; s.chy.tOil = 35; s.chy.trip = ''; s.env.cargoRate = 0; },
+    events: [
+      { at: 20, run: msg('Cargo control room: discharge at 2800 m³/h in twenty minutes. Both hydraulic power packs and inert gas on the deck main, please.') },
+      { at: 1200, run: (sim) => { sim.set('env.cargoRate', 2800, 'Cargo discharge rate requested'); sim.log('BRIDGE Cargo control room: cargo pumps started, 2800 m³/h.', 'msg'); } },
+      { at: 2400, run: fault('ch_leak') },
+      { at: 3900, run: msg('Deck watch: hydraulic oil on deck near the manifold, port side!') },
+    ],
+    diag: ['ch_leak'],
+    tasks: [
+      { text: 'Both power packs running within 15 minutes of the request', pts: 10, from: 20, within: 900, check: (s) => !!s.m.chp1.on && !!s.m.chp2.on },
+      { text: 'Sea water on the oil cooler before the pumps started', pts: 10, within: 1200, check: (s) => !!s.v.chCool },
+      { text: 'Inert gas on the deck main, oxygen below 5 %, before the pumps started', pts: 10, within: 1200, check: (s) => !!s.igg.toDeck && s.igg.o2 <= 5 },
+      { text: 'Discharge at the rate requested: 2700 m³/h reached', pts: 15, from: 1200, check: (s) => s.cargo.rate > 2700 },
+      { text: 'Oil temperature kept below 65 °C', pts: 10, maintain: true, check: (s) => s.chy.tOil < 65 },
+      { text: 'No black-out', pts: 10, maintain: true, check: (s) => !!s.el.bus.live },
+      { text: 'Packs stopped by the watch, not by the low-low level', pts: 10, maintain: true, check: (s) => !s.chy.trip },
+      { text: 'Leak reported', pts: 10, from: 2400, check: (s) => s.scn.reports.some((r) => r.id === 'ch_leak' && r.ok) },
+      { text: 'Pipe renewed and the discharge resumed at the rate requested', pts: 15, from: 2400, check: (s) => !s.f.ch_leak && s.cargo.rate > 2700 && s.chy.lvl > 0.8 },
+    ],
+  },
+  {
+    id: 'chheat', title: '60. Cargo heating at sea in winter: the steam balance and a leaking coil', level: 'Management', ic: 'sea', minutes: 90,
+    stcw: 'A-III/2 · manage the operation of propulsion plant and auxiliary machinery · detect and identify the cause of machinery malfunctions · A-III/1 · operate steam boilers and associated systems',
+    brief: 'Full away at sea in winter, sea water 4 °C, the cargo at 44 °C. The cargo control room asks for heating on all six tanks. Supply the steam and keep the boiler and the condensate system in order: the heating is the largest steam consumer on board. Later a heating coil starts to leak.',
+    hints: [
+      'Line up: cargo heating steam valve open, then the coil of each tank (page "Cargo hydraulic power & cargo heating"). About two tonnes of steam an hour: the exhaust gas economiser alone cannot carry it, the oil-fired boiler must come in (burner in AUTO, fuel and feed in order).',
+      'Watch the hotwell: the condensate comes back from the coils; make-up, level and temperature.',
+      'Oil in the condensate: a heating coil leaks cargo into it. Shut the coils one tank at a time and watch the oil content; keep the leaking coil shut, report it, drain the contaminated condensate if needed and keep the other five tanks in steam.',
+    ],
+    setup: (sim) => { const s = sim.s; s.env.tSea = 4; s.env.tAir = 0; for (const t of CH.tanks) { s.chy.tC[t.id] = 44; s.chy.coil[t.id] = 0; } s.v.stmCargo = 0; s.chy.tSet = 44; },
+    events: [
+      { at: 30, run: msg('Cargo control room: keep the cargo at 44 °C, heating on all six tanks please. Sea water is 4 °C.') },
+      { at: 2400, run: fault('ch_coil2s') },
+    ],
+    diag: ['ch_coil2s'],
+    tasks: [
+      { text: 'All six coils in steam within 15 minutes of the request', pts: 15, from: 30, within: 900, check: (s) => !!s.v.stmCargo && CH.tanks.every((t) => s.chy.coil[t.id]) && s.chy.qHeat > 900e3 },
+      { text: 'Boiler pressure kept above 5.5 bar', pts: 15, maintain: true, check: (s) => s.stm.p > 5.5 },
+      { text: 'Hotwell level kept between 20 and 90 %', pts: 10, maintain: true, check: (s) => s.stm.hw.level > 0.2 && s.stm.hw.level < 0.9 },
+      { text: 'Leaking coil found: COT 2S isolated within 20 minutes of the oil alarm, the other five tanks kept in steam', pts: 20, from: 2400, within: 1380, check: (s) => !s.chy.coil['2s'] && CH.tanks.filter((t) => t.id !== '2s').every((t) => s.chy.coil[t.id]) && !!s.v.stmCargo },
+      { text: 'Fault reported', pts: 10, from: 2400, check: (s) => s.scn.reports.some((r) => r.id === 'ch_coil2s' && r.ok) },
+      { text: 'Oil in the condensate back below 10 ppm with the heating on', pts: 15, from: 2400, check: (s) => s.stm.oilCont < 10 && s.chy.qHeat > 700e3 && !s.chy.coil['2s'] },
+      { text: 'Heating kept on the five sound tanks to the end', pts: 15, from: 4800, check: (s) => s.chy.qHeat > 700e3 },
     ],
   },
 ];

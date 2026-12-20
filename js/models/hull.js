@@ -10,6 +10,7 @@ import { clamp, lag, sat01 } from '../core/util.js';
 import { MOTORS, newMotor } from '../core/plant.js';
 import { FO } from './fuel.js';
 import { BAL, newBallastState, stepBallast } from './ballast.js';
+import { CH, CAP } from './cargohyd.js';
 
 export { BAL };
 export const DECK = { pNom: 250, kW: 75 };
@@ -51,6 +52,10 @@ export function stepHull(s, dt, log = () => {}) {
   for (const t of B.tanks) { const wt = b.t[t.id] * 1.025; w += wt; mx += wt * t.x; my += wt * t.y; }
   const fuel = (s.fo.bunkP.vol + s.fo.bunkS.vol) * 0.96;
   my += (s.fo.bunkS.vol - s.fo.bunkP.vol) * 0.96 * 12;                   // wing bunker tanks
+  if (s.chy) {                                                           // cargo tanks against an even loading (cargohyd.js)
+    let wc = 0, mxc = 0, cx = 0; for (const t of CH.tanks) { const wt = s.chy.v[t.id] * CH.rho * 1e-3; wc += wt; mxc += wt * t.x; my += wt * t.y; cx += t.cap * t.x; }
+    mx += mxc - wc * (cx / CAP);
+  }
   const dead = b.cargo * B.cargo + w + fuel;
   const disp = B.light + dead;
   b.draft = B.t0 + (dead - 570) / (100 * B.tpc);                         // 570 t of bunkers in the reference condition

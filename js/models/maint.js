@@ -255,6 +255,13 @@ J('bwfcv', 'Auxiliaries', 'Ballast water treatment plant: overhaul the actuator 
 J('balstr', 'Auxiliaries', 'Ballast pumps: clean the common suction strainer', 1, [locked('bap1'), locked('bap2'), shut('balSea', 'Ballast sea suction valve'), shut('balSuc', 'Ballast main suction valve')], ['bal_strainer']);
 J('balvlv', 'Auxiliaries', 'No.2 WBT (S) tank valve: overhaul the seat and disc', 3, [locked('bap1'), locked('bap2'), shut('balSea', 'Ballast sea suction valve')], ['bal_vlv']);
 J('baledr', 'Auxiliaries', 'Ballast stripping eductor: renew the nozzle', 1.5, [shut('balEdr', 'Eductor driving water valve'), shut('balEsu', 'Eductor suction valve')], ['bal_edr']);
+J('chpack', 'Cargo', 'No.1 cargo hydraulic power pack: renew the pump', 6, [locked('chp1')], ['ch_wear']);
+J('chpcv', 'Cargo', 'No.2 cargo hydraulic power pack: overhaul the pressure compensator', 2, [locked('chp2')], ['ch_pcv']);
+J('chleak', 'Cargo', 'Cargo hydraulic system: renew the leaking pipe on deck', 3, [idle('Both cargo hydraulic power packs stopped', 'chp1', 'chp2')], ['ch_leak'], { done: (s) => { s.chy.lvl = Math.max(s.chy.lvl, 0.85); } });
+J('chfilt', 'Cargo', 'Cargo hydraulic return filter: change the element', 1, [idle('Both cargo hydraulic power packs stopped', 'chp1', 'chp2')], ['ch_filter'], { int: 1000, key: 'chp1', done: (s) => { s.chy.clog = 0; } });
+J('chcool', 'Cargo', 'Cargo hydraulic oil cooler: clean the sea water side', 3, [shut('chCool', 'Oil cooler sea water valve'), idle('Both cargo hydraulic power packs stopped', 'chp1', 'chp2')], ['ch_cooler']);
+J('chmot', 'Cargo', 'Cargo pump COT 2S: renew the hydraulic motor', 8, [idle('Both cargo hydraulic power packs stopped', 'chp1', 'chp2')], ['ch_mot2s']);
+J('chcoil', 'Cargo', 'COT 2S heating coil: blank off the leaking coil (tank gas-freed)', 12, [shut('stmCargo', 'Cargo heating steam valve'), ['COT 2S heating coil shut', (s) => !s.chy.coil['2s']]], ['ch_coil2s']);
 J('deckhyd', 'Auxiliaries', 'Deck hydraulics: repair the leaking pipe', 1.5, [idle('Deck hydraulic pumps stopped', 'dhp1', 'dhp2')], ['deck_hyd_leak']);
 
 J('scrnoz', 'Emissions', 'Scrubber: clean the spray nozzles and the demister', 3, [idle('Scrubber wash water pumps stopped', 'scrp1', 'scrp2')], ['scr_nozzle', 'scr_demist']);

@@ -3,7 +3,8 @@
 //  The oil-fired inert gas generator burns marine diesel oil with a small excess of air in a sea-water
 //  cooled chamber. The gas is washed and cooled in the scrubbing tower, and delivered through the
 //  pressure control valve, the deck water seal and the deck isolating valve to the cargo tanks while
-//  the cargo is pumped ashore by hydraulically driven deepwell pumps.
+//  the cargo is pumped ashore by hydraulically driven deepwell pumps (the pumps and their hydraulic power:
+//  cargohyd.js).
 //
 //    oxygen in the dry gas        O2 = 21 (lambda - 1) / lambda        lambda = air / stoichiometric air
 //    cargo tank pressure          dp/dt = p0 (Q_gas - Q_cargo - Q_leak + Q_PV) / V_ullage
@@ -157,17 +158,9 @@ export function stepInertGas(s, dt) {
   g.seal = clamp(g.seal + (0.01 * Math.min(supply, 1.2) - carry) * dt, 0, 0.75);   // overflow at 75 %
 
   // ======================= cargo discharge =======================
-  // The cargo control room sets the rate; each hydraulic power pack drives pumps for 1400 m3/h.
-  const packs = m.chp1.on + m.chp2.on;
-  const want = s.bal.cargo > 0.02 ? Math.min(s.env.cargoRate || 0, packs * G.packRate, G.rateMax) : 0;
+  // The pumps, their rate and the load of the power packs: cargohyd.js. Here the low-low tank pressure stops them.
   if (!c.stop && c.rate > 50 && g.pInd < G.pLowLow) { c.stop = 1; c.stopT = 0; c.trips++; }        // low-low tank pressure stops the pumps
   if (c.stop) { c.stopT += dt; if (g.pInd > 3 && c.stopT > 60) c.stop = 0; }                       // restarted when the pressure is restored
-  const target = c.stop ? 0 : want;
-  c.rate = lag(c.rate, target, target < c.rate ? 6 : 25, dt);
-  if (c.rate < 0.5 && target === 0) c.rate = 0;
-  const dv = (c.rate / 3600) * dt;
-  s.bal.cargo = Math.max(0, s.bal.cargo - dv / G.vCargo); c.total += dv;
-  m.chp1.lf = m.chp2.lf = packs ? 0.25 + 0.75 * clamp(c.rate / (packs * G.packRate), 0, 1) : 0.25;
 
   // ======================= cargo tank atmosphere =======================
   const vUll = ullage(s);

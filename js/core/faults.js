@@ -262,6 +262,13 @@ add('bwts_fcv', 'Auxiliaries', 'Ballast water treatment: flow control valve stuc
 add('bal_strainer', 'Auxiliaries', 'Ballast pump suction strainer clogged', true, 'Low suction pressure and little flow when the pumps draw from the tanks, cavitation with two pumps; full flow from the sea chest');
 add('bal_vlv', 'Auxiliaries', 'No.2 WBT (S) tank valve passing', true, 'Water creeps into or out of No.2 WBT (S) whenever the ballast main is under pressure or open to other tanks: the list changes');
 add('bal_edr', 'Auxiliaries', 'Ballast stripping eductor: nozzle worn', true, 'The eductor draws less for the same driving pressure: stripping takes longer');
+add('ch_wear', 'Cargo', 'No.1 cargo hydraulic power pack: pump worn, 60 % of its flow', false, 'With both packs on line the ring main pressure falls once the cargo pumps want more than the packs can give: the discharge rate stays below what the cargo control room asks');
+add('ch_pcv', 'Cargo', 'No.2 cargo hydraulic power pack: pressure compensator failed, pump at full displacement', false, 'The ring main rises to the relief valve (300 bar) whenever the consumers take less than the pack gives; the surplus goes through the relief valve as heat and the oil warms up');
+add('ch_leak', 'Cargo', 'Cargo hydraulic system: pipe leak on deck', true, 'Oil leaves the ring main at a rate that follows the pressure; the tank level falls to its alarm, then the packs are stopped on low-low level');
+add('ch_filter', 'Cargo', 'Cargo hydraulic return filter clogging quickly (dirty oil)', true, 'The filter differential pressure rises with the flow and the loading of the element');
+add('ch_cooler', 'Cargo', 'Cargo hydraulic oil cooler fouled on the sea water side', true, 'Less heat is taken out of the oil: under full load the oil temperature climbs towards its alarm');
+add('ch_mot2s', 'Cargo', 'Cargo pump COT 2S: hydraulic motor seized', false, 'The pump of COT 2S does not turn; the other pumps run on, the tank is left with its cargo');
+add('ch_coil2s', 'Cargo', 'Cargo heating coil of COT 2S leaking', true, 'While steam is on that coil, cargo enters the condensate: oil in the hotwell rises to its alarm; the coil is to be isolated');
 add('deck_hyd_leak', 'Auxiliaries', 'Deck machinery hydraulic oil leak');
 add('scr_nozzle', 'Emissions', 'Scrubber spray nozzles clogging', true, 'Wash water flow falls, SO2/CO2 ratio rises');
 add('scr_alk', 'Emissions', 'Sea water alkalinity low (brackish water)', true, 'Open loop: efficiency and discharge pH fall');

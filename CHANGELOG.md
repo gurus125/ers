@@ -7,6 +7,45 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.51.0 – 2026-12-20
+
+The cargo pump hydraulic system, the cargo tanks and the cargo heating: the engine room side of
+the cargo work of the product tanker.
+
+- **Hydraulic power** (`js/models/cargohyd.js`). Two electric power packs whose compensators hold
+  the ring main at 250 bar by destroking, so that the flow is what the hydraulic motors of the six
+  deepwell cargo pumps take and the motor load follows pressure times flow. When the cargo control
+  room asks for more than the packs on line can give, the packs stand at full displacement, the
+  pressure falls and the pumps slow down: one pack carries about half the rate, with alarms for
+  the pressure and the rate. Relief valve at 300 bar; return filter with its differential
+  pressure; oil cooler on sea water, without which the oil reaches its alarm within twenty
+  minutes at full load; the packs stop at 75 °C and at a low-low tank level. The rate and the
+  pack loads of the inert gas and cargo discharge page now come from this model.
+- **Cargo tanks.** Six tanks of 54 000 m³ of one product; their contents follow the cargo on
+  board set by the instructor and the discharge, each pump at the speed the cargo control room
+  orders, stripping below 2 %; trim and list follow the tanks.
+- **Cargo heating.** Heating coils on saturated steam from the header, the heat lost to the sea
+  and to the air; at sea in winter about 1.1 MW and two tonnes of steam an hour, which the
+  oil-fired boiler must carry; a leaking coil puts cargo into the condensate (oil in the hotwell)
+  while its steam is on. The cargo control room's heating request is set from the instructor
+  station.
+- New page *Cargo hydraulic power & cargo heating* (72 pages).
+- 6 alarms (408): ring main pressure low and high, oil temperature, oil tank level, filter
+  differential pressure, rate below the rate requested.
+- 7 malfunctions (442, 414 with a repair): a worn pack, a failed compensator, a leak on deck,
+  filter clogging, a fouled cooler, a seized hydraulic motor, a leaking heating coil; 7 jobs
+  (356), among them the filter element every 1000 hours.
+- Exercises 59 *Cargo discharge: the hydraulic power packs under full load* and 60 *Cargo heating
+  at sea in winter: the steam balance and a leaking coil*; guided procedure *Cargo hydraulic
+  power: making the packs ready for a discharge* (44); check-list 70.
+- Functional test B-42 (65 tests). `tools/cargohyd.mjs` in `npm test`. The checks of a heavy
+  consumer held for power (motor starting tool, end-to-end) now load the first pack with a
+  discharge: an idle pack draws 8 % of its rating in this model, so the second was not held.
+
+States saved by earlier releases get the packs stopped and the tanks holding the cargo on board.
+Pack and pump sizes, pressures and the heating figures are typical; the other figures are the
+simulator's own.
+
 ## 1.50.0 – 2026-12-20
 
 The ballast system and the ballast water treatment plant in detail.

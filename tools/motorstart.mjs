@@ -53,15 +53,16 @@ const start = (sim, id, sec = 12) => {
 }
 // ---------------------------------------------------------------- heavy consumer start request
 {
-  const sim = load('inport'), s = sim.s; sim.motor('chp1', 'start'); sim.run(20); const g0 = nGen(s);
+  const holdIg = (sm) => { sm.s.igg.pDeck = 8; sm.s.igg.pInd = 8; };                            // the tanks kept under inert gas, so that the discharge loads the first pack
+  const sim = load('inport'), s = sim.s; sim.hooks.push(holdIg); sim.motor('chp1', 'start'); sim.set('env.cargoRate', 1200, null); sim.run(20); const g0 = nGen(s);
   sim.motor('chp2', 'start'); sim.run(2); const held = s.m.chp2.hcw === 1 && !s.m.chp2.on;
   let t = 0; while (!s.m.chp2.on && t < 300) { sim.run(1); t++; }
   T('second pack on one loaded generator: held, the stand-by generator started and synchronised, then released', g0 === 1 && held && nGen(s) === 2 && s.m.chp2.on && logged(s, /stand-by generator started for No.2 Cargo/) && logged(s, /No.2 Cargo Hydraulic Power Pack start released/), `${t} s`);
-  const b = load('inport'), B = b.s; B.el.gen.forEach((g, k) => { if (!g.cb) b.set(`el.gen.${k}.mode`, 'man', null); }); b.motor('chp1', 'start'); b.run(20); b.motor('chp2', 'start'); b.run(90);
+  const b = load('inport'), B = b.s; b.hooks.push(holdIg); B.el.gen.forEach((g, k) => { if (!g.cb) b.set(`el.gen.${k}.mode`, 'man', null); }); b.motor('chp1', 'start'); b.set('env.cargoRate', 1200, null); b.run(20); b.motor('chp2', 'start'); b.run(90);
   T('... no stand-by generator in AUTO: the request waits and the alarm comes after a minute', !B.m.chp2.on && B.m.chp2.hcw === 1 && al(B, 'PMS-HC'));
   b.motor('chp2', 'stop'); b.run(5);
   T('... the start order withdrawn: request and alarm cleared', !B.m.chp2.hcw && !al(B, 'PMS-HC'));
-  const c = load('inport'), C = c.s; c.fault('pms_hc', 1); c.motor('chp1', 'start'); c.run(20); c.motor('chp2', 'start'); c.run(2);
+  const c = load('inport'), C = c.s; c.hooks.push(holdIg); c.fault('pms_hc', 1); c.motor('chp1', 'start'); c.set('env.cargoRate', 1200, null); c.run(20); c.motor('chp2', 'start'); c.run(2);
   T('interlock out of service: the second pack starts at once on one generator', C.m.chp2.on === 1 && nGen(C) === 1);
 }
 // ---------------------------------------------------------------- malfunctions of starters and pumps

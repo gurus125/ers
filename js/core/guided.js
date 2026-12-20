@@ -742,6 +742,20 @@ export const GUIDES = [
       { text: 'Nothing recorded as NOT treated', page: 'bwts', keep: true, done: (s) => s.bal.untreated < 1 },
     ],
   },
+  {
+    id: 'chyprep', ic: 'inport', title: 'Cargo hydraulic power: making the packs ready for a discharge',
+    intro: 'The cargo pumps are driven by hydraulic motors on a ring main that two electric power packs keep at 250 bar. A pack takes up to 310 kW and is a heavy consumer: the power management holds its start until the generators on line can spare the power. The oil is cooled by sea water; at full load it reaches its alarm within twenty minutes without the cooler.',
+    steps: [
+      { text: 'Oil tank level above 50 %, oil below 50 °C', page: 'chyd', once: true, done: (s) => s.chy.lvl > 0.5 && s.chy.tOil < 50 },
+      { text: 'Sea water to the oil cooler open', page: 'chyd', done: (s) => !!s.v.chCool },
+      { text: 'Two generators on the switchboard', page: 'msb', done: (s) => s.el.gen.filter((g) => g.cb).length >= 2 },
+      { text: 'No.1 power pack started: ring main at 250 bar', page: 'chyd', once: true, done: (s) => !!s.m.chp1.on && s.chy.p > 240 },
+      { text: 'No.2 power pack started: both packs on the ring main', page: 'chyd', once: true, done: (s) => !!s.m.chp1.on && !!s.m.chp2.on },
+      { text: 'Packs destroked while the cargo pumps stand still: hydraulic power below 20 kW', page: 'chyd', once: true, done: (s) => !!s.m.chp1.on && !!s.m.chp2.on && s.chy.pHyd < 20 },
+      { text: 'Oil temperature below 65 °C', page: 'chyd', keep: true, done: (s) => s.chy.tOil < 65 },
+      { text: 'No black-out: the switchboard supplied', page: 'msb', keep: true, done: (s) => !!s.el.bus.live },
+    ],
+  },
 ];
 const cushionOk = (s) => levelAtCutOut(s.dw.pV) >= 0.62 && levelAtCutOut(s.dw.pV) <= 0.78;
 export const GUIDE_BY_ID = Object.fromEntries(GUIDES.map((g) => [g.id, g]));

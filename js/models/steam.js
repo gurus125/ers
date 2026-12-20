@@ -151,7 +151,7 @@ export function stepSteam(s, dt, log = () => {}) {
   hw.level = clamp(hw.level + ((ret + mk - mFw - dr - hw.vap) / FW.mHw) * dt, 0, 1);
   s.fw.use += mk * dt;
   st.ret = ret; st.mk = mk;
-  st.oilCont = lag(st.oilCont, (f.stm_coil_leak || 0) * 30, 120, dt);     // ppm oil in condensate
+  st.oilCont = lag(st.oilCont, (f.stm_coil_leak || 0) * 30 + (st.oilSrc || 0), 120, dt);     // ppm oil in condensate (a leaking cargo heating coil: cargohyd.js)
 
   // ---------------- drum energy balance ----------------
   const C = Math.max(st.mw, 500) * 4250 + STM.cMetal;
