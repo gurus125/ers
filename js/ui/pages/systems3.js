@@ -116,48 +116,66 @@ export function sgtg(host, ui) {
 // ============================================================ ballast system & water treatment
 export function ballast(host, ui) {
   const m = new Mimic(host, ui);
-  m.title('Ballast System & Ballast Water Treatment', 'Two ballast pumps 500 m³/h · filter + UV treatment plant · BWM Convention regulation D-2');
+  m.title('Ballast System & Ballast Water Treatment', 'Two ballast pumps 500 m³/h · stripping eductor on the fire main · filter + UV treatment plant · BWM Convention regulations D-1 and D-2');
   const T = Object.fromEntries(BAL.tanks.map((t) => [t.id, t]));
-  const tk = (id, x, y, w, h) => m.tank(x, y, w, h, { label: T[id].name, kind: 'sw', level: (s) => s.bal.t[id] / T[id].cap, text: (s) => `${fmt(s.bal.t[id], 0)} m³ · ${fmt((100 * s.bal.t[id]) / T[id].cap, 0)} %` });
-  const moving = (id) => (s) => s.bal.flow > 5 && s.v['bal_' + id];
+  const tk = (id, x, y, w, h) => m.tank(x, y, w, h, { label: T[id].name, kind: 'sw', level: (s) => s.bal.t[id] / T[id].cap, text: (s) => `${fmt(s.bal.t[id], 0)} m³ · ${fmt((100 * s.bal.t[id]) / T[id].cap, 0)} %`, text2: (s) => `sounding ${fmt(s.bal.h[id], 2)} m` });
+  const live = (s) => s.bal.flow > 5 || s.bal.edr > 1;
+  const moving = (id) => (s) => live(s) && s.v['bal_' + id];
   m.text(60, 100, 'AFT', { cls: 'note' }); m.text(1060, 100, 'FORWARD', { cls: 'note', anchor: 'end' });
   tk('apt', 60, 150, 130, 230); tk('w2p', 250, 110, 300, 110); tk('w2s', 250, 310, 300, 110); tk('w1p', 600, 110, 300, 110); tk('w1s', 600, 310, 300, 110); tk('fpt', 960, 150, 130, 230);
-  m.pipe([[190, 265], [960, 265]], 'sw', (s) => s.bal.flow > 5);
+  m.pipe([[190, 265], [960, 265]], 'sw', live);
   m.valve(222, 265, 'bal_apt', { name: 'Aft peak tank valve' }); m.valve(930, 265, 'bal_fpt', { name: 'Fore peak tank valve' });
   for (const [id, x, up] of [['w2p', 400, 1], ['w2s', 400, 0], ['w1p', 750, 1], ['w1s', 750, 0]]) {
     m.pipe([[x, 265], [x, up ? 220 : 310]], 'sw', moving(id));
     m.valve(x, up ? 243 : 288, 'bal_' + id, { rot: 90, name: T[id].name + ' valve' });
   }
   m.text(575, 258, 'BALLAST MAIN', { cls: 'note', anchor: 'middle' });
-  // pump room
-  m.box(40, 450, 1090, 420, 'BALLAST PUMPS AND TREATMENT PLANT', { cls: 'dark' });
-  m.pipe([[575, 265], [575, 480]], 'sw', (s) => s.bal.flow > 5);
-  m.pipe([[300, 480], [1000, 480]], 'sw', (s) => s.bal.flow > 5);
+  // pump room: the header from the ballast main, the two branches, the sea chest, the eductor
+  m.box(40, 450, 1090, 420, 'BALLAST PUMPS · STRIPPING EDUCTOR · TREATMENT PLANT', { cls: 'dark' });
+  m.pipe([[575, 265], [575, 480]], 'sw', live);
+  m.pipe([[200, 480], [1000, 480]], 'sw', live);
   m.pipe([[300, 480], [300, 620]], 'sw', (s) => s.bal.flow > 5 && s.bal.dir < 0); m.valve(300, 550, 'balSuc', { rot: 90, label: 'Tank suction', lx: 62, ly: 4, name: 'Ballast main to pump suction' });
   m.pipe([[1000, 480], [1000, 620]], 'sw', (s) => s.bal.flow > 5 && s.bal.dir > 0); m.valve(1000, 550, 'balDis', { rot: 90, label: 'To tanks', lx: -52, ly: 4, name: 'Pump discharge to ballast main' });
-  m.box(60, 590, 90, 60, 'SEA CHEST'); m.pipe([[150, 620], [300, 620]], 'sw', (s) => s.bal.flow > 5 && s.bal.dir > 0); m.valve(225, 620, 'balSea', { label: 'Sea suction', name: 'Ballast sea suction valve' });
-  m.pipe([[300, 620], [380, 620]], 'sw', (s) => s.bal.flow > 5);
+  m.box(60, 690, 90, 60, 'SEA CHEST'); m.pipe([[150, 720], [260, 720], [260, 620]], 'sw', (s) => s.bal.flow > 5 && s.bal.dir > 0); m.valve(205, 720, 'balSea', { label: 'Sea suction', name: 'Ballast sea suction valve' });
+  // stripping eductor: suction from the ballast main, driving water from the fire main, its own overboard
+  m.pipe([[200, 480], [200, 562]], 'sw', (s) => s.bal.edr > 1); m.valve(200, 515, 'balEsu', { rot: 90, label: 'Eductor suction', lx: -62, ly: 4, name: 'Ballast main to the stripping eductor' });
+  m.pipe([[60, 580], [172, 580]], 'sw', (s) => s.v.balEdr && s.bal.pEdr > 1); m.valve(110, 580, 'balEdr', { label: 'Fire main', ly: -16, name: 'Driving water to the stripping eductor (fire main)' });
+  m.el('path', { d: 'M172 562 L228 562 L228 598 L172 598 Z M172 572 L200 580 L172 588', class: 'eq' }); m.text(240, 584, 'EDUCTOR', { cls: 'devlabel' });
+  m.pipe([[200, 598], [200, 640], [100, 640]], 'sw', (s) => s.bal.edr > 1); m.arrow(92, 640, 180, 'sw'); m.text(100, 662, 'OVERBOARD', { cls: 'note', anchor: 'middle' });
+  // pumps, treatment plant, overboard
+  m.pipe([[260, 620], [380, 620]], 'sw', (s) => s.bal.flow > 5);
   m.pipe([[380, 620], [380, 585], [500, 585], [500, 620]], 'sw', (s) => s.m.bap1.on && s.bal.flow > 5); m.pump(440, 585, 'bap1', { label: 'No.1', ly: -24 });
   m.pipe([[380, 620], [380, 665], [500, 665], [500, 620]], 'sw', (s) => s.m.bap2.on && s.bal.flow > 5); m.pump(440, 665, 'bap2', { label: 'No.2', ly: 34 });
   m.pipe([[500, 620], [600, 620]], 'sw', (s) => s.bal.flow > 5);
   m.pipe([[600, 620], [860, 620]], 'sw', (s) => s.bal.flow > 5 && !s.v.balByp);
-  m.box(600, 580, 260, 80, 'FILTER  +  UV REACTOR', { labelY: 600 });
+  m.box(600, 580, 260, 80, 'FILTER  +  UV REACTOR  +  FLOW CONTROL', { labelY: 600 });
   m.pump(640, 635, 'bwts', { sym: 'M', symText: 'UV', r: 15 });
-  m.lamp(690, 636, { label: 'UV OK', fn: (s) => s.bal.uvi >= BAL.uvMin, color: 'green' }); m.lamp(770, 636, { label: 'Backflush', fn: (s) => s.bal.bw > 0, color: 'amber' });
+  m.lamp(690, 636, { label: 'READY', fn: (s) => s.bal.ready, color: 'green' }); m.lamp(770, 636, { label: 'Backflush', fn: (s) => s.bal.bw > 0, color: 'amber' });
   m.pipe([[560, 620], [560, 540], [900, 540], [900, 620]], 'sw', (s) => s.bal.flow > 5 && s.v.balByp); m.valve(730, 540, 'balByp', { label: 'BY-PASS (emergency only)', ly: -18, name: 'Treatment plant by-pass valve' });
   m.pipe([[860, 620], [1000, 620]], 'sw', (s) => s.bal.flow > 5);
   m.pipe([[1000, 620], [1000, 720], [1100, 720]], 'sw', (s) => s.bal.flow > 5 && s.bal.dir < 0); m.valve(1000, 680, 'balOvb', { rot: 90, label: 'Overboard', lx: -54, ly: 4, name: 'Ballast overboard discharge valve' });
   m.arrow(1108, 720, 0, 'sw'); m.text(1060, 745, 'OVERBOARD', { cls: 'note', anchor: 'middle' });
-  m.val(70, 730, { label: 'Flow', fn: (s) => s.bal.flow, unit: 'm³/h', dec: 0, w: 110 });
-  m.val(195, 730, { label: 'Pump discharge', fn: (s) => s.bal.pDis, unit: 'bar', w: 110 });
-  m.val(320, 730, { label: 'Filter Δp', fn: (s) => s.bal.dpF, unit: 'bar', dec: 2, w: 110, alarm: 'BWTS-FDP' });
-  m.val(445, 730, { label: 'UV intensity', fn: (s) => s.bal.uvi, unit: '%', dec: 0, w: 110, alarm: 'BWTS-UV' });
-  m.val(570, 730, { label: 'Treated', fn: (s) => s.bal.treated, unit: 'm³', dec: 0, w: 110 });
-  m.val(695, 730, { label: 'NOT treated', fn: (s) => s.bal.untreated, unit: 'm³', dec: 0, w: 110, alarm: 'BWTS-BYP' });
-  m.dyn(70, 790, (s) => (s.bal.dir > 0 ? 'BALLASTING: sea → pumps → filter + UV → tanks' : s.bal.dir < 0 ? 'DE-BALLASTING: tanks → pumps → UV → overboard' : 'No valid line-up / pumps stopped'), { cls: 'mid' });
-  m.text(70, 815, 'Ballasting: sea suction + "to tanks" open, treatment plant running (UV lamps need 2 min), then pumps and tank valves.', { cls: 'note' });
-  m.text(70, 832, 'De-ballasting: tank suction + overboard open. Water that by-passes the plant or passes with low UV intensity is recorded', { cls: 'note' });
-  m.text(70, 849, 'as untreated – an entry in the Ballast Water Record Book and a reportable violation if discharged.', { cls: 'note' });
+  // gauges
+  const row = (y, items) => items.forEach((o, i) => m.val(300 + i * 125, y, { w: 110, ...o }));
+  row(770, [
+    { label: 'Flow', fn: (s) => s.bal.flow, unit: 'm³/h', dec: 0 },
+    { label: 'Pump discharge', fn: (s) => s.bal.pDis, unit: 'bar', dec: 2 },
+    { label: 'Pump suction', fn: (s) => s.bal.pSuc, unit: 'bar', dec: 2, alarm: 'BAL-SUC' },
+    { label: 'Flow control valve', fn: (s) => 100 * s.bal.fcv, unit: '%', dec: 0 },
+    { label: 'UV intensity', fn: (s) => s.bal.uvi, unit: '%', dec: 0, alarm: ['BWTS-UV', 'BWTS-RDY'] },
+    { label: 'UV dose (of type approval)', fn: (s) => s.bal.doseM, unit: '', dec: 2, alarm: 'BWTS-DOSE' },
+  ]);
+  row(825, [
+    { label: 'Eductor suction', fn: (s) => s.bal.edr, unit: 'm³/h', dec: 0 },
+    { label: 'Driving pressure', fn: (s) => s.bal.pEdr, unit: 'bar', dec: 1 },
+    { label: 'Filter Δp', fn: (s) => s.bal.dpF, unit: 'bar', dec: 2, alarm: 'BWTS-FDP' },
+    { label: 'Treated', fn: (s) => s.bal.treated, unit: 'm³', dec: 0 },
+    { label: 'NOT treated', fn: (s) => s.bal.untreated, unit: 'm³', dec: 0, alarm: 'BWTS-BYP' },
+    { label: 'Overflow (air pipes)', fn: (s) => s.bal.ovf, unit: 'm³', dec: 0, alarm: 'BAL-OVF' },
+  ]);
+  m.lamp(70, 790, { label: 'Air at the pump suction', fn: (s) => s.bal.air > 0.3, color: 'red' });
+  m.button(60, 815, 200, 34, 'TREATMENT PLANT ▸', () => ui.go('bwts'));
+  m.dyn(300, 862, (s) => (s.bal.dir > 0 ? 'BALLASTING: sea → pumps → filter + UV → tanks' : s.bal.dir < 0 ? 'DE-BALLASTING: tanks → pumps → UV → overboard' : s.bal.edr > 1 ? 'STRIPPING: tanks → eductor → overboard (not through the plant)' : s.bal.flow > 5 ? 'GRAVITY: no pump running' : 'No valid line-up / pumps stopped'), { cls: 'mid' });
   // hydrostatics
   m.box(1160, 90, 410, 780, 'DRAUGHT · TRIM · LIST');
   m.val(1180, 150, { label: 'Draught forward', fn: (s) => s.bal.dF, unit: 'm', dec: 2, w: 115 });
@@ -181,10 +199,10 @@ export function ballast(host, ui) {
   m.text(1180, py + 50, 'stern', { cls: 'note' }); m.text(1550, py + 50, 'bow', { cls: 'note', anchor: 'end' });
   m.val(1180, 780, { label: 'Cargo on board', fn: (s) => s.bal.cargo * 100, unit: '%', dec: 0, w: 115 });
   m.dyn(1180, 840, (s) => `Speed ${fmt(s.ship.kn, 1)} kn · the hull resistance follows the draught`, { cls: 'note' });
+  m.text(1180, 858, 'A trim by the stern brings the water to the bellmouths at the aft end of the tanks.', { cls: 'note' });
   return m;
 }
 
-// ============================================================ bunker station & deck machinery
 export function bunker(host, ui) {
   const m = new Mimic(host, ui), sim = ui.sim;
   m.title('Bunker Station & Deck Machinery', 'Fuel oil bunkering from barge / shore · deck machinery hydraulic power pack');

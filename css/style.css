@@ -123,7 +123,7 @@ code { background: #0b1015; border: 1px solid var(--line); border-radius: 3px; p
 .clock, .speed, .snd { flex: none; }
 .chips { flex: 1 1 0; min-width: 0; overflow: hidden; gap: 0 6px; flex-wrap: wrap; height: 38px; align-content: flex-start; align-self: center; } .chip { min-width: 66px; padding: 3px 7px; white-space: nowrap; flex: none; }
 .alarmbar { flex: 1 1 260px; min-width: 230px; max-width: 520px; }
-#page.zoom svg.mimic { width: 1600px; height: 900px; }
+#page.zoom svg.mimic { width: 1600px; height: var(--mh, 900px); }
 svg.mimic { min-width: 960px; min-height: 540px; }
 @media (max-width: 1180px) { .chips { display: none; } }
 @media (max-width: 900px) { .speed button:nth-child(n+4):not(:last-child) { display: none; } .brand div { display: none; } .brand { flex: none; } .snd input { display: none; } }

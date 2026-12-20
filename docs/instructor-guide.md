@@ -361,7 +361,7 @@
 | Objective | Points | Type |
 |---|---|---|
 | Fire pump started, fire main pressurised | 15 | within 3:00 of 2:00 |
-| Local water mist released in the purifier room | 10 | within 3:00 of 2:00 |
+| Local water mist released on the fuel separators (purifier room) | 10 | within 3:00 of 2:00 |
 | Purifiers and fuel transfer stopped | 10 | after 2:00 |
 | Fire extinguished | 35 | after 2:00 |
 | If CO2 was released: ventilation stopped and quick-closing valves tripped first | 20 | maintain |
@@ -371,7 +371,7 @@
 
 **Guidance for the trainee (shown on request):**
 
-- A small fire can be attacked with the local water-mist system and the fire pump.
+- A small fire can be attacked with the local water-mist system (page "Local water mist", section of the fuel separators) and the fire pump.
 - CO2 is only effective with ventilation stopped and fuel shut off.
 - Expect a black-out after the quick-closing valves are tripped: the emergency generator supplies the emergency fire pump.
 
@@ -478,7 +478,7 @@
 | Level | Operational |
 | STCW / model course | A-III/1 pumping systems · A-III/2 ballast operations · BWM Convention |
 | Initial condition | In port - plant warm |
-| Time allowed | 240 min (simulated) |
+| Time allowed | 300 min (simulated) |
 
 **Briefing.** Alongside, discharging cargo. The chief officer asks for 2000 m³ of ballast in the No.1 and No.2 wing tanks, ship upright. All ballast must pass the treatment plant. Harbour water is muddy. Use time acceleration while the tanks fill.
 
@@ -1844,7 +1844,106 @@
 - A transient dip of more than about 15 % upsets other consumers: lights, contactors, electronic controls.
 - A starter is repaired with the motor stopped, isolated and locked off.
 
-## Guided procedures (40)
+### 56. Arrival: the bow thruster and the power management
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · operate generators and distribution systems · operate electrical, electronic and control systems · A-III/2 · manage the operation of electrical and electronic control equipment |
+| Initial condition | Stand-by for departure |
+| Time allowed | 40 min (simulated) |
+
+**Briefing.** Stand-by for arrival, main engine stopped, waiting for the pilot. Two generators on line, the third on stand-by. The bridge will use the bow thruster (1000 kW) for berthing in about twenty minutes, and the mooring stations will need the deck hydraulics. Make the thruster ready, see that the switchboard can carry it whatever happens, and deal with what goes wrong.
+
+**Programmed events** at 1:00, 5:00, 20:00, 20:30, 22:00, 25:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Bow thruster ready before the bridge needs it (20 minutes) | 15 | within 20:00 of the start |
+| Both deck hydraulic pumps running within 5 minutes of the request | 10 | within 5:00 of 5:00 |
+| Load limitation of the power management repaired | 15 | action |
+| While the thruster runs without its load limitation, three generators on line (one set may be lost) | 15 | maintain |
+| No black-out and no preferential trip during the arrival | 20 | maintain |
+| Tripped generator reset and back on line within 10 minutes | 15 | within 10:00 of 20:30 |
+| Thruster and its hydraulic pump stopped when no longer required | 10 | within 10:00 of 25:00 |
+
+**Malfunctions to be diagnosed (5 points each):** Electrical – Power management: bow thruster load limitation and reserve out of service.
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Bow thruster": start interlocks, the load limitation and reserve of the power management, the generators on line. The bridge has its own thruster panel.
+- The thruster starts only with its hydraulic pump running and the pitch at zero; the power management releases the start when the sets on line can spare its full power.
+- Alarm "PMS: bow thruster load limitation not available": the thruster can then take more than the sets on line can carry, and the power management no longer keeps its reserve: it may stop a set the thruster needs.
+- With one set lost while the thruster pushes, can the others carry the load? Minimum number of generators on line: page "Main switchboard".
+- A tripped generator: find the cause, reset, start and put it back on line (or in AUTO for the power management).
+
+### 57. Unattended machinery space at night: fire on a generator engine
+
+| | |
+|---|---|
+| Level | Operational / Management |
+| STCW / model course | A-III/1 · maintain a safe engineering watch · respond to emergencies · operate generators and distribution systems · A-III/2 · maintain the operational condition of fire-fighting systems · detect and identify the cause of machinery malfunctions |
+| Initial condition | Full away at sea |
+| Time allowed | 30 min (simulated) |
+
+**Briefing.** Night at sea. The machinery space is unattended (UMS) and the local water mist release is in AUTOMATIC. Generator engine 1 carries the switchboard, 2 and 3 are on stand-by. You are the duty engineer called by the alarms. Deal with what you find: the fire, the electrical supply and the local water mist system. Keep the switchboard supplied, and do not use the CO₂ system if the fire can be fought without it.
+
+**Programmed events** at 2:00, 2:40, 10:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Generator engine 1 section discharging within 2 minutes of the fire (section valve opened by its lever) | 20 | within 2:00 of 2:00 |
+| Fire put out | 20 | after 2:00 |
+| Generator engine 1 stopped and out of the automatic start within 10 minutes | 10 | within 10:00 of 2:00 |
+| No black-out: the switchboard supplied throughout | 15 | maintain |
+| CO₂ system not released | 10 | maintain |
+| Mist kept on until the seat had cooled: no re-ignition | 10 | after 25:00 |
+| Local water mist back in stand-by: sections shut, main pump stopped, AUTOMATIC, stand-by pressure | 10 | after 10:00 |
+
+**Malfunctions to be diagnosed (5 points each):** Fire – Local water mist: pilot valve of the generator engine 1 section valve seized.
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Local water mist": the flame and smoke detector of every section, the state of each section valve, the pump unit. A section is released when both of its detectors are in alarm.
+- Released, but the section valve stays shut (alarm "section valve not open"): open it with its lever at the valve (OPEN / SHUT). The mist works only on a small fire: do it at once.
+- Cut the fuel at its source: the burning engine feeds the fire through its own fuel pump. Put a stand-by generator on the switchboard first, then stop generator engine 1 and take it out of the automatic start of the power management (MANUAL) so that it is not started again.
+- Keep the mist on until the seat of the fire has cooled. Then stop the section, shut the lever, stop the main pump and see the system back in AUTOMATIC with its stand-by pressure.
+
+### 58. De-ballasting through the treatment plant: stripping and the D-2 standard
+
+| | |
+|---|---|
+| Level | Operational / Management |
+| STCW / model course | A-III/1 · operate pumping systems · A-III/2 · ballast operations · BWM Convention regulation D-2 and the Ballast Water Record Book |
+| Initial condition | In port - plant warm |
+| Time allowed | 300 min (simulated) |
+
+**Briefing.** Alongside, loading cargo. No.1 wing tanks hold 800 m³ each of coastal ballast; the chief officer wants them empty and stripped for the cargo, the ship upright and not more than 3 m by the stern. The port requires the discharge to meet regulation D-2: fewer than 10 organisms of 50 µm and more per m³. Discharge through the treatment plant; strip what the pumps leave with the eductor on the fire main. Use time acceleration while the tanks empty.
+
+**Programmed events** at 0:20, 40:00, 41:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Treatment plant READY before the discharge began | 10 | action |
+| Discharging through the plant with a pump running, by-pass shut | 10 | action |
+| No.1 wing tanks pumped down below 160 m³ each | 20 | action |
+| Stripped with the eductor: both below 15 m³ | 15 | action |
+| Nothing discharged untreated (less than 20 m³ by-passed or below the dose) | 15 | maintain |
+| Discharge within regulation D-2: fewer than 10 organisms per m³ over the operation | 10 | action |
+| Pumps not run air-bound for more than 3 minutes | 5 | maintain |
+| List within 1.5 degrees, trim not more than 3 m by the stern | 10 | maintain |
+| Secured: pumps stopped, eductor and overboard shut, plant stopped and flushed | 5 | action |
+
+**Malfunctions to be diagnosed (5 points each):** Auxiliaries – Ballast water treatment: one of the four UV lamps failed.
+
+**Guidance for the trainee (shown on request):**
+
+- Treatment plant first: lamps on, READY after about two minutes. Line-up for the discharge: tank suction and overboard open, sea suction and "to tanks" shut, by-pass shut; the two No.1 tank valves, then the pumps.
+- A ballast pump that draws air is air-bound and gives nothing: stop it. A trim by the stern (aft peak) brings the water to the bellmouths at the aft end of the tanks; what is left goes out with the eductor: fire pump running, driving water and eductor suction open. Lamps off while no water passes the reactor: without flow it heats up and trips.
+- A UV lamp fails: the intensity falls and the controller holds the flow at what the dose allows. Renew the lamp (the plant stopped for the job) or carry on at the lower flow; never the by-pass.
+- Page "Ballast water treatment plant": the organisms in each tank and after the reactor, what the discharge has carried, the log of the operation for the Ballast Water Record Book.
+
+## Guided procedures (43)
 
 For the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. Procedures that begin from a situation (water in the bilges, a bunker barge alongside, a black-out, a scavenge fire) set it when the initial condition is loaded with the button on their page; the two emergencies can so be practised by a trainee alone, as often as needed, before they are met in a scored exercise. A procedure followed is noted in the event log (`GUIDE`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.
 
@@ -2413,7 +2512,49 @@ From the initial condition *Full away at sea*, with this situation set when it i
 11. Drain receiver 2 in the same way
 12. Starting air above 25 bar *(to hold throughout)*
 
-## Malfunction library (413)
+### Bow thruster: making it ready for manoeuvring and handing it over to the bridge
+
+From the initial condition *Stand-by for departure*, with this situation set when it is loaded from the page of the procedure: Stand-by for arrival, main engine stopped. Two generators on line, the third on stand-by. The bridge will want the bow thruster in a quarter of an hour. The thruster motor is started with the blades at zero pitch, so that it runs up against little more than the friction of the propeller in the water; the hydraulic pump of the pitch system is started first, because the start is not allowed without its pressure and the pitch at zero. A thruster of 1000 kW is a heavy consumer: the power management holds its start until the sets on line can spare its full power, and brings in the stand-by set first. The start on the autotransformer still draws more than twice the rated current: watch the busbar. With the lever at zero the motor takes about an eighth of its power; more than that means the blades are not at zero, whatever the indicator says. The load limitation of the power management must be in service before the bridge uses the thruster: it is what takes the pitch back when a generator is lost. The test with the bridge is a short order to each side, watching the indicated pitch follow; then the lever goes back to zero and the thruster is handed over.
+
+1. Hydraulic pump started: pressure above 30 bar, pitch indicated at zero
+2. Thruster ordered started: the power management brings in the stand-by set before it releases the start
+3. Motor at speed: change-over from the autotransformer, READY lamp
+4. Lever at zero: the motor takes about an eighth of its power (blades really at zero)
+5. Load limitation of the power management in service
+6. Test with the bridge: a short order to starboard, the indicated pitch follows
+7. The same to port
+8. Lever back at zero after the test: thruster ready and handed over to the bridge
+9. No black-out and no preferential trip *(to hold throughout)*
+
+### Local water mist: weekly test of the pump unit, then AUTOMATIC for the night
+
+From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: At sea, the machinery space manned, the local water mist release in MANUAL. The weekly test of the pump unit is due before the engine room is left unattended for the night. The test proves that the pump unit starts by itself when the pressure in its pipes falls, as it does when a section valve opens, and that it reaches its set pressure, without wetting any machinery: the test valve lets the water out through an orifice back into the break tank. First the stand-by condition: the small stand-by pump keeps 20 to 25 bar in the pipes up to the section valves, the break tank is full and its fresh water supply open. With the test valve open the pressure falls, the stand-by pump cannot keep up, and the main pump starts on its pressure switch below 15 bar; the unloading valve then holds 120 bar. The main pump runs until it is stopped by hand: shut the test valve, stop the pump, and the relief valve brings the pipes back to about 30 bar. Before the space is left unattended the release goes to AUTOMATIC, so that the flame and smoke detectors of a section release it by themselves.
+
+1. Stand-by condition: 20 to 25 bar, break tank full, fresh water supply open, main pump stopped
+2. Test valve opened: the pressure falls and the stand-by pump starts
+3. The main pump starts on its pressure switch below 15 bar
+4. Pressure up to the unloading valve: about 120 bar with the test valve open
+5. Test valve shut: the main pump runs on, unloaded
+6. Main pump stopped by hand: the relief valve brings the pipes back to about 30 bar
+7. Release in AUTOMATIC: ready for the unattended machinery space
+8. No section released: every section valve shut *(to hold throughout)*
+
+### Ballast water treatment plant: start-up, uptake through the plant, shut-down and flush
+
+From the initial condition *In port - plant warm*, with this situation set when it is loaded from the page of the procedure: In port, the plant stopped and flushed after its last use; No.1 wing tanks hold 300 m³ each. The plant treats on the uptake (filter and UV) and again on the discharge (UV). The lamps need about two minutes to reach their intensity; the flow control valve stays shut until the plant is READY and then holds the flow at what the dose allows, so the pumps deliver less in dark harbour water. After use the reactor is flushed with fresh water: it cools the lamps for the next start and keeps the quartz sleeves clean.
+
+1. UV lamps switched on (page "Ballast water treatment plant")
+2. Plant READY: lamps at their intensity, the flow control valve released
+3. Line-up for the uptake: sea suction and "to tanks" open; tank suction, overboard and by-pass shut
+4. No.1 wing tank valves open, port and starboard
+5. One ballast pump started: flow through the plant, dose at least the type-approved one
+6. 200 m³ taken into each No.1 wing tank
+7. Pump stopped; tank valves, sea suction and "to tanks" shut
+8. UV lamps switched off
+9. Reactor flushed with fresh water (five minutes)
+10. Nothing recorded as NOT treated *(to hold throughout)*
+
+## Malfunction library (435)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -2678,6 +2819,10 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.1 ballast pump: star-delta timer set to 1 s | variable | Change-over to delta at half speed: a second current peak nearly as high as a direct start |
 | No.2 ballast pump tight (worn bearing, impeller rubbing) | variable | Long run-up; the motor runs above its rated current at reduced speed and its overload relay trips after some minutes |
 | Power management: heavy consumer start interlock out of service | variable | Cargo hydraulic power packs start at once, whatever the generators on line can spare |
+| Bow thruster: hydraulic pump of the pitch system worn | variable | Low pressure: the pitch moves slowly, at worst the start interlock is not made |
+| Bow thruster: pitch feedback transmitter out of calibration | variable | The pitch control holds the indicated pitch, not the real one: with the lever at zero the blades stay at some pitch, the motor takes more than its zero-pitch power and the ship turns |
+| Bow thruster motor: cooling fan failed | variable | Winding temperature rises much faster than normal at the same current; the motor trips on its winding temperature |
+| Power management: bow thruster load limitation and reserve out of service | variable | The thruster can take more power than the generators on line have to spare; the power management no longer keeps its reserve and may stop a generator it needs |
 
 ### Steam
 
@@ -2765,6 +2910,13 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Incinerator waste oil tank: thermostatic steam valve stuck open | on/off | Tank temperature above the set point, the water boils in the tank |
 | Ballast water treatment: UV lamps ageing (intensity low) | variable |  |
 | Ballast water filter clogging quickly (muddy harbour water) | variable |  |
+| Ballast water treatment: one of the four UV lamps failed | on/off | UV intensity three quarters of what it was, alarm: the controller takes the flow back to keep the dose |
+| Ballast water treatment: wiper drive of the UV reactor failed | on/off | The quartz sleeves foul while water passes, faster in muddy water: the UV intensity and the flow the plant allows fall over hours |
+| Ballast water treatment: UV intensity sensor reads high (drift) | variable | The plant believes the dose is reached and lets too much water through, without an alarm: found by the check against the reference sensor |
+| Ballast water treatment: flow control valve stuck open | on/off | The flow is not limited to what the dose allows: alarm "UV dose low" with two pumps or in turbid water; limit the flow with the pumps |
+| Ballast pump suction strainer clogged | variable | Low suction pressure and little flow when the pumps draw from the tanks, cavitation with two pumps; full flow from the sea chest |
+| No.2 WBT (S) tank valve passing | variable | Water creeps into or out of No.2 WBT (S) whenever the ballast main is under pressure or open to other tanks: the list changes |
+| Ballast stripping eductor: nozzle worn | variable | The eductor draws less for the same driving pressure: stripping takes longer |
 | Deck machinery hydraulic oil leak | variable |  |
 | No.1 engine room fan: filter mats clogged | variable | Filter differential pressure high, the fan delivers less, the engine room gets warmer and its over-pressure falls |
 | No.2 engine room fan: filter mats clogged | variable | Filter differential pressure high, the fan delivers less, the engine room gets warmer and its over-pressure falls |
@@ -2804,6 +2956,14 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Fire & GS pump: impeller and wear rings worn | variable | Pressure against the closed main below the pump curve; too little at the highest hydrant |
 | Emergency fire pump: sea suction strainer blocked | variable | Suction pressure falls with the flow, pump cavitates at a fraction of its capacity |
 | Emergency fire pump: priming unit failed | on/off | No suction when the pump stands above the water line (light draught) |
+| Fire in engine room (main engine: fuel leak at the engine inlet) | on/off | Spray from a leaking flange of the fuel inlet pipe on the hot lagging of the exhaust receiver; the circulating pumps keep feeding it |
+| Fire in engine room (boiler front: oil leak at the burner) | on/off | Oil from a leaking burner hose burns at the boiler front while the burner fuel pump runs |
+| Local water mist: pilot valve of the generator engine 1 section valve seized | on/off | Released, but the section valve stays shut (alarm "section valve not open"): open it with the lever at the valve |
+| Local water mist: pressure switch of the main pump failed | on/off | A section opens and the pressure falls to a few bar with no main pump: start the pump by hand |
+| Local water mist: suction filter of the pump unit blocked | variable | The main pump delivers less: lower pressure and a poorer mist, the more so the more sections are open |
+| Local water mist: boiler front section valve passing | variable | Stand-by pressure falls and the stand-by pump starts often; water drips from the boiler front nozzles |
+| Local water mist: nozzles of the main engine section partly blocked by scale | variable | Little flow and a poor mist on the engine with the pressure high: seen at a discharge test, or in a fire |
+| Local water mist: flame detector at the boiler front dirty | on/off | The detector does not see flames: the smoke detector alone gives only a pre-alarm, there is no automatic release |
 
 ### Cargo
 
@@ -2882,7 +3042,8 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Ballast Water Treatment Plant (UV): overload trip | on/off |  |
 | No.1 Deck Hydraulic Pump: overload trip | on/off |  |
 | No.2 Deck Hydraulic Pump: overload trip | on/off |  |
-| Local Water Mist Pump: overload trip | on/off |  |
+| Local Water Mist Main Pump: overload trip | on/off |  |
+| Local Water Mist Stand-by Pump: overload trip | on/off |  |
 | No.1 Scrubber Wash Water Pump: overload trip | on/off |  |
 | No.2 Scrubber Wash Water Pump: overload trip | on/off |  |
 | Scrubber Alkali Dosing Pump: overload trip | on/off |  |
@@ -2894,13 +3055,15 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Deck Water Seal Pump: overload trip | on/off |  |
 | No.1 Cargo Hydraulic Power Pack: overload trip | on/off |  |
 | No.2 Cargo Hydraulic Power Pack: overload trip | on/off |  |
+| Bow Thruster: overload trip | on/off |  |
+| Bow Thruster Hydraulic Pump: overload trip | on/off |  |
 | Air Conditioning Compressor: overload trip | on/off |  |
 | Air Conditioning Supply Fan: overload trip | on/off |  |
 | No.1 Provision Ref. Compressor: overload trip | on/off |  |
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 | Provision Rooms Defrost Heaters: overload trip | on/off |  |
 
-## Alarm list (380)
+## Alarm list (402)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -3050,6 +3213,10 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | EL-LOAD | Generator load high | > 90 | 5 |
 | EL-PREF | Preferential trip - non-essential consumers tripped | status | 0 |
 | PMS-HC | Heavy consumer start request waiting for power | status | 60 |
+| PMS-BTLIM | PMS: bow thruster load limitation not available | status | 5 |
+| BT-LIM | Bow thruster pitch limited by the power management | status | 10 |
+| BT-HYD | Bow thruster pitch hydraulic pressure low | < 30 | 5 |
+| BT-TW | Bow thruster motor winding temperature high | > 140 | 10 |
 | EL-EDG | Emergency generator running | status | 0 |
 | EL-EDG-FAIL | Emergency generator start failure | status | 0 |
 | EL-EDG-BATT | Emergency generator starting battery voltage low | < 23.5 | 10 |
@@ -3157,6 +3324,14 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | FM-P-L | Fire main pressure low with a fire pump running | < 4 | 45 |
 | EFP-SUC | Emergency fire pump: no suction or cavitating | status | 45 |
 | FP-TH | Fire pump casing temperature high (running without flow) | > 60 | 10 |
+| WM-REL | Local water mist released | status | 0 |
+| WM-PRE | Local water mist: one detector of a section in alarm (pre-alarm) | status | 2 |
+| WM-SV | Local water mist: section valve not open after release | status | 5 |
+| WM-PUMP | Local water mist: pressure below the start of the main pump, main pump not running | status | 10 |
+| WM-PLO | Local water mist: stand-by pressure low | < 18 | 30 |
+| WM-JOCK | Local water mist: stand-by pump starts often (leakage) | > 6 | 5 |
+| WM-TANK | Local water mist: break tank level low | < 30 | 5 |
+| WM-MAN | Local water mist release in MANUAL with the machinery space unattended | status | 10 |
 | ER-TH | Engine room temperature high | > 50 | 30 |
 | ER-TL | Engine room temperature low | < 8 | 60 |
 | ER-DP-L | Engine room under-pressure: air drawn in through casing and doors | < -10 | 30 |
@@ -3173,6 +3348,13 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | BWTS-UV | Ballast water treatment: UV intensity low | status | 5 |
 | BWTS-BYP | Ballast water treatment plant by-passed | status | 2 |
 | BWTS-FDP | Ballast water filter differential pressure high | > 0.7 | 5 |
+| BWTS-DOSE | Ballast water treatment: UV dose below the type-approved dose | status | 10 |
+| BWTS-RDY | Ballast water treatment plant not ready: ballast flow held | status | 30 |
+| BWTS-TEMP | Ballast water treatment: UV reactor temperature high | > 55 | 2 |
+| BWTS-LAMP | Ballast water treatment: UV lamp failure | status | 5 |
+| BWTS-WIPE | Ballast water treatment: wiper drive failure | status | 30 |
+| BAL-SUC | Ballast pump suction lost (air drawn from a tank): stop the pump | status | 10 |
+| BAL-OVF | Ballast tank overflowing through its air pipe | status | 3 |
 | BK-TKH | Fuel bunker tank level high (90 %) | > 0.9 | 2 |
 | BK-TKHH | Fuel bunker tank level high-high (95 %) | > 0.95 | 1 |
 | BK-DOH | MDO storage tank level high (90 %) | > 0.9 | 2 |
@@ -3267,7 +3449,8 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | TRIP-BWTS | Ballast Water Treatment Plant (UV) tripped | status | 0 |
 | TRIP-DHP1 | No.1 Deck Hydraulic Pump tripped | status | 0 |
 | TRIP-DHP2 | No.2 Deck Hydraulic Pump tripped | status | 0 |
-| TRIP-WMP | Local Water Mist Pump tripped | status | 0 |
+| TRIP-WMP | Local Water Mist Main Pump tripped | status | 0 |
+| TRIP-WMJP | Local Water Mist Stand-by Pump tripped | status | 0 |
 | TRIP-SCRP1 | No.1 Scrubber Wash Water Pump tripped | status | 0 |
 | TRIP-SCRP2 | No.2 Scrubber Wash Water Pump tripped | status | 0 |
 | TRIP-NAOHP | Scrubber Alkali Dosing Pump tripped | status | 0 |
@@ -3279,6 +3462,8 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | TRIP-DSP | Deck Water Seal Pump tripped | status | 0 |
 | TRIP-CHP1 | No.1 Cargo Hydraulic Power Pack tripped | status | 0 |
 | TRIP-CHP2 | No.2 Cargo Hydraulic Power Pack tripped | status | 0 |
+| TRIP-BT | Bow Thruster tripped | status | 0 |
+| TRIP-BTP | Bow Thruster Hydraulic Pump tripped | status | 0 |
 | TRIP-ACCP | Air Conditioning Compressor tripped | status | 0 |
 | TRIP-ACF | Air Conditioning Supply Fan tripped | status | 0 |
 | TRIP-REFC1 | No.1 Provision Ref. Compressor tripped | status | 0 |

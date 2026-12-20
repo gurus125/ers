@@ -12,6 +12,7 @@ export class Mimic {
     this.svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
     this.svg.setAttribute('class', 'mimic');
     this.svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    if (h !== 900) this.svg.style.setProperty('--mh', `${h}px`);     // taller pages keep their proportions in the zoom view
     host.appendChild(this.svg);
     this.layer = this.svg;
   }

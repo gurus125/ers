@@ -36,8 +36,11 @@ import { initAux, initWaste, stepAux } from '../models/aux.js';
 import { initOws, stepOws, upgradeOws } from '../models/owsep.js';
 import { initPTO, sgCmd, tgCmd } from '../models/pto.js';
 import { initHull, stepHull, bunkerCmd } from '../models/hull.js';
+import { upgradeBallast, bwtsBlock } from '../models/ballast.js';
 import { initEmission, stepEmission } from '../models/emission.js';
 import { initInertGas, stepInertGas, upgradeInertGas } from '../models/inertgas.js';
+import { initThruster, stepThruster, upgradeThruster, thrusterBlock } from '../models/thruster.js';
+import { initWaterMist, stepWaterMist, upgradeWaterMist } from '../models/watermist.js';
 import { initInsul, stepInsul } from '../models/insul.js';
 import { initVoyage, stepVoyage } from '../models/voyage.js';
 import { initMaint, stepMaint, upgradeMaint } from '../models/maint.js';
@@ -66,7 +69,7 @@ export function coldState() {
   for (const id in MOTORS) s.m[id] = newMotor();
   s.al = initAlarms(); initWatch(s);
   s.me = initME(); s.mec = initMEC(); s.ship = initShip(); s.el = initEL(); s.el.edg.auto = 0; initEmGen(s); initMotorStart(s);
-  initSteam(s); initAux(s); initOws(s); initWaste(s); initCooling(s); initLube(s); initFuel(s); initAir(s); initPTO(s); initHull(s); initEmission(s); initInertGas(s); initInsul(s); initHvac(s); initDomestic(s); initProvision(s); initVoyage(s); initMaint(s); initChem(s); initOrb(s);
+  initSteam(s); initAux(s); initOws(s); initWaste(s); initCooling(s); initLube(s); initFuel(s); initAir(s); initPTO(s); initHull(s); initEmission(s); initInertGas(s); initThruster(s); initWaterMist(s); initInsul(s); initHvac(s); initDomestic(s); initProvision(s); initVoyage(s); initMaint(s); initChem(s); initOrb(s);
   s.hps = newHps();
   initShaft(s);
   initFiremain(s);
@@ -103,14 +106,16 @@ export class Sim {
     stepFuel(s, dt);
     stepSteam(s, dt, this.log);
     stepFiremain(s, dt);
+    stepWaterMist(s, dt, this.log);
     stepAux(s, dt);
     stepOws(s, dt, this.log);
     stepHvac(s, dt);
     stepDomestic(s, dt);
     stepProvision(s, dt);
-    stepHull(s, dt);
+    stepHull(s, dt, this.log);
     stepEmission(s, dt);
     stepInertGas(s, dt);
+    stepThruster(s, dt, this.log);
     stepME(s, dt, this.log);
     stepStartAir(s, dt, this.log);
     stepShip(s, dt);
@@ -172,6 +177,8 @@ export class Sim {
     const m = this.s.m[id], D = MOTORS[id];
     if (!m) return;
     if (m.iso && (op === 'start' || op === 'stby')) { this.log(`ACTION ${D.name}: ${op.toUpperCase()} refused - isolated and locked off`, 'action'); return 'isolated and locked off'; }
+    if (id === 'bt' && op === 'start' && !m.on) { const r = thrusterBlock(this.s); if (r) { this.log(`ACTION ${D.name}: START refused - ${r}`, 'action'); return r; } }   // start interlocks
+    if (id === 'bwts' && op === 'start' && !m.on) { const r = bwtsBlock(this.s); if (r) { this.log(`ACTION ${D.name}: START refused - ${r}`, 'action'); return r; } }
     if (op === 'start') { m.cmd = 1; m.stby = 0; m.lost = 0; }
     else if (op === 'stop') { m.cmd = 0; m.stby = 0; }
     else if (op === 'stby') { m.stby = m.stby ? 0 : 1; if (m.stby) m.cmd = 0; }
@@ -307,6 +314,7 @@ export class Sim {
     if (!s.wst) { initWaste(s); if (s.el.bus.live) { s.m.sewb.cmd = 1; if (s.m.sewd) s.m.sewd.cmd = 1; s.wst.sewAuto = 1; sewageInService(s); } }   // plant in service
     if (!s.el.sg) initPTO(s);
     if (!s.bal) initHull(s);
+    upgradeBallast(s);
     if (!s.egc) initEmission(s);
     if (!s.igg) { initInertGas(s); if (s.el.bus.live) s.m.dsp.cmd = 1; }                                       // deck seal supplied at all times
     else upgradeInertGas(s);
@@ -347,6 +355,8 @@ export class Sim {
     upgradeBilge(s);                                                   // states saved before 1.45.0
     upgradeAirTemp(s);                                                 // states saved before 1.46.0
     upgradeMotorStart(s);                                              // states saved before 1.47.0
+    upgradeThruster(s);                                                // states saved before 1.48.0
+    upgradeWaterMist(s);                                               // states saved before 1.49.0
     upgradeSewage(s);                                                  // states saved before 1.42.0
     upgradeIncin(s);                                                   // states saved before 1.41.0
     if (s.fo.pur[0].n === undefined || s.fo.sett.rho === undefined) upgradeSeparators(s);

@@ -94,7 +94,8 @@ export const MOTORS = {
   bwts: { name: 'Ballast Water Treatment Plant (UV)', kW: 60, bus: 'msb', seq: 0, ne: 2 },
   dhp1: { name: 'No.1 Deck Hydraulic Pump', kW: 75, bus: 'msb', seq: 0, ne: 2 },
   dhp2: { name: 'No.2 Deck Hydraulic Pump', kW: 75, bus: 'msb', seq: 0, ne: 2 },
-  wmp: { name: 'Local Water Mist Pump', kW: 15, bus: 'esb', seq: 0 },
+  wmp: { name: 'Local Water Mist Main Pump', kW: 15, bus: 'esb', seq: 0 },
+  wmjp: { name: 'Local Water Mist Stand-by Pump', kW: 0.75, bus: 'esb', seq: 0 },
   scrp1: { name: 'No.1 Scrubber Wash Water Pump', kW: 25, bus: 'msb', seq: 0 },
   scrp2: { name: 'No.2 Scrubber Wash Water Pump', kW: 25, bus: 'msb', seq: 0 },
   naohp: { name: 'Scrubber Alkali Dosing Pump', kW: 1.5, bus: 'msb', seq: 0 },
@@ -106,6 +107,8 @@ export const MOTORS = {
   dsp: { name: 'Deck Water Seal Pump', kW: 2.2, bus: 'msb', seq: 26 },
   chp1: { name: 'No.1 Cargo Hydraulic Power Pack', kW: 280, bus: 'msb', seq: 0, ne: 2 },
   chp2: { name: 'No.2 Cargo Hydraulic Power Pack', kW: 280, bus: 'msb', seq: 0, ne: 2 },
+  bt: { name: 'Bow Thruster', kW: 1000, bus: 'msb', seq: 0 },                       // autotransformer start, load limited by the power management (thruster.js)
+  btp: { name: 'Bow Thruster Hydraulic Pump', kW: 5.5, bus: 'msb', seq: 0 },
   accp: { name: 'Air Conditioning Compressor', kW: 60, bus: 'msb', seq: 0, ne: 1 },
   acf: { name: 'Air Conditioning Supply Fan', kW: 5.5, bus: 'msb', seq: 22 },
   refc1: { name: 'No.1 Provision Ref. Compressor', kW: 11, bus: 'msb', seq: 25, ne: 2 },

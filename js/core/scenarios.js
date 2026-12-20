@@ -18,6 +18,7 @@ import { pSat } from './props.js';
 import { tankInUse } from '../models/shaft.js';
 import { TCM } from '../models/mainengine.js';
 import { FM } from '../models/firemain.js';
+import { SECTIONS } from '../models/watermist.js';
 
 const run = (s) => s.mec.state === 'run';
 const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
@@ -219,12 +220,12 @@ export const SCENARIOS = [
   {
     id: 'erfire', title: '11. Engine room fire', level: 'Management', ic: 'sea', minutes: 25, stcw: 'A-III/2 · emergency procedures',
     brief: 'Sea passage. A fire will be detected in the purifier room. Attempt first-response extinguishing; if the fire is not controlled, prepare and release the fixed CO2 system: stop ventilation, close the quick-closing valves, stop the main engine on bridge agreement, muster and release.',
-    hints: ['A small fire can be attacked with the local water-mist system and the fire pump.', 'CO2 is only effective with ventilation stopped and fuel shut off.', 'Expect a black-out after the quick-closing valves are tripped: the emergency generator supplies the emergency fire pump.'],
+    hints: ['A small fire can be attacked with the local water-mist system (page "Local water mist", section of the fuel separators) and the fire pump.', 'CO2 is only effective with ventilation stopped and fuel shut off.', 'Expect a black-out after the quick-closing valves are tripped: the emergency generator supplies the emergency fire pump.'],
     events: [{ at: 120, run: fault('fire_er') }, { at: 300, run: msg('Bridge: reduce to STOP when ready, crew mustering.') }, { at: 300, run: order(4) }],
     diag: ['fire_er'],
     tasks: [
       { text: 'Fire pump started, fire main pressurised', pts: 15, from: 120, within: 180, check: (s) => s.fire.fmP > 5 },
-      { text: 'Local water mist released in the purifier room', pts: 10, from: 120, within: 180, check: (s) => s.fire.mist },
+      { text: 'Local water mist released on the fuel separators (purifier room)', pts: 10, from: 120, within: 180, check: (s) => !!(s.wm.rel.pur || s.wm.hand.pur) },
       { text: 'Purifiers and fuel transfer stopped', pts: 10, from: 120, check: (s) => !s.m.hpur1.on && !s.m.hpur2.on && !s.m.ftp.on },
       { text: 'Fire extinguished', pts: 35, from: 120, check: (s) => s.fire.out === 1 || (s.t > 200 && s.fire.er === 0 && !s.f.fire_er) },
       { text: 'If CO2 was released: ventilation stopped and quick-closing valves tripped first', pts: 20, maintain: true, check: (s) => !s.fire.co2 || (s.fire.qcv && !s.m.erf1.on && !s.m.erf2.on) },
@@ -290,7 +291,7 @@ export const SCENARIOS = [
     ],
   },
   {
-    id: 'ballast', title: '15. Ballasting through the treatment plant', level: 'Operational', ic: 'inport', minutes: 240, stcw: 'A-III/1 pumping systems · A-III/2 ballast operations · BWM Convention',
+    id: 'ballast', title: '15. Ballasting through the treatment plant', level: 'Operational', ic: 'inport', minutes: 300, stcw: 'A-III/1 pumping systems · A-III/2 ballast operations · BWM Convention',
     brief: 'Alongside, discharging cargo. The chief officer asks for 2000 m³ of ballast in the No.1 and No.2 wing tanks, ship upright. All ballast must pass the treatment plant. Harbour water is muddy. Use time acceleration while the tanks fill.',
     hints: ['Start the treatment plant first: the UV lamps need about two minutes.', 'Line-up: sea suction and "to tanks" open, by-pass shut; open the four wing tank valves, start one pump, then the second when the generator load allows.', 'Watch the list: throttle by closing the valve of the tank that runs ahead.', 'At 2000 m³ stop the pumps, close all valves, stop the treatment plant.'],
     setup: (sim) => { sim.s.bal.cargo = 0.4; },
@@ -1447,6 +1448,94 @@ export const SCENARIOS = [
       { text: 'Both power packs running, each last started in star-delta', pts: 20, from: 120, check: (s) => s.m.chp1.on && s.m.chp2.on && s.m.chp1.sm === 1 && s.m.chp2.sm === 1 },
       { text: 'Busbar voltage never below 85 % (a dip of at most 15 %)', pts: 15, maintain: true, check: (s) => !(s.el.ms && s.el.ms.vLow < 0.85) },
       { text: 'No preferential trip of non-essential consumers', pts: 15, maintain: true, check: (s) => s.el.ne1 && s.el.ne2 },
+    ],
+  },
+  {
+    id: 'btarr', title: '56. Arrival: the bow thruster and the power management', level: 'Operational', ic: 'standby', minutes: 40,
+    stcw: 'A-III/1 · operate generators and distribution systems · operate electrical, electronic and control systems · A-III/2 · manage the operation of electrical and electronic control equipment',
+    brief: 'Stand-by for arrival, main engine stopped, waiting for the pilot. Two generators on line, the third on stand-by. The bridge will use the bow thruster (1000 kW) for berthing in about twenty minutes, and the mooring stations will need the deck hydraulics. Make the thruster ready, see that the switchboard can carry it whatever happens, and deal with what goes wrong.',
+    hints: [
+      'Page "Bow thruster": start interlocks, the load limitation and reserve of the power management, the generators on line. The bridge has its own thruster panel.',
+      'The thruster starts only with its hydraulic pump running and the pitch at zero; the power management releases the start when the sets on line can spare its full power.',
+      'Alarm "PMS: bow thruster load limitation not available": the thruster can then take more than the sets on line can carry, and the power management no longer keeps its reserve: it may stop a set the thruster needs.',
+      'With one set lost while the thruster pushes, can the others carry the load? Minimum number of generators on line: page "Main switchboard".',
+      'A tripped generator: find the cause, reset, start and put it back on line (or in AUTO for the power management).',
+    ],
+    setup: (sim) => { const s = sim.s; sim.fault('pms_btlim', 1); s.sg.src = 'hand'; s.sg.helm = 0; s.bt.cmd = 0; },
+    tick: (sim) => { const s = sim.s; if (s.bt.ready) s.scn.btUsed = 1; },
+    events: [
+      { at: 60, run: msg('Bridge: pilot boarding in twenty minutes. Make the bow thruster ready, please. We will use it for berthing.') },
+      { at: 300, run: (sim) => { sim.set('deck.op', 'anchor', null); sim.log('BRIDGE Chief officer: stations manned fore and aft, anchors cleared away. Both deck hydraulic pumps, please.', 'msg'); } },
+      { at: 1200, run: (sim) => { const s = sim.s; if (s.m.bt.on) { s.bt.cmd = 0.5; sim.log('BRIDGE Bow thruster stbd 50', 'bridge'); } else sim.log('BRIDGE Bridge: the bow thruster is not running! We need it now.', 'msg'); } },
+      { at: 1230, run: (sim) => { const s = sim.s, g = s.el.gen; const i = g[1].cb ? 1 : [2, 0].find((k) => g[k].cb); if (i === undefined) return; s.scn.tripI = i; g[i].trip = 'Engine shut-down (fault)'; sim.log(`EVENT  DG${i + 1} shut down by its safety system (fault since cleared)`, 'alarm'); } },
+      { at: 1320, run: (sim) => { const s = sim.s; if (s.m.bt.on) { s.bt.cmd = -0.7; sim.log('BRIDGE Bow thruster port 70', 'bridge'); } } },
+      { at: 1500, run: (sim) => { const s = sim.s; s.bt.cmd = 0; sim.set('deck.op', 'idle', null); sim.log('BRIDGE Bow thruster zero. All fast fore and aft: thruster and deck machinery no longer required.', 'msg'); } },
+    ],
+    diag: ['pms_btlim'],
+    tasks: [
+      { text: 'Bow thruster ready before the bridge needs it (20 minutes)', pts: 15, from: 0, within: 1200, check: (s) => s.bt.ready },
+      { text: 'Both deck hydraulic pumps running within 5 minutes of the request', pts: 10, from: 300, within: 300, check: (s) => s.m.dhp1.on && s.m.dhp2.on },
+      { text: 'Load limitation of the power management repaired', pts: 15, check: (s) => !s.f.pms_btlim && s.mt.hist.some((r) => r.id === 'pmsbtlim' && r.res === 'done') },
+      { text: 'While the thruster runs without its load limitation, three generators on line (one set may be lost)', pts: 15, maintain: true, check: (s) => !s.m.bt.on || s.bt.pmsOk || s.el.gen.filter((g) => g.cb).length >= 3 },
+      { text: 'No black-out and no preferential trip during the arrival', pts: 20, maintain: true, check: (s) => s.el.bus.live && s.el.ne1 && s.el.ne2 },
+      { text: 'Tripped generator reset and back on line within 10 minutes', pts: 15, from: 1230, within: 600, check: (s) => s.scn.tripI !== undefined && !!s.el.gen[s.scn.tripI].cb && !s.el.gen[s.scn.tripI].trip },
+      { text: 'Thruster and its hydraulic pump stopped when no longer required', pts: 10, from: 1500, within: 600, check: (s) => !!s.scn.btUsed && !s.m.bt.on && !s.m.btp.on && s.el.bus.live },
+    ],
+  },
+  {
+    id: 'wmdg', title: '57. Unattended machinery space at night: fire on a generator engine', level: 'Operational / Management', ic: 'sea', minutes: 30,
+    stcw: 'A-III/1 · maintain a safe engineering watch · respond to emergencies · operate generators and distribution systems · A-III/2 · maintain the operational condition of fire-fighting systems · detect and identify the cause of machinery malfunctions',
+    brief: 'Night at sea. The machinery space is unattended (UMS) and the local water mist release is in AUTOMATIC. Generator engine 1 carries the switchboard, 2 and 3 are on stand-by. You are the duty engineer called by the alarms. Deal with what you find: the fire, the electrical supply and the local water mist system. Keep the switchboard supplied, and do not use the CO₂ system if the fire can be fought without it.',
+    hints: [
+      'Page "Local water mist": the flame and smoke detector of every section, the state of each section valve, the pump unit. A section is released when both of its detectors are in alarm.',
+      'Released, but the section valve stays shut (alarm "section valve not open"): open it with its lever at the valve (OPEN / SHUT). The mist works only on a small fire: do it at once.',
+      'Cut the fuel at its source: the burning engine feeds the fire through its own fuel pump. Put a stand-by generator on the switchboard first, then stop generator engine 1 and take it out of the automatic start of the power management (MANUAL) so that it is not started again.',
+      'Keep the mist on until the seat of the fire has cooled. Then stop the section, shut the lever, stop the main pump and see the system back in AUTOMATIC with its stand-by pressure.',
+    ],
+    setup: (sim) => { const s = sim.s; s.watch.ums = 1; s.wm.auto = 1; sim.fault('wm_sv1', 1); },
+    events: [
+      { at: 120, run: fault('fire_dg') },
+      { at: 160, run: msg('Bridge: fire alarm on the bridge panel, engine room generator flat. Duty engineer, report please.') },
+      { at: 600, run: (sim) => { const x = sim.s.fire; sim.log(`BRIDGE Master: ${x.out ? 'good. Keep a watch on the seat and report when the plant is back to normal.' : 'the fire is not out. Muster the crew; prepare the CO2 system, but do not release without my order.'}`, 'msg'); } },
+    ],
+    diag: ['wm_sv1'],
+    tasks: [
+      { text: 'Generator engine 1 section discharging within 2 minutes of the fire (section valve opened by its lever)', pts: 20, from: 120, within: 120, check: (s) => s.wm.open.dg1 > 0.9 && s.wm.q.dg1 > 5 },
+      { text: 'Fire put out', pts: 20, from: 120, check: (s) => s.fire.out === 1 && !s.f.fire_dg },
+      { text: 'Generator engine 1 stopped and out of the automatic start within 10 minutes', pts: 10, from: 120, within: 600, check: (s) => s.el.gen[0].phase === 'stop' && s.el.gen[0].mode !== 'auto' },
+      { text: 'No black-out: the switchboard supplied throughout', pts: 15, maintain: true, check: (s) => s.el.bus.live },
+      { text: 'CO₂ system not released', pts: 10, maintain: true, check: (s) => !s.fire.used && !s.fire.dis },
+      { text: 'Mist kept on until the seat had cooled: no re-ignition', pts: 10, from: 1500, check: (s) => s.fire.out === 1 && !s.fire.reflash },
+      { text: 'Local water mist back in stand-by: sections shut, main pump stopped, AUTOMATIC, stand-by pressure', pts: 10, from: 600, check: (s) => s.fire.out === 1 && SECTIONS.every((c) => !s.wm.rel[c.id] && !s.wm.hand[c.id]) && !s.m.wmp.on && !!s.wm.auto && s.wm.p >= 20 },
+    ],
+  },
+  {
+    id: 'deballast', title: '58. De-ballasting through the treatment plant: stripping and the D-2 standard', level: 'Operational / Management', ic: 'inport', minutes: 300,
+    stcw: 'A-III/1 · operate pumping systems · A-III/2 · ballast operations · BWM Convention regulation D-2 and the Ballast Water Record Book',
+    brief: 'Alongside, loading cargo. No.1 wing tanks hold 800 m³ each of coastal ballast; the chief officer wants them empty and stripped for the cargo, the ship upright and not more than 3 m by the stern. The port requires the discharge to meet regulation D-2: fewer than 10 organisms of 50 µm and more per m³. Discharge through the treatment plant; strip what the pumps leave with the eductor on the fire main. Use time acceleration while the tanks empty.',
+    hints: [
+      'Treatment plant first: lamps on, READY after about two minutes. Line-up for the discharge: tank suction and overboard open, sea suction and "to tanks" shut, by-pass shut; the two No.1 tank valves, then the pumps.',
+      'A ballast pump that draws air is air-bound and gives nothing: stop it. A trim by the stern (aft peak) brings the water to the bellmouths at the aft end of the tanks; what is left goes out with the eductor: fire pump running, driving water and eductor suction open. Lamps off while no water passes the reactor: without flow it heats up and trips.',
+      'A UV lamp fails: the intensity falls and the controller holds the flow at what the dose allows. Renew the lamp (the plant stopped for the job) or carry on at the lower flow; never the by-pass.',
+      'Page "Ballast water treatment plant": the organisms in each tank and after the reactor, what the discharge has carried, the log of the operation for the Ballast Water Record Book.',
+    ],
+    setup: (sim) => { const s = sim.s, b = s.bal; b.cargo = 0.3; for (const [id, v, c] of [['w1p', 800, 60], ['w1s', 800, 60], ['w2p', 300, 5], ['w2s', 300, 5], ['apt', 120, 5], ['fpt', 60, 5]]) { b.t[id] = v; b.c[id] = c; b.u[id] = 0.86; b.ex[id] = 0; } b.treated = 0; b.untreated = 0; b.ovbBad = 0; b.dis = { vol: 0, org: 0 }; b.cDis = 0; b.ops = []; b.op = 0; b.airT = 0; },
+    events: [
+      { at: 20, run: msg('Chief officer: No.1 wing tanks empty and stripped for the cargo, please. Keep her upright and not more than 3 m by the stern. The port wants D-2 on the discharge.') },
+      { at: 2400, run: fault('bwts_lamp') },
+      { at: 2460, run: msg('Chief officer: there is an alarm from your treatment plant. Are we still discharging within the rules?') },
+    ],
+    diag: ['bwts_lamp'],
+    tasks: [
+      { text: 'Treatment plant READY before the discharge began', pts: 10, check: (s) => !!s.bal.ready && s.bal.dis.vol < 10 },
+      { text: 'Discharging through the plant with a pump running, by-pass shut', pts: 10, check: (s) => s.bal.dir < 0 && s.bal.flow > 300 && !s.v.balByp },
+      { text: 'No.1 wing tanks pumped down below 160 m³ each', pts: 20, check: (s) => s.bal.t.w1p < 160 && s.bal.t.w1s < 160 },
+      { text: 'Stripped with the eductor: both below 15 m³', pts: 15, check: (s) => s.bal.t.w1p < 15 && s.bal.t.w1s < 15 },
+      { text: 'Nothing discharged untreated (less than 20 m³ by-passed or below the dose)', pts: 15, maintain: true, check: (s) => s.bal.ovbBad < 20 },
+      { text: 'Discharge within regulation D-2: fewer than 10 organisms per m³ over the operation', pts: 10, check: (s) => s.bal.t.w1p < 15 && s.bal.t.w1s < 15 && s.bal.dis.vol > 1200 && s.bal.cDis < 10 },
+      { text: 'Pumps not run air-bound for more than 3 minutes', pts: 5, maintain: true, check: (s) => s.bal.airT < 180 },
+      { text: 'List within 1.5 degrees, trim not more than 3 m by the stern', pts: 10, maintain: true, check: (s) => Math.abs(s.bal.heel) < 1.5 && s.bal.trim <= 3 },
+      { text: 'Secured: pumps stopped, eductor and overboard shut, plant stopped and flushed', pts: 5, check: (s) => s.bal.t.w1p < 15 && s.bal.t.w1s < 15 && !s.m.bap1.on && !s.m.bap2.on && !s.v.balEdr && !s.v.balOvb && !s.m.bwts.on && s.bal.flushed === 1 && s.bal.treated > 100 },
     ],
   },
 ];

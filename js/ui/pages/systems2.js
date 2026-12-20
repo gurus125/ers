@@ -3,6 +3,7 @@ import { Mimic } from '../svg.js';
 import { fmt, clamp } from '../../core/util.js';
 import { tSat } from '../../core/props.js';
 import { WASTE } from '../../models/aux.js';
+import { SECTIONS } from '../../models/watermist.js';
 
 const tog = (m, x, y, w, h, label, path, o = {}) =>
   m.button(x, y, w, h, label, () => m.sim.set(path, m.sim.get(path) ? 0 : 1, o.name || label.replace('\n', ' ')), { active: (s) => m.sim.get(path), color: o.color || 'green' });
@@ -199,8 +200,7 @@ export function safety(host, ui) {
   m.bar(80, 200, 400, 18, { horiz: true, min: 0, max: 1, fn: (s) => s.fire.er, cls: 'o', warn: (s) => s.fire.er > 0.45 });
   m.pump(110, 290, 'firep', { label: 'Fire & GS pump', r: 22, ly: 40 }); m.pump(260, 290, 'efp', { label: 'Emergency fire pump (ESB)', r: 22, ly: 40 });
   m.val(380, 275, { label: 'Fire main pressure', fn: (s) => s.fire.fmP, unit: 'bar', w: 120 });
-  tog(m, 80, 380, 96, 44, 'WATER MIST\npurifier room', 'fire.mist', { color: 'blue', name: 'Local water mist release, purifier room' });
-  tog(m, 184, 380, 96, 44, 'WATER MIST\ngenerators', 'fire.mistDg', { color: 'blue', name: 'Local water mist release, generator flat' });
+  m.button(80, 380, 200, 44, 'LOCAL WATER MIST\n(page Local water mist)', () => ui.go('wmist'), { active: (s) => !!s.wm && SECTIONS.some((c) => s.wm.open[c.id] > 0.5), color: 'blue' });
   m.button(300, 380, 200, 44, 'QUICK-CLOSING VALVES\nTRIP', () => ui.confirm('Trip all fuel tank quick-closing valves?', () => sim.set('fire.qcv', 1, 'Quick-closing valves tripped')), { active: (s) => s.fire.qcv, color: 'red', cls: 'danger' });
   m.button(520, 380, 200, 44, 'RESET QUICK-CLOSING\nVALVES', () => { sim.set('fire.qcv', 0, 'Quick-closing valves reset'); ['qcSett', 'qcServ', 'qcDo'].forEach((v) => sim.set('v.' + v, 1, null)); });
   m.button(80, 440, 200, 44, 'STOP ER VENTILATION', () => { sim.motor('erf1', 'stop'); sim.motor('erf2', 'stop'); }, { active: (s) => !s.m.erf1.on && !s.m.erf2.on, color: 'amber' });

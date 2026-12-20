@@ -7,6 +7,9 @@ import { sewage } from './pages/sewage.js';
 import { erfire } from './pages/erfire.js';
 import { ervent } from './pages/ervent.js';
 import { mstart } from './pages/mstart.js';
+import { thruster } from './pages/thruster.js';
+import { watermist } from './pages/watermist.js';
+import { bwts } from './pages/bwts.js';
 import { msb, esb } from './pages/power.js';
 import { session, alarms, trends, eventLog, instructor, assess, help, logbook } from './pages/info.js';
 import { sgtg, ballast, bunker } from './pages/systems3.js';
@@ -72,6 +75,7 @@ export const PAGES = [
   P('dglocal', 'Electrical', 'Generator engines (local)', dglocal),
   P('eltest', 'Electrical', 'Insulation & protection', eltest),
   P('mstart', 'Electrical', 'Motor starting & heavy consumers', mstart, ['ELEC']),
+  P('thruster', 'Electrical', 'Bow thruster', thruster, ['ELEC']),
   P('cooling', 'Systems', 'SW & LT cooling', cooling, ['COOL']),
   P('coolers', 'Systems', 'Central coolers & sea water', coolers, ['COOL']),
   P('jacket', 'Systems', 'Jacket water & FWG', jacket),
@@ -99,11 +103,13 @@ export const PAGES = [
   P('sewage', 'Systems', 'Sewage treatment plant: chambers, dosing, holding tank, sample', sewage, ['AUX']),
   P('incin', 'Systems', 'Incinerator: waste oil tank, furnace, flue gas', incin, ['AUX']),
   P('ballast', 'Systems', 'Ballast & water treatment', ballast),
+  P('bwts', 'Systems', 'Ballast water treatment plant: filter, UV reactor, record', bwts),
   P('bunker', 'Systems', 'Bunkering & deck machinery', bunker),
   P('igs', 'Systems', 'Inert gas & cargo discharge', inertgas),
   P('emis', 'Systems', 'Exhaust gas cleaning', emission),
   P('safety', 'Systems', 'Fire & refrigeration', safety, ['FIRE']),
   P('erfire', 'Systems', 'Engine room fire: detection, boundary, CO₂', erfire, ['FIRE']),
+  P('wmist', 'Systems', 'Local water mist: pump unit, sections, release', watermist, ['FIRE']),
   P('ervent', 'Systems', 'Engine room ventilation and heat balance', ervent, ['AUX']),
   P('firemain', 'Systems', 'Fire main & emergency fire pump', firemain, ['FIRE']),
   P('hvac', 'Systems', 'Air conditioning', hvac, ['AC']),

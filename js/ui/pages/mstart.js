@@ -7,7 +7,7 @@ import { MS, motorKva } from '../../models/motorstart.js';
 import { EL } from '../../models/electrical.js';
 import { fmt } from '../../core/util.js';
 
-const ROWS = ['chp1', 'chp2', 'bap1', 'bap2', 'lop1', 'lop2', 'dhp1', 'dhp2', 'firep', 'swp1', 'swp2', 'accp'];
+const ROWS = ['bt', 'chp1', 'chp2', 'bap1', 'bap2', 'lop1', 'lop2', 'dhp1', 'dhp2', 'firep', 'swp1', 'swp2'];
 
 export function mstart(host, ui) {
   const m = new Mimic(host, ui), sim = ui.sim;
@@ -22,14 +22,14 @@ export function mstart(host, ui) {
     if (q.trip) return 'TRIPPED';
     if (q.hcw) return 'WAITING FOR POWER';
     if (!q.on) return q.cmd ? 'starting…' : 'stopped';
-    if (q.ru) return q.ys ? 'STAR' : q.tRu > 3 ? 'NOT AT SPEED' : 'running up';
+    if (q.ru) return q.ys ? (q.sm === 2 ? 'AUTOTRANSF.' : 'STAR') : q.tRu > 3 ? 'NOT AT SPEED' : 'running up';
     return 'running';
   };
   ROWS.forEach((id, k) => {
     const y = 156 + k * 28, D = MOTORS[id];
     m.pump(X[0] + 10, y - 5, id, { sym: 'M', r: 10 });
     m.text(X[0] + 28, y, D.name.replace('Main ', '').replace('Cargo Hydraulic Power Pack', 'cargo hydraulic pack'), { cls: 'devlabel' });
-    m.text(X[1], y, `${D.kW} · ${MS.starter[id] === 'yd' ? 'star-delta' : 'direct'}${MS.heavy[id] ? ' · HC' : ''}`, { cls: 'gnum' });
+    m.text(X[1], y, `${D.kW} · ${MS.starter[id] === 'yd' ? 'star-delta' : MS.starter[id] === 'at' ? 'autotransf.' : 'direct'}${MS.heavy[id] ? ' · HC' : ''}`, { cls: 'gnum' });
     m.dyn(X[2], y, (s) => state(s, id), { cls: 'gnum' });
     m.bar(X[3], y - 10, 80, 10, { horiz: true, min: 0, max: 1, fn: (s) => s.m[id].n || 0 });
     m.dyn(X[4], y, (s) => (s.m[id].on ? `${fmt(s.m[id].ist || 0, 1)} × In` : ''), { cls: 'gnum' });
@@ -68,8 +68,8 @@ export function mstart(host, ui) {
   m.val(200, 580, { label: 'Capacity', fn: cap, unit: 'kW', dec: 0, w: 120 });
   m.val(340, 580, { label: 'Load', fn: (s) => s.el.bus.p, unit: 'kW', dec: 0, w: 120 });
   m.val(480, 580, { label: 'Available (90 %)', fn: (s) => cap(s) * 0.9 - s.el.bus.p, unit: 'kW', dec: 0, w: 150 });
-  ['chp1', 'chp2'].forEach((id, k) => {
-    const y = 650 + k * 34;
+  ['chp1', 'chp2', 'bt'].forEach((id, k) => {
+    const y = 640 + k * 28;
     m.text(40, y, `${MOTORS[id].name}: needs ${fmt((MOTORS[id].kW / 0.9) * MS.margin, 0)} kW`, { cls: 'devlabel' });
     m.dyn(420, y, (s) => { const q = s.m[id]; return q.hcw ? `waiting ${fmt(q.hcT || 0, 0)} s for power` : q.on ? 'running' : q.trip ? 'tripped' : 'stopped'; }, { cls: 'gnum' });
     m.lamp(640, y - 4, { label: 'REQUEST', color: 'amber', fn: (s) => !!s.m[id].hcw });

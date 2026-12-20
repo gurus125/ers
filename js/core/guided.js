@@ -19,6 +19,7 @@ import { bpe } from '../models/fwg.js';
 import { pSat } from './props.js';
 import { TG_STOP } from './plant.js';
 import { EG } from '../models/economiser.js';
+import { SECTIONS } from '../models/watermist.js';
 const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
 const stby = (s, a, b) => (s.m[a].on && s.m[b].stby) || (s.m[b].on && s.m[a].stby);
 const al = (s, tag) => !!(s.al.st[tag] && s.al.st[tag].a);
@@ -688,6 +689,57 @@ export const GUIDES = [
       { text: 'Drain receiver 1 until only air comes, then shut the drain', page: 'compressor', done: (s) => s.air.w1 < 0.05 && !s.v.airRec1Drn },
       { text: 'Drain receiver 2 in the same way', page: 'compressor', done: (s) => s.air.w2 < 0.05 && !s.v.airRec2Drn },
       { text: 'Starting air above 25 bar', page: 'compressor', keep: true, done: (s) => s.air.pMain > 25 },
+    ],
+  },
+  {
+    id: 'btready', ic: 'standby', title: 'Bow thruster: making it ready for manoeuvring and handing it over to the bridge',
+    situation: 'Stand-by for arrival, main engine stopped. Two generators on line, the third on stand-by. The bridge will want the bow thruster in a quarter of an hour.',
+    prepare: (sim) => { const s = sim.s; s.sg.src = 'hand'; s.sg.helm = 0; s.bt.cmd = 0; },
+    intro: 'The thruster motor is started with the blades at zero pitch, so that it runs up against little more than the friction of the propeller in the water; the hydraulic pump of the pitch system is started first, because the start is not allowed without its pressure and the pitch at zero. A thruster of 1000 kW is a heavy consumer: the power management holds its start until the sets on line can spare its full power, and brings in the stand-by set first. The start on the autotransformer still draws more than twice the rated current: watch the busbar. With the lever at zero the motor takes about an eighth of its power; more than that means the blades are not at zero, whatever the indicator says. The load limitation of the power management must be in service before the bridge uses the thruster: it is what takes the pitch back when a generator is lost. The test with the bridge is a short order to each side, watching the indicated pitch follow; then the lever goes back to zero and the thruster is handed over.',
+    steps: [
+      { text: 'Hydraulic pump started: pressure above 30 bar, pitch indicated at zero', page: 'thruster', done: (s) => !!s.m.btp.on && s.bt.hyd > 30 && Math.abs(s.bt.ind) <= 0.03 },
+      { text: 'Thruster ordered started: the power management brings in the stand-by set before it releases the start', page: 'thruster', once: true, done: (s) => !!s.m.bt.on && s.el.gen.filter((g) => g.cb).length >= 3 },
+      { text: 'Motor at speed: change-over from the autotransformer, READY lamp', page: 'thruster', done: (s) => s.bt.ready === 1 },
+      { text: 'Lever at zero: the motor takes about an eighth of its power (blades really at zero)', page: 'thruster', once: true, done: (s) => s.bt.ready === 1 && Math.abs(s.bt.cmd) < 0.01 && s.bt.p < 160 },
+      { text: 'Load limitation of the power management in service', page: 'thruster', once: true, done: (s) => s.bt.ready === 1 && s.bt.pmsOk === 1 },
+      { text: 'Test with the bridge: a short order to starboard, the indicated pitch follows', page: 'thruster', done: (s) => s.bt.ready === 1 && (s.bt.sides & 1) === 1 },
+      { text: 'The same to port', page: 'thruster', done: (s) => s.bt.ready === 1 && (s.bt.sides & 2) === 2 },
+      { text: 'Lever back at zero after the test: thruster ready and handed over to the bridge', page: 'thruster', done: (s) => s.bt.ready === 1 && s.bt.sides === 3 && Math.abs(s.bt.cmd) < 0.01 && Math.abs(s.bt.ind) < 0.03 },
+      { text: 'No black-out and no preferential trip', page: 'msb', keep: true, done: (s) => s.el.bus.live && s.el.ne1 && s.el.ne2 },
+    ],
+  },
+  {
+    id: 'wmtest', ic: 'sea', title: 'Local water mist: weekly test of the pump unit, then AUTOMATIC for the night',
+    situation: 'At sea, the machinery space manned, the local water mist release in MANUAL. The weekly test of the pump unit is due before the engine room is left unattended for the night.',
+    prepare: (sim) => { const w = sim.s.wm; w.auto = 0; w.test = 0; for (const id of Object.keys(w.rel)) { w.rel[id] = 0; w.hand[id] = 0; } },
+    intro: 'The test proves that the pump unit starts by itself when the pressure in its pipes falls, as it does when a section valve opens, and that it reaches its set pressure, without wetting any machinery: the test valve lets the water out through an orifice back into the break tank. First the stand-by condition: the small stand-by pump keeps 20 to 25 bar in the pipes up to the section valves, the break tank is full and its fresh water supply open. With the test valve open the pressure falls, the stand-by pump cannot keep up, and the main pump starts on its pressure switch below 15 bar; the unloading valve then holds 120 bar. The main pump runs until it is stopped by hand: shut the test valve, stop the pump, and the relief valve brings the pipes back to about 30 bar. Before the space is left unattended the release goes to AUTOMATIC, so that the flame and smoke detectors of a section release it by themselves.',
+    steps: [
+      { text: 'Stand-by condition: 20 to 25 bar, break tank full, fresh water supply open, main pump stopped', page: 'wmist', once: true, done: (s) => s.wm.p >= 19 && s.wm.p <= 26 && s.wm.bt > 90 && !!s.wm.fw && !s.m.wmp.on },
+      { text: 'Test valve opened: the pressure falls and the stand-by pump starts', page: 'wmist', once: true, done: (s) => !!s.wm.test && !!s.m.wmjp.on },
+      { text: 'The main pump starts on its pressure switch below 15 bar', page: 'wmist', once: true, done: (s) => !!s.wm.test && !!s.m.wmp.on },
+      { text: 'Pressure up to the unloading valve: about 120 bar with the test valve open', page: 'wmist', once: true, done: (s) => !!s.wm.test && !!s.m.wmp.on && s.wm.p > 110 },
+      { text: 'Test valve shut: the main pump runs on, unloaded', page: 'wmist', once: true, done: (s) => !s.wm.test && !!s.m.wmp.on && s.wm.p > 110 },
+      { text: 'Main pump stopped by hand: the relief valve brings the pipes back to about 30 bar', page: 'wmist', once: true, done: (s) => !s.wm.test && !s.m.wmp.on && s.wm.p > 27 && s.wm.p < 33 },
+      { text: 'Release in AUTOMATIC: ready for the unattended machinery space', page: 'wmist', done: (s) => !!s.wm.auto && !s.wm.test && !s.m.wmp.on && s.wm.p >= 20 },
+      { text: 'No section released: every section valve shut', page: 'wmist', keep: true, done: (s) => SECTIONS.every((c) => s.wm.open[c.id] < 0.05) },
+    ],
+  },
+  {
+    id: 'bwtsop', ic: 'inport', title: 'Ballast water treatment plant: start-up, uptake through the plant, shut-down and flush',
+    situation: 'In port, the plant stopped and flushed after its last use; No.1 wing tanks hold 300 m³ each.',
+    prepare: (sim) => { const b = sim.s.bal; b.t.w1p = 300; b.t.w1s = 300; b.treated = 0; b.untreated = 0; b.flushed = 1; b.flush = 0; b.ops = []; b.op = 0; sim.s.v.balByp = 0; },
+    intro: 'The plant treats on the uptake (filter and UV) and again on the discharge (UV). The lamps need about two minutes to reach their intensity; the flow control valve stays shut until the plant is READY and then holds the flow at what the dose allows, so the pumps deliver less in dark harbour water. After use the reactor is flushed with fresh water: it cools the lamps for the next start and keeps the quartz sleeves clean.',
+    steps: [
+      { text: 'UV lamps switched on (page "Ballast water treatment plant")', page: 'bwts', once: true, done: (s) => !!s.m.bwts.on },
+      { text: 'Plant READY: lamps at their intensity, the flow control valve released', page: 'bwts', once: true, done: (s) => !!s.bal.ready },
+      { text: 'Line-up for the uptake: sea suction and "to tanks" open; tank suction, overboard and by-pass shut', page: 'ballast', once: true, done: (s) => !!s.v.balSea && !!s.v.balDis && !s.v.balSuc && !s.v.balOvb && !s.v.balByp },
+      { text: 'No.1 wing tank valves open, port and starboard', page: 'ballast', once: true, done: (s) => !!s.v.bal_w1p && !!s.v.bal_w1s },
+      { text: 'One ballast pump started: flow through the plant, dose at least the type-approved one', page: 'ballast', once: true, done: (s) => (!!s.m.bap1.on || !!s.m.bap2.on) && s.bal.dir > 0 && s.bal.flow > 300 && s.bal.doseM >= 0.95 },
+      { text: '200 m³ taken into each No.1 wing tank', page: 'ballast', once: true, done: (s) => s.bal.t.w1p >= 500 && s.bal.t.w1s >= 500 },
+      { text: 'Pump stopped; tank valves, sea suction and "to tanks" shut', page: 'ballast', once: true, done: (s) => s.bal.treated > 100 && !s.m.bap1.on && !s.m.bap2.on && !s.v.bal_w1p && !s.v.bal_w1s && !s.v.balSea && !s.v.balDis },
+      { text: 'UV lamps switched off', page: 'bwts', once: true, done: (s) => s.bal.treated > 100 && !s.m.bwts.on },
+      { text: 'Reactor flushed with fresh water (five minutes)', page: 'bwts', done: (s) => s.bal.treated > 100 && !s.m.bwts.on && s.bal.flush === 0 && s.bal.flushed === 1 },
+      { text: 'Nothing recorded as NOT treated', page: 'bwts', keep: true, done: (s) => s.bal.untreated < 1 },
     ],
   },
 ];

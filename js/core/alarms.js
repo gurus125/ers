@@ -22,6 +22,7 @@ import { CMP } from '../models/compressor.js';
 import { FWG } from '../models/fwg.js';
 import { BLR } from '../models/boiler.js';
 import { SG } from '../models/steering.js';
+import { BT } from '../models/thruster.js';
 import { HPS } from '../models/hps.js';
 import { SFT } from '../models/shaft.js';
 import { EG } from '../models/economiser.js';
@@ -31,6 +32,7 @@ import { EMG } from '../models/emgen.js';
 import { INC } from '../models/incin.js';
 import { STP } from '../models/sewage.js';
 import { ERF } from '../models/erfire.js';
+import { WM, SECTIONS } from '../models/watermist.js';
 import { ERV } from '../models/ervent.js';
 const A = [];
 const def = (tag, text, grp, fn, type, lim, dly = 2, inh = null, act = '') => A.push({ tag, text, grp, fn, type, lim, dly, inh, act });
@@ -188,7 +190,11 @@ def('EL-VL', 'Main bus voltage low', 'ELEC', (s) => s.el.bus.v * 450, 'lo', 425,
 def('EL-VH', 'Main bus voltage high', 'ELEC', (s) => s.el.bus.v * 450, 'hi', 475, 3, (s) => !bus(s));
 def('EL-LOAD', 'Generator load high', 'ELEC', (s) => (s.el.bus.cap ? (s.el.bus.p / s.el.bus.cap) * 100 : 0), 'hi', 90, 5);
 def('EL-PREF', 'Preferential trip - non-essential consumers tripped', 'ELEC', (s) => (s.el.ne1 && s.el.ne2 ? 0 : 1), 'on', 1, 0);
-def('PMS-HC', 'Heavy consumer start request waiting for power', 'ELEC', (s) => (s.m.chp1.hcw || s.m.chp2.hcw ? 1 : 0), 'on', 1, 60);
+def('PMS-HC', 'Heavy consumer start request waiting for power', 'ELEC', (s) => (s.m.chp1.hcw || s.m.chp2.hcw || s.m.bt.hcw ? 1 : 0), 'on', 1, 60);
+def('PMS-BTLIM', 'PMS: bow thruster load limitation not available', 'ELEC', (s) => (s.m.bt.on && s.bt && !s.bt.pmsOk ? 1 : 0), 'on', 1, 5);
+def('BT-LIM', 'Bow thruster pitch limited by the power management', 'ELEC', (s) => (s.bt ? s.bt.limOn : 0), 'on', 1, 10);
+def('BT-HYD', 'Bow thruster pitch hydraulic pressure low', 'AUX', (s) => (s.bt ? s.bt.hyd : 99), 'lo', BT.pHydLow, 5, (s) => !s.m.bt.on && !s.m.btp.on);
+def('BT-TW', 'Bow thruster motor winding temperature high', 'ELEC', (s) => (s.bt ? s.bt.tw : 0), 'hi', BT.twAl, 10);
 def('EL-EDG', 'Emergency generator running', 'ELEC', (s) => (s.el.edg.phase === 'run' ? 1 : 0), 'on', 1, 0);
 def('EL-EDG-FAIL', 'Emergency generator start failure', 'ELEC', (s) => s.el.edg.fail, 'on', 1, 0);
 def('EL-EDG-BATT', 'Emergency generator starting battery voltage low', 'ELEC', (s) => s.el.edg.vb, 'lo', EMG.battAl, 10);
@@ -287,6 +293,14 @@ def('ER-O2-L', 'Engine room atmosphere: oxygen low - do not enter', 'FIRE', (s) 
 def('FM-P-L', 'Fire main pressure low with a fire pump running', 'FIRE', (s) => (s.m.firep.on || s.m.efp.on ? s.fm.pDeck : 99), 'lo', FM.pLow, 45);
 def('EFP-SUC', 'Emergency fire pump: no suction or cavitating', 'FIRE', (s) => (s.m.efp.on && (s.fm.prime < 1 || s.fm.cav) ? 1 : 0), 'on', 1, 45);
 def('FP-TH', 'Fire pump casing temperature high (running without flow)', 'FIRE', (s) => Math.max(s.fm.tFp, s.fm.tEfp), 'hi', FM.tHigh, 10);
+def('WM-REL', 'Local water mist released', 'FIRE', (s) => (s.wm && SECTIONS.some((c) => s.wm.open[c.id] > 0.5) ? 1 : 0), 'on', 1, 0);
+def('WM-PRE', 'Local water mist: one detector of a section in alarm (pre-alarm)', 'FIRE', (s) => (s.wm && SECTIONS.some((c) => !!s.wm.flame[c.id] !== (s.fire.zones[c.zone] === 1)) ? 1 : 0), 'on', 1, 2);
+def('WM-SV', 'Local water mist: section valve not open after release', 'FIRE', (s) => (s.wm && SECTIONS.some((c) => s.wm.rel[c.id] && s.wm.open[c.id] < 0.1) ? 1 : 0), 'on', 1, 5);
+def('WM-PUMP', 'Local water mist: pressure below the start of the main pump, main pump not running', 'FIRE', (s) => (s.wm && s.wm.p < WM.pStart && !s.m.wmp.on ? 1 : 0), 'on', 1, 10);
+def('WM-PLO', 'Local water mist: stand-by pressure low', 'FIRE', (s) => (s.wm ? s.wm.p : 99), 'lo', 18, 30, (s) => !!s.wm && (s.wm.test || SECTIONS.some((c) => s.wm.open[c.id] > 0)));
+def('WM-JOCK', 'Local water mist: stand-by pump starts often (leakage)', 'FIRE', (s) => (s.wm ? s.wm.starts : 0), 'hi', WM.starts, 5);
+def('WM-TANK', 'Local water mist: break tank level low', 'FIRE', (s) => (s.wm ? s.wm.bt : 100), 'lo', 30, 5);
+def('WM-MAN', 'Local water mist release in MANUAL with the machinery space unattended', 'FIRE', (s) => (s.watch && s.watch.ums && s.wm && !s.wm.auto ? 1 : 0), 'on', 1, 10);
 def('ER-TH', 'Engine room temperature high', 'AUX', (s) => s.env.tER, 'hi', 50, 30);
 def('ER-TL', 'Engine room temperature low', 'AUX', (s) => s.env.tER, 'lo', 8, 60, (s) => !s.el.bus.live);
 def('ER-DP-L', 'Engine room under-pressure: air drawn in through casing and doors', 'AUX', (s) => s.erv.dp, 'lo', ERV.dpLow, 30, (s) => !s.m.erf1.on && !s.m.erf2.on);
@@ -305,6 +319,13 @@ def('BAL-TKH', 'Ballast tank level high (98 %)', 'AUX', (s) => (BAL.tanks.some((
 def('BWTS-UV', 'Ballast water treatment: UV intensity low', 'AUX', (s) => (s.bal.flow > 20 && !s.v.balByp && s.bal.uvi < BAL.uvMin ? 1 : 0), 'on', 1, 5);
 def('BWTS-BYP', 'Ballast water treatment plant by-passed', 'AUX', (s) => (s.bal.flow > 20 && s.v.balByp ? 1 : 0), 'on', 1, 2);
 def('BWTS-FDP', 'Ballast water filter differential pressure high', 'AUX', (s) => s.bal.dpF, 'hi', 0.7, 5);
+def('BWTS-DOSE', 'Ballast water treatment: UV dose below the type-approved dose', 'AUX', (s) => (s.bal.flow > 20 && !s.v.balByp && s.bal.doseM > 0 && s.bal.doseM < 0.95 ? 1 : 0), 'on', 1, 10);
+def('BWTS-RDY', 'Ballast water treatment plant not ready: ballast flow held', 'AUX', (s) => ((s.m.bap1.on || s.m.bap2.on) && ((s.v.balSea && s.v.balDis) || (s.v.balSuc && s.v.balOvb)) && !s.v.balByp && !s.bal.ready ? 1 : 0), 'on', 1, 30);
+def('BWTS-TEMP', 'Ballast water treatment: UV reactor temperature high', 'AUX', (s) => s.bal.tR, 'hi', BAL.tWarn, 2);
+def('BWTS-LAMP', 'Ballast water treatment: UV lamp failure', 'AUX', (s) => (s.m.bwts.on && s.f.bwts_lamp ? 1 : 0), 'on', 1, 5);
+def('BWTS-WIPE', 'Ballast water treatment: wiper drive failure', 'AUX', (s) => (s.m.bwts.on && s.f.bwts_wiper ? 1 : 0), 'on', 1, 30);
+def('BAL-SUC', 'Ballast pump suction lost (air drawn from a tank): stop the pump', 'AUX', (s) => ((s.m.bap1.on || s.m.bap2.on) && (s.bal.air > 0.3 || s.bal.bound) ? 1 : 0), 'on', 1, 10);
+def('BAL-OVF', 'Ballast tank overflowing through its air pipe', 'AUX', (s) => (s.bal.ovfQ > 1 ? 1 : 0), 'on', 1, 3);
 def('BK-TKH', 'Fuel bunker tank level high (90 %)', 'FUEL', (s) => Math.max(s.fo.bunkP.vol, s.fo.bunkS.vol) / FO.capBunk, 'hi', 0.9, 2, (s) => s.bk.rate < 1);
 def('BK-TKHH', 'Fuel bunker tank level high-high (95 %)', 'FUEL', (s) => Math.max(s.fo.bunkP.vol, s.fo.bunkS.vol) / FO.capBunk, 'hi', 0.95, 1, (s) => s.bk.rate < 1);
 def('BK-DOH', 'MDO storage tank level high (90 %)', 'FUEL', (s) => s.fo.doStor.vol / FO.capDoStor, 'hi', 0.9, 2, (s) => s.bk.rate < 1);
@@ -376,6 +397,7 @@ export function umsReady(s) {
   }
   if (Math.max(s.blg.wFwd, s.blg.wAftP, s.blg.wAftS) > 0.4) r.push('bilge wells not empty');
   if (s.fire.detect) r.push('fire alarm');
+  if (s.wm && !s.wm.auto) r.push('local water mist not in AUTOMATIC release');
   return r;
 }
 

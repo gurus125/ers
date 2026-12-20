@@ -505,5 +505,29 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   T('engine slowed down but the unit not cut out: the fire keeps burning', !!bad.s.f.scavfire4 && bad.s.me.cyl[3].tScav > 150, `after ten minutes ${bad.s.me.cyl[3].tScav.toFixed(0)} °C at ${bad.s.me.rpm.toFixed(0)} r/min`);
 }
 
+{
+  const g = GUIDE_BY_ID.btready, sim = start(g), s = sim.s;
+  T('bow thruster: stopped, two sets on line, pitch at zero', !s.m.bt.on && !s.m.btp.on && s.el.gen.filter((x) => x.cb).length === 2 && s.bt.ind === 0);
+  const r = follow(sim, 'btready', (x) => {
+    x.motor('btp', 'start'); x.run(10); x.motor('bt', 'start'); until(x, (q) => q.bt.ready === 1, 180, 1); x.run(10);
+    x.set('bt.cmd', 0.3, 'Bow thruster pitch order'); x.run(10); x.set('bt.cmd', -0.3, 'Bow thruster pitch order'); x.run(15); x.set('bt.cmd', 0, 'Bow thruster pitch order'); x.run(10);
+  }); report(r);
+  // done wrongly: the motor ordered before the hydraulic pump
+  const bad = start(g), why = bad.motor('bt', 'start') || '';
+  T('the motor ordered before the hydraulic pump: refused by the start interlock', why === 'hydraulic pump not running' && !bad.s.m.bt.cmd, why);
+}
+
+{
+  const g = GUIDE_BY_ID.wmtest, sim = start(g), s = sim.s;
+  T('local water mist: stand-by pressure, release in MANUAL, pumps stopped', s.wm.p >= 20 && !s.wm.auto && !s.m.wmp.on && !s.m.wmjp.on, `${s.wm.p.toFixed(1)} bar`);
+  const r = follow(sim, 'wmtest', (x) => {
+    x.set('wm.test', 1, 'Test valve of the pump unit opened'); until(x, (q) => q.m.wmp.on && q.wm.p > 115, 120, 1); x.run(10);
+    x.set('wm.test', 0, 'Test valve of the pump unit shut'); x.run(10); x.motor('wmp', 'stop'); x.run(30); x.set('wm.auto', 1, 'Local water mist release AUTOMATIC'); x.run(5);
+  }); report(r);
+  // done wrongly: the test valve shut and the main pump left running
+  const bad = start(g); bad.set('wm.test', 1, 'Test valve opened'); bad.run(60); bad.set('wm.test', 0, 'Test valve shut'); bad.run(600);
+  T('main pump left running after the test: it runs on against the unloading valve until it is stopped', !!bad.s.m.wmp.on && bad.s.wm.p > 110, `${bad.s.wm.p.toFixed(0)} bar after ten minutes`);
+}
+
 console.log(fails ? `\n${fails} check(s) failed` : '\nguided procedures: all checks passed');
 process.exit(fails ? 1 : 0);

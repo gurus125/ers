@@ -173,13 +173,13 @@ test('P-09', 'Table 4-3 items 1.1.7, 1.1.16, 1.1.18', 'Alarm system, alarm log a
 
 test('P-10', 'Table 4-3 item 1.1.1 (ballast control system with water treatment)', 'Ballasting through the treatment plant',
   'In port start the treatment plant, line up sea suction to No.1 port wing tank and run one pump for 20 minutes. Repeat for one minute with the by-pass open.',
-  'About 130–170 m³ are taken, all recorded as treated; the list changes to port; by-passed water is recorded as untreated and raises the by-pass alarm.',
+  'About 180–220 m³ are taken (one pump at the flow the dose allows in harbour water), all recorded as treated; the list changes to port; by-passed water is recorded as untreated and raises the by-pass alarm.',
   'Shows the hydraulic, treatment and hydrostatic parts of the ballast model working together.',
   () => {
     const sim = ic('inport'), s = sim.s; sim.motor('bwts', 'start'); sim.run(150); for (const v of ['balSea', 'balDis', 'bal_w1p']) sim.valve(v, 1); sim.motor('bap1', 'start');
     const v0 = s.bal.t.w1p, h0 = s.bal.heel; sim.run(1200); const dv = s.bal.t.w1p - v0, un = s.bal.untreated, dh = s.bal.heel - h0;
     sim.valve('balByp', 1); sim.run(60);
-    return { pass: dv > 130 && dv < 170 && un < 2 && dh < -0.3 && s.bal.untreated > un + 5 && alarm(s, 'BWTS-BYP'), obs: `${f1(dv)} m³ in 20 min, untreated ${f1(un)} m³, list changed by ${f2(dh)}°; by-pass: ${f1(s.bal.untreated - un)} m³ untreated, alarm ${alarm(s, 'BWTS-BYP') ? 'raised' : 'missing'}` };
+    return { pass: dv > 180 && dv < 220 && un < 2 && dh < -0.3 && s.bal.untreated > un + 5 && alarm(s, 'BWTS-BYP'), obs: `${f1(dv)} m³ in 20 min, untreated ${f1(un)} m³, list changed by ${f2(dh)}°; by-pass: ${f1(s.bal.untreated - un)} m³ untreated, alarm ${alarm(s, 'BWTS-BYP') ? 'raised' : 'missing'}` };
   });
 
 test('P-11', 'Table 4-3 item 1.1.1 (fuel oil bunkering system)', 'Bunkering and overflow protection',
@@ -226,12 +226,12 @@ test('P-13', 'Table 4-3 item 1.1.1 (systems for NOx and SOx reduction: scrubber,
 
 
 test('P-14', 'Table 4-3 items 1.1.8 and 1.1.19 (required for class A and B; provided in addition)', 'Unattended machinery space functions and dead-man alarm',
-  'At sea: check the readiness list for UMS, transfer engine control to the bridge and select UMS. Trip the running main LO pump and leave the alarm unacknowledged, then acknowledge. Separately switch the dead-man alarm on and do not reset it.',
+  'At sea: check the readiness list for UMS, transfer engine control to the bridge, put the local water mist release to AUTOMATIC and select UMS. Trip the running main LO pump and leave the alarm unacknowledged, then acknowledge. Separately switch the dead-man alarm on and do not reset it.',
   'UMS is refused while a condition is missing and accepted when all are met. The unacknowledged alarm calls all engineers after three minutes; acknowledging starts the dead-man timer. The dead-man timer warns after 27 minutes and alarms after 30 minutes.',
   'Functions required by the class rules for periodically unattended machinery spaces; times as commonly set on board.',
   () => {
     const sim = ic('sea'), s = sim.s; sim.ack();
-    const r0 = umsReady(s); sim.set('mec.loc', 'bridge'); const r1 = umsReady(s); sim.set('watch.ums', 1);
+    const r0 = umsReady(s); sim.set('mec.loc', 'bridge'); sim.set('wm.auto', 1); const r1 = umsReady(s); sim.set('watch.ums', 1);
     sim.fault('trip_lop1', 1); sim.run(150); const early = alarm(s, 'WATCH-CALL'); sim.run(60); const called = alarm(s, 'WATCH-CALL');
     sim.ack(); sim.run(2); const dmAuto = s.watch.dm === 1;
     sim.set('watch.dmT', 0); sim.run(1700); const warn = s.watch.warn === 1 && !alarm(s, 'WATCH-DM'); sim.run(120); const dm = alarm(s, 'WATCH-DM');
@@ -1121,6 +1121,85 @@ test('B-38', 'Table 4-3 item 1.1.11 (power management; provided in addition: sta
     const pass = g1 === 1 && fp.iMax > 5 && fp.vMin > 0.9 && fp.vMin < 0.99 && bp.iMax > 1.6 && bp.iMax < 2.6 && gens0 === 1 && hc.held && hc.gens === 2 && hc.on && hc.sm === 1 && hc.vMin > 0.85
       && dol.iMax > 5 && dol.vMin < 0.85 && dol.tBack >= 0 && dol.tBack < 2;
     return { pass: !!pass, obs: `fire pump: ${f1(fp.iMax)} × In, busbar ${f0(fp.vMin * 100)} %; ballast pump in star: ${f1(bp.iMax)} × In, ${f0(bp.vMin * 100)} %; pack held ${f0(hc.t)} s until the stand-by set was on line (${hc.gens} generators), started in ${hc.sm ? 'star-delta' : 'direct'}, busbar ${f0(hc.vMin * 100)} %; direct on one generator: ${f1(dol.iMax)} × In, busbar ${f0(dol.vMin * 100)} %, within 3 % again ${f1(dol.tBack)} s after the run-up` };
+  });
+
+test('B-39', 'Table 4-3 item 1.1.11 (power management; provided in addition: a controllable pitch bow thruster started on an autotransformer, the load limitation and reserve of the power management)', 'Bow thruster: heavy consumer start, load limitation and the loss of a generator',
+  'In port with one generator on line start the hydraulic pump of the bow thruster and order the thruster started; then order full pitch. With two generators on line and the third not on stand-by, put the thruster to full pitch and shut one generator down. On a copy put the load limitation of the power management out of service and repeat.',
+  'The thruster waits while the stand-by generator is started and synchronised, starts on its autotransformer at less than three times its rated current and takes its rated power at full pitch. With one generator lost the load limitation takes the pitch back within about two seconds so that the remaining set carries no more than 95 % of its rating: no preferential trip, no black-out. Without the limitation the remaining set is overloaded and trips: black-out.',
+  'The bow thruster is often the largest consumer on board, and it is used when the ship can least afford a black-out: close to the berth. A watchkeeper must know what the power management does for the thruster, recognise when it cannot, and keep enough generators on line. The thruster data are typical of the size; the other figures are the simulator\'s own.',
+  () => {
+    const ready = (sim) => { const s = sim.s, r = { iMax: 0, held: 0 }; sim.motor('btp', 'start'); sim.run(10); sim.motor('bt', 'start'); for (let t = 0; t < 120 && !s.bt.ready; t += 0.05) { sim.run(0.05); r.iMax = Math.max(r.iMax, s.m.bt.ist || 0); if (s.m.bt.hcw) r.held = 1; } return r; };
+    const lose = (fault) => {
+      const sim = ic('inport'), s = sim.s; s.el.gen[2].mode = 'man'; if (fault) sim.fault('pms_btlim', 1);
+      ready(sim); sim.set('bt.cmd', 1, 'Bow thruster pitch order'); sim.run(30);
+      const n0 = s.el.gen.filter((g) => g.cb).length, k = s.el.gen.findIndex((g) => g.cb); s.el.gen[k].trip = 'Engine shut-down (fault)';
+      const r = { n0, tBack: -1, dead: -1, iMax: 0 };
+      for (let t = 0; t < 30; t += 0.05) { sim.run(0.05); const i = Math.max(0, ...s.el.gen.map((g) => (g.cb ? g.i / 1443 : 0))); r.iMax = Math.max(r.iMax, i); if (r.tBack < 0 && t > 0.2 && s.el.bus.live && i < 1) r.tBack = t; if (r.dead < 0 && !s.el.bus.live) r.dead = t; }
+      r.pref = !(s.el.ne1 && s.el.ne2); r.load = s.el.bus.p; r.pitch = s.bt.ind; return r;
+    };
+    const a = ic('inport'), A = a.s, g1 = A.el.gen.filter((g) => g.cb).length, st = ready(a);
+    a.set('bt.cmd', 1, 'Bow thruster pitch order'); a.run(20);
+    const full = { p: A.bt.p, i: A.m.bt.ist, gens: A.el.gen.filter((g) => g.cb).length };
+    const ok = lose(false), bad = lose(true);
+    const pass = g1 === 1 && st.held && A.bt.ready && st.iMax > 2 && st.iMax < 3 && full.p > 1100 && Math.abs(full.i - 1) < 0.05
+      && ok.n0 === 2 && ok.dead < 0 && !ok.pref && ok.tBack > 0 && ok.tBack < 2.5 && ok.load <= 0.95 * 900 + 15 && bad.dead > 0;
+    return { pass: !!pass, obs: `held until the stand-by set was on line, then ${f1(st.iMax)} × In on the autotransformer; full pitch ${f0(full.p)} kW at ${f2(full.i)} × In; one of two sets lost: ${f2(ok.iMax)} × In for ${f1(ok.tBack)} s, pitch back to ${f0(ok.pitch * 100)} %, ${f0(ok.load)} kW on the remaining set, ${ok.pref ? 'preferential trip' : 'no preferential trip'}, ${ok.dead < 0 ? 'no black-out' : 'BLACK-OUT'}; without the limitation: black-out after ${f1(bad.dead)} s` };
+  });
+
+test('B-40', 'Table 4-3 item 1.1.1 (water mist; provided in addition: a local application water mist system with its pump unit, stand-by pump, sections, flame and smoke detectors, automatic and manual release and malfunctions)', 'Local water mist: stand-by, weekly test, sections, release on a generator fire, malfunctions',
+  'At sea with the space manned, the release in MANUAL: open the test valve and watch the stand-by and main pumps; shut it and stop the main pump. Release the main engine section alone, then together with one and with two generator sections. Put the release to AUTOMATIC and start a fire on a running generator engine. On copies: a fire at the boiler front with its flame detector lens dirty, then released by push button; a generator fire with the pilot valve of that section seized, then opened by its hand lever. Finally put the engine on bridge control and try to select UMS with the release in MANUAL.',
+  'Stand-by pressure 20 to 25 bar from the stand-by pump. With the test valve open the stand-by pump starts first; the main pump starts on its pressure switch below 15 bar, the unloading valve holds 120 bar and the test orifice passes about 33 l/min; after the main pump is stopped the relief valve leaves 30 bar. One section about 53 l/min at 120 bar; two sections about 69 bar and three about 39 bar, as the pump flow is shared. In AUTOMATIC only the section of the burning engine is released, when the smoke detection of its zone joins its flame detector, and the fire is put out. A dirty lens: smoke alone, pre-alarm and no automatic release; the push button puts the fire out. A seized pilot valve: alarm that the valve did not open; the hand lever opens it and the fire is put out. UMS refused with the release in MANUAL.',
+  'Local application fire-fighting systems (SOLAS II-2/10.5.6) protect the high fire-risk parts of a category A machinery space with water mist while the space stays manned. The watchkeeper must know when they release by themselves and when they do not, how to release them by hand, how to test and reset them, and how a failure shows. The nozzle and pump figures are typical of such systems; the other figures are the simulator\'s own.',
+  () => {
+    const wait = (sim, cond, max, step = 0.1) => { for (let t = 0; t < max; t += step) { if (cond(sim.s)) return t; sim.run(step); } return cond(sim.s) ? max : -1; };
+    const sb = ic('sea'), B = sb.s, w = B.wm; sb.run(30);
+    const st = { p: w.p, quiet: !B.m.wmp.on && !B.m.wmjp.on && !w.auto };
+    sb.set('wm.test', 1, 'Test valve opened');
+    const tj = wait(sb, (x) => x.m.wmjp.on, 10), tm = wait(sb, (x) => x.m.wmp.on, 30), pm = w.p, t120 = wait(sb, (x) => x.wm.p >= 119.9, 30), qt = w.qPump;
+    sb.set('wm.test', 0, 'Test valve shut'); sb.run(10); sb.motor('wmp', 'stop'); sb.run(30); const pRel = w.p;
+    const sec = [['me'], ['me', 'dg1'], ['me', 'dg1', 'dg2']].map((set) => { const q = ic('sea'); for (const id of set) q.set(`wm.rel.${id}`, 1, `Local water mist released: ${id}`); q.run(40); return { p: q.s.wm.p, qme: q.s.wm.q.me }; });
+    const au = ic('sea'), A = au.s; au.set('wm.auto', 1, 'Local water mist: AUTOMATIC'); au.fault('fire_dg', 1);
+    const tPre = wait(au, (x) => x.wm.flame.dg1 === 1 && alarm(x, 'WM-PRE'), 30, 0.5), pre = alarm(A, 'WM-PRE') && !A.wm.rel.dg1, tr = wait(au, (x) => x.wm.rel.dg1, 60, 0.5), to = wait(au, (x) => x.fire.out === 1, 180, 0.5);
+    const only = ['me', 'dg2', 'dg3', 'blr', 'pur', 'inc'].every((id) => !A.wm.rel[id]);
+    const ln = ic('sea'), L = ln.s; ln.set('wm.auto', 1, 'Local water mist: AUTOMATIC'); ln.fault('wm_lens', 1); ln.fault('fire_blr', 1); ln.run(60);
+    const lens = { smoke: L.fire.zones[3] === 1, rel: !!L.wm.rel.blr, pre: alarm(L, 'WM-PRE') }; ln.set('wm.rel.blr', 1, 'Local water mist released by push button: boiler front'); lens.out = wait(ln, (x) => x.fire.out === 1, 120, 0.5);
+    const sv = ic('sea'), V = sv.s; sv.set('wm.auto', 1, 'Local water mist: AUTOMATIC'); sv.fault('wm_sv1', 1); sv.fault('fire_dg', 1); sv.run(35);
+    const seized = { rel: !!V.wm.rel.dg1, shut: V.wm.open.dg1 === 0, al: alarm(V, 'WM-SV') }; sv.set('wm.hand.dg1', 1, 'Section valve generator engine 1 opened by its lever'); seized.out = wait(sv, (x) => x.fire.out === 1, 120, 0.5);
+    const um = ic('sea'); um.set('mec.loc', 'bridge'); const refused = umsReady(um.s).includes('local water mist not in AUTOMATIC release');
+    const pass = st.quiet && st.p >= 20 && st.p <= 25.5 && tj >= 0 && tm > tj && pm < 15.5 && t120 > 0 && Math.abs(qt - 32.9) < 1 && Math.abs(pRel - 30) < 0.5
+      && Math.abs(sec[0].p - 120) < 0.5 && Math.abs(sec[0].qme - 52.6) < 0.5 && Math.abs(sec[1].p - 69.4) < 0.5 && Math.abs(sec[2].p - 39.1) < 0.5
+      && tPre >= 0 && pre && tr > tPre && to > 0 && only && lens.smoke && !lens.rel && lens.pre && lens.out > 0 && seized.rel && seized.shut && seized.al && seized.out > 0 && refused;
+    return { pass: !!pass, obs: `stand-by ${f1(st.p)} bar, pumps stopped; test valve: stand-by pump after ${f1(tj)} s, main pump ${f1(tm + tj)} s at ${f1(pm)} bar, 120 bar ${f1(t120)} s later, ${f1(qt)} l/min; main pump stopped: ${f1(pRel)} bar; main engine section ${f1(sec[0].qme)} l/min at ${f0(sec[0].p)} bar, two sections ${f1(sec[1].p)} bar, three ${f1(sec[2].p)} bar; generator fire in AUTOMATIC: flame detector and pre-alarm after ${f0(tPre)} s, released ${f0(tr)} s later, ${only ? 'that section only' : 'OTHER SECTIONS TOO'}, out ${f0(to)} s after; dirty lens: ${lens.rel ? 'RELEASED' : 'not released'}${lens.pre ? ', pre-alarm' : ''}, push button: out after ${f0(lens.out)} s; seized pilot valve: ${seized.al ? 'alarm' : 'NO ALARM'}, lever: out after ${f0(seized.out)} s; UMS with MANUAL release: ${refused ? 'refused' : 'ACCEPTED'}` };
+  });
+
+test('B-41', 'Table 4-3 item 1.1.1 (ballast control system with water treatment; provided in addition: soundings and suction heads of the tanks, an air-bound pump, the stripping eductor, the dose of the treatment plant, its malfunctions and its record for the Ballast Water Record Book)', 'Ballast: de-ballasting to an air-bound pump, stripping with the eductor, the dose and the D-2 standard, malfunctions of the plant',
+  'In port with 600 m³ of coastal ballast in each No.1 wing tank: start the plant, line up for the discharge and run both pumps until they draw air; stop them, fill the aft peak for a trim by the stern and pump again until they draw air; lamps off and strip the rest with the eductor on the fire main. Then take up harbour water with both pumps: with the plant in order, with a failed lamp, with the intensity sensor reading high and with the flow control valve stuck open. Run the lamps without flow until the reactor trips; flush it.',
+  'READY after about two minutes; the flow held at what the dose allows: about 900 m³/h on the discharge of coastal water of 86 % transmittance, about 600 m³/h on the uptake of harbour water of 70 %. The pumps are air-bound with the water over the bellmouths below about 0.3 m and give nothing until stopped; with the trim by the stern they take the tanks down to about 80 m³ each; the eductor strips the rest to a few cm. The discharge through the reactor carries fewer than 10 organisms per m³ (D-2), what the eductor strips as many as the tank. A failed lamp takes a quarter off the intensity and the flow with it; the sensor reading high lets the water through below the approved dose, which the reference sensor shows; the stuck flow control valve lets the dose fall below the approved one and raises the dose alarm. Without flow the reactor reaches its trip within the hour; after the fresh water flush the lamps start again.',
+  'The ballast system is the one the watch operates most in port; the treatment plant, its limits and its record are a duty under the BWM Convention. The malfunctions are the ones met in service: lamps, sensors, valves, fouling and a reactor left on without flow.',
+  () => {
+    const wait = (sim, cond, max, step = 1) => { for (let t = 0; t < max; t += step) { if (cond(sim.s)) return t; sim.run(step); } return cond(sim.s) ? max : -1; };
+    const d = ic('inport'), D = d.s, b = D.bal; b.cargo = 0.3; for (const id of ['w1p', 'w1s']) { b.t[id] = 600; b.c[id] = 60; b.u[id] = 0.86; }
+    d.motor('bwts', 'start'); const tReady = wait(d, (x) => x.bal.ready, 300);
+    for (const v of ['balSuc', 'balOvb', 'bal_w1p', 'bal_w1s']) d.valve(v, 1); d.motor('bap1', 'start'); d.motor('bap2', 'start'); d.run(120);
+    const q2 = b.flow, dose2 = b.doseM;
+    const tBound = wait(d, (x) => x.bal.bound, 3 * 3600, 10); const atBound = { v: b.t.w1p, hs: b.hs.w1p, q: b.flow }; d.run(60); const bound = { al: alarm(D, 'BAL-SUC'), dead: b.flow < 5 && !!b.bound };
+    d.motor('bap1', 'stop'); d.motor('bap2', 'stop'); d.run(10); d.set('bal.t.apt', 800, null); d.run(20); const trim = { t: b.trim, hs: b.hs.w1p };
+    d.motor('bap1', 'start'); d.motor('bap2', 'start'); d.run(60); trim.q = b.flow; wait(d, (x) => x.bal.bound, 3600, 10); trim.v = b.t.w1p;
+    d.motor('bap1', 'stop'); d.motor('bap2', 'stop'); d.motor('bwts', 'stop'); d.run(25); d.motor('firep', 'start'); d.run(20);
+    d.valve('balSuc', 0); d.valve('balEdr', 1); d.valve('balEsu', 1); d.run(60); const qE = b.edr;
+    wait(d, (x) => x.bal.edr < 0.5, 7200, 10); const strip = { v: b.t.w1p, hs: b.hs.w1p };
+    d.valve('balEdr', 0); d.valve('balEsu', 0); d.valve('balOvb', 0); d.run(40);
+    const ops = b.ops.filter((o) => o.k === 'Discharge'), cPump = ops[0] ? ops[0].c : -1, cEdr = ops.length > 1 ? ops.at(-1).c : -1;
+    const up = (fault) => { const u = ic('inport'), U = u.s; u.motor('bwts', 'start'); if (fault) u.fault(fault, 1); u.run(200); for (const v of ['balSea', 'balDis', 'bal_w1p', 'bal_w1s']) u.valve(v, 1); u.motor('bap1', 'start'); u.motor('bap2', 'start'); u.run(120); u.set('bal.ref', 60, null); u.run(5);
+      return { q: U.bal.flow, uvi: U.bal.uvi, ref: U.bal.uvi / (1 + 0.5 * (U.f.bwts_sensor || 0)), dose: U.bal.dose, doseM: U.bal.doseM, lamp: alarm(U, 'BWTS-LAMP'), doseAl: alarm(U, 'BWTS-DOSE') }; };
+    const ok = up(null), lamp = up('bwts_lamp'), sens = up('bwts_sensor'), fcv = up('bwts_fcv');
+    const r = ic('inport'), R = r.s; r.motor('bwts', 'start'); const tTrip = wait(r, (x) => x.m.bwts.trip, 3600, 10); const tR = R.bal.tR, warn = alarm(R, 'BWTS-TEMP');
+    r.motor('bwts', 'reset'); r.run(130); const refused = r.motor('bwts', 'start'); r.run(2); const notOn = !R.m.bwts.on;
+    r.set('bal.flush', 300, null); r.run(310); const tAfter = R.bal.tR, again = r.motor('bwts', 'start'); r.run(2); const on = !!R.m.bwts.on;
+    const pass = tReady > 60 && tReady < 150 && q2 > 800 && q2 < 1000 && dose2 > 0.95 && tBound > 0 && atBound.hs < 0.33 && atBound.hs > 0.1 && bound.al && bound.dead && trim.t > 0.5 && trim.hs > atBound.hs + 0.05 && trim.q > 300 && trim.v < 90 && qE > 40 && strip.hs < 0.06 && strip.v < 20
+      && cPump >= 0 && cPump < 10 && cEdr > 10 && ok.q > 550 && ok.dose > 0.95 && lamp.uvi < 0.8 * ok.uvi && lamp.q < 0.85 * ok.q && lamp.lamp && sens.doseM > 0.95 && sens.dose < 0.8 && sens.ref < 0.75 * sens.uvi
+      && fcv.q > 900 && fcv.dose < 0.8 && fcv.doseAl && tTrip > 600 && tTrip < 3600 && tR > 59 && warn && !!refused && notOn && tAfter < 45 && !again && on;
+    return { pass: !!pass, obs: `READY after ${f0(tReady)} s; two pumps ${f0(q2)} m³/h at a dose of ${f2(dose2)}; air-bound after ${f0(tBound / 60)} min at ${f1(atBound.v)} m³ and ${f2(atBound.hs)} m over the bellmouth, alarm ${bound.al ? 'raised' : 'missing'}, flow ${bound.dead ? 'nil' : 'NOT nil'} while air-bound; aft peak filled: ${f2(trim.t)} m by the stern, ${f2(trim.hs)} m over the bellmouth, the pumps ${f0(trim.q)} m³/h again down to ${f1(trim.v)} m³; eductor ${f0(qE)} m³/h, stripped to ${f1(strip.v)} m³ (${f2(strip.hs)} m); discharged ${f1(cPump)} organisms/m³ through the reactor, ${f1(cEdr)} by the eductor; harbour uptake ${f0(ok.q)} m³/h at a dose of ${f2(ok.dose)}; failed lamp: intensity ${f0(lamp.uvi)} % (${f0(ok.uvi)} % in order), ${f0(lamp.q)} m³/h, alarm ${lamp.lamp ? 'raised' : 'missing'}; sensor high: shows ${f2(sens.doseM)}, true dose ${f2(sens.dose)}, reference ${f0(sens.ref)} % against ${f0(sens.uvi)} %; FCV stuck: ${f0(fcv.q)} m³/h at ${f2(fcv.dose)}, dose alarm ${fcv.doseAl ? 'raised' : 'missing'}; no flow: trip after ${f0(tTrip / 60)} min at ${f0(tR)} °C (warning ${warn ? 'raised' : 'missing'}), restart ${refused ? 'refused' : 'NOT refused'}, after the flush ${f0(tAfter)} °C and ${on ? 'started' : 'NOT started'}` };
   });
 
 // ------------------------------------------------------------------ Table 4-5 operating environment

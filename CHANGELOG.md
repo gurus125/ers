@@ -7,6 +7,135 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.50.0 – 2026-12-20
+
+The ballast system and the ballast water treatment plant in detail.
+
+- **Ballast system** (`js/models/ballast.js`, taken out of `hull.js`). The six tanks have their
+  shapes: soundings follow the L-shaped wing tanks and the peaks widening upwards, and the water
+  over the bellmouth at the aft end of each tank follows the sounding and the trim, so that a
+  trim by the stern brings the last of the water to the pump and a trim by the head starves it.
+  Two pumps on a shared main with their curve; the head at the main is found against what the
+  open tanks take or give; water runs into empty tanks by gravity through the stopped pumps;
+  tanks open together on the main level out; a tank pressed up overflows through its air pipe.
+  A pump that draws air is air-bound and gives nothing until it is stopped (an alarm, and the
+  time run so is counted); a stripping eductor driven by the fire main, with its own overboard,
+  takes the rest down to a few centimetres. Suction and discharge gauges, NPSH and cavitation.
+- **Treatment plant.** Filter and UV reactor with a dose: the lamp output (warm-up, age, a
+  failed lamp) through the quartz sleeves (fouling, wipers), the transmittance of the water and
+  the time in the reactor, relative to the type approval. The flow control valve holds the flow
+  at what the dose allows and stays shut while the plant is not READY, so dark harbour water is
+  treated at little more than half the rated flow and open-ocean water at the full flow. Filter
+  clogging with the solids of the water and back-flush at 0.5 bar; reactor temperature with a
+  trip without flow, cooling before a restart, a fresh water flush; a reference sensor check that
+  shows an intensity sensor reading high. The water at the sea chest – harbour, coastal or open
+  ocean – is set by position or by the instructor.
+- **Record.** Organisms of 50 µm and more per cubic metre in every tank and after the reactor
+  against regulation D-2, the share of water exchanged in the open ocean against D-1, what was
+  treated, not treated and discharged, and a log of every uptake, discharge and transfer with
+  place, tanks, volume, how it was done and the organisms discharged, for the Ballast Water
+  Record Book.
+- Reworked page *Ballast & water treatment* (soundings, eductor, gauges) and new page *Ballast
+  water treatment plant* (71 pages).
+- 7 alarms (402): dose below the approved one, plant not ready with the flow held, reactor
+  temperature, lamp failure, wiper failure, pump suction lost, tank overflowing.
+- 7 malfunctions (435, 407 with a repair): a failed UV lamp, wiper drive, intensity sensor
+  reading high, flow control valve stuck open, suction strainer clogged, a tank valve passing,
+  eductor nozzle worn; 8 jobs (349), among them the cleaning of the sleeves in place every
+  500 hours of the plant.
+- Exercise 58 *De-ballasting through the treatment plant: stripping and the D-2 standard*;
+  guided procedure *Ballast water treatment plant: start-up, uptake through the plant, shut-down
+  and flush* (43); check-list 69. Exercise 15 gets 300 minutes: the flow the dose allows in harbour water is
+  lower than before.
+- Functional test B-41 (64 tests). `tools/ballast.mjs` in `npm test`.
+
+States saved by earlier releases keep their tank contents and get the new state of the plant.
+Tank shapes, pump curve, losses and the treatment figures are typical; the other figures are
+the simulator's own.
+
+## 1.49.0 – 2026-12-20
+
+The local application water mist system in detail.
+
+- **Local water mist** (`js/models/watermist.js`). Seven sections over the fire hazards of the
+  engine room (main engine top, the three generator engines, boiler front, fuel separators,
+  incinerator), each with its nozzles (q = n·K·√p), a section valve opened by its pilot valve
+  or by a lever at the valve, a flame detector and a push button. A main pump of 60 l/min under
+  an unloading valve at 120 bar shares its flow between the sections released: one section
+  120 bar, two about 69, three about 39 bar, and the mist coarsens below 90 bar. A stand-by pump
+  holds the pipes at 20 to 25 bar; the main pump starts on its pressure switch below 15 bar and
+  is stopped by hand; a relief valve then leaves 30 bar. Pipe pressure from a volume balance with
+  the compliance of the pipes and of an accumulator. Break tank with a float valve, fresh water
+  and a sea water back-up from the fire main, dry-running trip, flushing; a test valve for the
+  weekly test.
+- **Release.** By hand from the panel or at the valve; in AUTOMATIC a section is released when
+  its flame detector and the smoke detection of its zone both see the fire, one of them alone
+  gives a pre-alarm. Usual practice is MANUAL while the space is manned and AUTOMATIC when it is
+  not: UMS is refused while the release is in MANUAL, and an alarm is given if it is put to
+  MANUAL in UMS.
+- **Fire.** The engine room fire has four seats: the fuel separators (as before), a running
+  generator engine, the main engine top and the boiler front, each fed while its own fuel source
+  runs and cut by the quick-closing valves. A generator engine shuts down when the fire at it is
+  large. The release switches of earlier releases act on the new sections.
+- New page *Local water mist* (70 pages); the *Fire & refrigeration* page leads to it.
+- 9 alarms (395): released, pre-alarm, section valve not open after release, pressure below the
+  start of the main pump with the pump stopped, stand-by pressure low, stand-by pump starting
+  often, break tank low, MANUAL with the space unattended, and the trip of the stand-by pump.
+- 9 malfunctions (428, 400 with a repair): fire at the main engine, fire at the boiler front,
+  pilot valve of a section valve seized, pressure switch of the main pump failed, suction filter
+  blocked, section valve passing, nozzles blocked by scale, flame detector lens dirty, and the
+  trip of the stand-by pump; 7 jobs (341).
+- Exercise 57 *Unattended machinery space at night: fire on a generator engine*; guided
+  procedure *Local water mist: weekly test of the pump unit, then AUTOMATIC for the night* (42);
+  check-list 68.
+- Functional test B-40 (63 tests). `tools/watermist.mjs` in `npm test`.
+- **Documents.** The exercises listed against each STCW competence in the compliance matrix,
+  the number of functional tests and of operating check-lists there, and the figures in the
+  verification section of the software description had not followed the releases (they still
+  named exercises up to 24 and 26 or 31 tests). `tools/docs.mjs` now writes them from the same
+  definitions as the performance description, and stops if it cannot find them.
+
+States saved by earlier releases get the system in stand-by with the release in MANUAL. Nozzle
+and pump figures are typical of such systems; the other figures are the simulator's own.
+
+## 1.48.0 – 2026-12-20
+
+The bow thruster, the heavy consumer the power management exists for.
+
+- **Bow thruster** (`js/models/thruster.js`). A controllable pitch propeller of 1000 kW in a
+  tunnel, turned at constant speed by an induction motor that starts on a 65 % autotransformer
+  (0.42 of the direct-on-line current and torque, change-over after 8 s) with the blades at
+  zero. Power P = P_r(0.12 + 0.88|θ|^1.5)·n³ and thrust F = 135 kN·θ·n²; the hydraulic servo
+  moves the blades until the feedback reads the order. The thrust turns the ship when she is
+  stopped (about 7 °/min at full thrust) and loses its effect as she gathers way (half at
+  3 knots); alongside, the mooring lines hold her. Start interlocks: hydraulic pump running with
+  its pressure, pitch indicated at zero. Winding temperature with alarm and trip.
+- **Power management.** The thruster is a heavy consumer: its start is held until the sets on
+  line can spare its full power, the stand-by set is started first. While it runs its unused
+  power is kept in reserve, so the load-dependent stop does not take off a set it may need. Its
+  pitch is limited so that the sets on line carry at most 95 % of their rating; when a set is
+  lost the limit takes the pitch back within about two seconds, before the preferential trip and
+  the generator protection act. Without it, one of two sets lost at full pitch is a black-out.
+- **Running current.** A motor at speed now draws the current of its load at its slip from the
+  equivalent circuit, magnetising current included (about a third of its rated current at no
+  load), instead of a current proportional to the load.
+- New page *Bow thruster* (69 pages); a bow thruster panel on the *Navigation bridge* page (start,
+  stop, pitch order to each side, indicated pitch, motor load, limit, status lamps); the thruster
+  on the *Motor starting* page.
+- 6 alarms (386): PMS: bow thruster load limitation not available, pitch limited by the power
+  management, pitch hydraulic pressure low, motor winding temperature high, and the trips of
+  motor and hydraulic pump. PMS-HC now includes the thruster.
+- 4 malfunctions and the two new drives (419, 393 with a repair): worn hydraulic pump of the
+  pitch system, pitch feedback out of calibration, cooling fan of the motor failed, load
+  limitation and reserve of the power management out of service; 6 jobs (334).
+- Exercise 56 *Arrival: the bow thruster and the power management*; guided procedure *Bow
+  thruster: making it ready for manoeuvring and handing it over to the bridge* (41); check-list 67.
+- Functional test B-39 (62 tests). `tools/thruster.mjs` in `npm test`.
+
+States saved by earlier releases get the thruster stopped with its blades at zero. Thrust per
+kilowatt, zero-pitch power and turning rate are typical of the size; the other figures are the
+simulator's own.
+
 ## 1.47.0 – 2026-12-11
 
 Starting of the induction motors and the heavy consumer start request.

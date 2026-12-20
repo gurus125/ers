@@ -10,8 +10,8 @@ const SUB = { sby: 'STAND BY ENGINES', sea: 'FULL AWAY · RUNG OFF', fwe: 'FINIS
 export const SUBTEL = SUB;
 
 export function bridge(host, ui) {
-  const m = new Mimic(host, ui), sim = ui.sim;
-  m.title('Navigation Bridge', 'Propulsion control panel · steering stand · engine room alarm panel');
+  const m = new Mimic(host, ui, 1600, 1100), sim = ui.sim;
+  m.title('Navigation Bridge', 'Propulsion control panel · steering stand · engine room alarm panel · bow thruster');
 
   // ---------------- engine telegraph (bridge handle) ----------------
   m.box(30, 85, 250, 790, 'ENGINE TELEGRAPH');
@@ -108,5 +108,35 @@ export function bridge(host, ui) {
   m.val(1305, 842, { label: 'Trim', fn: (s) => s.bal.trim, unit: 'm', dec: 1, w: 80 });
   m.val(1400, 842, { label: 'Heel', fn: (s) => s.bal.heel, unit: '°', dec: 1, w: 80 });
   m.val(1495, 842, { label: 'Sea', fn: (s) => s.env.tSea, unit: '°C', dec: 0, w: 70 });
+
+  // ---------------- bow thruster ----------------
+  m.box(30, 895, 1540, 190, 'BOW THRUSTER · BRIDGE PANEL');
+  const BL = [['THRUSTER READY', (s) => s.bt && s.bt.ready, 'green'], ['MOTOR RUNNING', (s) => s.m.bt.on, 'green'],
+    ['WAITING FOR POWER', (s) => !!s.m.bt.hcw, 'amber'], ['LOAD LIMIT ACTIVE', (s) => s.bt && s.bt.limOn, 'amber'],
+    ['HYDRAULIC PRESSURE LOW', (s) => alarm(s, 'BT-HYD'), 'red'], ['THRUSTER TRIPPED', (s) => s.m.bt.trip || s.m.btp.trip, 'red']];
+  BL.forEach(([l, fn, c], i) => m.lamp(60 + (i % 2) * 230, 945 + Math.floor(i / 2) * 27, { label: l, fn, color: c, r: 7 }));
+  m.button(50, 1030, 100, 36, 'START', () => { const r = sim.motor('bt', 'start'); if (r) ui.toast('Bow thruster: ' + r); });
+  m.button(160, 1030, 100, 36, 'STOP', () => sim.motor('bt', 'stop'));
+  m.button(270, 1030, 230, 36, 'REQUEST FROM ENGINE ROOM', () => sim.log('BRIDGE The bridge asks for the bow thruster to be made ready', 'bridge'));
+  const BX = 560, BW = 568, bx = (x) => BX + (BW * (Math.max(-1, Math.min(1, x)) + 1)) / 2;
+  m.el('rect', { x: BX, y: 940, width: BW, height: 18, fill: '#0b1118', stroke: '#2a3947' });
+  const bFill = m.el('rect', { y: 942, height: 14, fill: '#4aa3df' }), bOrd = m.el('path', { fill: '#ffd166' });
+  [-1, -0.5, 0, 0.5, 1].forEach((x) => m.text(bx(x), 974, `${Math.abs(x * 100)}`, { cls: 'gnum', anchor: 'middle' }));
+  m.text(BX, 932, 'PORT', { cls: 'note' }); m.text(BX + BW, 932, 'STBD', { cls: 'note', anchor: 'end' });
+  m.text(BX + BW / 2, 932, 'pitch indicated · order ▼', { cls: 'note', anchor: 'middle' });
+  m.on((s) => {
+    const b = s.bt; if (!b) return;
+    const x0 = bx(0), x1 = bx(b.ind); bFill.setAttribute('x', Math.min(x0, x1).toFixed(1)); bFill.setAttribute('width', Math.abs(x1 - x0).toFixed(1));
+    const xo = bx(b.cmd); bOrd.setAttribute('d', `M${xo - 7} 928 L${xo + 7} 928 L${xo} 938 Z`);
+  });
+  [[-1, 'PORT 100'], [-0.5, 'PORT 50'], [-0.2, 'PORT 20'], [0, 'ZERO'], [0.2, 'STBD 20'], [0.5, 'STBD 50'], [1, 'STBD 100']].forEach(([x, l], i) =>
+    m.button(BX + i * 82, 1000, 76, 40, l.replace(' ', '\n'), () => { sim.set('bt.cmd', x, null); sim.log(`BRIDGE Bow thruster ${x === 0 ? 'pitch to zero' : l.toLowerCase()}`, 'bridge'); }, { active: (s) => s.bt && Math.abs(s.bt.cmd - x) < 0.001, color: x < 0 ? 'red' : x > 0 ? 'green' : '' }));
+  m.text(BX, 1066, 'The lever orders the blade pitch; the motor runs at constant speed. Start with the lever at zero.', { cls: 'note' });
+  m.val(1180, 960, { label: 'Pitch indicated', fn: (s) => (s.bt ? s.bt.ind * 100 : 0), unit: '%', dec: 0, w: 120 });
+  m.val(1320, 960, { label: 'Motor load', fn: (s) => (s.bt ? (s.bt.p / (1000 / 0.9)) * 100 : 0), unit: '%', dec: 0, w: 110 });
+  m.val(1450, 960, { label: 'Limit', fn: (s) => (s.bt ? s.bt.lim * 100 : 0), unit: '%', dec: 0, w: 100 });
+  m.val(1180, 1030, { label: 'Rate of turn', fn: (s) => s.ship.rot * 60, unit: '°/min', dec: 1, w: 130 });
+  m.val(1330, 1030, { label: 'Speed', fn: (s) => s.ship.kn, unit: 'kn', dec: 1, w: 100 });
+  m.dyn(1450, 1048, (s) => (Math.abs(s.ship.kn) > 6 ? 'little effect above 6 kn' : ''), { cls: 'note' });
   return m;
 }

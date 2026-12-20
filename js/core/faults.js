@@ -171,6 +171,11 @@ add('ms_yd1', 'Electrical', 'No.1 cargo hydraulic power pack: star contactor fai
 add('ms_timer', 'Electrical', 'No.1 ballast pump: star-delta timer set to 1 s', true, 'Change-over to delta at half speed: a second current peak nearly as high as a direct start');
 add('ms_tight', 'Electrical', 'No.2 ballast pump tight (worn bearing, impeller rubbing)', true, 'Long run-up; the motor runs above its rated current at reduced speed and its overload relay trips after some minutes');
 add('pms_hc', 'Electrical', 'Power management: heavy consumer start interlock out of service', true, 'Cargo hydraulic power packs start at once, whatever the generators on line can spare');
+// bow thruster (thruster.js)
+add('bt_hyd', 'Electrical', 'Bow thruster: hydraulic pump of the pitch system worn', true, 'Low pressure: the pitch moves slowly, at worst the start interlock is not made');
+add('bt_fb', 'Electrical', 'Bow thruster: pitch feedback transmitter out of calibration', true, 'The pitch control holds the indicated pitch, not the real one: with the lever at zero the blades stay at some pitch, the motor takes more than its zero-pitch power and the ship turns');
+add('bt_cool', 'Electrical', 'Bow thruster motor: cooling fan failed', true, 'Winding temperature rises much faster than normal at the same current; the motor trips on its winding temperature');
+add('pms_btlim', 'Electrical', 'Power management: bow thruster load limitation and reserve out of service', true, 'The thruster can take more power than the generators on line have to spare; the power management no longer keeps its reserve and may stop a generator it needs');
 // steam
 add('blr_flame', 'Steam', 'Boiler flame failure (photocell / fuel)', false);
 add('blr_burner_foul', 'Steam', 'Boiler burner nozzle fouled', true, 'Less fuel than the valve position asks for while the air follows the valve: oxygen in the flue gas high, steam pressure not held at full demand; clean the nozzle');
@@ -250,6 +255,13 @@ add('inc_fan', 'Auxiliaries', 'Incinerator: flue gas fan impeller fouled', true,
 add('inc_heat', 'Auxiliaries', 'Incinerator waste oil tank: thermostatic steam valve stuck open', false, 'Tank temperature above the set point, the water boils in the tank');
 add('bwts_uv', 'Auxiliaries', 'Ballast water treatment: UV lamps ageing (intensity low)');
 add('bwts_filter', 'Auxiliaries', 'Ballast water filter clogging quickly (muddy harbour water)');
+add('bwts_lamp', 'Auxiliaries', 'Ballast water treatment: one of the four UV lamps failed', false, 'UV intensity three quarters of what it was, alarm: the controller takes the flow back to keep the dose');
+add('bwts_wiper', 'Auxiliaries', 'Ballast water treatment: wiper drive of the UV reactor failed', false, 'The quartz sleeves foul while water passes, faster in muddy water: the UV intensity and the flow the plant allows fall over hours');
+add('bwts_sensor', 'Auxiliaries', 'Ballast water treatment: UV intensity sensor reads high (drift)', true, 'The plant believes the dose is reached and lets too much water through, without an alarm: found by the check against the reference sensor');
+add('bwts_fcv', 'Auxiliaries', 'Ballast water treatment: flow control valve stuck open', false, 'The flow is not limited to what the dose allows: alarm "UV dose low" with two pumps or in turbid water; limit the flow with the pumps');
+add('bal_strainer', 'Auxiliaries', 'Ballast pump suction strainer clogged', true, 'Low suction pressure and little flow when the pumps draw from the tanks, cavitation with two pumps; full flow from the sea chest');
+add('bal_vlv', 'Auxiliaries', 'No.2 WBT (S) tank valve passing', true, 'Water creeps into or out of No.2 WBT (S) whenever the ballast main is under pressure or open to other tanks: the list changes');
+add('bal_edr', 'Auxiliaries', 'Ballast stripping eductor: nozzle worn', true, 'The eductor draws less for the same driving pressure: stripping takes longer');
 add('deck_hyd_leak', 'Auxiliaries', 'Deck machinery hydraulic oil leak');
 add('scr_nozzle', 'Emissions', 'Scrubber spray nozzles clogging', true, 'Wash water flow falls, SO2/CO2 ratio rises');
 add('scr_alk', 'Emissions', 'Sea water alkalinity low (brackish water)', true, 'Open loop: efficiency and discharge pH fall');
@@ -279,6 +291,14 @@ add('fm_relief', 'Fire', 'Fire main relief valve stuck open', true, 'Pump flow w
 add('firep_wear', 'Fire', 'Fire & GS pump: impeller and wear rings worn', true, 'Pressure against the closed main below the pump curve; too little at the highest hydrant');
 add('efp_strainer', 'Fire', 'Emergency fire pump: sea suction strainer blocked', true, 'Suction pressure falls with the flow, pump cavitates at a fraction of its capacity');
 add('efp_prime', 'Fire', 'Emergency fire pump: priming unit failed', false, 'No suction when the pump stands above the water line (light draught)');
+add('fire_me', 'Fire', 'Fire in engine room (main engine: fuel leak at the engine inlet)', false, 'Spray from a leaking flange of the fuel inlet pipe on the hot lagging of the exhaust receiver; the circulating pumps keep feeding it');
+add('fire_blr', 'Fire', 'Fire in engine room (boiler front: oil leak at the burner)', false, 'Oil from a leaking burner hose burns at the boiler front while the burner fuel pump runs');
+add('wm_sv1', 'Fire', 'Local water mist: pilot valve of the generator engine 1 section valve seized', false, 'Released, but the section valve stays shut (alarm "section valve not open"): open it with the lever at the valve');
+add('wm_pstart', 'Fire', 'Local water mist: pressure switch of the main pump failed', false, 'A section opens and the pressure falls to a few bar with no main pump: start the pump by hand');
+add('wm_filter', 'Fire', 'Local water mist: suction filter of the pump unit blocked', true, 'The main pump delivers less: lower pressure and a poorer mist, the more so the more sections are open');
+add('wm_leak', 'Fire', 'Local water mist: boiler front section valve passing', true, 'Stand-by pressure falls and the stand-by pump starts often; water drips from the boiler front nozzles');
+add('wm_noz', 'Fire', 'Local water mist: nozzles of the main engine section partly blocked by scale', true, 'Little flow and a poor mist on the engine with the pressure high: seen at a discharge test, or in a fire');
+add('wm_lens', 'Fire', 'Local water mist: flame detector at the boiler front dirty', false, 'The detector does not see flames: the smoke detector alone gives only a pre-alarm, there is no automatic release');
 // motor trips
 add('igg_flame', 'Cargo', 'Inert gas generator: flame failure', false, 'Generator shuts down; reset, find the cause, restart (purge takes 40 s)');
 add('igg_ratio', 'Cargo', 'Inert gas generator: air / fuel ratio controller drifting (air excess)', true, 'Oxygen content rises above 5 %: gas vented, tank pressure falls. Trim the ratio');

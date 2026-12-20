@@ -576,7 +576,8 @@ function stepPMS(s, dt, log = () => {}) {
   }
   // load-dependent stop
   const n = online.length;
-  if (n > Math.max(1, pms.minGens) && el.pDg / ((n - 1) * E.Pr) < 0.62 && !pending && !gens.some((g) => g.unload)) {
+  // a running bow thruster is counted at its full power: the sets on line stay able to take it (thruster.js)
+  if (n > Math.max(1, pms.minGens) && (el.pDg + (s.bt ? s.bt.reserve || 0 : 0)) / ((n - 1) * E.Pr) < 0.62 && !pending && !gens.some((g) => g.unload)) {
     pms.loT += dt;
     if (pms.loT > 90) {
       const i = [...order].reverse().find((k) => gens[k].cb && auto(gens[k]));

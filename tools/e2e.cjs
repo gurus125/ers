@@ -124,7 +124,7 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
     const g6 = await ins.evaluate(() => ({ fire: !!ers.sim.s.f.scavfire4, follow: ers.ui.guide.follow, bar: document.querySelector('#guidebar').innerText, head: document.querySelector('#ghead').innerText, log: ers.sim.s.log.some((l) => /^GUIDE  Situation set/.test(l.x)), t4: ers.sim.s.me.cyl[3].tScav }));
     await ins.click('#guidebar button[data-x]'); await ins.waitForTimeout(200);
     await ins.evaluate(async () => { ers.sim.restore(await (await fetch('ics/inport.json')).text()); }); await ins.waitForTimeout(300);
-    check('guided procedures: forty, the emergency ones load their situation with the initial condition', g5.n === 40 && /Situation set with the initial condition/.test(g5.txt) && /AND SET THE SITUATION/.test(g5.btn) && g6.fire && g6.follow === 'scavfire' && /scavenge fire/i.test(g6.bar) && /scavenge fire/i.test(g6.head) && g6.log && g6.t4 > 100, `unit 4 scavenge box ${g6.t4.toFixed(0)} °C; ${g6.bar.replace(/\s+/g, ' ').slice(0, 70)}`);
+    check('guided procedures: all listed (forty or more), the emergency ones load their situation with the initial condition', g5.n >= 40 && /Situation set with the initial condition/.test(g5.txt) && /AND SET THE SITUATION/.test(g5.btn) && g6.fire && g6.follow === 'scavfire' && /scavenge fire/i.test(g6.bar) && /scavenge fire/i.test(g6.head) && g6.log && g6.t4 > 100, `unit 4 scavenge box ${g6.t4.toFixed(0)} °C; ${g6.bar.replace(/\s+/g, ' ').slice(0, 70)}`);
     // generator engines, local panels
     await ins.evaluate(async () => { ers.sim.restore(await (await fetch('ics/sea.json')).text()); ers.ui.go('dglocal'); }); await ins.waitForTimeout(600);
     const d1 = await ins.evaluate(() => ({ txt: document.querySelector('#page').textContent, bars: document.querySelectorAll('#page svg rect').length }));
@@ -252,6 +252,44 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
     });
     check('motor starting: starters of the large motors, a heavy consumer held for power and then started in star-delta, the last start recorded', /LARGE MOTORS/.test(msA.a) && /WAITING FOR POWER/.test(msA.a) && /HEAVY CONSUMER START REQUEST/.test(msA.a)
       && msA.w === 1 && msA.on === 1 && msA.sm === 1 && msA.id === 'firep' && msA.i > 5 && /LAST START/.test(msA.b), `fire pump ${msA.i.toFixed(1)} × In`);
+    const btA = await ins.evaluate(async () => {
+      const x = ers.sim; x.restore(await (await fetch('ics/standby.json')).text()); x.run(5); x.s.sg.src = 'hand'; x.s.sg.helm = 0; ers.ui.go('thruster');
+      const r0 = x.motor('bt', 'start') || '';
+      x.motor('btp', 'start'); x.run(10); x.motor('bt', 'start'); x.run(2); await new Promise((r) => setTimeout(r, 600));
+      const a = document.querySelector('#page').textContent, held = x.s.m.bt.hcw;
+      for (let k = 0; k < 120 && !x.s.bt.ready; k++) x.run(1);
+      ers.ui.go('bridge'); await new Promise((r) => setTimeout(r, 500));
+      const b = document.querySelector('#page').textContent;
+      const btn = [...document.querySelectorAll('#page g.btn')].find((g) => /^STBD\s*50$/.test(g.textContent.trim()));
+      if (btn) btn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      x.run(60); await new Promise((r) => setTimeout(r, 400));
+      return { a, b, r0, held, ready: x.s.bt.ready, cmd: x.s.bt.cmd, ind: x.s.bt.ind, rot: x.s.ship.rot, gens: x.s.el.gen.filter((g) => g.cb).length };
+    });
+    check('bow thruster: start interlocks, held by the power management until a third set is on line, ordered from the bridge panel, the ship turns', /THRUSTER · PITCH CONTROL/.test(btA.a) && /START INTERLOCKS/.test(btA.a) && /LOAD LIMITATION/.test(btA.a) && /WAITING FOR POWER/.test(btA.a)
+      && /BOW THRUSTER · BRIDGE PANEL/.test(btA.b) && btA.r0 === 'hydraulic pump not running' && btA.held === 1 && btA.ready === 1 && btA.gens === 3 && btA.cmd === 0.5 && btA.ind > 0.49 && btA.rot > 0.01, `pitch ${(btA.ind * 100).toFixed(0)} %, ${(btA.rot * 60).toFixed(1)} °/min, ${btA.gens} sets`);
+    const wmA = await ins.evaluate(async () => {
+      const x = ers.sim; x.restore(await (await fetch('ics/sea.json')).text()); x.run(5); ers.ui.go('wmist'); await new Promise((r) => setTimeout(r, 400));
+      const a = document.querySelector('#page').textContent, find = (t) => [...document.querySelectorAll('#page g.btn')].find((g) => g.textContent.trim() === t);
+      const rel = find('RELEASE'); if (rel) rel.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      x.run(30); await new Promise((r) => setTimeout(r, 600));
+      const b = document.querySelector('#page').textContent, auto = find('AUTOMATIC'); if (auto) auto.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      return { a, b, rel: x.s.wm.rel.me, p: x.s.wm.p, q: x.s.wm.q.me, on: x.s.m.wmp.on, auto: x.s.wm.auto };
+    });
+    check('local water mist: the main engine section released by its button on the panel, main pump started, 120 bar; release put to AUTOMATIC', /PUMP UNIT/.test(wmA.a) && /SECTIONS · RELEASE PANEL/.test(wmA.a) && /RELEASED/.test(wmA.b)
+      && wmA.rel === 1 && wmA.on === 1 && wmA.p > 119 && wmA.q > 50 && wmA.auto === 1, `${wmA.q.toFixed(1)} l/min at ${wmA.p.toFixed(0)} bar`);
+    const bwA = await ins.evaluate(async () => {
+      const x = ers.sim; x.restore(await (await fetch('ics/inport.json')).text()); x.run(5); ers.ui.go('bwts'); await new Promise((r) => setTimeout(r, 400));
+      const a = document.querySelector('#page').textContent, find = (t) => [...document.querySelectorAll('#page g.btn')].find((g) => g.textContent.trim() === t);
+      const on = find('UV LAMPS ON'); if (on) on.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      x.run(150); await new Promise((r) => setTimeout(r, 600));
+      const b = document.querySelector('#page').textContent;
+      ers.ui.go('ballast'); await new Promise((r) => setTimeout(r, 400));
+      const c = document.querySelector('#page').textContent, go = find('TREATMENT PLANT ▸'); if (go) go.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await new Promise((r) => setTimeout(r, 400));
+      return { a, b, c, hash: location.hash, on: x.s.m.bwts.on, ready: x.s.bal.ready, uvi: x.s.bal.uvi };
+    });
+    check('ballast water treatment plant: lamps switched on from the panel, READY after the warm-up; the ballast page shows the eductor and its button opens the plant page', /UV REACTOR/.test(bwA.a) && /OPERATIONS OF THE PLANT/.test(bwA.a) && /CONTROL PANEL/.test(bwA.b)
+      && /EDUCTOR/.test(bwA.c) && /STRIPPING EDUCTOR/.test(bwA.c) && bwA.on === 1 && bwA.ready === 1 && bwA.uvi > 50 && bwA.hash === '#bwts', `UV intensity ${bwA.uvi.toFixed(0)} % after 150 s`);
     const frA = await ins.evaluate(async () => {
       const x = ers.sim; x.restore(await (await fetch('ics/sea.json')).text()); x.run(5); ers.ui.go('erfire'); await new Promise((r) => setTimeout(r, 600));
       const a = document.querySelector('#page').textContent, btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.textContent.trim()) && g.classList.contains('btn'));
@@ -465,7 +503,7 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
     const lead = await sa.evaluate(() => document.querySelector('#page').innerText);
     const [scr] = await Promise.all([ctx.waitForEvent('page'), sa.click('#btnScreen')]); await scr.waitForTimeout(3000);
     const two = await scr.evaluate(() => ({ tag: document.querySelector('#linkTag').innerText, name: window.ers && ers.sim.s.name }));
-    check('standalone file opened from disk: plant runs, initial condition loads from the file, all pages there', !!a.sa && a.name === 'Full away at sea' && a.rpm > 100 && a.t > 0.5 && a.guides === 40 && a.net === false && /standalone file/i.test(lead), `release ${a.sa}, ${(fs.statSync(file).size / 1e6).toFixed(2)} MB, ${a.rpm.toFixed(0)} r/min`);
+    check('standalone file opened from disk: plant runs, initial condition loads from the file, all pages there', !!a.sa && a.name === 'Full away at sea' && a.rpm > 100 && a.t > 0.5 && a.guides >= 40 && a.net === false && /standalone file/i.test(lead), `release ${a.sa}, ${(fs.statSync(file).size / 1e6).toFixed(2)} MB, ${a.rpm.toFixed(0)} r/min`);
     check('standalone file: a second screen of the same plant opens', /SCREEN/.test(two.tag) && two.name === 'Full away at sea', two.tag);
     check('standalone file: no script errors, nothing requested from outside the file', serr.length === 0, serr.slice(0, 3).join(' | '));
     fs.rmSync(dir, { recursive: true, force: true });

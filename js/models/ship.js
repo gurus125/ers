@@ -120,7 +120,7 @@ export function stepShip(s, dt) {
   sh.kn = sh.v / KN;
   // heading
   const k = P.nomotoK * clamp(sh.v / 7.5, -1, 1.2);
-  sh.rot += ((k * s.sg.rudder - sh.rot) / P.nomotoT) * dt;        // deg/s
+  sh.rot += ((k * s.sg.rudder + (s.bt ? s.bt.yaw : 0) - sh.rot) / P.nomotoT) * dt;        // deg/s; the bow thruster turns her (thruster.js)
   sh.heading = (sh.heading + sh.rot * dt + 360) % 360;
   sh.dist += (Math.abs(sh.v) * dt) / 1852;
   const va = sh.v * (1 - P.w);

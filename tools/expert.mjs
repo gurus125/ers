@@ -115,7 +115,7 @@ const PLAYS = {
     wait((s) => !s.f.bilge_flood, 600, 2); sim.run(30); sim.valve('blgEmerg', 0);
   },
   erfire({ sim, at, report }) {
-    at(135); report('fire_er'); sim.motor('firep', 'start'); sim.set('fire.mist', 1, 'Water mist released');
+    at(135); report('fire_er'); sim.motor('firep', 'start'); sim.set('wm.rel.pur', 1, 'Local water mist released: fuel separators');
     for (const m of ['hpur1', 'hpur2', 'ftp']) sim.motor(m, 'stop');
     at(310); sim.telegraph(4);
   },
@@ -147,7 +147,7 @@ const PLAYS = {
   },
   ballast({ sim, wait }) {
     const tot = (s) => Object.values(s.bal.t).reduce((a, b) => a + b, 0);
-    sim.run(30); sim.motor('bwts', 'start'); wait((s) => s.bal.uvi > 95, 600, 2);
+    sim.run(30); sim.motor('bwts', 'start'); wait((s) => s.bal.ready, 300, 2);
     for (const v of ['balSea', 'balDis', 'bal_w1p', 'bal_w1s', 'bal_w2p', 'bal_w2s']) sim.valve(v, 1);
     sim.motor('bap1', 'start'); wait((s) => s.el.gen.filter((g) => g.cb).length >= 2 || s.el.bus.p < 0.6 * s.el.bus.cap, 600, 2); sim.run(30); sim.motor('bap2', 'start');
     wait((s) => tot(s) >= 2530, 30000, 5);
@@ -472,6 +472,42 @@ const PLAYS = {
     sim.set('mt.req', 'start:msyd1', 'Permit to work signed'); wait(done('msyd1'), 3000, 5);
     sim.set('mt.req', 'start:pmshc', 'Permit to work signed'); wait(done('pmshc'), 3000, 5);
     sim.set('m.chp1.iso', 0, 'No.1 Cargo Hydraulic Power Pack isolation removed'); sim.motor('chp1', 'start'); wait((x) => x.m.chp1.on && !x.m.chp1.ru, 120);
+  },
+  wmdg({ sim, at, wait, report }) {
+    at(150); report('wm_sv1');                                                       // released automatically, the valve stays shut
+    sim.set('wm.hand.dg1', 1, 'Local water mist section valve opened by hand at the valve: Generator engine 1');
+    sim.gen(1, 'start'); wait((x) => x.el.gen[1].phase === 'run' && x.el.gen[1].v > 0.95, 60); sim.gen(1, 'sync'); wait((x) => x.el.gen[1].cb, 120);
+    sim.gen(0, 'stop'); wait((x) => !x.el.gen[0].cb, 120); sim.set('el.gen.0.mode', 'man', 'DG1 PMS mode');
+    wait((x) => x.fire.out === 1, 600, 2); wait((x) => x.fire.tSeat < 100, 900, 5);
+    sim.set('wm.rel.dg1', 0, 'Local water mist stopped: Generator engine 1'); sim.set('wm.hand.dg1', 0, 'Local water mist section valve shut at the valve: Generator engine 1');
+    sim.run(10); sim.motor('wmp', 'stop');
+  },
+  deballast({ sim, at, wait, report }) {
+    sim.run(30); sim.motor('bwts', 'start'); wait((x) => x.bal.ready, 300, 2);
+    for (const v of ['balSuc', 'balOvb', 'bal_w1p', 'bal_w1s']) sim.valve(v, 1);
+    sim.motor('bap1', 'start'); sim.run(30); sim.motor('bap2', 'start');
+    at(2470); report('bwts_lamp');                                                   // carries on at the flow the dose allows
+    wait((x) => x.bal.bound, 4 * 3600, 5);
+    sim.motor('bap1', 'stop'); sim.motor('bap2', 'stop'); sim.motor('bwts', 'stop'); sim.run(40);                   // no flow: the lamps off, or the reactor heats up
+    sim.motor('firep', 'start'); sim.run(20); sim.valve('balSuc', 0); sim.valve('balEdr', 1); sim.valve('balEsu', 1);
+    wait((x) => x.bal.t.w1p < 12 && x.bal.t.w1s < 12, 3 * 3600, 10);
+    for (const v of ['balEdr', 'balEsu', 'balOvb', 'bal_w1p', 'bal_w1s']) sim.valve(v, 0); sim.motor('firep', 'stop');
+    sim.run(5); sim.set('bal.flush', 300, 'UV reactor flush'); sim.run(310);
+  },
+  btarr({ sim, at, wait, report }) {
+    const s = sim.s, done = (j) => (x) => x.mt.hist.some((r) => r.id === j && r.res === 'done');
+    at(70); sim.motor('btp', 'start'); sim.run(10); sim.motor('bt', 'start');         // the power management brings in the stand-by set first
+    wait((x) => x.bt.ready, 240);
+    sim.run(10); report('pms_btlim');
+    sim.set('el.pms.minGens', 3, 'PMS minimum generators');                           // without the limitation: three sets on line for the berthing
+    sim.set('mt.req', 'start:pmsbtlim', 'Permit to work signed');
+    at(310); sim.motor('dhp1', 'start'); sim.motor('dhp2', 'start');
+    wait(done('pmsbtlim'), 3000, 5);
+    at(1240); const i = s.scn.tripI;
+    sim.gen(i, 'reset'); sim.run(5); sim.gen(i, 'start'); wait((x) => x.el.gen[i].phase === 'run' && x.el.gen[i].v > 0.95, 90);
+    sim.set(`el.gen.${i}.mode`, 'auto', `DG${i + 1} PMS mode`); sim.gen(i, 'sync'); wait((x) => x.el.gen[i].cb, 120);
+    at(1505); wait((x) => Math.abs(x.bt.ind) < 0.02, 60); sim.motor('bt', 'stop'); sim.run(30); sim.motor('btp', 'stop');
+    sim.motor('dhp1', 'stop'); sim.motor('dhp2', 'stop'); sim.set('el.pms.minGens', 2, 'PMS minimum generators');
   },
   sewupset({ sim, at, wait, report }) {
     at(90); sim.sewage('sample');

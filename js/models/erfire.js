@@ -1,6 +1,9 @@
 // Engine room fire: the fire with its fuel and its air, the gas in the space (oxygen, CO2, smoke), hot
 // surfaces and re-ignition, detection zones, the boundary (fans, fire dampers, funnel flaps), the persons in
-// the space and the fixed CO2 system with its release cabinet.
+// the space and the fixed CO2 system with its release cabinet. Seats of the fire: the purifier room, a
+// generator engine, the main engine (fuel inlet) and the boiler front; the fuel feeding the fire is cut by
+// stopping what pressurises the leaking pipe, or by the quick-closing valves. The local water mist over each
+// seat is modelled in watermist.js.
 // A single-zone model with the simulator's own figures. The quantity of CO2 follows the rule usually quoted
 // from the Fire Safety Systems Code for machinery spaces (free gas for 40 % of the gross volume at
 // 0.56 m3/kg, 85 % of it within two minutes).
@@ -32,9 +35,9 @@ export const ERF = {
   safeO2: 20.5, safeCo2: 0.5,
 };
 export const ZONES = ['Purifier room', 'Generator flat', 'Main engine, cylinder tops', 'Boiler flat', 'Workshop', 'Engine casing'];
-const SEAT = { pur: 0, dg: 1 };
+const SEAT = { pur: 0, dg: 1, me: 2, blr: 3 };
 // smoke [0..1] at which the other zones come into alarm, by distance from the seat
-const SPREAD = { pur: [0, 0.35, 0.2, 0.3, 0.75, 0.1], dg: [0.3, 0, 0.2, 0.35, 0.75, 0.1] };
+const SPREAD = { pur: [0, 0.35, 0.2, 0.3, 0.75, 0.1], dg: [0.3, 0, 0.2, 0.35, 0.75, 0.1], me: [0.35, 0.25, 0, 0.2, 0.6, 0.05], blr: [0.35, 0.3, 0.2, 0, 0.7, 0.05] };
 const LOOP_A = [0, 3];                                  // zones on the loop that the loop fault opens
 
 /** Mass of CO2 in the bottles [kg]; `short` 0..1 is the malfunction "bottles have lost content". */
@@ -64,9 +67,9 @@ export function airExchange(b) {
 
 export function initErFire(s) {
   Object.assign(s.fire, {
-    seat: '', tFire: 0, o2: 21, cco2: 0, smoke: 0, hot: 0, tSeat: ERF.tSeat0, qv: 0, reT: 0, reflash: 0,
+    seat: '', dgSeat: 0, tFire: 0, o2: 21, cco2: 0, smoke: 0, hot: 0, tSeat: ERF.tSeat0, qv: 0, reT: 0, reflash: 0,
     zones: [0, 0, 0, 0, 0, 0], iso: [0, 0, 0, 0, 0, 0], falseT: 0,
-    damp: 0, flap: 0, dHand: 0, dHandT: 0, bc: 0, mistDg: 0, mistDgOn: 0,
+    damp: 0, flap: 0, dHand: 0, dHandT: 0, bc: 0, mist: 0, mistDg: 0,
     in: 0, evac: 0, evacT: 0, muster: 0, cas: 0,
     cab: 0, pv1: 0, pv2: 0, delT: 0, dis: 0, man: 0, manT: 0, mLeft: co2Mass(), m0: 0, mOut: 0, used: 0,
   });
@@ -117,9 +120,10 @@ export function rechargeCo2(s) { const x = s.fire; x.mLeft = co2Mass(); x.mOut =
 export function stepErFire(s, dt) {
   const f = s.f, m = s.m, v = s.v, x = s.fire;
   // ---- ignition ----
-  const fault = f.fire_er ? 'pur' : f.fire_dg ? 'dg' : '';
+  const fault = f.fire_er ? 'pur' : f.fire_dg ? 'dg' : f.fire_me ? 'me' : f.fire_blr ? 'blr' : '';
   if (fault && !x.er) {
     x.er = 0.05; x.seat = fault; x.tFire = 0; x.out = 0; x.zone = ZONES[SEAT[fault]];
+    if (fault === 'dg') { const k = s.el.gen.findIndex((g) => g.n > 0.3); x.dgSeat = k >= 0 ? k : 0; }   // the generator engine running
     if (!x.evac && !x.muster) { x.in = ERF.crew; x.evacT = 0; x.cas = 0; }
   }
   // ---- boundary and air ----
@@ -130,20 +134,23 @@ export function stepErFire(s, dt) {
   const me = Math.abs(s.me.rpm) > 5 ? clamp(s.me.load / 100, 0, 1.1) : 0, dg = s.el.gen.filter((g) => g.n > 0.3).length;
   x.qv = airExchange({ fans, damp: x.damp, flap: x.flap, stuck, er: x.er, me, dg });
   // ---- the fire ----
-  const water = (x.mistOn && x.seat === 'pur') || (x.mistDgOn && x.seat === 'dg') ? 1 : 0, jets = s.fm.jetsEr || 0;
+  const water = s.wm ? s.wm.eff : 0, jets = s.fm.jetsEr || 0;               // local water mist at the seat, 0..1 (watermist.js)
   if (x.er > 0) {
     x.tFire += dt;
-    const forced = fans && !x.damp ? 1 : 0, fuel = x.qcv ? 0 : 1, fo = oxygenFactor(x.o2);
+    const g = s.el.gen[x.dgSeat || 0] || {};
+    const src = x.seat === 'dg' ? g.n > 0.3 : x.seat === 'me' ? m.fcp1.on || m.fcp2.on : x.seat === 'blr' ? m.bfp.on : 1;   // what pressurises the leaking pipe
+    const forced = fans && !x.damp ? 1 : 0, fuel = x.qcv || !src ? 0 : 1, fo = oxygenFactor(x.o2);
     let grow = x.er > fo ? -ERF.die : ERF.grow * (0.4 + 0.6 * forced) * (0.3 + 0.7 * fuel) * fo;   // the oxygen limits how large the fire can be
-    if (water && x.er < ERF.mistMax) grow -= ERF.mist;                        // local water mist: effective on a small fire in its own zone
+    if (water > 0 && x.er < ERF.mistMax) grow -= ERF.mist * water;          // local water mist: effective on a small fire at its own seat
     if (jets && x.er < ERF.hoseMax) grow -= ERF.hose * Math.min(jets, 2);     // hose jets, as long as the space can be entered
     x.er = clamp(x.er + grow * dt, 0, 1);
-    if (x.er <= 0) { x.er = 0; x.out = 1; delete f.fire_er; delete f.fire_dg; }
+    if (x.er <= 0) { x.er = 0; x.out = 1; delete f.fire_er; delete f.fire_dg; delete f.fire_me; delete f.fire_blr; }
     if (x.er > 0.45 && x.seat === 'pur') { m.hpur1.trip = 1; m.hpur2.trip = 1; m.lopur.trip = 1; }
+    if (x.er > 0.6 && x.seat === 'dg' && g.phase && g.phase !== 'stop' && g.phase !== 'trip' && !g.trip) g.trip = 'Shut down: fire at the engine';   // fuel and cables burnt
   }
   // ---- hot surfaces, re-ignition ----
   if (x.er > x.hot) x.hot = lag(x.hot, x.er, ERF.tauHot, dt);
-  else x.hot = lag(x.hot, x.er, ERF.tauCool / (1 + (x.bc && s.fm.pDeck > 4 ? ERF.coolBoundary : 0) + (water || jets ? ERF.coolWater : 0)), dt);
+  else x.hot = lag(x.hot, x.er, ERF.tauCool / (1 + (x.bc && s.fm.pDeck > 4 ? ERF.coolBoundary : 0) + (jets ? ERF.coolWater : ERF.coolWater * water)), dt);
   x.tSeat = seatTemp(x.hot);
   if (!x.er && x.out && x.tSeat > ERF.tIgn && x.o2 > ERF.o2Out + 1) {
     x.reT += dt;

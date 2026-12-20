@@ -8,11 +8,13 @@
 // current at standstill at a power factor near 0.4, gives about twice its rated torque and three times at
 // the breakdown slip. Run-up: 2H dn/dt = T(s) v^2 k - T_load(n), with k = 1/3 in star.
 // Direct on line, or star-delta with a timer: in star a third of the current and of the torque, then delta.
+// The bow thruster has an autotransformer starter: on the 65 % tap line current and torque are 0.65² = 0.42 of a
+// direct start; closed-transition change-over to the full voltage on a timer.
 // The reactive power of the starting current pulls the busbar voltage down through the transient reactance
 // of the generators on line; the voltage regulators bring most of it back within half a second. Below
 // about 65 % the contactors of the running motors drop out; motors with a restart sequence come back.
 // A motor that does not reach its speed is tripped by its thermal overload relay.
-// The cargo hydraulic power packs are heavy consumers: the power management lets them start only when the
+// The cargo hydraulic power packs and the bow thruster are heavy consumers: the power management lets them start only when the
 // generators on line have the power to spare, and starts a stand-by generator first when they have not.
 // Circuit constants are typical of standard motors; the other figures are the simulator's own.
 import { clamp, lag } from '../core/util.js';
@@ -20,11 +22,12 @@ import { MOTORS } from '../core/plant.js';
 
 export const IM = { r1: 0.02, x: 0.17, r2: 0.018, kd: 2, xm: 3, eta: 0.93, pf: 0.87 };
 export const MS = {
-  starter: { chp1: 'yd', chp2: 'yd', bap1: 'yd', bap2: 'yd', lop1: 'yd', lop2: 'yd', dhp1: 'yd', dhp2: 'yd' },   // others direct on line
-  heavy: { chp1: 1, chp2: 1 },
-  H: { chp1: 0.8, chp2: 0.8, bap1: 0.5, bap2: 0.5, lop1: 0.5, lop2: 0.5 }, H0: 0.35,                         // inertia constant of motor and load [s]
+  starter: { chp1: 'yd', chp2: 'yd', bap1: 'yd', bap2: 'yd', lop1: 'yd', lop2: 'yd', dhp1: 'yd', dhp2: 'yd', bt: 'at' },   // others direct on line
+  heavy: { chp1: 1, chp2: 1, bt: 1 },
+  H: { chp1: 0.8, chp2: 0.8, bap1: 0.5, bap2: 0.5, lop1: 0.5, lop2: 0.5, bt: 1.2 }, H0: 0.35,                // inertia constant of motor and load [s]
   tl: { chp1: 0.3, chp2: 0.3 }, tl0: 0.85, tlBreak: 0.1,                                                     // load torque at full speed (packs start unloaded), at rest
   tYD: 6,                          // star-delta timer [s]
+  tap: 0.65, tAT: 8,               // autotransformer starter: tap (share of the line voltage on the motor), change-over timer [s]
   tLR: 15,                         // locked-rotor time the overload relay allows at six times the current [s]
   xd: 0.2, rd: 0.03,               // transient reactance and resistance of the source on its own kVA base
   kAvr: 0.8, tAvr: 0.35, tAvrOff: 0.12,   // share of the dip the voltage regulators recover, how fast [s]; back off when the current falls
@@ -48,10 +51,13 @@ export function imPoint(s, v = 1) {
 export const IM_SN = SN;
 /** Rated kVA of a motor. */
 export const motorKva = (id) => MOTORS[id].kW / (IM.eta * IM.pf);
-const starterOf = (s, id) => (MS.starter[id] === 'yd' && !(id === 'chp1' && s.f.ms_yd1) ? 'yd' : 'dol');
+const starterOf = (s, id) => (MS.starter[id] === 'at' ? 'at' : MS.starter[id] === 'yd' && !(id === 'chp1' && s.f.ms_yd1) ? 'yd' : 'dol');
+/** Reduced-voltage step of a starter: what the line current and the torque are multiplied by. */
+const kStart = (sm) => (sm === 2 ? MS.tap * MS.tap : sm === 1 ? 1 / 3 : 1);
+export const STARTER_NAME = ['direct on line', 'star-delta', 'autotransformer'];
 const loadTorque = (s, id, n) => {
   const tight = id === 'bap2' ? s.f.ms_tight || 0 : 0;
-  const t1 = (MS.tl[id] ?? MS.tl0) * (1 + 0.9 * tight), t0 = MS.tlBreak + 0.4 * tight;
+  const t1 = id === 'bt' && s.bt ? s.bt.tl : (MS.tl[id] ?? MS.tl0) * (1 + 0.9 * tight), t0 = id === 'bt' ? 0.05 : MS.tlBreak + 0.4 * tight;   // thruster: from its pitch (thruster.js)
   return t0 + (t1 - t0) * n * n;
 };
 
@@ -91,15 +97,15 @@ export function stepMotorStart(s, dt, log = () => {}) {
       continue;
     }
     if (!m.was) {                                                        // contactor just closed
-      m.was = 1; m.ru = 1; m.tRu = 0; m.ys = starterOf(s, id) === 'yd' ? 1 : 0; m.sm = m.ys; m.th = m.th || 0;
-      if (D.bus === 'msb' && D.kW >= 30) { ms.rec = []; ms.recId = id; ms.recT = 0; ms.last = { id, t: s.t, method: m.ys ? 'star-delta' : 'direct on line', iMax: 0, vMin: 1, fMin: bus.n || 1, tRu: 0, tripped: 0 }; }
+      const st = starterOf(s, id); m.was = 1; m.ru = 1; m.tRu = 0; m.sm = st === 'at' ? 2 : st === 'yd' ? 1 : 0; m.ys = m.sm ? 1 : 0; m.th = m.th || 0;
+      if (D.bus === 'msb' && D.kW >= 30) { ms.rec = []; ms.recId = id; ms.recT = 0; ms.last = { id, t: s.t, method: STARTER_NAME[m.sm], iMax: 0, vMin: 1, fMin: bus.n || 1, tRu: 0, tripped: 0 }; }
     }
     const v = D.bus === 'msb' ? bus.v : el.esb.v, H = MS.H[id] ?? MS.H0;
     if (m.ru) {
       m.tRu += dt;
-      const tYD = id === 'bap1' && s.f.ms_timer ? 1 : MS.tYD;
-      if (m.ys && m.tRu >= tYD) { m.ys = 0; log(`${D.name}: star-delta change-over at ${(m.n * 100).toFixed(0)} % speed`); }
-      const k = m.ys ? 1 / 3 : 1, h = dt / 10;
+      const tCo = m.sm === 2 ? MS.tAT : id === 'bap1' && s.f.ms_timer ? 1 : MS.tYD;
+      if (m.ys && m.tRu >= tCo) { m.ys = 0; log(`${D.name}: ${m.sm === 2 ? 'autotransformer' : 'star-delta'} change-over at ${(m.n * 100).toFixed(0)} % speed`); }
+      const k = m.ys ? kStart(m.sm) : 1, h = dt / 10;
       for (let j = 0; j < 10; j++) {
         const pt = imPoint(1 - m.n, 1);
         m.n = clamp(m.n + ((pt.t * v * v * k - loadTorque(s, id, m.n)) / (2 * H)) * h, 0, 1 - 1e-4);
@@ -109,7 +115,10 @@ export function stepMotorStart(s, dt, log = () => {}) {
       const kva = motorKva(id), pSteady = (D.kW / 0.9) * (m.lf === undefined ? 1 : m.lf);
       if (D.bus === 'msb') { p1 += pt.p * k * kva; q1 += pt.q * k * kva; pSt += pSteady; qSt += pSteady * 0.698; nRu++; }
       if (!m.ys && m.n >= 1 - 1.5 * SN) { m.ru = 0; if (ms.recId === id && ms.last) ms.last.tRu = m.tRu; }
-    } else { m.n = 1 - SN * loadTorque(s, id, 1); m.ist = (m.lf === undefined ? 1 : m.lf) * 0.95; }
+    } else {                                                            // at speed: the slip and the current of its load, magnetising current included
+      const lfx = clamp(m.lf === undefined ? 1 : m.lf, 0, 1.5);
+      m.n = 1 - SN * lfx; m.ist = imPoint(SN * lfx, 1).i;
+    }
     // thermal overload relay
     const i = m.ist || 0;
     if (i > 1.15) m.th += ((i * i - 1.15 * 1.15) / ((36 - 1.32) * MS.tLR)) * dt; else m.th = Math.max(0, m.th - m.th * dt / 600);

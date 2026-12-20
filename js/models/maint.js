@@ -247,6 +247,14 @@ J('incoil', 'Auxiliaries', 'Incinerator waste oil tank: renew the leaking heatin
 J('incthermo', 'Auxiliaries', 'Incinerator waste oil tank: overhaul the thermostatic steam valve', 1.5, [shut('incHeat', 'Heating steam valve of the waste oil tank')], ['inc_heat']);
 J('incash', 'Auxiliaries', 'Incinerator: remove the ash, inspect the lining', 1.5, [INC_OFF, ['Furnace below 100 °C', (s) => s.wst.inc.tFur < 100]], [], { int: 100, key: 'inc' });
 J('uv', 'Auxiliaries', 'Ballast water treatment plant: change the UV lamps', 2, [locked('bwts')], ['bwts_uv'], { int: 3000, key: 'bwts' });
+J('uvlamp', 'Auxiliaries', 'Ballast water treatment plant: renew the failed UV lamp, check the lamp currents', 0.5, [locked('bwts')], ['bwts_lamp']);
+J('uvwiper', 'Auxiliaries', 'Ballast water treatment plant: repair the wiper drive, clean the quartz sleeves', 2, [locked('bwts')], ['bwts_wiper'], { done: (s) => { s.bal.slv = 0.02; } });
+J('uvsens', 'Auxiliaries', 'Ballast water treatment plant: calibrate the UV intensity sensor against the reference sensor', 0.5, [locked('bwts')], ['bwts_sensor']);
+J('uvcip', 'Auxiliaries', 'Ballast water treatment plant: clean the quartz sleeves in place (weak acid)', 1, [locked('bwts')], [], { int: 500, key: 'bwts', done: (s) => { s.bal.slv = 0.02; } });
+J('bwfcv', 'Auxiliaries', 'Ballast water treatment plant: overhaul the actuator of the flow control valve, test it', 2, [locked('bap1'), locked('bap2')], ['bwts_fcv']);
+J('balstr', 'Auxiliaries', 'Ballast pumps: clean the common suction strainer', 1, [locked('bap1'), locked('bap2'), shut('balSea', 'Ballast sea suction valve'), shut('balSuc', 'Ballast main suction valve')], ['bal_strainer']);
+J('balvlv', 'Auxiliaries', 'No.2 WBT (S) tank valve: overhaul the seat and disc', 3, [locked('bap1'), locked('bap2'), shut('balSea', 'Ballast sea suction valve')], ['bal_vlv']);
+J('baledr', 'Auxiliaries', 'Ballast stripping eductor: renew the nozzle', 1.5, [shut('balEdr', 'Eductor driving water valve'), shut('balEsu', 'Eductor suction valve')], ['bal_edr']);
 J('deckhyd', 'Auxiliaries', 'Deck hydraulics: repair the leaking pipe', 1.5, [idle('Deck hydraulic pumps stopped', 'dhp1', 'dhp2')], ['deck_hyd_leak']);
 
 J('scrnoz', 'Emissions', 'Scrubber: clean the spray nozzles and the demister', 3, [idle('Scrubber wash water pumps stopped', 'scrp1', 'scrp2')], ['scr_nozzle', 'scr_demist']);
@@ -263,6 +271,12 @@ J('co2pilot', 'Fire', 'CO2 system: renew the pilot cylinders, test the release l
 J('co2weigh', 'Fire', 'CO2 system: weigh the bottles (level check), recharge ashore what is short or discharged', 8, [PORT, ['No fire in the engine room', (s) => !s.fire.er]], ['co2_short'], { done: (s) => rechargeCo2(s) });
 J('fdloop', 'Fire', 'Fire detection: find and repair the open loop', 3, [], ['fd_loop']);
 J('fddet', 'Fire', 'Fire detection: clean or renew the dirty detector, test the zone', 1, [], ['fd_false']);
+J('wmsv', 'Fire', 'Local water mist: free and overhaul the pilot valve of the generator engine 1 section valve, test it', 1, [locked('wmp'), locked('wmjp')], ['wm_sv1']);
+J('wmps', 'Fire', 'Local water mist: renew the pressure switch of the main pump, test the start', 0.5, [locked('wmp')], ['wm_pstart']);
+J('wmfilt', 'Fire', 'Local water mist: clean the suction filter of the pump unit', 0.5, [locked('wmp'), locked('wmjp')], ['wm_filter']);
+J('wmlap', 'Fire', 'Local water mist: overhaul the boiler front section valve (seat and seal)', 1.5, [locked('wmp'), locked('wmjp')], ['wm_leak']);
+J('wmnoz', 'Fire', 'Local water mist: clean or renew the nozzles of the main engine section', 2, [], ['wm_noz']);
+J('wmlens', 'Fire', 'Local water mist: clean the flame detector at the boiler front, test it', 0.25, [], ['wm_lens']);
 J('ervfilt1', 'Auxiliaries', 'No.1 engine room fan: change the filter mats', 1, [locked('erf1')], ['erv_filt1'], { int: 2000, key: 'erf1', done: (s) => cleanFilter(s, 0) });
 J('ervfilt2', 'Auxiliaries', 'No.2 engine room fan: change the filter mats', 1, [locked('erf2')], ['erv_filt2'], { int: 2000, key: 'erf2', done: (s) => cleanFilter(s, 1) });
 J('ervflap', 'Auxiliaries', 'Funnel casing weather flaps: free the hinges, check the actuator', 2, [['No fire in the engine room', (s) => !s.fire.er]], ['erv_flap']);
@@ -277,6 +291,10 @@ J('msyd1', 'Electrical', 'No.1 cargo hydraulic power pack: renew the star contac
 J('mstimer', 'Electrical', 'No.1 ballast pump: set the star-delta timer and test the change-over', 0.5, [locked('bap1')], ['ms_timer']);
 J('mstight', 'Electrical', 'No.2 ballast pump: renew the bearings and wear rings', 6, [locked('bap2')], ['ms_tight']);
 J('pmshc', 'Electrical', 'Power management: repair and test the heavy consumer start interlock', 1, [], ['pms_hc']);
+J('bthyd', 'Electrical', 'Bow thruster: overhaul the hydraulic pump of the pitch system', 3, [locked('btp'), locked('bt')], ['bt_hyd']);
+J('btfb', 'Electrical', 'Bow thruster: calibrate the pitch feedback (zero and full pitch, both sides)', 1, [locked('bt')], ['bt_fb']);
+J('btcool', 'Electrical', 'Bow thruster motor: renew the cooling fan', 2, [locked('bt')], ['bt_cool']);
+J('pmsbtlim', 'Electrical', 'Power management: repair and test the bow thruster load limitation', 0.25, [], ['pms_btlim']);
 J('fmpipe', 'Fire', 'Fire main in the engine room: renew the burst pipe section', 4, [locked('firep'), shut('fmIsoEr', 'Isolating valve of the fire main between engine room and deck')], ['fm_leak']);
 J('fmrelief', 'Fire', 'Fire main: overhaul and set the relief valve', 2, [locked('firep'), shut('fmIsoEr', 'Isolating valve of the fire main between engine room and deck')], ['fm_relief']);
 J('firepoh', 'Fire', 'Fire & GS pump: overhaul, new impeller and wear rings', 8, [locked('firep')], ['firep_wear']);
@@ -313,7 +331,7 @@ export const MACHINES = {
 const AGE = 43800;
 const hash = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 10000) / 10000; };
 const DUTY = { me: 0.63, dg1: 0.45, dg2: 0.42, dg3: 0.38, edg: 0.004, sgen: 0.3, tgen: 0.25, blr: 0.3, igg: 0.03, inc: 0.05, cal: 1, lopur: 0.85, hpur1: 0.5, hpur2: 0.45, dpur: 0.1, mac1: 0.06, mac2: 0.06, eac: 0.002, blw1: 0.08, blw2: 0.08,
-  erf1: 0.9, erf2: 0.85, tg: 0.01, firep: 0.02, efp: 0.003, wmp: 0.001, stlo: 0.95, fwhp: 0.08, fwhp2: 0.01, hwcp: 0.97, hwh: 0.05, sewb: 0.95, sewd: 0.95, dsp: 0.95, accp: 0.5, acf: 0.97, refc1: 0.55, refc2: 0.05, refdh: 0.02, bfd: 0.3, bfp: 0.3, fwej: 0.55, fwdp: 0.5, sgp1: 0.4, sgp2: 0.35 };
+  erf1: 0.9, erf2: 0.85, tg: 0.01, firep: 0.02, efp: 0.003, wmp: 0.001, wmjp: 0.01, stlo: 0.95, fwhp: 0.08, fwhp2: 0.01, hwcp: 0.97, hwh: 0.05, sewb: 0.95, sewd: 0.95, dsp: 0.95, accp: 0.5, acf: 0.97, refc1: 0.55, refc2: 0.05, refdh: 0.02, bfd: 0.3, bfp: 0.3, fwej: 0.55, fwdp: 0.5, sgp1: 0.4, sgp2: 0.35 };
 const dutyOf = (k) => DUTY[k] ?? (MOTORS[k] && MOTORS[k].seq ? 0.48 : MOTORS[k] && MOTORS[k].ne ? 0.04 : 0.12);
 const DUE = { bowl_lopur: 1.06, valv_mac2: 1.14, tcwc: 1.3, ccflush: 1.03, burner: 0.96, tcfilter: 0.93 };   // work that is due in every initial condition
 

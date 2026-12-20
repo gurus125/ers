@@ -1,6 +1,6 @@
 # Instrument and Equipment List
 
-*Engine Room Simulator 1.47.0 (2026-12-11) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.50.0 (2026-12-20) · MT TRAINING STAR · two-stroke diesel product tanker*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.2.4]. Part A lists what the training centre installs; part B lists the
@@ -17,7 +17,7 @@ simulated machinery, which is identical on every station because it is part of t
 | Server | Any PC with Node.js 18 or later running `tools/serve.mjs` (static files and classroom relay); or any static web host for stand-alone stations | |
 | Network | Local network or internet between stations and server; about 5 kbit/s per station, about 150 kbit/s to each station of a watch team | |
 | Printer (optional) | Any printer of the instructor PC for the alarm and event log and the debriefing report | |
-| Software release | Engine Room Simulator 1.47.0 of 2026-12-11 | |
+| Software release | Engine Room Simulator 1.50.0 of 2026-12-20 | |
 
 The simulator needs no licence dongle, no database and no connection to the internet. For remote (cloud) delivery
 the same folder is placed on a web server reachable by the students; see the operation manual.
@@ -41,7 +41,7 @@ the same folder is placed on a web server reachable by the students; see the ope
 | 24 V DC control supply | Battery for 30 minutes of the control load (38 A) with charger from the emergency switchboard; low voltage alarm 23.5 V |
 | Telegraph | F.AST · H.AST · S.AST · D.S.AST · STOP · D.SLOW · SLOW · HALF · FULL · NAV.F |
 
-### Electric motors with starters (79)
+### Electric motors with starters (82)
 
 | Motor | Rating kW | Supplied from | Restart sequence step | Preferential trip stage |
 |---|---|---|---|---|
@@ -107,7 +107,8 @@ the same folder is placed on a web server reachable by the students; see the ope
 | Ballast Water Treatment Plant (UV) | 60 | Main switchboard 450 V | – | 2 |
 | No.1 Deck Hydraulic Pump | 75 | Main switchboard 450 V | – | 2 |
 | No.2 Deck Hydraulic Pump | 75 | Main switchboard 450 V | – | 2 |
-| Local Water Mist Pump | 15 | Emergency switchboard 450 V | – | – |
+| Local Water Mist Main Pump | 15 | Emergency switchboard 450 V | – | – |
+| Local Water Mist Stand-by Pump | 0.75 | Emergency switchboard 450 V | – | – |
 | No.1 Scrubber Wash Water Pump | 25 | Main switchboard 450 V | – | – |
 | No.2 Scrubber Wash Water Pump | 25 | Main switchboard 450 V | – | – |
 | Scrubber Alkali Dosing Pump | 1.5 | Main switchboard 450 V | – | – |
@@ -119,6 +120,8 @@ the same folder is placed on a web server reachable by the students; see the ope
 | Deck Water Seal Pump | 2.2 | Main switchboard 450 V | 26 | – |
 | No.1 Cargo Hydraulic Power Pack | 280 | Main switchboard 450 V | – | 2 |
 | No.2 Cargo Hydraulic Power Pack | 280 | Main switchboard 450 V | – | 2 |
+| Bow Thruster | 1000 | Main switchboard 450 V | – | – |
+| Bow Thruster Hydraulic Pump | 5.5 | Main switchboard 450 V | – | – |
 | Air Conditioning Compressor | 60 | Main switchboard 450 V | – | 1 |
 | Air Conditioning Supply Fan | 5.5 | Main switchboard 450 V | 22 | – |
 | No.1 Provision Ref. Compressor | 11 | Main switchboard 450 V | 25 | 2 |
@@ -135,25 +138,25 @@ the same folder is placed on a web server reachable by the students; see the ope
 | Galley & Laundry | 55 | Main switchboard 450 V | 1 |
 | Deck Machinery / Workshop | 40 | Main switchboard 450 V | 2 |
 
-### Alarm and monitoring system (380 alarm points)
+### Alarm and monitoring system (402 alarm points)
 
 | Group | Points | With automatic action (slow-down, shut-down, trip) |
 |---|---|---|
 | Main engine and remote control | 83 | 24 |
 | Cooling water | 7 | 0 |
 | Fuel oil | 25 | 0 |
-| Auxiliary systems, hull and deck | 71 | 0 |
+| Auxiliary systems, hull and deck | 79 | 0 |
 | Compressed air | 15 | 0 |
-| Electrical power plant | 130 | 0 |
+| Electrical power plant | 136 | 0 |
 | Steam plant | 19 | 0 |
 | Provision refrigeration | 5 | 0 |
 | Air conditioning | 7 | 0 |
 | Domestic fresh water | 10 | 0 |
-| Fire and safety | 8 | 0 |
+| Fire and safety | 16 | 0 |
 
 The complete alarm list with limits and delays is printed in the instructor guide (`docs/instructor-guide.md`).
 
-### Malfunction library (413)
+### Malfunction library (435)
 
 | System | Malfunctions | Of which with variable severity |
 |---|---|---|
@@ -164,13 +167,13 @@ The complete alarm list with limits and delays is printed in the instructor guid
 | Lubrication | 11 | 10 |
 | Fuel | 24 | 18 |
 | Compressed air | 22 | 16 |
-| Electrical | 57 | 40 |
+| Electrical | 61 | 44 |
 | Steam | 20 | 16 |
-| Auxiliaries | 68 | 49 |
+| Auxiliaries | 75 | 53 |
 | Emissions | 6 | 6 |
-| Fire | 12 | 5 |
+| Fire | 20 | 8 |
 | Cargo | 6 | 5 |
-| Motor trips | 79 | 0 |
+| Motor trips | 82 | 0 |
 
 ### Initial conditions
 
