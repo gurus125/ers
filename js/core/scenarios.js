@@ -20,6 +20,7 @@ import { TCM } from '../models/mainengine.js';
 import { FM } from '../models/firemain.js';
 import { SECTIONS } from '../models/watermist.js';
 import { CH } from '../models/cargohyd.js';
+import { DK } from '../models/deckmach.js';
 
 const run = (s) => s.mec.state === 'run';
 const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
@@ -1592,6 +1593,36 @@ export const SCENARIOS = [
       { text: 'Fault reported', pts: 10, from: 2400, check: (s) => s.scn.reports.some((r) => r.id === 'ch_coil2s' && r.ok) },
       { text: 'Oil in the condensate back below 10 ppm with the heating on', pts: 15, from: 2400, check: (s) => s.stm.oilCont < 10 && s.chy.qHeat > 700e3 && !s.chy.coil['2s'] },
       { text: 'Heating kept on the five sound tanks to the end', pts: 15, from: 4800, check: (s) => s.chy.qHeat > 700e3 },
+    ],
+  },
+  {
+    id: 'anchoring', title: '61. Anchoring in a rising wind: scope, dragging, heaving up and the hydraulic power', level: 'Operational / Management', ic: 'standby', minutes: 90,
+    stcw: 'A-III/1 · operate main and auxiliary machinery and associated control systems · A-III/2 · detect and identify the cause of machinery malfunctions',
+    brief: 'Arrived off the port, waiting for the berth; the bridge will anchor in 40 m of water. The deck asks for the hydraulic power for the windlass. The wind rises during the afternoon; later the bridge wants to heave up and move. Keep the power pack in order and find out why the windlass cannot break the anchor out.',
+    hints: [
+      'Deck hydraulic pumps on the switchboard before the stations are manned; both pumps for heaving (with one the chain comes in at three quarters of the speed). The oil is cooled by the LT fresh water system.',
+      'Page "Deck machinery": chain out against the scope the wind needs, the pull at the gypsy and the pressure it takes. Dragging is the bridge\'s business – paying out more chain – but the alarm reaches the engine room too.',
+      'Heaving up: the windlass stalls with the flow going over the relief valve when the pull is above what the motor gives. Stalled far below 54 t: the relief valve is set low. Report it; stop the pumps and have it reset (half an hour); then heave again.',
+      'A stalled windlass heats the oil through the relief valve: watch the temperature; the pumps stop at 75 °C.',
+    ],
+    setup: (sim) => { const s = sim.s; s.env.inPort = 0; s.env.depth = 40; s.env.weather = 0.3; s.deck.op = 'idle'; s.deck.wl.ord = 'hold'; s.deck.wl.out = 0; s.deck.wl.home = 1; s.deck.tank = 0.85; s.deck.tOil = 36; sim.fault('dh_relief', 1); },
+    events: [
+      { at: 60, run: (sim) => { sim.set('deck.op', 'anchor', null); sim.log('BRIDGE Chief officer: stations forward, anchors cleared away. Hydraulic power for the windlass, please.', 'msg'); } },
+      { at: 420, run: (sim) => { sim.set('deck.wl.target', 4 * DK.wl.shackle, null); sim.set('deck.wl.ord', 'letgo', null); sim.log('BRIDGE Bridge: let go port anchor, four shackles in the water.', 'msg'); } },
+      { at: 1200, run: (sim) => { sim.s.env.weather = 0.8; sim.log('BRIDGE Bridge: wind freshening from the north-west, force 7 now.', 'msg'); } },
+      { at: 1500, run: (sim) => { if (sim.s.deck.wl.drag) { sim.set('deck.wl.target', 7 * DK.wl.shackle, null); sim.set('deck.wl.ord', 'letgo', null); sim.log('BRIDGE Bridge: we are dragging - paying out to seven shackles.', 'msg'); } } },
+      { at: 2400, run: (sim) => { sim.set('deck.wl.ord', 'heave', null); sim.log('BRIDGE Bridge: the berth is free - heave up, both pumps please; we leave as soon as the anchor is aweigh.', 'msg'); } },
+    ],
+    diag: ['dh_relief'],
+    tasks: [
+      { text: 'A deck hydraulic pump running within 5 minutes of the request', pts: 10, from: 60, within: 300, check: (s) => !!s.m.dhp1.on || !!s.m.dhp2.on },
+      { text: 'Both pumps running for the heaving', pts: 10, from: 2400, within: 600, check: (s) => !!s.m.dhp1.on && !!s.m.dhp2.on },
+      { text: 'No black-out', pts: 10, maintain: true, check: (s) => !!s.el.bus.live },
+      { text: 'Oil temperature kept below 65 °C', pts: 10, maintain: true, check: (s) => s.deck.tOil < 65 },
+      { text: 'Pumps never stopped by a trip', pts: 10, maintain: true, check: (s) => !s.deck.trip },
+      { text: 'Relief valve set low: reported', pts: 15, from: 2400, check: (s) => s.scn.reports.some((r) => r.id === 'dh_relief' && r.ok) },
+      { text: 'Relief valve reset', pts: 15, from: 2400, check: (s) => !s.f.dh_relief },
+      { text: 'Anchor home within 50 minutes of the order to heave up', pts: 20, from: 2400, within: 3000, check: (s) => !!s.deck.wl.home && s.scn.t0 + 2400 < s.t },
     ],
   },
 ];

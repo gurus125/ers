@@ -269,7 +269,13 @@ add('ch_filter', 'Cargo', 'Cargo hydraulic return filter clogging quickly (dirty
 add('ch_cooler', 'Cargo', 'Cargo hydraulic oil cooler fouled on the sea water side', true, 'Less heat is taken out of the oil: under full load the oil temperature climbs towards its alarm');
 add('ch_mot2s', 'Cargo', 'Cargo pump COT 2S: hydraulic motor seized', false, 'The pump of COT 2S does not turn; the other pumps run on, the tank is left with its cargo');
 add('ch_coil2s', 'Cargo', 'Cargo heating coil of COT 2S leaking', true, 'While steam is on that coil, cargo enters the condensate: oil in the hotwell rises to its alarm; the coil is to be isolated');
-add('deck_hyd_leak', 'Auxiliaries', 'Deck machinery hydraulic oil leak');
+add('deck_hyd_leak', 'Auxiliaries', 'Deck machinery hydraulic oil leak', true, 'Oil leaves the ring main at a rate that follows the pressure; the tank level falls to its alarm, then the pumps are stopped on low-low level');
+add('dh_wear', 'Auxiliaries', 'No.1 deck hydraulic pump worn: 60 % of its flow', false, 'With both pumps the windlass still runs below its full speed; with No.1 alone it is slow');
+add('dh_relief', 'Auxiliaries', 'Deck hydraulic relief valve set low: lifts at 180 bar', false, 'The windlass stalls at a pull of 33 t instead of 54 t: heaving against the wind, or breaking the anchor out, it stops with the flow over the relief valve');
+add('dh_cooler', 'Auxiliaries', 'Deck hydraulic oil cooler fouled', true, 'Less heat to the LT water: under a long heaving the oil climbs to its alarm');
+add('wl_brake', 'Auxiliaries', 'Windlass band brake worn', false, 'Letting go, the chain runs faster than the brake allows; held, the chain creeps out under load');
+add('wl_motor', 'Auxiliaries', 'Windlass hydraulic motor worn (internal leakage)', true, 'More pressure for the same pull: the windlass stalls sooner');
+add('mw_sensor', 'Auxiliaries', 'Mooring winch No.2 tension sensor reads low', false, 'The line shows 60 % of its tension: on the brake it renders before the reading looks dangerous');
 add('scr_nozzle', 'Emissions', 'Scrubber spray nozzles clogging', true, 'Wash water flow falls, SO2/CO2 ratio rises');
 add('scr_alk', 'Emissions', 'Sea water alkalinity low (brackish water)', true, 'Open loop: efficiency and discharge pH fall');
 add('scr_demist', 'Emissions', 'Scrubber demister fouled', true, 'Differential pressure high, engine back pressure');

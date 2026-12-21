@@ -262,6 +262,12 @@ J('chfilt', 'Cargo', 'Cargo hydraulic return filter: change the element', 1, [id
 J('chcool', 'Cargo', 'Cargo hydraulic oil cooler: clean the sea water side', 3, [shut('chCool', 'Oil cooler sea water valve'), idle('Both cargo hydraulic power packs stopped', 'chp1', 'chp2')], ['ch_cooler']);
 J('chmot', 'Cargo', 'Cargo pump COT 2S: renew the hydraulic motor', 8, [idle('Both cargo hydraulic power packs stopped', 'chp1', 'chp2')], ['ch_mot2s']);
 J('chcoil', 'Cargo', 'COT 2S heating coil: blank off the leaking coil (tank gas-freed)', 12, [shut('stmCargo', 'Cargo heating steam valve'), ['COT 2S heating coil shut', (s) => !s.chy.coil['2s']]], ['ch_coil2s']);
+J('dhpump', 'Auxiliaries', 'No.1 deck hydraulic pump: renew the pump', 5, [locked('dhp1')], ['dh_wear']);
+J('dhrelief', 'Auxiliaries', 'Deck hydraulic relief valve: reset to 300 bar and test', 0.5, [idle('Both deck hydraulic pumps stopped', 'dhp1', 'dhp2')], ['dh_relief']);
+J('dhcool', 'Auxiliaries', 'Deck hydraulic oil cooler: clean the water side', 3, [idle('Both deck hydraulic pumps stopped', 'dhp1', 'dhp2')], ['dh_cooler']);
+J('wlbrake', 'Auxiliaries', 'Windlass band brake: renew the lining, adjust', 4, [idle('Both deck hydraulic pumps stopped', 'dhp1', 'dhp2'), ['Anchor home or chain on the stopper', (s) => s.deck.wl.home || s.deck.wl.ord === 'hold']], ['wl_brake']);
+J('wlmotor', 'Auxiliaries', 'Windlass hydraulic motor: overhaul', 8, [idle('Both deck hydraulic pumps stopped', 'dhp1', 'dhp2'), ['Anchor home', (s) => !!s.deck.wl.home]], ['wl_motor']);
+J('mwsens', 'Auxiliaries', 'Mooring winch No.2: calibrate the tension sensor', 1, [], ['mw_sensor']);
 J('deckhyd', 'Auxiliaries', 'Deck hydraulics: repair the leaking pipe', 1.5, [idle('Deck hydraulic pumps stopped', 'dhp1', 'dhp2')], ['deck_hyd_leak']);
 
 J('scrnoz', 'Emissions', 'Scrubber: clean the spray nozzles and the demister', 3, [idle('Scrubber wash water pumps stopped', 'scrp1', 'scrp2')], ['scr_nozzle', 'scr_demist']);

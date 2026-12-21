@@ -4,7 +4,7 @@ import { Mimic } from '../svg.js';
 import { fmt } from '../../core/util.js';
 import { EL } from '../../models/electrical.js';
 import { PTO } from '../../models/pto.js';
-import { BAL, DECK } from '../../models/hull.js';
+import { BAL } from '../../models/hull.js';
 import { FO } from '../../models/fuel.js';
 
 const say = (ui, what, r) => { if (r) ui.toast(`${what}: ${r}`, 'bad'); };

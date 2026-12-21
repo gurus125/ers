@@ -512,6 +512,14 @@ const PLAYS = {
     at(60); sim.valve('stmCargo', 1); for (const id of ['1p', '1s', '2p', '2s', '3p', '3s']) sim.set(`chy.coil.${id}`, 1, `COT ${id.toUpperCase()} heating coil opened`);
     wait((s) => s.stm.oilCont > 10, 4000, 5); report('ch_coil2s'); sim.set('chy.coil.2s', 0, 'COT 2S heating coil shut');
   },
+  anchoring({ sim, at, wait, report }) {
+    at(70); sim.motor('dhp1', 'start'); sim.run(10); sim.motor('dhp2', 'start');
+    at(2460); wait((s) => s.deck.wl.stall, 1800, 5); sim.run(20); report('dh_relief');
+    sim.set('deck.wl.ord', 'hold', 'Windlass held while the relief valve is reset'); sim.run(5);
+    sim.motor('dhp1', 'stop'); sim.motor('dhp2', 'stop'); sim.run(10); sim.set('mt.req', 'start:dhrelief', 'Permit to work signed'); wait((s) => !s.f.dh_relief, 1200, 5);
+    sim.motor('dhp1', 'start'); sim.run(10); sim.motor('dhp2', 'start'); sim.run(20); sim.set('deck.wl.ord', 'heave', 'Windlass: heave up');
+    wait((s) => s.deck.wl.home, 2400, 10); sim.motor('dhp1', 'stop'); sim.motor('dhp2', 'stop');
+  },
   btarr({ sim, at, wait, report }) {
     const s = sim.s, done = (j) => (x) => x.mt.hist.some((r) => r.id === j && r.res === 'done');
     at(70); sim.motor('btp', 'start'); sim.run(10); sim.motor('bt', 'start');         // the power management brings in the stand-by set first

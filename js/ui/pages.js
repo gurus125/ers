@@ -11,6 +11,7 @@ import { thruster } from './pages/thruster.js';
 import { watermist } from './pages/watermist.js';
 import { bwts } from './pages/bwts.js';
 import { cargohyd } from './pages/cargohyd.js';
+import { deckmach } from './pages/deckmach.js';
 import { msb, esb } from './pages/power.js';
 import { session, alarms, trends, eventLog, instructor, assess, help, logbook } from './pages/info.js';
 import { sgtg, ballast, bunker } from './pages/systems3.js';
@@ -106,6 +107,7 @@ export const PAGES = [
   P('ballast', 'Systems', 'Ballast & water treatment', ballast),
   P('bwts', 'Systems', 'Ballast water treatment plant: filter, UV reactor, record', bwts),
   P('bunker', 'Systems', 'Bunkering & deck machinery', bunker),
+  P('deckm', 'Systems', 'Deck machinery: windlass, mooring winches', deckmach, ['AUX']),
   P('igs', 'Systems', 'Inert gas & cargo discharge', inertgas),
   P('chyd', 'Systems', 'Cargo hydraulic power & cargo heating', cargohyd, ['AUX']),
   P('emis', 'Systems', 'Exhaust gas cleaning', emission),

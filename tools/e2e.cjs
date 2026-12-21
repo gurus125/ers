@@ -299,6 +299,16 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
     });
     check('cargo hydraulic power and heating page: a coil opened from its button takes steam; No.1 pack started and the ring main at its pressure', /HYDRAULIC RING MAIN/.test(chA.a) && /CARGO HEATING/.test(chA.a) && /COT 2S/.test(chA.b)
       && chA.coil === 1 && chA.q > 50e3 && chA.on === 1 && chA.p > 240, `${(chA.q / 1000).toFixed(0)} kW to COT 1P, ring main ${chA.p.toFixed(0)} bar`);
+    const dkA = await ins.evaluate(async () => {
+      const x = ers.sim; x.restore(await (await fetch('ics/standby.json')).text()); x.run(5); ers.ui.go('deckm'); await new Promise((r) => setTimeout(r, 400));
+      const a = document.querySelector('#page').textContent, find = (t) => [...document.querySelectorAll('#page g.btn')].find((g) => g.textContent.trim() === t);
+      x.motor('dhp1', 'start'); x.motor('dhp2', 'start'); const lg = find('LET GO 4 SHACKLES'); if (lg) lg.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      x.run(100); const out = x.s.deck.wl.out; const hv = find('HEAVE UP'); if (hv) hv.dispatchEvent(new MouseEvent('click', { bubbles: true })); x.run(60); await new Promise((r) => setTimeout(r, 600));
+      const at = find('AUTOTENSION'); if (at) at.dispatchEvent(new MouseEvent('click', { bubbles: true })); x.run(2);
+      return { a, b: document.querySelector('#page').textContent, out, out2: x.s.deck.wl.out, ord: x.s.deck.wl.ord, p: x.s.deck.p, mode: x.s.deck.mw.mode, fast: x.s.deck.mw.fast };
+    });
+    check('deck machinery page: the anchor let go from its button runs out four shackles, heaving brings it in with both pumps, the winches put in autotension', /WINDLASS/.test(dkA.a) && /MOORING WINCHES/.test(dkA.a) && /HEAVING UP/.test(dkA.b)
+      && dkA.out > 100 && dkA.out2 < dkA.out - 5 && dkA.ord === 'heave' && dkA.p > 20 && dkA.mode === 'auto' && dkA.fast === 1, `${dkA.out.toFixed(0)} m out, ${dkA.out2.toFixed(0)} m after a minute of heaving`);
     const frA = await ins.evaluate(async () => {
       const x = ers.sim; x.restore(await (await fetch('ics/sea.json')).text()); x.run(5); ers.ui.go('erfire'); await new Promise((r) => setTimeout(r, 600));
       const a = document.querySelector('#page').textContent, btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.textContent.trim()) && g.classList.contains('btn'));

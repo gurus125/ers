@@ -10,6 +10,7 @@ import { LS } from '../models/losys.js';
 import { JW } from '../models/jacket.js';
 import { DGE, dgExhDev } from '../models/electrical.js';
 import { CH } from '../models/cargohyd.js';
+import { DK } from '../models/deckmach.js';
 import { BAL } from '../models/hull.js';
 import { FO } from '../models/fuel.js';
 import { IGG } from '../models/inertgas.js';
@@ -338,7 +339,14 @@ def('BK-TKHH', 'Fuel bunker tank level high-high (95 %)', 'FUEL', (s) => Math.ma
 def('BK-DOH', 'MDO storage tank level high (90 %)', 'FUEL', (s) => s.fo.doStor.vol / FO.capDoStor, 'hi', 0.9, 2, (s) => s.bk.rate < 1);
 def('BK-PH', 'Bunker manifold pressure high', 'FUEL', (s) => s.bk.pLine, 'hi', 7, 1);
 def('BK-SPILL', 'OIL SPILL - fuel overflow on deck', 'FUEL', (s) => s.bk.spill, 'hi', 0.001, 0);
-def('DECK-HYD-PL', 'Deck machinery hydraulic pressure low', 'AUX', (s) => s.deck.low, 'on', 1, 4);
+def('DECK-HYD-PL', 'Deck machinery hydraulic pumps cannot keep up: pressure low', 'AUX', (s) => s.deck.low, 'on', 1, 4);
+def('DECK-HYD-PH', 'Deck machinery hydraulic pressure at the relief valve', 'AUX', (s) => (s.deck.relief > 1 ? 1 : 0), 'on', 1, 3);
+def('WL-STALL', 'Windlass stalled: pull above what the motor gives', 'AUX', (s) => s.deck.wl.stall, 'on', 1, 3);
+def('WL-RUN', 'Anchor chain running out: brake not holding', 'AUX', (s) => s.deck.wl.run, 'on', 1, 2);
+def('WL-DRAG', 'Anchor dragging', 'AUX', (s) => s.deck.wl.drag, 'on', 1, 20);
+def('MW-RENDER', 'Mooring winch rendering: line at the brake holding load', 'AUX', (s) => s.deck.mw.render, 'on', 1, 3);
+def('MW-TENS', 'Mooring line tension high', 'AUX', (s) => (s.deck.mw.tMax || 0), 'hi', 0.5 * DK.mw.mbl, 2);
+def('MW-WALK', 'Mooring winches walking out in autotension: more wind than the set tension holds', 'AUX', (s) => s.deck.mw.walk, 'on', 1, 10);
 def('DECK-HYD-TH', 'Deck machinery hydraulic oil temperature high', 'AUX', (s) => s.deck.tOil, 'hi', 65, 20);
 def('DECK-HYD-L', 'Deck machinery hydraulic oil tank level low', 'AUX', (s) => s.deck.tank, 'lo', 0.4, 3);
 // ---- inert gas and cargo tanks ----

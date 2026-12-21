@@ -2008,7 +2008,40 @@
 - Watch the hotwell: the condensate comes back from the coils; make-up, level and temperature.
 - Oil in the condensate: a heating coil leaks cargo into it. Shut the coils one tank at a time and watch the oil content; keep the leaking coil shut, report it, drain the contaminated condensate if needed and keep the other five tanks in steam.
 
-## Guided procedures (44)
+### 61. Anchoring in a rising wind: scope, dragging, heaving up and the hydraulic power
+
+| | |
+|---|---|
+| Level | Operational / Management |
+| STCW / model course | A-III/1 · operate main and auxiliary machinery and associated control systems · A-III/2 · detect and identify the cause of machinery malfunctions |
+| Initial condition | Stand-by for departure |
+| Time allowed | 90 min (simulated) |
+
+**Briefing.** Arrived off the port, waiting for the berth; the bridge will anchor in 40 m of water. The deck asks for the hydraulic power for the windlass. The wind rises during the afternoon; later the bridge wants to heave up and move. Keep the power pack in order and find out why the windlass cannot break the anchor out.
+
+**Programmed events** at 1:00, 7:00, 20:00, 25:00, 40:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| A deck hydraulic pump running within 5 minutes of the request | 10 | within 5:00 of 1:00 |
+| Both pumps running for the heaving | 10 | within 10:00 of 40:00 |
+| No black-out | 10 | maintain |
+| Oil temperature kept below 65 °C | 10 | maintain |
+| Pumps never stopped by a trip | 10 | maintain |
+| Relief valve set low: reported | 15 | after 40:00 |
+| Relief valve reset | 15 | after 40:00 |
+| Anchor home within 50 minutes of the order to heave up | 20 | within 50:00 of 40:00 |
+
+**Malfunctions to be diagnosed (5 points each):** Auxiliaries – Deck hydraulic relief valve set low: lifts at 180 bar.
+
+**Guidance for the trainee (shown on request):**
+
+- Deck hydraulic pumps on the switchboard before the stations are manned; both pumps for heaving (with one the chain comes in at three quarters of the speed). The oil is cooled by the LT fresh water system.
+- Page "Deck machinery": chain out against the scope the wind needs, the pull at the gypsy and the pressure it takes. Dragging is the bridge's business – paying out more chain – but the alarm reaches the engine room too.
+- Heaving up: the windlass stalls with the flow going over the relief valve when the pull is above what the motor gives. Stalled far below 54 t: the relief valve is set low. Report it; stop the pumps and have it reset (half an hour); then heave again.
+- A stalled windlass heats the oil through the relief valve: watch the temperature; the pumps stop at 75 °C.
+
+## Guided procedures (45)
 
 For the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. Procedures that begin from a situation (water in the bilges, a bunker barge alongside, a black-out, a scavenge fire) set it when the initial condition is loaded with the button on their page; the two emergencies can so be practised by a trainee alone, as often as needed, before they are met in a scored exercise. A procedure followed is noted in the event log (`GUIDE`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.
 
@@ -2632,7 +2665,20 @@ From the initial condition *In port - plant warm*. The cargo pumps are driven by
 7. Oil temperature below 65 °C *(to hold throughout)*
 8. No black-out: the switchboard supplied *(to hold throughout)*
 
-## Malfunction library (442)
+### Deck machinery: hydraulic power ready for anchoring or mooring
+
+From the initial condition *Stand-by for departure*. The windlass and the mooring winches are driven by hydraulic motors on a ring main that two pumps of 75 kW keep at 250 bar. Both pumps give the windlass its full chain speed; the oil is cooled by the LT fresh water system. The engine room provides the power and keeps the pack in order; the deck gives the orders.
+
+1. Oil tank level above 50 %, oil below 50 °C
+2. LT fresh water cooling in service (the oil cooler is on it)
+3. Generator reserve for two pumps: at least 150 kW to spare
+4. No.1 pump started: ring main at 250 bar
+5. No.2 pump started: both pumps on the ring main
+6. Anchor walked back clear of the hawse pipe (8 m of chain)
+7. Oil temperature below 65 °C *(to hold throughout)*
+8. No black-out: the switchboard supplied *(to hold throughout)*
+
+## Malfunction library (448)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -2995,7 +3041,13 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Ballast pump suction strainer clogged | variable | Low suction pressure and little flow when the pumps draw from the tanks, cavitation with two pumps; full flow from the sea chest |
 | No.2 WBT (S) tank valve passing | variable | Water creeps into or out of No.2 WBT (S) whenever the ballast main is under pressure or open to other tanks: the list changes |
 | Ballast stripping eductor: nozzle worn | variable | The eductor draws less for the same driving pressure: stripping takes longer |
-| Deck machinery hydraulic oil leak | variable |  |
+| Deck machinery hydraulic oil leak | variable | Oil leaves the ring main at a rate that follows the pressure; the tank level falls to its alarm, then the pumps are stopped on low-low level |
+| No.1 deck hydraulic pump worn: 60 % of its flow | on/off | With both pumps the windlass still runs below its full speed; with No.1 alone it is slow |
+| Deck hydraulic relief valve set low: lifts at 180 bar | on/off | The windlass stalls at a pull of 33 t instead of 54 t: heaving against the wind, or breaking the anchor out, it stops with the flow over the relief valve |
+| Deck hydraulic oil cooler fouled | variable | Less heat to the LT water: under a long heaving the oil climbs to its alarm |
+| Windlass band brake worn | on/off | Letting go, the chain runs faster than the brake allows; held, the chain creeps out under load |
+| Windlass hydraulic motor worn (internal leakage) | variable | More pressure for the same pull: the windlass stalls sooner |
+| Mooring winch No.2 tension sensor reads low | on/off | The line shows 60 % of its tension: on the brake it renders before the reading looks dangerous |
 | No.1 engine room fan: filter mats clogged | variable | Filter differential pressure high, the fan delivers less, the engine room gets warmer and its over-pressure falls |
 | No.2 engine room fan: filter mats clogged | variable | Filter differential pressure high, the fan delivers less, the engine room gets warmer and its over-pressure falls |
 | Funnel casing weather flaps stuck shut | on/off | Engine room over-pressure high, doors hard to open, less air passes through the space |
@@ -3148,7 +3200,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 | Provision Rooms Defrost Heaters: overload trip | on/off |  |
 
-## Alarm list (408)
+## Alarm list (415)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -3451,7 +3503,14 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | BK-DOH | MDO storage tank level high (90 %) | > 0.9 | 2 |
 | BK-PH | Bunker manifold pressure high | > 7 | 1 |
 | BK-SPILL | OIL SPILL - fuel overflow on deck | > 0.001 | 0 |
-| DECK-HYD-PL | Deck machinery hydraulic pressure low | status | 4 |
+| DECK-HYD-PL | Deck machinery hydraulic pumps cannot keep up: pressure low | status | 4 |
+| DECK-HYD-PH | Deck machinery hydraulic pressure at the relief valve | status | 3 |
+| WL-STALL | Windlass stalled: pull above what the motor gives | status | 3 |
+| WL-RUN | Anchor chain running out: brake not holding | status | 2 |
+| WL-DRAG | Anchor dragging | status | 20 |
+| MW-RENDER | Mooring winch rendering: line at the brake holding load | status | 3 |
+| MW-TENS | Mooring line tension high | > 30 | 2 |
+| MW-WALK | Mooring winches walking out in autotension: more wind than the set tension holds | status | 10 |
 | DECK-HYD-TH | Deck machinery hydraulic oil temperature high | > 65 | 20 |
 | DECK-HYD-L | Deck machinery hydraulic oil tank level low | < 0.4 | 3 |
 | IGG-O2 | Inert gas oxygen content high - vented to atmosphere | > 5 | 10 |

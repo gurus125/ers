@@ -756,6 +756,20 @@ export const GUIDES = [
       { text: 'No black-out: the switchboard supplied', page: 'msb', keep: true, done: (s) => !!s.el.bus.live },
     ],
   },
+  {
+    id: 'deckprep', ic: 'standby', title: 'Deck machinery: hydraulic power ready for anchoring or mooring',
+    intro: 'The windlass and the mooring winches are driven by hydraulic motors on a ring main that two pumps of 75 kW keep at 250 bar. Both pumps give the windlass its full chain speed; the oil is cooled by the LT fresh water system. The engine room provides the power and keeps the pack in order; the deck gives the orders.',
+    steps: [
+      { text: 'Oil tank level above 50 %, oil below 50 °C', page: 'deckm', once: true, done: (s) => s.deck.tank > 0.5 && s.deck.tOil < 50 },
+      { text: 'LT fresh water cooling in service (the oil cooler is on it)', page: 'deckm', done: (s) => !!s.lt && s.lt.flow > 20 },
+      { text: 'Generator reserve for two pumps: at least 150 kW to spare', page: 'msb', done: (s) => s.el.bus.live && s.el.bus.cap - s.el.bus.p > 150 },
+      { text: 'No.1 pump started: ring main at 250 bar', page: 'deckm', once: true, done: (s) => !!s.m.dhp1.on && s.deck.p > 240 },
+      { text: 'No.2 pump started: both pumps on the ring main', page: 'deckm', once: true, done: (s) => !!s.m.dhp1.on && !!s.m.dhp2.on },
+      { text: 'Anchor walked back clear of the hawse pipe (8 m of chain)', page: 'deckm', once: true, done: (s) => s.deck.wl.out >= 7.5 && !s.deck.wl.home },
+      { text: 'Oil temperature below 65 °C', page: 'deckm', keep: true, done: (s) => s.deck.tOil < 65 },
+      { text: 'No black-out: the switchboard supplied', page: 'msb', keep: true, done: (s) => !!s.el.bus.live },
+    ],
+  },
 ];
 const cushionOk = (s) => levelAtCutOut(s.dw.pV) >= 0.62 && levelAtCutOut(s.dw.pV) <= 0.78;
 export const GUIDE_BY_ID = Object.fromEntries(GUIDES.map((g) => [g.id, g]));

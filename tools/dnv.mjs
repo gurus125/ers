@@ -52,6 +52,7 @@ import { fuelSums, fuelOnBoard, ciiRating } from '../js/models/voyage.js';
 import { hullFactors, trimOpt } from '../js/models/ship.js';
 
 import { CH } from '../js/models/cargohyd.js';
+import { DK } from '../js/models/deckmach.js';
 const ic = (name) => { const sim = new Sim(); sim.restore(readFileSync(new URL(`../ics/${name}.json`, import.meta.url), 'utf8')); sim.s.log = []; return sim; };
 const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
 const alarm = (s, tag) => !!(s.al.st[tag] && s.al.st[tag].a);
@@ -1227,6 +1228,30 @@ test('B-42', 'Table 4-3 item 1.1.1 (cargo pumping; provided in addition: the hyd
       && leak.tLv > 0 && Math.abs(leak.lvAl - 0.3) < 0.02 && leak.tTr > 0 && /level/.test(leak.trip) && leak.off && leak.q < 1
       && heat.kw > 1000 && heat.kw < 1250 && heat.kgh > 1700 && heat.kgh < 2300 && heat.dem > 1500 && heat.p > heat.p0 - 1 && heat.p > 5.5 && oil1.ppm > 10 && oil1.al && oil2.ppm < 5 && !oil2.al && oil2.kw > 800;
     return { pass: !!pass, obs: `one pack: ${f0(one.p)} bar, ${f0(one.q)} m³/h, alarms ${one.al ? 'raised' : 'missing'}; two packs: ${f0(two.q)} m³/h at ${f0(two.p)} bar, ${f0(100 * two.disp)} % displacement, ${f0(two.kw)} kW; oil ${f1(two.t0)} → ${f1(hot.t)} °C in 20 min without cooling (alarm ${hot.al ? 'raised' : 'missing'}), ${f1(cooled.t)} °C after 15 min on the cooler; compensator failed: ${f0(pcv.p)} bar, ${f0(pcv.relief)} l/min over the relief valve, oil +${f1(pcv.dT)} K in 5 min, alarm ${pcv.al ? 'raised' : 'missing'}; leak: level alarm after ${f0(tLv / 60)} min at ${f0(100 * lvAl)} %, packs stopped ${f0((leak.tTr) / 60)} min later ("${leak.trip}"); heating: ${f0(heat.kw)} kW, ${f0(heat.kgh)} kg/h, demand +${f0(heat.dem)} kg/h, boiler ${f2(heat.p0)} → ${f2(heat.p)} bar; leaking coil ${f1(oil1.ppm)} ppm (alarm ${oil1.al ? 'raised' : 'missing'}), shut: ${f1(oil2.ppm)} ppm, ${f0(oil2.kw)} kW on the other tanks` };
+  });
+
+test('B-43', 'Table 4-3 item 1.1.1 (deck machinery; provided in addition: the windlass with its anchor and chain against the depth and the wind, the mooring winches in autotension and on their brakes, the hydraulic power pack with its flows, relief valve, oil cooling and trips)', 'Deck machinery: letting go, dragging, heaving with one and two pumps, a stalled windlass, the winches cycling the pumps',
+  'Off the port in 40 m of water: let go four shackles; let the wind rise to force 7 and see the anchor drag; pay out to seven shackles. Heave up with one pump, then with both, through breaking out to the anchor home. Heave in force 7 with the relief valve set low. Moor with the winches in autotension in a moderate swell, then on the brakes in a gale.',
+  'The chain runs out on the brake at 90 m/min without the pumps. In force 7 the four shackles are less than the scope the wind needs (142 m): the anchor drags; at seven shackles it holds. One pump gives three quarters of the chain speed with the pumps-cannot-keep-up alarm, both the full 9 m/min; breaking out adds 10 t to the pull; the anchor comes home. With the relief valve at 180 bar the windlass stalls against the wind with the flow over the relief valve and the oil warming. In autotension the pump cycles between a third and full load with the swell; on the brakes in a gale a line passes its alarm mark and renders.',
+  'The windlass and the mooring winches are the heaviest users of the deck hydraulic power the engine room provides; their loads, the stall and the cycling are what the engineer sees on the pack and on the switchboard.',
+  () => {
+    const wait = (sim, cond, max, step = 1) => { for (let t = 0; t < max; t += step) { if (cond(sim.s)) return t; sim.run(step); } return cond(sim.s) ? max : -1; };
+    const letgo = (sim, sh) => { sim.set('deck.wl.target', sh * DK.wl.shackle, null); sim.set('deck.wl.ord', 'letgo', null); };
+    const a = ic('standby'), A = a.s, w = A.deck.wl, d = A.deck; A.env.depth = 40; A.env.weather = 0.3; a.run(5); letgo(a, 4); a.run(30); const vLet = w.v; a.run(90);
+    const held = { out: w.out, p: d.p, pull: w.pull }; A.env.weather = 0.8; a.run(60); const drag = { scope: w.scope, pull: w.pull, on: w.drag === 1 && alarm(A, 'WL-DRAG') };
+    letgo(a, 7); a.run(120); const seven = { out: w.out, drag: w.drag };
+    A.env.weather = 0; a.motor('dhp1', 'start'); a.set('deck.wl.ord', 'heave', null); a.run(60); const one = { v: w.v, low: alarm(A, 'DECK-HYD-PL'), disp: d.disp };
+    a.motor('dhp2', 'start'); a.run(60); const two = { v: w.v, disp: d.disp, p: d.p };
+    wait(a, (x) => x.deck.wl.breaking, 1500, 2); const brk = w.pull; wait(a, (x) => !x.deck.wl.bottom, 300, 2); const aw = w.pull; const tHome = wait(a, (x) => x.deck.wl.home, 900, 5);
+    const r = ic('standby'), R = r.s, rw = R.deck.wl, rd = R.deck; R.env.depth = 40; R.env.weather = 0.8; r.run(5); letgo(r, 7); r.run(140);
+    r.motor('dhp1', 'start'); r.motor('dhp2', 'start'); r.fault('dh_relief', 1); r.set('deck.wl.ord', 'heave', null); const tSt = wait(r, (x) => x.deck.wl.stall, 1500, 5); r.run(10); const st = { pull: rw.pull, pNeed: rw.pNeed, p: rd.p, relief: rd.relief, t0: rd.tOil, al: alarm(R, 'WL-STALL') }; r.run(300); st.dT = rd.tOil - st.t0;
+    const q = ic('inport'), Q = q.s, mw = Q.deck.mw; q.set('deck.op', 'moor', null); q.motor('dhp1', 'start'); Q.env.weather = 0.4; q.run(60);
+    let qmax = 0, qmin = 1e9, lfmax = 0, lfmin = 9; for (let i = 0; i < 120; i++) { q.run(0.5); qmax = Math.max(qmax, Q.deck.qDem); qmin = Math.min(qmin, Q.deck.qDem); lfmax = Math.max(lfmax, Q.m.dhp1.lf); lfmin = Math.min(lfmin, Q.m.dhp1.lf); }
+    q.set('deck.mw.mode', 'brake', null); Q.env.weather = 1; q.run(30); let tmax = 0, rend = 0, tens = 0; for (let i = 0; i < 30; i++) { q.run(0.5); tmax = Math.max(tmax, mw.tMax); rend |= mw.render; tens |= alarm(Q, 'MW-TENS'); }
+    const pass = Math.abs(vLet - 90) < 2 && Math.abs(held.out - 110) < 1 && held.p < 5 && held.pull < 6 && drag.scope > 130 && drag.pull > 25 && drag.on && seven.out > 190 && !seven.drag
+      && Math.abs(one.v + 6.75) < 0.3 && one.low && one.disp > 0.99 && Math.abs(two.v + 9) < 0.3 && two.disp < 0.8 && brk > aw + 4 && aw > 8 && aw < 11 && tHome > 0
+      && tSt > 0 && st.pNeed > 180 && Math.abs(st.p - 180) < 1 && st.relief > 100 && st.al && st.dT > 2 && qmax > 140 && qmin < 90 && lfmax > 0.8 && lfmin < 0.6 && tmax > 30 && rend === 1 && tens === 1;
+    return { pass: !!pass, obs: `let go at ${f0(vLet)} m/min to ${f0(held.out)} m, ${f1(held.pull)} t at the hawse, no pressure; force 7: scope needed ${f0(drag.scope)} m, ${f1(drag.pull)} t, dragging ${drag.on ? 'with alarm' : 'NOT seen'}; seven shackles (${f0(seven.out)} m): ${seven.drag ? 'still dragging' : 'holding'}; heaving with one pump ${f1(-one.v)} m/min (alarm ${one.low ? 'raised' : 'missing'}), with two ${f1(-two.v)} m/min at ${f0(100 * two.disp)} % displacement; breaking out ${f1(brk)} t, aweigh ${f1(aw)} t, home after ${f0(tHome)} s more; relief valve at 180 bar in force 7: stalled with ${f1(st.pull)} t (${f0(st.pNeed)} bar needed), ${f0(st.relief)} l/min over the relief valve, oil +${f1(st.dT)} K in 5 min; autotension: ${f0(qmin)} to ${f0(qmax)} l/min, pump load ${f2(lfmin)} to ${f2(lfmax)}; brakes in a gale: up to ${f1(tmax)} t, ${rend ? 'rendering' : 'not rendering'}, tension alarm ${tens ? 'raised' : 'missing'}` };
   });
 
 // ------------------------------------------------------------------ Table 4-5 operating environment

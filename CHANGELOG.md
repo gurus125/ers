@@ -7,6 +7,44 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.52.0 – 2026-12-20
+
+The deck machinery in detail: the windlass with its anchor and chain, the mooring winches and the
+hydraulic power pack that drives them.
+
+- **Windlass** (`js/models/deckmach.js`, taken out of `hull.js`). A hydraulic motor of fixed
+  displacement: 9 m/min of chain with both pumps, three quarters of it with one; its pressure
+  follows the pull at the gypsy, 5.5 bar per tonne, up to the relief valve, where it stalls with
+  the flow heating the oil. The pull is the chain hanging in the water, the anchor once aweigh,
+  the wind on the ship when the chain is bar-taut and the suction of the bottom when the anchor
+  breaks out. Letting go on the band brake to the ordered number of shackles; riding to the
+  anchor, the chain needs the scope for the anchor to pull flat, with less it drags once the wind
+  passes its holding power – the bridge pays out more. A worn brake lets the chain run.
+- **Mooring winches.** Four winches of 10 t. In autotension each keeps its set tension, paying
+  out as the ship is pushed off and heaving in as she comes back, so that the pump cycles with
+  the swell; in more wind than the set tension holds the winches walk out. On the brakes the
+  weather-side lines carry the wind and a line renders at 60 % of its breaking load.
+- **Power pack.** Two pumps on a ring main at 250 bar, destroked to what the motors take and past
+  their capacity slowing the motors down (alarm); relief valve; oil cooled by the LT water with
+  alarm and stop on temperature, a leak to the level stop. The pack load on the switchboard
+  follows pressure times flow.
+- New page *Deck machinery: windlass, mooring winches* (73 pages); the deck's orders (let go,
+  heave up, walk back, hold; autotension, brakes, lines let go) on the page and at the instructor
+  station, the water depth as an environment setting.
+- 7 alarms (415): pumps cannot keep up, pressure at the relief valve, windlass stalled, chain
+  running, anchor dragging, winch rendering, line tension high, winches walking out.
+- 6 malfunctions (448, 420 with a repair): a worn pump, the relief valve set low, a fouled cooler,
+  a worn band brake, a worn windlass motor, a tension sensor reading low; the oil leak now follows
+  the pressure; 6 jobs (362).
+- Exercise 61 *Anchoring in a rising wind: scope, dragging, heaving up and the hydraulic power*;
+  guided procedure *Deck machinery: hydraulic power ready for anchoring or mooring* (45);
+  check-list 71.
+- Functional test B-43 (66 tests). `tools/deck.mjs` in `npm test`.
+
+States saved by earlier releases get the anchor home and the winches on their brakes. Chain,
+anchor, winch and pump sizes are typical of the size of ship; the other figures are the
+simulator's own.
+
 ## 1.51.0 – 2026-12-20
 
 The cargo pump hydraulic system, the cargo tanks and the cargo heating: the engine room side of

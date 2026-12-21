@@ -1,5 +1,5 @@
 // Hull systems: ballast system with ballast water treatment (filter + UV), fuel bunkering station,
-// deck machinery hydraulic power pack and the hydrostatics that follow from the tank contents.
+// the hydrostatics that follow from the tank contents (deck machinery: deckmach.js).
 //
 //  Hydrostatics (small-angle, wall-sided approximation):
 //    mean draught  T = T0 + W / (100 TPC)                       TPC tonnes per cm immersion
@@ -11,9 +11,9 @@ import { MOTORS, newMotor } from '../core/plant.js';
 import { FO } from './fuel.js';
 import { BAL, newBallastState, stepBallast } from './ballast.js';
 import { CH, CAP } from './cargohyd.js';
+import { initDeck } from './deckmach.js';
 
 export { BAL };
-export const DECK = { pNom: 250, kW: 75 };
 
 export function initHull(s) {
   s.bal = {
@@ -25,7 +25,7 @@ export function initHull(s) {
   };
   if (s.env.water === undefined) s.env.water = -1;
   s.bk = { conn: 0, grade: 'hfo', req: 0, rate: 0, pLine: 0, recv: 0, spill: 0, tSup: 45, done: 0, rho: 991 };
-  s.deck = { p: 0, op: 'idle', tOil: 30, tank: 0.85, low: 0 };
+  initDeck(s);
   for (const id of ['bap1', 'bap2', 'bwts', 'dhp1', 'dhp2', 'wmp']) if (MOTORS[id] && !s.m[id]) s.m[id] = newMotor();
   const v = { balSea: 0, balSuc: 0, balDis: 0, balOvb: 0, balByp: 0, balEdr: 0, balEsu: 0, bkMan: 0, bkP: 0, bkS: 0, bkDo: 0 };
   for (const t of BAL.tanks) v['bal_' + t.id] = 0;
@@ -90,20 +90,6 @@ export function stepHull(s, dt, log = () => {}) {
   if (fo.ovf > FO.capOvf) { bk.spill += fo.ovf - FO.capOvf; fo.ovf = FO.capOvf; }           // overflow tank full: oil on deck
   bk.pLine = lag(bk.pLine, pLine, 3, dt);
 
-  // ======================= deck machinery hydraulics =======================
-  const d = s.deck;
-  const nH = m.dhp1.on + m.dhp2.on;
-  const need = d.op === 'anchor' ? 2 : d.op === 'moor' ? 1 : 0;           // pumps needed for the operation in hand
-  d.tank = clamp(d.tank - (f.deck_hyd_leak || 0) * 0.0004 * dt, 0, 1);
-  const oil = d.tank > 0.1 ? 1 : 0;
-  const pT = nH && oil ? DECK.pNom * (need > nH ? 0.45 : 1) : 0;
-  d.p = lag(d.p, pT, 1.5, dt);
-  const lf = nH ? clamp(0.18 + 0.82 * Math.min(need / nH, 1), 0.18, 1.05) : 0;
-  m.dhp1.lf = m.dhp2.lf = lf;
-  const qHeat = nH * DECK.kW * (0.08 + 0.22 * lf);                        // kW dissipated in the oil
-  const cool = s.lt.flow > 20 ? 4.5 : 0.6;                                // kW/K: oil cooler on the LT system, else natural cooling
-  d.tOil = lag(d.tOil, (cool > 1 ? s.lt.tSup : env.tER) + qHeat / cool, 900, dt);
-  d.low = need > 0 && d.p < 180 ? 1 : 0;
-
+  // deck machinery: deckmach.js
   // the local water mist pump unit: watermist.js
 }

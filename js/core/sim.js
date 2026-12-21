@@ -40,6 +40,7 @@ import { upgradeBallast, bwtsBlock } from '../models/ballast.js';
 import { initEmission, stepEmission } from '../models/emission.js';
 import { initInertGas, stepInertGas, upgradeInertGas } from '../models/inertgas.js';
 import { initCargoHyd, stepCargoHyd, upgradeCargoHyd } from '../models/cargohyd.js';
+import { stepDeck, upgradeDeck } from '../models/deckmach.js';
 import { initThruster, stepThruster, upgradeThruster, thrusterBlock } from '../models/thruster.js';
 import { initWaterMist, stepWaterMist, upgradeWaterMist } from '../models/watermist.js';
 import { initInsul, stepInsul } from '../models/insul.js';
@@ -64,7 +65,7 @@ const PAIRS = [
 export function coldState() {
   const s = {
     ver: VERSION, t: 0, clock: 8 * 3600, seed: 12345,
-    env: { tSea: 22, tAir: 28, rh: 60, tER: 30, pAmb: 1.013, weather: 0, ice: 0, deckLoad: 0.2, inPort: 1, accHeat: 0.5 },
+    env: { tSea: 22, tAir: 28, rh: 60, tER: 30, pAmb: 1.013, weather: 0, ice: 0, deckLoad: 0.2, inPort: 1, accHeat: 0.5, depth: 40 },
     f: {}, v: {}, m: {}, ctl: {}, sb: {}, log: [], scn: null, name: 'Cold ship',
   };
   for (const id in MOTORS) s.m[id] = newMotor();
@@ -114,6 +115,7 @@ export class Sim {
     stepDomestic(s, dt);
     stepProvision(s, dt);
     stepHull(s, dt, this.log);
+    stepDeck(s, dt, this.log);
     stepEmission(s, dt);
     stepCargoHyd(s, dt, this.log);
     stepInertGas(s, dt);
@@ -321,6 +323,7 @@ export class Sim {
     if (!s.igg) { initInertGas(s); if (s.el.bus.live) s.m.dsp.cmd = 1; }                                       // deck seal supplied at all times
     else upgradeInertGas(s);
     upgradeCargoHyd(s);
+    upgradeDeck(s);
     if (!s.watch) initWatch(s);
     if (s.al.test === undefined) { s.al.test = ''; s.al.testT = 0; s.al.tests = 0; }
     upgradeEL(s.el); upgradeMEC(s.mec);
