@@ -21,6 +21,7 @@ import { FM } from '../models/firemain.js';
 import { SECTIONS } from '../models/watermist.js';
 import { CH } from '../models/cargohyd.js';
 import { DK } from '../models/deckmach.js';
+import { FOAM } from '../models/foam.js';
 
 const run = (s) => s.mec.state === 'run';
 const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
@@ -1623,6 +1624,35 @@ export const SCENARIOS = [
       { text: 'Relief valve set low: reported', pts: 15, from: 2400, check: (s) => s.scn.reports.some((r) => r.id === 'dh_relief' && r.ok) },
       { text: 'Relief valve reset', pts: 15, from: 2400, check: (s) => !s.f.dh_relief },
       { text: 'Anchor home within 50 minutes of the order to heave up', pts: 20, from: 2400, within: 3000, check: (s) => !!s.deck.wl.home && s.scn.t0 + 2400 < s.t },
+    ],
+  },
+  {
+    id: 'deckfire', title: '62. Fire at the cargo manifold during discharge: ESD, fire pumps and the deck foam system', level: 'Operational / Management', ic: 'inport', minutes: 60,
+    stcw: 'A-III/1 · maintain the operational condition of fire-fighting systems · respond to emergencies · A-III/2 · maintain safety of ship and crew · operate pumping systems',
+    brief: 'Alongside, discharging at 2400 m³/h with both power packs, inert gas on deck. A hose at the manifold bursts and the spill catches fire. The cargo control room pushes the emergency shut-down and the deck fights the fire with the foam monitor and applicators: the engine room gives them water, foam and power, and keeps the plant safe.',
+    hints: [
+      'Cargo ESD stops the cargo pumps; see that it has (page "Deck foam system"). The inert gas keeps the tanks under pressure – leave it running.',
+      'Fire pumps: the main fire and general service pump at once; prime and start the emergency fire pump for the second monitor and the hoses. Engine room isolating valve and deck section valve open: the deck main must stand at 7 bar at the monitor.',
+      'Foam: foam pump started, proportioner open, the ratio at 3 %; the concentrate lasts 20 minutes at the full rate. The deck opens the midships monitor and the hoses once there is foam.',
+      'Keep the generators in reserve for the fire pumps and the foam pump; the packs run on destroked. After the fire: foam on until the spill has cooled, then pump stopped, proportioner shut, foam line flushed; discharge only on the terminal\'s all clear.',
+    ],
+    setup: (sim) => { const s = sim.s; s.bal.cargo = 0.8; s.env.cargoRate = 2400; s.foam.lvl = 1; s.foam.flushed = 1; s.foam.esd = 0; for (const id of ['igsw', 'igb1', 'igb2', 'igfp']) s.m[id].cmd = 1; s.igg.state = 'run'; s.igg.flame = 1; s.igg.o2 = 3.5; s.igg.capSet = 0.9; s.v.igDeck = 1; s.m.chp1.cmd = 1; s.m.chp2.cmd = 1; s.v.chCool = 1; s.el.pms.minGens = 2; },
+    events: [
+      { at: 240, run: (sim) => { sim.fault('fire_deck', 0.6); sim.log('BRIDGE Deck: FIRE at the manifold, port side! Hose burst, the spill is burning. Emergency stations.', 'msg'); } },
+      { at: 270, run: msg('Cargo control room: ESD pushed from the cargo control room – confirm the cargo pumps have stopped. Fire pumps and foam, please, as fast as you can.') },
+      { at: 330, run: (sim) => { const s = sim.s; if (s.fm.qMonM < 5) sim.set('v.foamMonM', 1, 'Midships foam monitor opened by the deck'); } },
+      { at: 2700, run: (sim) => { const s = sim.s; if (s.foam.fire.out || s.foam.fire.area === 0) sim.log('BRIDGE Terminal: all clear – you may resume the discharge when ready.', 'msg'); } },
+    ],
+    tasks: [
+      { text: 'Cargo pumps stopped by the emergency shut-down within 2 minutes of the fire', pts: 15, from: 240, within: 120, check: (s) => s.foam.esd === 1 && s.cargo.rate < 50 },
+      { text: 'Main fire pump running within 2 minutes', pts: 10, from: 240, within: 120, check: (s) => !!s.m.firep.on },
+      { text: 'Deck main at 7 bar at the midships monitor with the monitor open', pts: 10, from: 240, within: 600, check: (s) => s.fm.qMonM > 50 && (s.fm.hM - 17.5) * 0.1006 > 6 },
+      { text: 'Foam injected at the right ratio within 5 minutes of the fire', pts: 15, from: 240, within: 300, check: (s) => s.foam.inj === 1 && s.foam.ratio > 0.025 && s.foam.ratio < 0.04 },
+      { text: 'Emergency fire pump primed, started and lined up as the second pump within 15 minutes', pts: 10, from: 240, within: 900, check: (s) => !!s.m.efp.on && s.fm.prime >= 1 && s.v.efpSuc > 0 && s.v.efpDis > 0 },
+      { text: 'Fire put out within 10 minutes', pts: 20, from: 240, within: 600, check: (s) => s.foam.fire.out === 1 },
+      { text: 'No re-ignition: foam kept on until the spill had cooled', pts: 10, maintain: true, check: (s) => !s.foam.fire.re },
+      { text: 'No black-out', pts: 5, maintain: true, check: (s) => !!s.el.bus.live },
+      { text: 'Inert gas kept on the deck main throughout', pts: 5, maintain: true, check: (s) => !!s.igg.toDeck || s.igg.pDeck > 1 },
     ],
   },
 ];

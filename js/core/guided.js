@@ -770,6 +770,19 @@ export const GUIDES = [
       { text: 'No black-out: the switchboard supplied', page: 'msb', keep: true, done: (s) => !!s.el.bus.live },
     ],
   },
+  {
+    id: 'foamtest', ic: 'inport', title: 'Deck foam system: monthly test of monitor, proportioner and foam pump',
+    intro: 'The deck foam system is tested with water through a monitor and with the proportioner on its test line, so that the ratio and the pump pressure are proved without putting foam on the deck. The fire main must stand at pressure first; afterwards the foam line is flushed and the proportioner shut.',
+    steps: [
+      { text: 'Main fire pump started, fire main at pressure, engine room isolating valve open', page: 'firemain', once: true, done: (s) => !!s.m.firep.on && s.fm.pFp > 7 && s.v.fmIsoEr > 0 },
+      { text: 'Forecastle monitor opened: water flow of about 100 m³/h at 7 bar', page: 'foam', once: true, done: (s) => s.fm.qMonF > 80 },
+      { text: 'Forecastle monitor shut again', page: 'foam', once: true, done: (s) => s.fm.qMonF < 1 && s.foam.test >= 0 && !!s.m.firep.on && s.v.foamMonF === 0 && s.foam.used === 0 },
+      { text: 'Foam pump started with the test line open: pump pressure 12 bar, ratio about 3 %', page: 'foam', once: true, done: (s) => !!s.m.foamp.on && s.v.foamTest > 0 && s.foam.pPump > 11 && s.foam.ratio > 0.025 && s.foam.ratio < 0.035 },
+      { text: 'Foam pump stopped, test line shut', page: 'foam', once: true, done: (s) => !s.m.foamp.on && s.v.foamTest === 0 && s.foam.pPump < 1 },
+      { text: 'Fire pump stopped', page: 'firemain', done: (s) => !s.m.firep.on && !s.m.foamp.on && s.v.foamTest === 0 },
+      { text: 'No foam put on the deck: proportioner shut throughout', page: 'foam', keep: true, done: (s) => !s.v.foamProp && s.foam.used === 0 },
+    ],
+  },
 ];
 const cushionOk = (s) => levelAtCutOut(s.dw.pV) >= 0.62 && levelAtCutOut(s.dw.pV) <= 0.78;
 export const GUIDE_BY_ID = Object.fromEntries(GUIDES.map((g) => [g.id, g]));

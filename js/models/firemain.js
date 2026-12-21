@@ -27,6 +27,7 @@ export const FM = {
   qAnchor: 30, hAnchor: 60, qSeal: 4, hSeal: 50, qLeak: 60, hLeak: 90,   // other outlets: flow [m3/h] at a head [m]
   hShore: 60, kShore: 2e-3,                             // shore connection: head at the deck [m], loss of the supply hose
   qEdr: 90, hEdr: 80,                                   // driving water of the ballast stripping eductor: [m3/h] at [m]
+  qMon: 102, hMon: 70,                                  // a deck foam monitor: [m3/h] at [m] (foam.js)
   pMin: 2.7, pLow: 4, tHigh: 60,                        // pressure wanted at any hydrant with the hoses in use [bar]; alarm limits
   stn: [
     { id: 'er1', name: 'Engine room, lower platform', node: 'E', z: 4 },
@@ -64,7 +65,7 @@ export const newFiremain = () => ({
   hE: FM.zDeck, hA: FM.zDeck, hM: FM.zDeck, hF: FM.zDeck,             // node heads [m above keel]
   h: [0, 0, 0, 0, 0, 0], noz: 16, anchor: 0, shore: 0,                // hoses in use at each station, nozzle bore, anchor wash, shore connection
   st: FM.stn.map(() => ({ p: 0, pn: 0, q: 0 })),                      // per station: pressure at the hydrant and at the nozzle [bar], flow [m3/h]
-  qFp: 0, qEfp: 0, qRel: 0, qLeak: 0, qDeck: 0, qAnchor: 0, qSeal: 0, qShore: 0, qHose: 0, qEdr: 0,
+  qFp: 0, qEfp: 0, qRel: 0, qLeak: 0, qDeck: 0, qAnchor: 0, qSeal: 0, qShore: 0, qHose: 0, qEdr: 0, qMonM: 0, qMonF: 0,
   pFp: 0, pDeck: 0, pSuc: 0, hpFp: 0, hpEfp: 0, kwFp: 0, kwEfp: 0,
   prime: 0, cav: 0, npsha: 0, npshr: 0, tFp: 25, tEfp: 25, vol: 0, toBilge: 0, jetsEr: 0,
 });
@@ -114,8 +115,8 @@ export function stepFiremain(s, dt) {
   const net = [
     (h) => qRel(h) + qLeak(h) + jets(0, h) + jets(1, h) + (v.balEdr ? out(h - FM.zFp, FM.qEdr, FM.hEdr) : 0) - qFp(h),
     (h) => jets(2, h) + jets(3, h) + (v.sealFm ? out(h - FM.zDeck, FM.qSeal, FM.hSeal) : 0) - qEfp(h) - qShore(h),
-    (h) => jets(4, h),
-    (h) => jets(5, h) + (x.anchor ? out(h - FM.stn[5].z, FM.qAnchor, FM.hAnchor) : 0),
+    (h) => jets(4, h) + (v.foamMonM ? out(h - FM.zDeck, FM.qMon, FM.hMon) : 0),
+    (h) => jets(5, h) + (x.anchor ? out(h - FM.stn[5].z, FM.qAnchor, FM.hAnchor) : 0) + (v.foamMonF ? out(h - FM.stn[5].z, FM.qMon, FM.hMon) : 0),
   ];
   const open = [v.fmIsoEr, v.fmIsoMid, 1], kk = [FM.kEr, FM.kMid, FM.kFwd].map((k, i) => k / Math.max(open[i], 0.01) ** 2);
   const src = [m.firep.on, efpOk || x.shore, false, false], hh = [x.hE, x.hA, x.hM, x.hF], live = [0, 0, 0, 0];
@@ -138,6 +139,7 @@ export function stepFiremain(s, dt) {
   x.qAnchor = live[3] && x.anchor ? out(x.hF - FM.stn[5].z, FM.qAnchor, FM.hAnchor) : 0;
   x.qSeal = live[1] && v.sealFm ? out(x.hA - FM.zDeck, FM.qSeal, FM.hSeal) : 0;
   x.qEdr = live[0] && v.balEdr ? out(x.hE - FM.zFp, FM.qEdr, FM.hEdr) : 0;
+  x.qMonM = live[2] && v.foamMonM ? out(x.hM - FM.zDeck, FM.qMon, FM.hMon) : 0; x.qMonF = live[3] && v.foamMonF ? out(x.hF - FM.stn[5].z, FM.qMon, FM.hMon) : 0;
   const head = { E: x.hE, A: x.hA, T: x.hA, M: x.hM, F: x.hF }, on = { E: live[0], A: live[1], T: live[1], M: live[2], F: live[3] };
   let hose = 0, jetsEr = 0, toBilge = x.qLeak;
   FM.stn.forEach((t, i) => {

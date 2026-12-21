@@ -520,6 +520,15 @@ const PLAYS = {
     sim.motor('dhp1', 'start'); sim.run(10); sim.motor('dhp2', 'start'); sim.run(20); sim.set('deck.wl.ord', 'heave', 'Windlass: heave up');
     wait((s) => s.deck.wl.home, 2400, 10); sim.motor('dhp1', 'stop'); sim.motor('dhp2', 'stop');
   },
+  deckfire({ sim, at, wait, report }) {
+    at(250); sim.set('foam.esd', 1, 'Cargo emergency shut-down activated'); sim.motor('firep', 'start');
+    sim.valve('efpSuc', 1); sim.valve('efpDis', 1); sim.motor('efp', 'start');
+    sim.run(20); sim.motor('foamp', 'start'); sim.valve('foamProp', 1);
+    wait((s) => s.foam.inj, 120, 2); sim.set('fm.h.4', 1, 'A hose with an applicator at the midships hydrant');
+    wait((s) => s.foam.fire.out === 1, 900, 5);
+    wait((s) => s.foam.fire.hot === 0, 1200, 10); sim.valve('foamMonM', 0); sim.set('fm.h.4', 0, null); sim.run(5); sim.motor('foamp', 'stop'); sim.valve('foamProp', 0);
+    sim.run(5); sim.set('foam.flush', 120, 'Deck foam line flushed with water');
+  },
   btarr({ sim, at, wait, report }) {
     const s = sim.s, done = (j) => (x) => x.mt.hist.some((r) => r.id === j && r.res === 'done');
     at(70); sim.motor('btp', 'start'); sim.run(10); sim.motor('bt', 'start');         // the power management brings in the stand-by set first

@@ -12,6 +12,7 @@ import { watermist } from './pages/watermist.js';
 import { bwts } from './pages/bwts.js';
 import { cargohyd } from './pages/cargohyd.js';
 import { deckmach } from './pages/deckmach.js';
+import { foam } from './pages/foam.js';
 import { msb, esb } from './pages/power.js';
 import { session, alarms, trends, eventLog, instructor, assess, help, logbook } from './pages/info.js';
 import { sgtg, ballast, bunker } from './pages/systems3.js';
@@ -116,6 +117,7 @@ export const PAGES = [
   P('wmist', 'Systems', 'Local water mist: pump unit, sections, release', watermist, ['FIRE']),
   P('ervent', 'Systems', 'Engine room ventilation and heat balance', ervent, ['AUX']),
   P('firemain', 'Systems', 'Fire main & emergency fire pump', firemain, ['FIRE']),
+  P('foam', 'Systems', 'Deck foam system & fire on deck', foam, ['FIRE']),
   P('hvac', 'Systems', 'Air conditioning', hvac, ['AC']),
   P('fwg', 'Systems', 'Fresh water generator', fwg),
   P('domestic', 'Systems', 'Domestic fresh water', domestic, ['DW']),

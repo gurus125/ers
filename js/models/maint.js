@@ -268,6 +268,11 @@ J('dhcool', 'Auxiliaries', 'Deck hydraulic oil cooler: clean the water side', 3,
 J('wlbrake', 'Auxiliaries', 'Windlass band brake: renew the lining, adjust', 4, [idle('Both deck hydraulic pumps stopped', 'dhp1', 'dhp2'), ['Anchor home or chain on the stopper', (s) => s.deck.wl.home || s.deck.wl.ord === 'hold']], ['wl_brake']);
 J('wlmotor', 'Auxiliaries', 'Windlass hydraulic motor: overhaul', 8, [idle('Both deck hydraulic pumps stopped', 'dhp1', 'dhp2'), ['Anchor home', (s) => !!s.deck.wl.home]], ['wl_motor']);
 J('mwsens', 'Auxiliaries', 'Mooring winch No.2: calibrate the tension sensor', 1, [], ['mw_sensor']);
+J('foamconc', 'Fire', 'Deck foam: renew the concentrate, test a sample', 4, [idle('Deck foam pump stopped', 'foamp')], ['foam_conc'], { int: 4000, key: 'firep', done: (s) => { s.foam.lvl = 1; } });
+J('foamprop', 'Fire', 'Deck foam proportioner: overhaul, test the ratio', 3, [idle('Deck foam pump stopped', 'foamp'), shut('foamProp', 'Proportioner valve')], ['foam_prop']);
+J('foampump', 'Fire', 'Deck foam pump: overhaul', 4, [locked('foamp')], ['foam_pump']);
+J('foammon', 'Fire', 'Midships foam monitor: free and grease the valve', 1, [], ['foam_mon']);
+J('foamtank', 'Fire', 'Deck foam concentrate tank: repair the leak', 3, [idle('Deck foam pump stopped', 'foamp')], ['foam_tank']);
 J('deckhyd', 'Auxiliaries', 'Deck hydraulics: repair the leaking pipe', 1.5, [idle('Deck hydraulic pumps stopped', 'dhp1', 'dhp2')], ['deck_hyd_leak']);
 
 J('scrnoz', 'Emissions', 'Scrubber: clean the spray nozzles and the demister', 3, [idle('Scrubber wash water pumps stopped', 'scrp1', 'scrp2')], ['scr_nozzle', 'scr_demist']);

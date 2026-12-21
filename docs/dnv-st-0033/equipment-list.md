@@ -1,6 +1,6 @@
 # Instrument and Equipment List
 
-*Engine Room Simulator 1.52.0 (2026-12-20) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.53.0 (2026-12-20) · MT TRAINING STAR · two-stroke diesel product tanker*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.2.4]. Part A lists what the training centre installs; part B lists the
@@ -17,7 +17,7 @@ simulated machinery, which is identical on every station because it is part of t
 | Server | Any PC with Node.js 18 or later running `tools/serve.mjs` (static files and classroom relay); or any static web host for stand-alone stations | |
 | Network | Local network or internet between stations and server; about 5 kbit/s per station, about 150 kbit/s to each station of a watch team | |
 | Printer (optional) | Any printer of the instructor PC for the alarm and event log and the debriefing report | |
-| Software release | Engine Room Simulator 1.52.0 of 2026-12-20 | |
+| Software release | Engine Room Simulator 1.53.0 of 2026-12-20 | |
 
 The simulator needs no licence dongle, no database and no connection to the internet. For remote (cloud) delivery
 the same folder is placed on a web server reachable by the students; see the operation manual.
@@ -41,7 +41,7 @@ the same folder is placed on a web server reachable by the students; see the ope
 | 24 V DC control supply | Battery for 30 minutes of the control load (38 A) with charger from the emergency switchboard; low voltage alarm 23.5 V |
 | Telegraph | F.AST · H.AST · S.AST · D.S.AST · STOP · D.SLOW · SLOW · HALF · FULL · NAV.F |
 
-### Electric motors with starters (82)
+### Electric motors with starters (83)
 
 | Motor | Rating kW | Supplied from | Restart sequence step | Preferential trip stage |
 |---|---|---|---|---|
@@ -96,6 +96,7 @@ the same folder is placed on a web server reachable by the students; see the ope
 | Incinerator Waste Oil Mill Pump | 2.2 | Main switchboard 450 V | – | – |
 | Fire & GS Pump | 55 | Main switchboard 450 V | – | – |
 | Emergency Fire Pump | 30 | Emergency switchboard 450 V | – | – |
+| Deck Foam Pump | 11 | Emergency switchboard 450 V | – | – |
 | No.1 ME Hydraulic Start-up Pump | 15 | Main switchboard 450 V | – | – |
 | No.2 ME Hydraulic Start-up Pump | 15 | Main switchboard 450 V | – | – |
 | No.1 Steering Gear Pump | 30 | Main switchboard 450 V | 2 | – |
@@ -138,7 +139,7 @@ the same folder is placed on a web server reachable by the students; see the ope
 | Galley & Laundry | 55 | Main switchboard 450 V | 1 |
 | Deck Machinery / Workshop | 40 | Main switchboard 450 V | 2 |
 
-### Alarm and monitoring system (415 alarm points)
+### Alarm and monitoring system (421 alarm points)
 
 | Group | Points | With automatic action (slow-down, shut-down, trip) |
 |---|---|---|
@@ -147,16 +148,16 @@ the same folder is placed on a web server reachable by the students; see the ope
 | Fuel oil | 25 | 0 |
 | Auxiliary systems, hull and deck | 92 | 0 |
 | Compressed air | 15 | 0 |
-| Electrical power plant | 136 | 0 |
+| Electrical power plant | 137 | 0 |
 | Steam plant | 19 | 0 |
 | Provision refrigeration | 5 | 0 |
 | Air conditioning | 7 | 0 |
 | Domestic fresh water | 10 | 0 |
-| Fire and safety | 16 | 0 |
+| Fire and safety | 21 | 0 |
 
 The complete alarm list with limits and delays is printed in the instructor guide (`docs/instructor-guide.md`).
 
-### Malfunction library (448)
+### Malfunction library (455)
 
 | System | Malfunctions | Of which with variable severity |
 |---|---|---|
@@ -171,9 +172,9 @@ The complete alarm list with limits and delays is printed in the instructor guid
 | Steam | 20 | 16 |
 | Auxiliaries | 81 | 55 |
 | Cargo | 13 | 9 |
+| Fire | 26 | 11 |
 | Emissions | 6 | 6 |
-| Fire | 20 | 8 |
-| Motor trips | 82 | 0 |
+| Motor trips | 83 | 0 |
 
 ### Initial conditions
 

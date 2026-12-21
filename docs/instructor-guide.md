@@ -2041,7 +2041,39 @@
 - Heaving up: the windlass stalls with the flow going over the relief valve when the pull is above what the motor gives. Stalled far below 54 t: the relief valve is set low. Report it; stop the pumps and have it reset (half an hour); then heave again.
 - A stalled windlass heats the oil through the relief valve: watch the temperature; the pumps stop at 75 °C.
 
-## Guided procedures (45)
+### 62. Fire at the cargo manifold during discharge: ESD, fire pumps and the deck foam system
+
+| | |
+|---|---|
+| Level | Operational / Management |
+| STCW / model course | A-III/1 · maintain the operational condition of fire-fighting systems · respond to emergencies · A-III/2 · maintain safety of ship and crew · operate pumping systems |
+| Initial condition | In port - plant warm |
+| Time allowed | 60 min (simulated) |
+
+**Briefing.** Alongside, discharging at 2400 m³/h with both power packs, inert gas on deck. A hose at the manifold bursts and the spill catches fire. The cargo control room pushes the emergency shut-down and the deck fights the fire with the foam monitor and applicators: the engine room gives them water, foam and power, and keeps the plant safe.
+
+**Programmed events** at 4:00, 4:30, 5:30, 45:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Cargo pumps stopped by the emergency shut-down within 2 minutes of the fire | 15 | within 2:00 of 4:00 |
+| Main fire pump running within 2 minutes | 10 | within 2:00 of 4:00 |
+| Deck main at 7 bar at the midships monitor with the monitor open | 10 | within 10:00 of 4:00 |
+| Foam injected at the right ratio within 5 minutes of the fire | 15 | within 5:00 of 4:00 |
+| Emergency fire pump primed, started and lined up as the second pump within 15 minutes | 10 | within 15:00 of 4:00 |
+| Fire put out within 10 minutes | 20 | within 10:00 of 4:00 |
+| No re-ignition: foam kept on until the spill had cooled | 10 | maintain |
+| No black-out | 5 | maintain |
+| Inert gas kept on the deck main throughout | 5 | maintain |
+
+**Guidance for the trainee (shown on request):**
+
+- Cargo ESD stops the cargo pumps; see that it has (page "Deck foam system"). The inert gas keeps the tanks under pressure – leave it running.
+- Fire pumps: the main fire and general service pump at once; prime and start the emergency fire pump for the second monitor and the hoses. Engine room isolating valve and deck section valve open: the deck main must stand at 7 bar at the monitor.
+- Foam: foam pump started, proportioner open, the ratio at 3 %; the concentrate lasts 20 minutes at the full rate. The deck opens the midships monitor and the hoses once there is foam.
+- Keep the generators in reserve for the fire pumps and the foam pump; the packs run on destroked. After the fire: foam on until the spill has cooled, then pump stopped, proportioner shut, foam line flushed; discharge only on the terminal's all clear.
+
+## Guided procedures (46)
 
 For the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. Procedures that begin from a situation (water in the bilges, a bunker barge alongside, a black-out, a scavenge fire) set it when the initial condition is loaded with the button on their page; the two emergencies can so be practised by a trainee alone, as often as needed, before they are met in a scored exercise. A procedure followed is noted in the event log (`GUIDE`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.
 
@@ -2678,7 +2710,19 @@ From the initial condition *Stand-by for departure*. The windlass and the moorin
 7. Oil temperature below 65 °C *(to hold throughout)*
 8. No black-out: the switchboard supplied *(to hold throughout)*
 
-## Malfunction library (448)
+### Deck foam system: monthly test of monitor, proportioner and foam pump
+
+From the initial condition *In port - plant warm*. The deck foam system is tested with water through a monitor and with the proportioner on its test line, so that the ratio and the pump pressure are proved without putting foam on the deck. The fire main must stand at pressure first; afterwards the foam line is flushed and the proportioner shut.
+
+1. Main fire pump started, fire main at pressure, engine room isolating valve open
+2. Forecastle monitor opened: water flow of about 100 m³/h at 7 bar
+3. Forecastle monitor shut again
+4. Foam pump started with the test line open: pump pressure 12 bar, ratio about 3 %
+5. Foam pump stopped, test line shut
+6. Fire pump stopped
+7. No foam put on the deck: proportioner shut throughout *(to hold throughout)*
+
+## Malfunction library (455)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -3077,21 +3121,16 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Cargo tank pressure / vacuum valve passing | variable | Tank pressure falls without discharge, more inert gas needed |
 | Inert gas oxygen analyser drifting (reads low) | variable | Tank oxygen rises although the analyser shows less than 5 %: check with span gas and adjust |
 
-### Emissions
-
-| Malfunction | Severity | Typical symptoms |
-|---|---|---|
-| Scrubber spray nozzles clogging | variable | Wash water flow falls, SO2/CO2 ratio rises |
-| Sea water alkalinity low (brackish water) | variable | Open loop: efficiency and discharge pH fall |
-| Scrubber demister fouled | variable | Differential pressure high, engine back pressure |
-| SCR catalyst fouling (ammonium bisulphate / soot) | variable | Reactor differential pressure rises, NOx conversion falls |
-| SCR urea injection nozzle partly blocked | variable | Dosing demand rises, NOx stays high |
-| NOx analyser reading high (drift) | variable | Over-dosing: ammonia slip, urea consumption |
-
 ### Fire
 
 | Malfunction | Severity | Typical symptoms |
 |---|---|---|
+| FIRE on the cargo deck: spill at the manifold (severity: size of the spill) | variable | A pool fire at the manifold, detected after ten seconds; put out by the foam from the midships monitor and the applicators at 6.5 l/min per m²; re-ignites when the blanket goes before the spill has cooled |
+| Deck foam: concentrate degraded (old, water in it) | on/off | Twice the application rate is needed to put a fire out |
+| Deck foam: proportioner stuck, foam too lean (1 %) | on/off | The ratio alarm; foam at 1 % does not put a fire out |
+| Deck foam pump worn | variable | Less pressure and flow: at a high deck main pressure it cannot inject |
+| Deck foam: midships monitor valve seized shut | on/off | The monitor over the manifold cannot be opened: applicators only |
+| Deck foam concentrate tank leaking | variable | The level falls slowly to its alarm |
 | Fire in engine room (purifier room) | on/off |  |
 | Fire in engine room (generator flat) | on/off |  |
 | Engine room fire damper stuck open | on/off | Lamp "not closed" after the dampers have been shut; CO2 escapes, the oxygen comes back and the fire re-ignites |
@@ -3112,6 +3151,17 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Local water mist: boiler front section valve passing | variable | Stand-by pressure falls and the stand-by pump starts often; water drips from the boiler front nozzles |
 | Local water mist: nozzles of the main engine section partly blocked by scale | variable | Little flow and a poor mist on the engine with the pressure high: seen at a discharge test, or in a fire |
 | Local water mist: flame detector at the boiler front dirty | on/off | The detector does not see flames: the smoke detector alone gives only a pre-alarm, there is no automatic release |
+
+### Emissions
+
+| Malfunction | Severity | Typical symptoms |
+|---|---|---|
+| Scrubber spray nozzles clogging | variable | Wash water flow falls, SO2/CO2 ratio rises |
+| Sea water alkalinity low (brackish water) | variable | Open loop: efficiency and discharge pH fall |
+| Scrubber demister fouled | variable | Differential pressure high, engine back pressure |
+| SCR catalyst fouling (ammonium bisulphate / soot) | variable | Reactor differential pressure rises, NOx conversion falls |
+| SCR urea injection nozzle partly blocked | variable | Dosing demand rises, NOx stays high |
+| NOx analyser reading high (drift) | variable | Over-dosing: ammonia slip, urea consumption |
 
 ### Motor trips
 
@@ -3168,6 +3218,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Incinerator Waste Oil Mill Pump: overload trip | on/off |  |
 | Fire & GS Pump: overload trip | on/off |  |
 | Emergency Fire Pump: overload trip | on/off |  |
+| Deck Foam Pump: overload trip | on/off |  |
 | No.1 ME Hydraulic Start-up Pump: overload trip | on/off |  |
 | No.2 ME Hydraulic Start-up Pump: overload trip | on/off |  |
 | No.1 Steering Gear Pump: overload trip | on/off |  |
@@ -3200,7 +3251,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 | Provision Rooms Defrost Heaters: overload trip | on/off |  |
 
-## Alarm list (415)
+## Alarm list (421)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -3511,6 +3562,11 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | MW-RENDER | Mooring winch rendering: line at the brake holding load | status | 3 |
 | MW-TENS | Mooring line tension high | > 30 | 2 |
 | MW-WALK | Mooring winches walking out in autotension: more wind than the set tension holds | status | 10 |
+| FIRE-DECK | FIRE on the cargo deck - manifold | status | 0 |
+| FOAM-LVL | Deck foam concentrate tank level low | < 0.3 | 5 |
+| FOAM-RAT | Deck foam: mixing ratio out of range | status | 10 |
+| FOAM-P | Deck foam pump pressure below the deck main: no foam injected | status | 5 |
+| CARGO-ESD | Cargo emergency shut-down activated | status | 0 |
 | DECK-HYD-TH | Deck machinery hydraulic oil temperature high | > 65 | 20 |
 | DECK-HYD-L | Deck machinery hydraulic oil tank level low | < 0.4 | 3 |
 | IGG-O2 | Inert gas oxygen content high - vented to atmosphere | > 5 | 10 |
@@ -3588,6 +3644,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | TRIP-INCM | Incinerator Waste Oil Mill Pump tripped | status | 0 |
 | TRIP-FIREP | Fire & GS Pump tripped | status | 0 |
 | TRIP-EFP | Emergency Fire Pump tripped | status | 0 |
+| TRIP-FOAMP | Deck Foam Pump tripped | status | 0 |
 | TRIP-HSP1 | No.1 ME Hydraulic Start-up Pump tripped | status | 0 |
 | TRIP-HSP2 | No.2 ME Hydraulic Start-up Pump tripped | status | 0 |
 | TRIP-SGP1 | No.1 Steering Gear Pump tripped | status | 0 |

@@ -276,6 +276,12 @@ add('dh_cooler', 'Auxiliaries', 'Deck hydraulic oil cooler fouled', true, 'Less 
 add('wl_brake', 'Auxiliaries', 'Windlass band brake worn', false, 'Letting go, the chain runs faster than the brake allows; held, the chain creeps out under load');
 add('wl_motor', 'Auxiliaries', 'Windlass hydraulic motor worn (internal leakage)', true, 'More pressure for the same pull: the windlass stalls sooner');
 add('mw_sensor', 'Auxiliaries', 'Mooring winch No.2 tension sensor reads low', false, 'The line shows 60 % of its tension: on the brake it renders before the reading looks dangerous');
+add('fire_deck', 'Fire', 'FIRE on the cargo deck: spill at the manifold (severity: size of the spill)', true, 'A pool fire at the manifold, detected after ten seconds; put out by the foam from the midships monitor and the applicators at 6.5 l/min per m²; re-ignites when the blanket goes before the spill has cooled');
+add('foam_conc', 'Fire', 'Deck foam: concentrate degraded (old, water in it)', false, 'Twice the application rate is needed to put a fire out');
+add('foam_prop', 'Fire', 'Deck foam: proportioner stuck, foam too lean (1 %)', false, 'The ratio alarm; foam at 1 % does not put a fire out');
+add('foam_pump', 'Fire', 'Deck foam pump worn', true, 'Less pressure and flow: at a high deck main pressure it cannot inject');
+add('foam_mon', 'Fire', 'Deck foam: midships monitor valve seized shut', false, 'The monitor over the manifold cannot be opened: applicators only');
+add('foam_tank', 'Fire', 'Deck foam concentrate tank leaking', true, 'The level falls slowly to its alarm');
 add('scr_nozzle', 'Emissions', 'Scrubber spray nozzles clogging', true, 'Wash water flow falls, SO2/CO2 ratio rises');
 add('scr_alk', 'Emissions', 'Sea water alkalinity low (brackish water)', true, 'Open loop: efficiency and discharge pH fall');
 add('scr_demist', 'Emissions', 'Scrubber demister fouled', true, 'Differential pressure high, engine back pressure');

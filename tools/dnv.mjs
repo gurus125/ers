@@ -53,6 +53,7 @@ import { hullFactors, trimOpt } from '../js/models/ship.js';
 
 import { CH } from '../js/models/cargohyd.js';
 import { DK } from '../js/models/deckmach.js';
+import { FOAM } from '../js/models/foam.js';
 const ic = (name) => { const sim = new Sim(); sim.restore(readFileSync(new URL(`../ics/${name}.json`, import.meta.url), 'utf8')); sim.s.log = []; return sim; };
 const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
 const alarm = (s, tag) => !!(s.al.st[tag] && s.al.st[tag].a);
@@ -1252,6 +1253,29 @@ test('B-43', 'Table 4-3 item 1.1.1 (deck machinery; provided in addition: the wi
       && Math.abs(one.v + 6.75) < 0.3 && one.low && one.disp > 0.99 && Math.abs(two.v + 9) < 0.3 && two.disp < 0.8 && brk > aw + 4 && aw > 8 && aw < 11 && tHome > 0
       && tSt > 0 && st.pNeed > 180 && Math.abs(st.p - 180) < 1 && st.relief > 100 && st.al && st.dT > 2 && qmax > 140 && qmin < 90 && lfmax > 0.8 && lfmin < 0.6 && tmax > 30 && rend === 1 && tens === 1;
     return { pass: !!pass, obs: `let go at ${f0(vLet)} m/min to ${f0(held.out)} m, ${f1(held.pull)} t at the hawse, no pressure; force 7: scope needed ${f0(drag.scope)} m, ${f1(drag.pull)} t, dragging ${drag.on ? 'with alarm' : 'NOT seen'}; seven shackles (${f0(seven.out)} m): ${seven.drag ? 'still dragging' : 'holding'}; heaving with one pump ${f1(-one.v)} m/min (alarm ${one.low ? 'raised' : 'missing'}), with two ${f1(-two.v)} m/min at ${f0(100 * two.disp)} % displacement; breaking out ${f1(brk)} t, aweigh ${f1(aw)} t, home after ${f0(tHome)} s more; relief valve at 180 bar in force 7: stalled with ${f1(st.pull)} t (${f0(st.pNeed)} bar needed), ${f0(st.relief)} l/min over the relief valve, oil +${f1(st.dT)} K in 5 min; autotension: ${f0(qmin)} to ${f0(qmax)} l/min, pump load ${f2(lfmin)} to ${f2(lfmax)}; brakes in a gale: up to ${f1(tmax)} t, ${rend ? 'rendering' : 'not rendering'}, tension alarm ${tens ? 'raised' : 'missing'}` };
+  });
+
+test('B-44', 'Table 4-3 item 1.1.1 (fire pump, water mist, bilge and oily water treatment, steering gear, sewage, incinerator, deck machinery; provided in addition: the fixed deck foam system of the tanker with its monitors on the fire main, foam pump, proportioner and concentrate, a fire at the manifold and the cargo emergency shut-down)', 'Deck foam: monitors with one and two fire pumps, the ratio and the endurance, a manifold fire put out, re-igniting and finished, lean foam, ESD',
+  'Alongside: a monitor on the main fire pump, then two monitors, then the emergency fire pump as well; foam injected for twenty minutes. A spill fire of 60 m² at the manifold: the midships monitor with water, then with foam; the monitor shut while the spill is hot; foam again until it has cooled. The proportioner stuck at 1 %. Cargo ESD during a discharge.',
+  'One monitor takes about 100 m³/h at about 8 bar; two on one pump are short of their flow with the deck main down near 6 bar; with the emergency fire pump both have their flow. Foam at 3 % to both monitors uses about three quarters of the tank in twenty minutes (the twenty minutes the rules ask for). The fire is detected in ten seconds; water alone does nothing; foam from the monitor, spread over 150 m², covers it at about 12 l/min per m² and puts it out in a minute and a half; with the foam taken off the blanket lasts ten minutes and the hot spill re-ignites; kept on until it has cooled the fire is finished. Lean foam puts nothing out and raises the ratio alarm. The ESD stops the cargo pumps.',
+  'The deck foam system of a tanker is fed by the fire pumps the engine room runs, with the foam pump and the concentrate the engine room keeps; the sequence of ESD, water, foam and the endurance of the concentrate are what the engineer must know in a manifold fire.',
+  () => {
+    const wait = (sim, cond, max, step = 1) => { for (let t = 0; t < max; t += step) { if (cond(sim.s)) return t; sim.run(step); } return cond(sim.s) ? max : -1; };
+    const bar = (h, z) => Math.max((h - z) * 0.1006, 0);
+    const a = ic('inport'), A = a.s, fm = A.fm; a.motor('firep', 'start'); a.run(30); a.valve('foamMonM', 1); a.run(30); const one = { q: fm.qMonM, p: bar(fm.hM, FM.zDeck) };
+    a.valve('foamMonF', 1); a.run(30); const two = { q: fm.qMonM + fm.qMonF, p: bar(fm.hM, FM.zDeck) };
+    a.valve('efpSuc', 1); a.valve('efpDis', 1); a.motor('efp', 'start'); wait(a, (x) => x.fm.prime >= 1, 300, 5); a.run(60); const both = { q: fm.qMonM + fm.qMonF, p: bar(fm.hM, FM.zDeck), qE: fm.qEfp };
+    const lvl0 = A.foam.lvl; a.motor('foamp', 'start'); a.valve('foamProp', 1); a.run(60); const inj = { ratio: A.foam.ratio, q: A.foam.qSol, p: A.foam.pPump }; a.run(1140); const used = (lvl0 - A.foam.lvl) * FOAM.tank;
+    const b = ic('inport'), B = b.s, x = B.foam; b.fault('fire_deck', 0.5); b.run(15); const det = { area: x.fire.area, det: x.fire.det, al: alarm(B, 'FIRE-DECK') };
+    b.motor('firep', 'start'); b.run(20); b.valve('foamMonM', 1); b.run(60); const water = { cover: x.cover, out: x.fire.out };
+    b.motor('foamp', 'start'); b.valve('foamProp', 1); b.run(20); const cov = x.cover; const tOut = wait(b, (f) => f.foam.fire.out === 1, 300, 1) + 20;
+    b.valve('foamMonM', 0); b.run(60); const tRe = wait(b, (f) => f.foam.fire.re === 1, 900, 5) + 60; b.run(2);
+    b.valve('foamMonM', 1); wait(b, (f) => f.foam.fire.out === 1, 300, 1); wait(b, (f) => f.foam.fire.hot === 0, 1200, 5); b.run(5); const fin = x.fire.area === 0 && !x.fire.det;
+    const l = ic('inport'), L = l.s; l.fault('foam_prop', 1); l.fault('fire_deck', 0.5); l.motor('firep', 'start'); l.run(20); l.valve('foamMonM', 1); l.motor('foamp', 'start'); l.valve('foamProp', 1); l.run(300); const lean = { ratio: L.foam.ratio, out: L.foam.fire.out, al: alarm(L, 'FOAM-RAT') };
+    const e = ic('inport'), E = e.s; e.set('env.cargoRate', 2400, null); e.motor('chp1', 'start'); e.motor('chp2', 'start'); e.hooks.push((sm) => { sm.s.igg.pDeck = 8; sm.s.igg.pInd = 8; }); e.run(120); const q0 = E.cargo.rate; e.set('foam.esd', 1, null); e.run(60); const esd = { q0, q: E.cargo.rate, al: alarm(E, 'CARGO-ESD') };
+    const pass = one.q > 95 && one.q < 115 && one.p > 7 && two.q > 160 && two.q < 190 && two.p < 6.5 && both.q > 180 && both.p > 6 && both.qE > 30 && Math.abs(inj.ratio - 0.03) < 0.001 && inj.q > 180 && used > 1.6 && used < 2.1
+      && det.area > 59 && det.det === 1 && det.al && water.cover === 0 && !water.out && cov > 10 && cov < 14 && tOut > 80 && tOut < 120 && tRe > 540 && tRe < 660 && fin && lean.ratio < 0.015 && !lean.out && lean.al && esd.q0 > 2000 && esd.q < 10 && esd.al;
+    return { pass: !!pass, obs: `one monitor ${f0(one.q)} m³/h at ${f1(one.p)} bar; two on one pump ${f0(two.q)} m³/h at ${f1(two.p)} bar; with the emergency fire pump (${f0(both.qE)} m³/h) ${f0(both.q)} m³/h at ${f1(both.p)} bar; foam ${f1(100 * inj.ratio)} % into ${f0(inj.q)} m³/h at ${f1(inj.p)} bar, ${f2(used)} m³ of concentrate in 20 min; fire of ${f0(det.area)} m² detected (alarm ${det.al ? 'raised' : 'missing'}); water alone ${f1(water.cover)}, foam ${f1(cov)} l/min/m², out after ${f0(tOut)} s; monitor shut: re-ignited after ${f0(tRe / 60)} min; kept on until cold: ${fin ? 'finished' : 'NOT finished'}; proportioner at ${f1(100 * lean.ratio)} %: ${lean.out ? 'out (wrong)' : 'not out'}, alarm ${lean.al ? 'raised' : 'missing'}; ESD: ${f0(esd.q0)} → ${f0(esd.q)} m³/h` };
   });
 
 // ------------------------------------------------------------------ Table 4-5 operating environment

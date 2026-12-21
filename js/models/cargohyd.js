@@ -75,7 +75,7 @@ export function stepCargoHyd(s, dt, log = () => {}) {
   if (Math.abs(vol / CAP - b.cargo) > 0.005) { for (const t of C.tanks) c.v[t.id] = b.cargo * t.cap; vol = b.cargo * CAP; }
 
   // ---- the cargo control room: speed of every pump ----
-  const stop = !!(s.cargo && s.cargo.stop), tripped = !!c.trip;
+  const stop = !!(s.cargo && (s.cargo.stop || s.cargo.esd)), tripped = !!c.trip;   // the inert gas low-low pressure, the emergency shut-down
   const want = Math.min(env.cargoRate || 0, C.tanks.length * C.qr), nWant = want / (C.tanks.length * C.qr);
   let qMot = 0;
   for (const t of C.tanks) {

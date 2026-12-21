@@ -41,6 +41,7 @@ import { initEmission, stepEmission } from '../models/emission.js';
 import { initInertGas, stepInertGas, upgradeInertGas } from '../models/inertgas.js';
 import { initCargoHyd, stepCargoHyd, upgradeCargoHyd } from '../models/cargohyd.js';
 import { stepDeck, upgradeDeck } from '../models/deckmach.js';
+import { initFoam, stepFoam, upgradeFoam } from '../models/foam.js';
 import { initThruster, stepThruster, upgradeThruster, thrusterBlock } from '../models/thruster.js';
 import { initWaterMist, stepWaterMist, upgradeWaterMist } from '../models/watermist.js';
 import { initInsul, stepInsul } from '../models/insul.js';
@@ -71,7 +72,7 @@ export function coldState() {
   for (const id in MOTORS) s.m[id] = newMotor();
   s.al = initAlarms(); initWatch(s);
   s.me = initME(); s.mec = initMEC(); s.ship = initShip(); s.el = initEL(); s.el.edg.auto = 0; initEmGen(s); initMotorStart(s);
-  initSteam(s); initAux(s); initOws(s); initWaste(s); initCooling(s); initLube(s); initFuel(s); initAir(s); initPTO(s); initHull(s); initEmission(s); initInertGas(s); initCargoHyd(s); initThruster(s); initWaterMist(s); initInsul(s); initHvac(s); initDomestic(s); initProvision(s); initVoyage(s); initMaint(s); initChem(s); initOrb(s);
+  initSteam(s); initAux(s); initOws(s); initWaste(s); initCooling(s); initLube(s); initFuel(s); initAir(s); initPTO(s); initHull(s); initEmission(s); initInertGas(s); initCargoHyd(s); initFoam(s); initThruster(s); initWaterMist(s); initInsul(s); initHvac(s); initDomestic(s); initProvision(s); initVoyage(s); initMaint(s); initChem(s); initOrb(s);
   s.hps = newHps();
   initShaft(s);
   initFiremain(s);
@@ -108,6 +109,7 @@ export class Sim {
     stepFuel(s, dt);
     stepSteam(s, dt, this.log);
     stepFiremain(s, dt);
+    stepFoam(s, dt, this.log);
     stepWaterMist(s, dt, this.log);
     stepAux(s, dt);
     stepOws(s, dt, this.log);
@@ -324,6 +326,7 @@ export class Sim {
     else upgradeInertGas(s);
     upgradeCargoHyd(s);
     upgradeDeck(s);
+    upgradeFoam(s);
     if (!s.watch) initWatch(s);
     if (s.al.test === undefined) { s.al.test = ''; s.al.testT = 0; s.al.tests = 0; }
     upgradeEL(s.el); upgradeMEC(s.mec);

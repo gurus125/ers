@@ -7,6 +7,38 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.53.0 – 2026-12-20
+
+The fixed deck foam system of the tanker and a fire on the cargo deck.
+
+- **Deck foam system** (`js/models/foam.js`). The foam pump injects the concentrate into the deck
+  main at the proportioner as long as it stands above the main's pressure, 3 % of the solution
+  reaching the two monitors and the hydrants with their applicators. The monitors are outlets of
+  the fire main network (`firemain.js`): one runs on the main fire pump, two need the emergency
+  fire pump as well, and the deck main pressure shows it. The tank holds concentrate for the
+  twenty minutes the rules usually quoted from the FSS Code ask for; a test line proportions the
+  concentrate back to the tank for the monthly test; the foam line is flushed after use.
+- **Fire on deck.** A spill fire at the manifold of the size the instructor sets, detected by the
+  flame detector in ten seconds: put out when the foam reaching it from the midships monitor and
+  the applicator hoses covers it at 6.5 l/min per m² for a minute and a half, twice that with
+  degraded concentrate and nothing with the foam too lean; the blanket lasts ten minutes and a
+  spill still hot re-ignites when it has gone. The cargo emergency shut-down stops the cargo
+  pumps.
+- New page *Deck foam system & fire on deck* (74 pages); the foam pump as a motor of the
+  emergency switchboard.
+- 5 alarms (421): fire on the cargo deck, concentrate tank level, mixing ratio out of range, foam
+  pump below the deck main pressure, cargo emergency shut-down.
+- 7 malfunctions (455, 426 with a repair): the fire at the manifold, degraded concentrate, the
+  proportioner stuck lean, a worn foam pump, the midships monitor valve seized, a leaking tank; 5
+  jobs (368), among them the renewal of the concentrate.
+- Exercise 62 *Fire at the cargo manifold during discharge: ESD, fire pumps and the deck foam
+  system*; guided procedure *Deck foam system: monthly test of monitor, proportioner and foam
+  pump* (46); check-list 72.
+- Functional test B-44 (67 tests). `tools/foam.mjs` in `npm test`.
+
+States saved by earlier releases get the tank full, the pump stopped and no fire. Sizes and
+rates are typical of a tanker of this size; the other figures are the simulator's own.
+
 ## 1.52.0 – 2026-12-20
 
 The deck machinery in detail: the windlass with its anchor and chain, the mooring winches and the

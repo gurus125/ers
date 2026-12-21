@@ -347,6 +347,11 @@ def('WL-DRAG', 'Anchor dragging', 'AUX', (s) => s.deck.wl.drag, 'on', 1, 20);
 def('MW-RENDER', 'Mooring winch rendering: line at the brake holding load', 'AUX', (s) => s.deck.mw.render, 'on', 1, 3);
 def('MW-TENS', 'Mooring line tension high', 'AUX', (s) => (s.deck.mw.tMax || 0), 'hi', 0.5 * DK.mw.mbl, 2);
 def('MW-WALK', 'Mooring winches walking out in autotension: more wind than the set tension holds', 'AUX', (s) => s.deck.mw.walk, 'on', 1, 10);
+def('FIRE-DECK', 'FIRE on the cargo deck - manifold', 'FIRE', (s) => (s.foam ? s.foam.fire.det : 0), 'on', 1, 0);
+def('FOAM-LVL', 'Deck foam concentrate tank level low', 'FIRE', (s) => (s.foam ? s.foam.lvl : 1), 'lo', 0.3, 5);
+def('FOAM-RAT', 'Deck foam: mixing ratio out of range', 'FIRE', (s) => (s.foam && s.foam.qSol > 5 && s.foam.inj && (s.foam.ratio < 0.025 || s.foam.ratio > 0.04) ? 1 : 0), 'on', 1, 10);
+def('FOAM-P', 'Deck foam pump pressure below the deck main: no foam injected', 'FIRE', (s) => (s.foam && s.m.foamp.on && s.v.foamProp > 0 && !s.foam.inj ? 1 : 0), 'on', 1, 5);
+def('CARGO-ESD', 'Cargo emergency shut-down activated', 'FIRE', (s) => (s.foam ? s.foam.esd : 0), 'on', 1, 0);
 def('DECK-HYD-TH', 'Deck machinery hydraulic oil temperature high', 'AUX', (s) => s.deck.tOil, 'hi', 65, 20);
 def('DECK-HYD-L', 'Deck machinery hydraulic oil tank level low', 'AUX', (s) => s.deck.tank, 'lo', 0.4, 3);
 // ---- inert gas and cargo tanks ----

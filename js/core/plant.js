@@ -83,6 +83,7 @@ export const MOTORS = {
   incm: { name: 'Incinerator Waste Oil Mill Pump', kW: 2.2, bus: 'msb', seq: 0 },
   firep: { name: 'Fire & GS Pump', kW: 55, bus: 'msb', seq: 0 },
   efp: { name: 'Emergency Fire Pump', kW: 30, bus: 'esb', seq: 0 },
+  foamp: { name: 'Deck Foam Pump', kW: 11, bus: 'esb', seq: 0 },
   hsp1: { name: 'No.1 ME Hydraulic Start-up Pump', kW: 15, bus: 'msb', seq: 0 },
   hsp2: { name: 'No.2 ME Hydraulic Start-up Pump', kW: 15, bus: 'msb', seq: 0 },
   sgp1: { name: 'No.1 Steering Gear Pump', kW: 30, bus: 'msb', seq: 2 },
