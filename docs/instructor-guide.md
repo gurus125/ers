@@ -2073,7 +2073,36 @@
 - Foam: foam pump started, proportioner open, the ratio at 3 %; the concentrate lasts 20 minutes at the full rate. The deck opens the midships monitor and the hoses once there is foam.
 - Keep the generators in reserve for the fire pumps and the foam pump; the packs run on destroked. After the fire: foam on until the spill has cooled, then pump stopped, proportioner shut, foam line flushed; discharge only on the terminal's all clear.
 
-## Guided procedures (46)
+### 63. Generator engines: the stand-by set not ready, a clogging LO filter and a sticking thermostat
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · operate main and auxiliary machinery and associated control systems · maintain a safe engineering watch · A-III/2 · manage the operation of electrical and mechanical machinery |
+| Initial condition | Full away at sea |
+| Time allowed | 60 min (simulated) |
+
+**Briefing.** At sea on one generator with the second in AUTO as the stand-by set. The watch finds that set cold: its preheater element has burnt out and its pre-lubricating pump is worn, so the power management would pass it over in a black-out. Make the plant safe with a stand-by set that is really ready, then look after the running set: its LO filter clogs during the watch and later its cooling water thermostat sticks.
+
+**Programmed events** at 2:00, 20:00, 35:00, 45:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| A ready stand-by set in AUTO within 20 minutes (DG3, or DG2 repaired), and no set left in AUTO that is not ready | 20 | within 20:00 of the start |
+| DG1 duplex filter changed over on its alarm and the pressure at the engine restored, within 15 minutes of the filter alarm | 15 | within 25:00 of 20:00 |
+| A second set on the switchboard within 10 minutes of the DG1 cooling water alarm | 15 | within 30:00 of 35:00 |
+| DG1 stopped by the engineer before its automatic stop at 95 °C | 20 | within 25:00 of 35:00 |
+| No black-out | 20 | maintain |
+| No automatic stop of a generator engine | 10 | maintain |
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Generator engine auxiliaries": the stand-by status of every set. DG2 is below 50 °C and has no pre-lubrication pressure, so it cannot be started from the switchboard. DG3 is preheated: put it in AUTO as the stand-by set and DG2 in MANUAL, or repair DG2 under a permit (preheater element 1 h, pre-lubricating pump 1.5 h at the work rate) and keep it in AUTO.
+- Filter differential pressure alarm on DG1 (1.5 bar): the pressure at the engine is then already close to its own alarm at 3.0 bar, so change over the duplex filter at once; the automatic stop is at 2.5 bar. Change the elements afterwards, one side at a time.
+- Cooling water temperature of DG1 rising with its thermostat stuck: set the power management to a minimum of two generators (so that it does not stop the second set again as surplus), start the stand-by set, let it synchronise and share the load, then stop DG1 before its automatic stop at 95 °C.
+- A black-out at sea is the worst outcome: never leave the only set on the board to trip.
+
+## Guided procedures (47)
 
 For the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. Procedures that begin from a situation (water in the bilges, a bunker barge alongside, a black-out, a scavenge fire) set it when the initial condition is loaded with the button on their page; the two emergencies can so be practised by a trainee alone, as often as needed, before they are met in a scored exercise. A procedure followed is noted in the event log (`GUIDE`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.
 
@@ -2722,7 +2751,20 @@ From the initial condition *In port - plant warm*. The deck foam system is teste
 6. Fire pump stopped
 7. No foam put on the deck: proportioner shut throughout *(to hold throughout)*
 
-## Malfunction library (455)
+### Generator engine: back to stand-by after work on the cooling water system
+
+From the initial condition *In port - plant warm*, with this situation set when it is loaded from the page of the procedure: DG3 has had its cooling water pump overhauled: the system was drained, the expansion tank is nearly empty, the engine has cooled to 63 °C, the preheater and the pre-lubricating pump are OFF and the set stands in MANUAL and LOCAL with its starting air valve shut. A set that has been opened up is not a stand-by set until its cooling water is filled, it is warm, the oil is on the bearings and a test run has shown pressure and temperatures. Only then is it handed back to the power management.
+
+1. Expansion tank filled: make-up valve opened until the tank shows 60 % or more, then shut again
+2. Preheater in AUTO; pre-lubricating pump in AUTO with 0.3 bar or more on the bearings
+3. Cooling water at 65 °C or more (the thermostat holds 70 °C)
+4. Starting air valve open and the test run started at the engine, in LOCAL
+5. Five minutes running: LO pressure above 3.5 bar, water outlet rising, no shut-down
+6. Set stopped at the engine after the test run
+7. Control position REMOTE and the set in AUTO: ready as stand-by
+8. No start without pre-lubrication pressure *(to hold throughout)*
+
+## Malfunction library (491)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -2938,6 +2980,16 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | DG1: LO pressure falling | variable |  |
 | DG1: HT cooling water temperature rising | variable |  |
 | DG1: fuel valve of cylinder 3 dripping (that cylinder runs hot) | variable | Local panel of the engine: exhaust temperature of one cylinder away from the mean. Change to another set, stop, change the fuel valve under a permit |
+| DG1: LO filter clogging (sludge in the oil) | variable | Filter differential pressure rising and the LO pressure at the engine falling: change over to the clean side of the duplex filter; change the elements |
+| DG1: LO thermostatic valve stuck in by-pass (no cooling) | variable | LO temperature rising at any load with the LT water cold and the cooler clean; renew the wax element |
+| DG1: cooling water thermostatic valve stuck shut | variable | Cooling water temperature rising towards the automatic stop at 95 °C: take the load off, change to another set; renew the element |
+| DG1: cooling water leak (expansion tank falling) | variable | Expansion tank level falling, make-up from the fresh water system needed; with the tank empty the pump draws air and the engine overheats. Repair under a permit |
+| DG1: jacket water preheater element burnt out | variable | The stand-by set cools down below 50 °C although the preheater is running; renew the element |
+| DG1: pre-lubricating pump worn (no pressure) | variable | Pump running but no pre-lubrication pressure: the remote start of the set is blocked; overhaul the pump |
+| DG1: charge air cooler fouled | variable | Charge air temperature high, charge air pressure a little low, exhaust temperatures up at the same load: clean the cooler |
+| DG1: bearing running hot (oil mist rising) | variable | Oil mist in the crankcase rising, automatic stop at the alarm; do not open the crankcase before it has cooled; renew the bearing |
+| DG1: high-pressure fuel pipe cracked (leakage) | variable | Fuel leakage alarm from the leak-off tank of the injection pipes: renew the pipe, drain the tank |
+| DG1: fuel in the lubricating oil (leaking fuel pump) | variable | Sump level rising, LO pressure falling with the thinner oil, an oil sample smells of fuel; renew the oil and the fuel pump seal |
 | DG2: engine shut-down | on/off |  |
 | DG2: start failure | on/off |  |
 | DG2: fuel rack sticking / power limited | variable |  |
@@ -2946,6 +2998,16 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | DG2: LO pressure falling | variable |  |
 | DG2: HT cooling water temperature rising | variable |  |
 | DG2: fuel valve of cylinder 3 dripping (that cylinder runs hot) | variable | Local panel of the engine: exhaust temperature of one cylinder away from the mean. Change to another set, stop, change the fuel valve under a permit |
+| DG2: LO filter clogging (sludge in the oil) | variable | Filter differential pressure rising and the LO pressure at the engine falling: change over to the clean side of the duplex filter; change the elements |
+| DG2: LO thermostatic valve stuck in by-pass (no cooling) | variable | LO temperature rising at any load with the LT water cold and the cooler clean; renew the wax element |
+| DG2: cooling water thermostatic valve stuck shut | variable | Cooling water temperature rising towards the automatic stop at 95 °C: take the load off, change to another set; renew the element |
+| DG2: cooling water leak (expansion tank falling) | variable | Expansion tank level falling, make-up from the fresh water system needed; with the tank empty the pump draws air and the engine overheats. Repair under a permit |
+| DG2: jacket water preheater element burnt out | variable | The stand-by set cools down below 50 °C although the preheater is running; renew the element |
+| DG2: pre-lubricating pump worn (no pressure) | variable | Pump running but no pre-lubrication pressure: the remote start of the set is blocked; overhaul the pump |
+| DG2: charge air cooler fouled | variable | Charge air temperature high, charge air pressure a little low, exhaust temperatures up at the same load: clean the cooler |
+| DG2: bearing running hot (oil mist rising) | variable | Oil mist in the crankcase rising, automatic stop at the alarm; do not open the crankcase before it has cooled; renew the bearing |
+| DG2: high-pressure fuel pipe cracked (leakage) | variable | Fuel leakage alarm from the leak-off tank of the injection pipes: renew the pipe, drain the tank |
+| DG2: fuel in the lubricating oil (leaking fuel pump) | variable | Sump level rising, LO pressure falling with the thinner oil, an oil sample smells of fuel; renew the oil and the fuel pump seal |
 | DG3: engine shut-down | on/off |  |
 | DG3: start failure | on/off |  |
 | DG3: fuel rack sticking / power limited | variable |  |
@@ -2954,6 +3016,16 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | DG3: LO pressure falling | variable |  |
 | DG3: HT cooling water temperature rising | variable |  |
 | DG3: fuel valve of cylinder 3 dripping (that cylinder runs hot) | variable | Local panel of the engine: exhaust temperature of one cylinder away from the mean. Change to another set, stop, change the fuel valve under a permit |
+| DG3: LO filter clogging (sludge in the oil) | variable | Filter differential pressure rising and the LO pressure at the engine falling: change over to the clean side of the duplex filter; change the elements |
+| DG3: LO thermostatic valve stuck in by-pass (no cooling) | variable | LO temperature rising at any load with the LT water cold and the cooler clean; renew the wax element |
+| DG3: cooling water thermostatic valve stuck shut | variable | Cooling water temperature rising towards the automatic stop at 95 °C: take the load off, change to another set; renew the element |
+| DG3: cooling water leak (expansion tank falling) | variable | Expansion tank level falling, make-up from the fresh water system needed; with the tank empty the pump draws air and the engine overheats. Repair under a permit |
+| DG3: jacket water preheater element burnt out | variable | The stand-by set cools down below 50 °C although the preheater is running; renew the element |
+| DG3: pre-lubricating pump worn (no pressure) | variable | Pump running but no pre-lubrication pressure: the remote start of the set is blocked; overhaul the pump |
+| DG3: charge air cooler fouled | variable | Charge air temperature high, charge air pressure a little low, exhaust temperatures up at the same load: clean the cooler |
+| DG3: bearing running hot (oil mist rising) | variable | Oil mist in the crankcase rising, automatic stop at the alarm; do not open the crankcase before it has cooled; renew the bearing |
+| DG3: high-pressure fuel pipe cracked (leakage) | variable | Fuel leakage alarm from the leak-off tank of the injection pipes: renew the pipe, drain the tank |
+| DG3: fuel in the lubricating oil (leaking fuel pump) | variable | Sump level rising, LO pressure falling with the thinner oil, an oil sample smells of fuel; renew the oil and the fuel pump seal |
 | Fuel supply to generators interrupted (black-out) | on/off |  |
 | Emergency generator: starter motor defective | on/off | The battery starter does not turn the engine: start failure after three attempts. The hydraulic starter still works |
 | Emergency generator: starting battery aged | variable | Voltage normal on the charger. While cranking it collapses and the engine turns slowly or not at all; found only by a test start |
@@ -3174,6 +3246,12 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.1 Jacket CW Pump: overload trip | on/off |  |
 | No.2 Jacket CW Pump: overload trip | on/off |  |
 | JW Preheating Pump: overload trip | on/off |  |
+| DG1 Pre-lubricating Pump: overload trip | on/off |  |
+| DG2 Pre-lubricating Pump: overload trip | on/off |  |
+| DG3 Pre-lubricating Pump: overload trip | on/off |  |
+| DG1 Jacket Water Preheater: overload trip | on/off |  |
+| DG2 Jacket Water Preheater: overload trip | on/off |  |
+| DG3 Jacket Water Preheater: overload trip | on/off |  |
 | No.1 Main LO Pump: overload trip | on/off |  |
 | No.2 Main LO Pump: overload trip | on/off |  |
 | LO Purifier: overload trip | on/off |  |
@@ -3251,7 +3329,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 | Provision Rooms Defrost Heaters: overload trip | on/off |  |
 
-## Alarm list (421)
+## Alarm list (451)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -3427,6 +3505,14 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | DG1-EXH-DEV | DG1 exhaust gas temperature deviation of a cylinder | > 50 | 60 |
 | DG1-CA-TH | DG1 charge air temperature high | > 65 | 10 |
 | DG1-OC | DG1 overcurrent | > 1443 | 3 |
+| DG1-LO-DP | DG1 LO filter differential pressure high | > 1.5 | 10 |
+| DG1-LO-LL | DG1 LO sump level low | < 50 | 30 |
+| DG1-LO-LH | DG1 LO sump level high | > 95 | 30 |
+| DG1-PL-PL | DG1 pre-lubrication pressure low - stand-by set | < 0.3 | 60 |
+| DG1-HT-TL | DG1 cooling water temperature low - stand-by set not preheated | < 50 | 300 |
+| DG1-EXP-LL | DG1 cooling water expansion tank level low | < 30 | 10 |
+| DG1-OMD | DG1 crankcase oil mist high - SHUT DOWN | > 0.7 | 0 |
+| DG1-FUEL-LK | DG1 fuel leakage - leak-off tank of the injection pipes | > 0.5 | 2 |
 | DG2-TRIP | DG2 tripped | status | 0 |
 | DG2-LO-PL | DG2 LO pressure low | < 3 | 3 |
 | DG2-LO-TH | DG2 LO temperature high | > 85 | 5 |
@@ -3435,6 +3521,14 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | DG2-EXH-DEV | DG2 exhaust gas temperature deviation of a cylinder | > 50 | 60 |
 | DG2-CA-TH | DG2 charge air temperature high | > 65 | 10 |
 | DG2-OC | DG2 overcurrent | > 1443 | 3 |
+| DG2-LO-DP | DG2 LO filter differential pressure high | > 1.5 | 10 |
+| DG2-LO-LL | DG2 LO sump level low | < 50 | 30 |
+| DG2-LO-LH | DG2 LO sump level high | > 95 | 30 |
+| DG2-PL-PL | DG2 pre-lubrication pressure low - stand-by set | < 0.3 | 60 |
+| DG2-HT-TL | DG2 cooling water temperature low - stand-by set not preheated | < 50 | 300 |
+| DG2-EXP-LL | DG2 cooling water expansion tank level low | < 30 | 10 |
+| DG2-OMD | DG2 crankcase oil mist high - SHUT DOWN | > 0.7 | 0 |
+| DG2-FUEL-LK | DG2 fuel leakage - leak-off tank of the injection pipes | > 0.5 | 2 |
 | DG3-TRIP | DG3 tripped | status | 0 |
 | DG3-LO-PL | DG3 LO pressure low | < 3 | 3 |
 | DG3-LO-TH | DG3 LO temperature high | > 85 | 5 |
@@ -3443,6 +3537,14 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | DG3-EXH-DEV | DG3 exhaust gas temperature deviation of a cylinder | > 50 | 60 |
 | DG3-CA-TH | DG3 charge air temperature high | > 65 | 10 |
 | DG3-OC | DG3 overcurrent | > 1443 | 3 |
+| DG3-LO-DP | DG3 LO filter differential pressure high | > 1.5 | 10 |
+| DG3-LO-LL | DG3 LO sump level low | < 50 | 30 |
+| DG3-LO-LH | DG3 LO sump level high | > 95 | 30 |
+| DG3-PL-PL | DG3 pre-lubrication pressure low - stand-by set | < 0.3 | 60 |
+| DG3-HT-TL | DG3 cooling water temperature low - stand-by set not preheated | < 50 | 300 |
+| DG3-EXP-LL | DG3 cooling water expansion tank level low | < 30 | 10 |
+| DG3-OMD | DG3 crankcase oil mist high - SHUT DOWN | > 0.7 | 0 |
+| DG3-FUEL-LK | DG3 fuel leakage - leak-off tank of the injection pipes | > 0.5 | 2 |
 | BLR-LL | Boiler water level low | < 30 | 5 |
 | BLR-LLL | Boiler water level low-low - burner trip | < 15 | 2 |
 | BLR-LH | Boiler water level high | > 82 | 5 |
@@ -3600,6 +3702,12 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | TRIP-JWP1 | No.1 Jacket CW Pump tripped | status | 0 |
 | TRIP-JWP2 | No.2 Jacket CW Pump tripped | status | 0 |
 | TRIP-PHP | JW Preheating Pump tripped | status | 0 |
+| TRIP-DGPL1 | DG1 Pre-lubricating Pump tripped | status | 0 |
+| TRIP-DGPL2 | DG2 Pre-lubricating Pump tripped | status | 0 |
+| TRIP-DGPL3 | DG3 Pre-lubricating Pump tripped | status | 0 |
+| TRIP-DGPH1 | DG1 Jacket Water Preheater tripped | status | 0 |
+| TRIP-DGPH2 | DG2 Jacket Water Preheater tripped | status | 0 |
+| TRIP-DGPH3 | DG3 Jacket Water Preheater tripped | status | 0 |
 | TRIP-LOP1 | No.1 Main LO Pump tripped | status | 0 |
 | TRIP-LOP2 | No.2 Main LO Pump tripped | status | 0 |
 | TRIP-LOPUR | LO Purifier tripped | status | 0 |

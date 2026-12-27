@@ -54,6 +54,8 @@ import { hullFactors, trimOpt } from '../js/models/ship.js';
 import { CH } from '../js/models/cargohyd.js';
 import { DK } from '../js/models/deckmach.js';
 import { FOAM } from '../js/models/foam.js';
+import { DGA, dgStandbyBlock } from '../js/models/dgaux.js';
+import { DGE } from '../js/models/electrical.js';
 const ic = (name) => { const sim = new Sim(); sim.restore(readFileSync(new URL(`../ics/${name}.json`, import.meta.url), 'utf8')); sim.s.log = []; return sim; };
 const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
 const alarm = (s, tag) => !!(s.al.st[tag] && s.al.st[tag].a);
@@ -1276,6 +1278,28 @@ test('B-44', 'Table 4-3 item 1.1.1 (fire pump, water mist, bilge and oily water 
     const pass = one.q > 95 && one.q < 115 && one.p > 7 && two.q > 160 && two.q < 190 && two.p < 6.5 && both.q > 180 && both.p > 6 && both.qE > 30 && Math.abs(inj.ratio - 0.03) < 0.001 && inj.q > 180 && used > 1.6 && used < 2.1
       && det.area > 59 && det.det === 1 && det.al && water.cover === 0 && !water.out && cov > 10 && cov < 14 && tOut > 80 && tOut < 120 && tRe > 540 && tRe < 660 && fin && lean.ratio < 0.015 && !lean.out && lean.al && esd.q0 > 2000 && esd.q < 10 && esd.al;
     return { pass: !!pass, obs: `one monitor ${f0(one.q)} m³/h at ${f1(one.p)} bar; two on one pump ${f0(two.q)} m³/h at ${f1(two.p)} bar; with the emergency fire pump (${f0(both.qE)} m³/h) ${f0(both.q)} m³/h at ${f1(both.p)} bar; foam ${f1(100 * inj.ratio)} % into ${f0(inj.q)} m³/h at ${f1(inj.p)} bar, ${f2(used)} m³ of concentrate in 20 min; fire of ${f0(det.area)} m² detected (alarm ${det.al ? 'raised' : 'missing'}); water alone ${f1(water.cover)}, foam ${f1(cov)} l/min/m², out after ${f0(tOut)} s; monitor shut: re-ignited after ${f0(tRe / 60)} min; kept on until cold: ${fin ? 'finished' : 'NOT finished'}; proportioner at ${f1(100 * lean.ratio)} %: ${lean.out ? 'out (wrong)' : 'not out'}, alarm ${lean.al ? 'raised' : 'missing'}; ESD: ${f0(esd.q0)} → ${f0(esd.q)} m³/h` };
+  });
+
+test('B-45', 'Table 4-3 item 1.1.11 (power supply; provided in addition: the auxiliaries of the generator engines in detail)', 'Generator engine auxiliaries: lubricating oil, cooling water with preheating, charge air, oil mist',
+  'At sea on one set: read its oil pressure, oil and water temperatures and the filter pressure drop and let it run an hour for the oil consumption. Clog the LO filter: note the differential pressure alarm, the pressure at the engine and the effect of the change-over. Let the water thermostat stick: alarm, automatic stop and the stand-by set. Fail the preheater of the stand-by set for three hours: the readiness alarm. Start a cold set: the regulating valve. Oil mist: automatic stop. Leak of cooling water: tank alarm and make-up.',
+  'Readings inside the published normal bands (3.1-4.5 bar at the engine, 0.5-1 bar across the filter, 50-72 and 70-85 °C); consumption near 0.7 g/kWh; filter alarm at the published 1.5 bar with the oil pressure then close to its own alarm at 3.0 bar, the pressure back after the change-over; water temperature alarm at 90 °C and stop at 95 °C with the stand-by set restoring the board; stand-by set below 50 °C alarmed and not counted as ready; cold oil: the pump on its 5 bar regulating valve; oil mist stop; expansion tank alarm at 30 % and the tank refilled by the make-up valve.',
+  'The generator engines are started and loaded by the power management: whether the stand-by set is warm, lubricated and filled is what makes that automatic start safe, and the readings of the running set are what the watch keeps.',
+  () => {
+    const wait = (sim, cond, max, step = 1) => { for (let t = 0; t < max; t += step) { if (cond(sim.s)) return t; sim.run(step); } return cond(sim.s) ? max : -1; };
+    const a = ic('sea'), A = a.s, g1 = A.el.gen[0], x1 = A.dga.g[0]; a.run(300); const r = { p: g1.pLo, tLo: x1.tLo, tHt: x1.ht.tHt, dp: x1.dp, kw: g1.p };
+    const v0 = x1.sump, p0 = g1.p; a.run(3600); const cons = ((v0 - x1.sump) * DGA.sump * 900 * 1000) / ((p0 + g1.p) / 2 / DGE.etaGen);
+    a.fault('dg_lofilt1', 1); const tDp = wait(a, (s) => alarm(s, 'DG1-LO-DP'), 1800, 5); const pDp = g1.pLo; const tPl = wait(a, (s) => alarm(s, 'DG1-LO-PL'), 1800, 5);
+    a.set('dga.g.0.side', 1, null); a.run(30); const co = { dp: x1.dp, p: g1.pLo, trip: g1.trip };
+    const b = ic('sea'), B = b.s; b.fault('dg_htstat1', 1); const hA = wait(b, (s) => alarm(s, 'DG1-HT-TH'), 1800, 5); const tAl = B.dga.g[0].ht.tHt; const hT = wait(b, (s) => !!s.el.gen[0].trip, 1800, 5); const trip = { why: B.el.gen[0].trip, t: B.dga.g[0].ht.tHt };
+    const tBus = wait(b, (s) => s.el.bus.live && s.el.gen.some((g, i) => i > 0 && g.cb), 300, 2);
+    const c = ic('sea'), C = c.s; c.fault('dg_preheat2', 1); c.run(3 * 3600); const ph = { t: C.dga.g[1].ht.tHt, al: alarm(C, 'DG2-HT-TL'), block: dgStandbyBlock(C, 1), on: C.m.dgph2.on };
+    const d = ic('sea'), D = d.s, h = D.dga.g[2]; h.ht.tHt = 30; D.el.gen[2].tHt = 30; h.tLo = 30; D.el.gen[2].tLo = 30; d.gen(2, 'start'); d.run(40); const cold = { pp: h.pPump, p: D.el.gen[2].pLo, n: h.coldStarts, phase: D.el.gen[2].phase };
+    const e = ic('sea'), E = e.s; e.fault('dg_mist1', 1); const tM = wait(e, (s) => !!s.el.gen[0].trip, 900, 5); const mist = { why: E.el.gen[0].trip, al: alarm(E, 'DG1-OMD') };
+    const l = ic('sea'), L = l.s; l.fault('dg_htleak1', 1); const tLk = wait(l, (s) => alarm(s, 'DG1-EXP-LL'), 7200, 30); const lvl = L.dga.g[0].ht.exp; l.set('v.dgExpFill1', 1, null); l.run(600); const filled = L.dga.g[0].ht.exp;
+    const pass = r.p >= 3.1 && r.p <= 4.5 && r.tLo >= 50 && r.tLo <= 72 && r.tHt >= 70 && r.tHt <= 85 && r.dp >= 0.4 && r.dp <= 1.0 && cons > 0.6 && cons < 0.8 && tDp > 0 && tPl > 0 && pDp > 2.9 && pDp < 3.4 && co.dp < 0.8 && co.p > 3.5 && !co.trip
+      && hA > 0 && tAl > 89 && tAl < 92 && hT > 0 && /HT/.test(trip.why) && trip.t >= 94.5 && tBus >= 0 && ph.t < 50 && ph.al && /preheated/.test(ph.block) && ph.on === 1 && cold.phase === 'run' && cold.pp > DGA.pump.pReg - 0.01 && cold.p > 3.4 && cold.n === 1
+      && tM > 0 && /mist/i.test(mist.why) && mist.al && tLk > 0 && lvl <= 0.31 && filled > lvl + 0.3;
+    return { pass: !!pass, obs: `running set ${f0(r.kw)} kW: ${f2(r.p)} bar, oil ${f0(r.tLo)} °C, water ${f0(r.tHt)} °C, filter ${f2(r.dp)} bar; consumption ${f2(cons)} g/kWh; filter alarm after ${f0(tDp)} s at ${f2(pDp)} bar at the engine, oil pressure alarm ${f0(tPl)} s later, after the change-over ${f2(co.dp)} bar drop and ${f2(co.p)} bar; thermostat stuck: alarm at ${f1(tAl)} °C after ${f0(hA)} s, "${trip.why}" at ${f1(trip.t)} °C ${f0(hT)} s later, board back in ${f0(tBus)} s; preheater failed: ${f1(ph.t)} °C after three hours, ${ph.al ? 'alarm' : 'no alarm'}, "${ph.block}"; cold start: pump ${f2(cold.pp)} bar, engine ${f2(cold.p)} bar, ${cold.n} cold start; oil mist: "${mist.why}" after ${f0(tM)} s; leak: tank alarm after ${f0(tLk)} s at ${f0(lvl * 100)} %, ${f0(filled * 100)} % after ten minutes of make-up` };
   });
 
 // ------------------------------------------------------------------ Table 4-5 operating environment

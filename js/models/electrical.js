@@ -373,22 +373,28 @@ export function stepEL(s, dt, log = () => {}) {
     if (g.cb) g.test = 0;                                     // the TEST position exists only with the breaker open
     if (g.avrFix > 0) { g.avrFix -= dt; if (g.avrFix <= 0) { g.avrFix = 0; g.avrDmg = 0; } }
     // auxiliaries: engine-driven LO pump, HT cooling against LT system, exhaust
-    const pl = (DGE.loP * Math.min(g.n, 1) ** 2 + (bus.live && g.pl && (g.phase === 'stop' || g.phase === 'trip') && g.n < 0.3 ? DGE.plP : 0)) * (1 - 0.8 * (f['dg_lo' + k] || 0));
-    g.pLo = lag(g.pLo, pl, 1, dt);
+    const x = s.dga ? s.dga.g[i] : null;                     // the auxiliaries in detail (dgaux.js) give pressure and temperatures
+    if (!x) {
+      const pl = (DGE.loP * Math.min(g.n, 1) ** 2 + (bus.live && g.pl && (g.phase === 'stop' || g.phase === 'trip') && g.n < 0.3 ? DGE.plP : 0)) * (1 - 0.8 * (f['dg_lo' + k] || 0));
+      g.pLo = lag(g.pLo, pl, 1, dt);
+    }
     const cool = s.lt.flow > 20 ? 1 : 0;
     const eLoad = clamp(Math.max(g.p, 0) / DGE.etaGen / DGE.pR, 0, 1.25), dFuel = f['dg_fuel' + k] || 0;      // engine load
     const tHtT = running ? (cool ? DGE.htT - 4 + 5 * eLoad + 25 * (f['dg_ht' + k] || 0) : 130) : Math.max(s.env.tER, bus.live ? 45 : 0);
-    g.tHt = lag(g.tHt, tHtT, running ? (cool ? 60 : 240) : 2400, dt);
-    g.tLo = lag(g.tLo, running ? DGE.loT - 6 + 8 * eLoad + (cool ? 0 : 30) : s.env.tER + 5, running ? 180 : 3000, dt);
-    g.tExh = lag(g.tExh, running ? 180 + (DGE.exh - 180) * eLoad + 60 * dFuel : s.env.tER, running ? 15 : 900, dt);
-    g.tTc = lag(g.tTc ?? s.env.tER, running ? 190 + (DGE.exhTc - 190) * eLoad + 40 * dFuel : s.env.tER, running ? 25 : 900, dt);
+    if (!x) {
+      g.tHt = lag(g.tHt, tHtT, running ? (cool ? 60 : 240) : 2400, dt);
+      g.tLo = lag(g.tLo, running ? DGE.loT - 6 + 8 * eLoad + (cool ? 0 : 30) : s.env.tER + 5, running ? 180 : 3000, dt);
+    }
+    const exhAdd = x ? x.exhAdd || 0 : 0;                      // fouled charge air cooler, dirty air filter
+    g.tExh = lag(g.tExh, running ? 180 + (DGE.exh - 180) * eLoad + 60 * dFuel + exhAdd : s.env.tER, running ? 15 : 900, dt);
+    g.tTc = lag(g.tTc ?? s.env.tER, running ? 190 + (DGE.exhTc - 190) * eLoad + 40 * dFuel + 0.8 * exhAdd : s.env.tER, running ? 25 : 900, dt);
     // exhaust after each cylinder: small differences between the units; a dripping fuel valve burns late in
     // its own cylinder (number 3), which runs hot while the governor takes a little fuel off the others
     const inj = f['dg_inj' + k] || 0, fire = running ? 0.35 + 0.65 * Math.min(eLoad, 1) : 0;
     g.runT = g.phase === 'run' ? (g.runT || 0) + dt : 0;
     for (let c = 0; c < DGE.cyl.length; c++) g.cyl[c] = lag(g.cyl[c], g.tExh + fire * (DGE.cyl[c] + (c === 2 ? DGE.injRise : -DGE.injRise / 12) * inj), running ? 12 : 60, dt);
-    g.pCa = running ? DGE.pCa * Math.max(g.boost - E.fric, 0) ** 1.15 * Math.min(g.n, 1.1) ** 2 : 0;
-    g.tCa = lag(g.tCa ?? s.env.tER, running ? (cool ? s.lt.tSup + 5 + 11 * eLoad : 60 + 50 * eLoad) : s.env.tER, running ? 60 : 1800, dt);
+    g.pCa = running ? DGE.pCa * Math.max(g.boost - E.fric, 0) ** 1.15 * Math.min(g.n, 1.1) ** 2 * (1 - (x ? x.caLoss || 0 : 0)) : 0;
+    if (!x) g.tCa = lag(g.tCa ?? s.env.tER, running ? (cool ? s.lt.tSup + 5 + 11 * eLoad : 60 + 50 * eLoad) : s.env.tER, running ? 60 : 1800, dt);
     if (running) {
       g.hours += dt / 3600;
       const lhv = s.fo.dgSel === 1 ? s.fo.eng.lhv : DGE.lcv;

@@ -145,10 +145,10 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
     x.set('el.gen.1.pl', 1, 'DG2 pre-lubricating pump AUTO'); until(x, (q) => q.el.gen[1].pLo > 0.35, 60, 1); x.set('el.gen.1.airV', 1, 'DG2 starting air valve at the engine open');
     x.gen(1, 'lstart'); until(x, (q) => q.el.gen[1].phase === 'run' && q.el.gen[1].v > 0.95 && q.el.gen[1].pLo > 3, 60, 1); x.run(60);
     x.set('el.gen.1.loc', 0, 'DG2 control position REMOTE'); x.set('el.gen.1.mode', 'auto', 'DG2 PMS mode'); x.gen(1, 'sync'); until(x, (q) => q.el.gen[1].cb, 120, 1); x.run(60);
-    share = `DG1 ${x.s.el.gen[0].p.toFixed(0)} kW, DG2 ${x.s.el.gen[1].p.toFixed(0)} kW`; ok = !!x.s.el.gen[1].cb && x.s.el.gen[1].p > 120; x.run(240);
+    share = `DG1 ${x.s.el.gen[0].p.toFixed(0)} kW, DG2 ${x.s.el.gen[1].p.toFixed(0)} kW`; ok = !!x.s.el.gen[1].cb && x.s.el.gen[1].p > 120; x.motor('accp', 'stop'); x.run(300);   // the base load at sea swings about the stop level of 62 % of one set: the air conditioning compressor is stopped so that it is clearly below
   }); report(r);
   T('second set on the board and sharing the load', ok && s.el.bus.live, share);
-  T('with little load the power management stops the surplus set again; it stands by in REMOTE', !s.el.gen[1].cb && s.el.gen[1].phase !== 'run' && !s.el.gen[1].loc && !!s.el.gen[0].cb && s.el.bus.live, `DG2 ${s.el.gen[1].phase}, DG1 ${s.el.gen[0].p.toFixed(0)} kW`);
+  T('with little load (air conditioning compressor stopped as well) the power management stops the surplus set again; it stands by in REMOTE', !s.el.gen[1].cb && s.el.gen[1].phase !== 'run' && !s.el.gen[1].loc && !!s.el.gen[0].cb && s.el.bus.live, `DG2 ${s.el.gen[1].phase}, DG1 ${s.el.gen[0].p.toFixed(0)} kW`);
   // done wrongly: started at the engine without waiting for the oil
   const bad = start(g); bad.set('el.gen.1.airV', 1, 'DG2 starting air valve at the engine open'); bad.gen(1, 'lstart'); bad.run(30);
   const pb = guideProgress(g, bad.s, []);

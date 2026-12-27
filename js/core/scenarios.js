@@ -22,6 +22,7 @@ import { SECTIONS } from '../models/watermist.js';
 import { CH } from '../models/cargohyd.js';
 import { DK } from '../models/deckmach.js';
 import { FOAM } from '../models/foam.js';
+import { dgStandbyBlock } from '../models/dgaux.js';
 
 const run = (s) => s.mec.state === 'run';
 const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
@@ -1653,6 +1654,32 @@ export const SCENARIOS = [
       { text: 'No re-ignition: foam kept on until the spill had cooled', pts: 10, maintain: true, check: (s) => !s.foam.fire.re },
       { text: 'No black-out', pts: 5, maintain: true, check: (s) => !!s.el.bus.live },
       { text: 'Inert gas kept on the deck main throughout', pts: 5, maintain: true, check: (s) => !!s.igg.toDeck || s.igg.pDeck > 1 },
+    ],
+  },
+  {
+    id: 'dgready', title: '63. Generator engines: the stand-by set not ready, a clogging LO filter and a sticking thermostat', level: 'Operational', ic: 'sea', minutes: 60,
+    stcw: 'A-III/1 · operate main and auxiliary machinery and associated control systems · maintain a safe engineering watch · A-III/2 · manage the operation of electrical and mechanical machinery',
+    brief: 'At sea on one generator with the second in AUTO as the stand-by set. The watch finds that set cold: its preheater element has burnt out and its pre-lubricating pump is worn, so the power management would pass it over in a black-out. Make the plant safe with a stand-by set that is really ready, then look after the running set: its LO filter clogs during the watch and later its cooling water thermostat sticks.',
+    hints: [
+      'Page "Generator engine auxiliaries": the stand-by status of every set. DG2 is below 50 °C and has no pre-lubrication pressure, so it cannot be started from the switchboard. DG3 is preheated: put it in AUTO as the stand-by set and DG2 in MANUAL, or repair DG2 under a permit (preheater element 1 h, pre-lubricating pump 1.5 h at the work rate) and keep it in AUTO.',
+      'Filter differential pressure alarm on DG1 (1.5 bar): the pressure at the engine is then already close to its own alarm at 3.0 bar, so change over the duplex filter at once; the automatic stop is at 2.5 bar. Change the elements afterwards, one side at a time.',
+      'Cooling water temperature of DG1 rising with its thermostat stuck: set the power management to a minimum of two generators (so that it does not stop the second set again as surplus), start the stand-by set, let it synchronise and share the load, then stop DG1 before its automatic stop at 95 °C.',
+      'A black-out at sea is the worst outcome: never leave the only set on the board to trip.',
+    ],
+    setup: (sim) => { const s = sim.s, x = s.dga.g[1]; x.ht.tHt = 46; s.el.gen[1].tHt = 46; x.tLo = 40; s.el.gen[1].tLo = 40; s.el.gen[1].mode = 'auto'; s.el.gen[2].mode = 'manual'; sim.fault('dg_preheat2', 1); sim.fault('dg_pl2', 1); },
+    events: [
+      { at: 120, run: msg('Chief engineer: the PMS shows DG2 as the stand-by set. Check that it is really ready to take load - I want a warm, lubricated set behind the one we run on.') },
+      { at: 1200, run: (sim) => sim.fault('dg_lofilt1', 1) },
+      { at: 2100, run: (sim) => sim.fault('dg_htstat1', 0.92) },
+      { at: 2700, run: msg('Chief engineer: watch the cooling water temperature of DG1. If it keeps rising, change over to the stand-by set and stop DG1 before the shut-down gets it.') },
+    ],
+    tasks: [
+      { text: 'A ready stand-by set in AUTO within 20 minutes (DG3, or DG2 repaired), and no set left in AUTO that is not ready', pts: 20, within: 1200, check: (s) => s.el.gen.some((g, i) => g.mode === 'auto' && g.phase === 'stop' && !g.loc && !dgStandbyBlock(s, i)) && s.el.gen.every((g, i) => g.mode !== 'auto' || g.phase !== 'stop' || !dgStandbyBlock(s, i)) },
+      { text: 'DG1 duplex filter changed over on its alarm and the pressure at the engine restored, within 15 minutes of the filter alarm', pts: 15, from: 1200, within: 1500, check: (s) => s.dga.g[0].side === 1 && s.el.gen[0].pLo > 3.5 },
+      { text: 'A second set on the switchboard within 10 minutes of the DG1 cooling water alarm', pts: 15, from: 2100, within: 1800, check: (s) => s.el.gen.filter((g) => g.cb).length >= 2 },
+      { text: 'DG1 stopped by the engineer before its automatic stop at 95 °C', pts: 20, from: 2100, within: 1500, check: (s) => (s.el.gen[0].phase === 'stop' || s.el.gen[0].phase === 'cool') && !s.el.gen[0].trip && s.el.gen.some((g, i) => i > 0 && g.cb) },
+      { text: 'No black-out', pts: 20, maintain: true, check: (s) => !!s.el.bus.live },
+      { text: 'No automatic stop of a generator engine', pts: 10, maintain: true, check: (s) => s.el.gen.every((g) => !g.trip) },
     ],
   },
 ];

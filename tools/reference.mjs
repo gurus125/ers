@@ -206,8 +206,10 @@ const genRows = [];
   const point = (pct, n) => {
     const sim = ic(), s = sim.s, want = (pct / 100) * DGE.pR * DGE.etaGen;
     s.el.pms.minGens = n; sim.run(240); s.el.pms.auto = 0; for (const g of s.el.gen) g.mode = 'man';
-    for (let k = 0; k < 6; k++) { sim.fault('el_extra_load', clamp01(((s.f.el_extra_load || 0) * 600 + n * (want - s.el.gen[0].p)) / 600)); sim.run(120); }
-    sim.run(900);
+    // the extra load is corrected every two minutes through the settling run as well: the cyclic consumers of the plant
+    // (air conditioning, galley, heaters) would otherwise move the point by up to a tenth
+    for (let k = 0; k < 14; k++) { sim.fault('el_extra_load', clamp01(((s.f.el_extra_load || 0) * 600 + n * (want - s.el.gen[0].p)) / 600)); sim.run(120); }
+    sim.run(60);
     const g = s.el.gen[0], pe = g.p / DGE.etaGen, lhv = s.fo.dgSel === 1 ? s.fo.eng.lhv : 42.7e6;
     return { pct: (100 * pe) / DGE.pR, pEl: g.p, sfoc: (g.mf * 3.6e6 * lhv) / 42.7e6 / pe, pLo: g.pLo, tLo: g.tLo, tHt: g.tHt, tExh: g.tExh, tTc: g.tTc, pCa: g.pCa, tCa: g.tCa, q: g.qCool / 1000, n: s.el.gen.filter((x) => x.cb).length, alarms: alarms(s) };
   };

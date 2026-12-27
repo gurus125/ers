@@ -20,6 +20,7 @@ import { pSat } from './props.js';
 import { TG_STOP } from './plant.js';
 import { EG } from '../models/economiser.js';
 import { SECTIONS } from '../models/watermist.js';
+import { dgStandbyBlock } from '../models/dgaux.js';
 const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
 const stby = (s, a, b) => (s.m[a].on && s.m[b].stby) || (s.m[b].on && s.m[a].stby);
 const al = (s, tag) => !!(s.al.st[tag] && s.al.st[tag].a);
@@ -781,6 +782,22 @@ export const GUIDES = [
       { text: 'Foam pump stopped, test line shut', page: 'foam', once: true, done: (s) => !s.m.foamp.on && s.v.foamTest === 0 && s.foam.pPump < 1 },
       { text: 'Fire pump stopped', page: 'firemain', done: (s) => !s.m.firep.on && !s.m.foamp.on && s.v.foamTest === 0 },
       { text: 'No foam put on the deck: proportioner shut throughout', page: 'foam', keep: true, done: (s) => !s.v.foamProp && s.foam.used === 0 },
+    ],
+  },
+  {
+    id: 'dgstby', ic: 'inport', title: 'Generator engine: back to stand-by after work on the cooling water system',
+    situation: 'DG3 has had its cooling water pump overhauled: the system was drained, the expansion tank is nearly empty, the engine has cooled to 63 °C, the preheater and the pre-lubricating pump are OFF and the set stands in MANUAL and LOCAL with its starting air valve shut.',
+    prepare: (sim) => { const s = sim.s, g = s.el.gen[2], x = s.dga.g[2]; g.mode = 'manual'; g.loc = 1; g.airV = 0; g.pl = 0; x.ht.ph = 0; x.ht.exp = 0.05; x.ht.tHt = 63; g.tHt = 63; x.tLo = 48; g.tLo = 48; },
+    intro: 'A set that has been opened up is not a stand-by set until its cooling water is filled, it is warm, the oil is on the bearings and a test run has shown pressure and temperatures. Only then is it handed back to the power management.',
+    steps: [
+      { text: 'Expansion tank filled: make-up valve opened until the tank shows 60 % or more, then shut again', page: 'dgaux', once: true, done: (s) => s.dga.g[2].ht.exp >= 0.6 && !(s.v.dgExpFill3 > 0) },
+      { text: 'Preheater in AUTO; pre-lubricating pump in AUTO with 0.3 bar or more on the bearings', page: 'dgaux', once: true, done: (s) => !!s.dga.g[2].ht.ph && !!s.el.gen[2].pl && s.el.gen[2].pLo >= 0.3 },
+      { text: 'Cooling water at 65 °C or more (the thermostat holds 70 °C)', page: 'dgaux', once: true, done: (s) => s.dga.g[2].ht.tHt >= 65 },
+      { text: 'Starting air valve open and the test run started at the engine, in LOCAL', page: 'dglocal', once: true, done: (s) => !!s.el.gen[2].airV && (s.el.gen[2].phase === 'run' || s.el.gen[2].phase === 'cool') },
+      { text: 'Five minutes running: LO pressure above 3.5 bar, water outlet rising, no shut-down', page: 'dgaux', once: true, done: (s) => s.el.gen[2].phase === 'run' && s.el.gen[2].runT > 300 && s.el.gen[2].pLo > 3.5 && !s.el.gen[2].trip },
+      { text: 'Set stopped at the engine after the test run', page: 'dglocal', once: true, done: (s) => s.el.gen[2].phase === 'stop' && !!s.el.gen[2].airV && s.dga.g[2].ht.tHt >= 65 && s.dga.g[2].ht.exp >= 0.6 },
+      { text: 'Control position REMOTE and the set in AUTO: ready as stand-by', page: 'dglocal', done: (s) => !s.el.gen[2].loc && s.el.gen[2].mode === 'auto' && s.el.gen[2].phase === 'stop' && !dgStandbyBlock(s, 2) },
+      { text: 'No start without pre-lubrication pressure', page: 'dglocal', keep: true, done: (s) => s.el.gen[2].lst !== 2 },
     ],
   },
 ];

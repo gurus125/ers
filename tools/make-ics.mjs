@@ -23,9 +23,16 @@ const save = (file, name, clock) => {
   writeFileSync(new URL(file + '.json', out), JSON.stringify(j));
   console.log(file.padEnd(8), name, `alarms=${s.al.n} bus=${s.el.bus.p.toFixed(0)}kW rpm=${s.me.rpm.toFixed(0)} steam=${s.stm.p.toFixed(1)}bar`);
 };
+// The stopped sets of a live plant stand preheated and pre-lubricated, as the preheaters leave them after the hours in
+// port that the scripted start-up does not run through (dgaux.js: the thermostat at 70 C in AUTO).
+const preheated = () => {
+  const s = sim.s; if (!s.el.bus.live) return;
+  s.el.gen.forEach((g, i) => { if (g.phase !== 'stop') return; const x = s.dga.g[i]; x.ht.tHt = Math.max(x.ht.tHt, 68); g.tHt = x.ht.tHt; x.tLo = Math.max(x.tLo, 54); g.tLo = x.tLo; x.ht.heating = 0; });
+  sim.run(20);
+};
 sim.s.name = 'Dead ship (cold)'; sim.run(5); save('cold', 'Dead ship (cold)', 6 * 3600);
 STAGES.power(sim); until(sim, (x) => x.fw.p > 4.5 && !x.dw.run && !x.dw.sb, 600);   // hydrophore filled, both pumps stopped again
-save('power', 'In port - one generator running', 7 * 3600);
-STAGES.steam(sim); STAGES.auxiliaries(sim); save('inport', 'In port - plant warm', 9 * 3600);
-STAGES.standby(sim); save('standby', 'Stand-by for departure', 10 * 3600);
-STAGES.sea(sim); sim.run(2400); save('sea', 'Full away at sea', 14 * 3600);
+preheated(); save('power', 'In port - one generator running', 7 * 3600);
+STAGES.steam(sim); STAGES.auxiliaries(sim); preheated(); save('inport', 'In port - plant warm', 9 * 3600);
+STAGES.standby(sim); preheated(); save('standby', 'Stand-by for departure', 10 * 3600);
+STAGES.sea(sim); sim.run(2400); preheated(); save('sea', 'Full away at sea', 14 * 3600);

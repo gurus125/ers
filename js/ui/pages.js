@@ -23,6 +23,7 @@ import { perf } from './pages/perf.js';
 import { inertgas } from './pages/cargo.js';
 import { eltest } from './pages/eltest.js';
 import { dglocal } from './pages/dglocal.js';
+import { dgaux } from './pages/dgaux.js';
 import { hvac } from './pages/hvac.js';
 import { domestic } from './pages/domestic.js';
 import { provision } from './pages/provision.js';
@@ -76,6 +77,7 @@ export const PAGES = [
   P('emgen', 'Electrical', 'Emergency generator: engine, starting, room', emgen, ['ELEC']),
   P('sgtg', 'Electrical', 'Shaft & turbo generator', sgtg),
   P('dglocal', 'Electrical', 'Generator engines (local)', dglocal),
+  P('dgaux', 'Electrical', 'Generator engine auxiliaries: LO, cooling, charge air', dgaux, ['ELEC']),
   P('eltest', 'Electrical', 'Insulation & protection', eltest),
   P('mstart', 'Electrical', 'Motor starting & heavy consumers', mstart, ['ELEC']),
   P('thruster', 'Electrical', 'Bow thruster', thruster, ['ELEC']),

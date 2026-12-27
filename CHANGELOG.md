@@ -7,6 +7,53 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.54.0 – 2026-12-20
+
+The auxiliaries of the generator engines in detail: lubricating oil, cooling water with
+preheating, charge air, fuel leakage and oil mist.
+
+- **Lubricating oil** (`js/models/dgaux.js`). Each set has its wet sump, drawn down by the
+  consumption of the engine (0.7 g/kWh, a typical value) and topped up by gravity from the
+  generator LO storage tank. The engine-driven pump delivers through the cooler with its wax
+  thermostatic valve (set point 66 °C, published) and the duplex filter into the engine; the
+  pressure at the engine follows the flow and the viscosity of the SAE 40 oil (Walther equation),
+  is limited by the regulating valve while the oil is cold and lowered by the dirt the filter
+  element collects, so that a clogging filter brings the differential pressure alarm first and the
+  oil pressure alarm after it, and the change-over restores the pressure. The electric
+  pre-lubricating pump of each set is now a motor that runs in AUTO while the set stands.
+- **Cooling water.** Engine-driven pump, wax thermostat (82 °C, published) to the HT/LT cooler,
+  expansion tank with make-up from the fresh water system and the electric preheater in the HT
+  circuit (thermosiphon circulation, as the maker describes it) whose on/off thermostat holds a
+  stopped set at the published set point of 70 °C. Heat balances of oil and water from the
+  heat the fuel leaves to the coolers, shared after the published cooler capacities; a tank run
+  empty lets the pump draw air and the engine overheat. Starts of a cold engine are counted.
+- **Charge air, fuel, crankcase.** Fouling of the charge air cooler and the air filter raise the
+  charge air and exhaust temperatures and lower the charge air pressure; the leak-off tank of the
+  injection pipes with its level switch and drain; the oil mist of the crankcase with the
+  automatic stop at the alarm.
+- **Stand-by readiness.** A set is ready as stand-by only when it is preheated above 50 °C,
+  pre-lubricated and its sump and expansion tank are above their low levels; the readiness is
+  shown for every set, alarmed for a set in AUTO unless its preheater is still warming it, and a set without pre-lubrication pressure is
+  passed over by the power management. New condition in the exercise editor.
+- New page *Generator engine auxiliaries: LO, cooling, charge air* (75 pages), one drawing per
+  set with the three sets side by side; six new motors (89).
+- 30 alarms (451): filter differential pressure, sump level low and high, pre-lubrication
+  pressure of the stand-by set, cooling water temperature low of the stand-by set, expansion tank
+  level, oil mist, fuel leakage, and the trips of the new motors.
+- 36 malfunctions (491, 462 with a repair): for each set the clogging filter, the two sticking
+  thermostats, a cooling water leak, the burnt-out preheater element, the worn pre-lubricating
+  pump, the fouled charge air cooler, a bearing running hot, a cracked injection pipe and fuel in
+  the oil; 36 jobs (404), among them the renewal of the sump oil at its interval.
+- Exercise 63 *Generator engines: the stand-by set not ready, a clogging LO filter and a sticking
+  thermostat*; guided procedure *Generator engine: back to stand-by after work on the cooling water
+  system* (47); check-list 73.
+- Functional test B-45 (68 tests). `tools/dgaux.mjs` in `npm test`; an end-to-end check of the page.
+  `docs/reference-data.md`: what is published, typical and the simulator's own.
+
+States saved by earlier releases get the sumps at 80 %, the tanks filled, the preheaters and
+pre-lubricating pumps in AUTO and the temperatures they had. Initial conditions were made again:
+the stopped sets stand preheated.
+
 ## 1.53.0 – 2026-12-20
 
 The fixed deck foam system of the tanker and a fire on the cargo deck.

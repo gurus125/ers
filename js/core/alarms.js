@@ -9,6 +9,7 @@ import { FW } from '../models/feedwater.js';
 import { LS } from '../models/losys.js';
 import { JW } from '../models/jacket.js';
 import { DGE, dgExhDev } from '../models/electrical.js';
+import { DGA } from '../models/dgaux.js';
 import { CH } from '../models/cargohyd.js';
 import { DK } from '../models/deckmach.js';
 import { BAL } from '../models/hull.js';
@@ -223,6 +224,16 @@ for (let i = 0; i < 3; i++) {
   def(`DG${i + 1}-EXH-DEV`, `DG${i + 1} exhaust gas temperature deviation of a cylinder`, 'ELEC', (s) => { const d = dgExhDev(g(s)); return d.dev - (d.lim - DGE.exhDev); }, 'hi', DGE.exhDev, DGE.exhDevDly, (s) => g(s).n < 0.8 || (g(s).runT || 0) < DGE.exhDevStart - DGE.exhDevDly);
   def(`DG${i + 1}-CA-TH`, `DG${i + 1} charge air temperature high`, 'ELEC', (s) => g(s).tCa ?? 0, 'hi', DGE.tCaAl, 10);
   def(`DG${i + 1}-OC`, `DG${i + 1} overcurrent`, 'ELEC', (s) => g(s).i, 'hi', 1443, 3);
+  // auxiliaries of the engine (dgaux.js): filter, sump, pre-lubrication and preheating of the stand-by set, expansion tank, oil mist, fuel leakage
+  const x = (s) => (s.dga ? s.dga.g[i] : null), stby = (s) => g(s).phase === 'stop' && !!s.el.bus.live && g(s).mode === 'auto' && !g(s).loc && !g(s).iso;
+  def(`DG${i + 1}-LO-DP`, `DG${i + 1} LO filter differential pressure high`, 'ELEC', (s) => (x(s) ? x(s).dp : 0), 'hi', DGA.filt.dpAl, 10);
+  def(`DG${i + 1}-LO-LL`, `DG${i + 1} LO sump level low`, 'ELEC', (s) => (x(s) ? x(s).sump * 100 : 80), 'lo', DGA.sumpLo * 100, 30);
+  def(`DG${i + 1}-LO-LH`, `DG${i + 1} LO sump level high`, 'ELEC', (s) => (x(s) ? x(s).sump * 100 : 80), 'hi', DGA.sumpHi * 100, 30);
+  def(`DG${i + 1}-PL-PL`, `DG${i + 1} pre-lubrication pressure low - stand-by set`, 'ELEC', (s) => g(s).pLo, 'lo', 0.3, 60, (s) => !(stby(s) && !!g(s).pl));
+  def(`DG${i + 1}-HT-TL`, `DG${i + 1} cooling water temperature low - stand-by set not preheated`, 'ELEC', (s) => g(s).tHt, 'lo', DGA.ht.stbyLow, 300, (s) => !stby(s) || !!(x(s) && x(s).ht.warming));   // held back while the preheater is warming the set
+  def(`DG${i + 1}-EXP-LL`, `DG${i + 1} cooling water expansion tank level low`, 'ELEC', (s) => (x(s) ? x(s).ht.exp * 100 : 70), 'lo', DGA.exp.lo * 100, 10);
+  def(`DG${i + 1}-OMD`, `DG${i + 1} crankcase oil mist high - SHUT DOWN`, 'ELEC', (s) => (x(s) ? x(s).mist : 0), 'hi', DGA.mist.al, 0);
+  def(`DG${i + 1}-FUEL-LK`, `DG${i + 1} fuel leakage - leak-off tank of the injection pipes`, 'ELEC', (s) => (x(s) ? x(s).leak : 0), 'hi', DGA.leak.al, 2);
 }
 // ---- steam ----
 def('BLR-LL', 'Boiler water level low', 'STEAM', (s) => s.stm.level, 'lo', 30, 5, (s) => s.stm.p < 0.5 && s.stm.brn.state === 'off');

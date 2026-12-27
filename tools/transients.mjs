@@ -46,7 +46,8 @@ const C = (name, ok, info = '') => { if (!ok) fails++; console.log(` ${ok ? 'ok 
   const two = x.el.gen.filter((q) => q.cb).length, share = Math.abs(x.el.gen[0].p - x.el.gen[1].p);
   C('load step of 300 kW: frequency dip within 2 Hz, no trip', fmin > 58 && x.el.bus.live === 1 && !x.el.gen[0].trip, `minimum ${fmin.toFixed(2)} Hz`);
   C('power management starts and connects the stand-by set, load shared equally', two === 2 && share < 20 && Math.abs(x.el.bus.f - 60) < 0.1, `difference ${share.toFixed(0)} kW`);
-  sim.fault('el_extra_load', 0); sim.run(240); console.log('after removal 4 min:', x.el.gen.map(q=>`${q.phase}/${q.cb}/${q.p.toFixed(0)}`).join(' '));
-  C('load removed: the surplus set is unloaded and stopped', x.el.gen.filter((q) => q.cb).length === 1 && x.el.gen[1].phase === 'stop' && x.el.bus.live === 1); }
+  // the base load at sea swings about the stop level of 62 % of one set (558 kW): the air conditioning compressor is stopped as well, so that the load is clearly below it
+  sim.fault('el_extra_load', 0); sim.motor('accp', 'stop'); sim.run(240); console.log('after removal 4 min:', x.el.bus.p.toFixed(0) + ' kW', x.el.gen.map(q=>`${q.phase}/${q.cb}/${q.p.toFixed(0)}`).join(' '));
+  C('load removed (air conditioning compressor stopped as well): the surplus set is unloaded and stopped', x.el.gen.filter((q) => q.cb).length === 1 && x.el.gen[1].phase === 'stop' && x.el.bus.live === 1, `${x.el.bus.p.toFixed(0)} kW`); }
 console.log(fails ? `\n${fails} FAILED` : '\nall transients end as expected');
 process.exit(fails ? 1 : 0);

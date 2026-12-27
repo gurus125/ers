@@ -19,8 +19,8 @@ for (const i of [1, 2]) {
   T(`dg_hunt${k}: load swings`, hi - lo > 40, `swing ${(hi - lo).toFixed(0)} kW`);
   sim = load('sea'); parallel(sim, i); const q0 = sim.s.el.gen[i].q; sim.fault('dg_avr' + k, 1); sim.run(20);
   T(`dg_avr${k}: reactive share / voltage changes`, Math.abs(sim.s.el.gen[i].q - q0) > 30 || !sim.s.el.gen[i].cb, `${q0.toFixed(0)} -> ${sim.s.el.gen[i].q.toFixed(0)} kVAr ${sim.s.el.gen[i].trip}`);
-  sim = load('sea'); parallel(sim, i); sim.fault('dg_ht' + k, 1); sim.run(600);
-  T(`dg_ht${k}: CW temperature alarm`, al(sim.s, `DG${k}-HT`) || !!sim.s.el.gen[i].trip, `${sim.s.el.gen[i].tHt.toFixed(0)} C ${sim.s.el.gen[i].trip}`);
+  sim = load('sea'); parallel(sim, i); sim.fault('dg_ht' + k, 1); sim.run(1200);                      // at the low load of a set in parallel the water takes up to a quarter of an hour to the alarm
+  T(`dg_ht${k}: CW temperature alarm`, al(sim.s, `DG${k}-HT-TH`) || !!sim.s.el.gen[i].trip, `${sim.s.el.gen[i].tHt.toFixed(0)} C ${sim.s.el.gen[i].trip}`);
 }
 for (const i of [0, 1, 2]) {
   const sim = load('sea'); sim.s.el.pms.auto = 0; sim.fault('dg_nostart' + (i + 1), 1); if (sim.s.el.gen[i].phase !== 'stop') { sim.gen(i === 0 ? 1 : 0, 'start'); sim.run(30); sim.gen(i === 0 ? 1 : 0, 'close'); sim.run(5); sim.gen(i, 'open'); sim.s.el.gen[i].phase = 'stop'; sim.s.el.gen[i].n = 0; }

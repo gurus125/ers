@@ -133,6 +133,17 @@ for (let k = 1; k <= 3; k++) {
   add('dg_lo' + k, 'Electrical', `DG${k}: LO pressure falling`);
   add('dg_ht' + k, 'Electrical', `DG${k}: HT cooling water temperature rising`);
   add('dg_inj' + k, 'Electrical', `DG${k}: fuel valve of cylinder 3 dripping (that cylinder runs hot)`, true, 'Local panel of the engine: exhaust temperature of one cylinder away from the mean. Change to another set, stop, change the fuel valve under a permit');
+  // auxiliaries of the engine (dgaux.js)
+  add('dg_lofilt' + k, 'Electrical', `DG${k}: LO filter clogging (sludge in the oil)`, true, 'Filter differential pressure rising and the LO pressure at the engine falling: change over to the clean side of the duplex filter; change the elements');
+  add('dg_lostat' + k, 'Electrical', `DG${k}: LO thermostatic valve stuck in by-pass (no cooling)`, true, 'LO temperature rising at any load with the LT water cold and the cooler clean; renew the wax element');
+  add('dg_htstat' + k, 'Electrical', `DG${k}: cooling water thermostatic valve stuck shut`, true, 'Cooling water temperature rising towards the automatic stop at 95 °C: take the load off, change to another set; renew the element');
+  add('dg_htleak' + k, 'Electrical', `DG${k}: cooling water leak (expansion tank falling)`, true, 'Expansion tank level falling, make-up from the fresh water system needed; with the tank empty the pump draws air and the engine overheats. Repair under a permit');
+  add('dg_preheat' + k, 'Electrical', `DG${k}: jacket water preheater element burnt out`, true, 'The stand-by set cools down below 50 °C although the preheater is running; renew the element');
+  add('dg_pl' + k, 'Electrical', `DG${k}: pre-lubricating pump worn (no pressure)`, true, 'Pump running but no pre-lubrication pressure: the remote start of the set is blocked; overhaul the pump');
+  add('dg_caf' + k, 'Electrical', `DG${k}: charge air cooler fouled`, true, 'Charge air temperature high, charge air pressure a little low, exhaust temperatures up at the same load: clean the cooler');
+  add('dg_mist' + k, 'Electrical', `DG${k}: bearing running hot (oil mist rising)`, true, 'Oil mist in the crankcase rising, automatic stop at the alarm; do not open the crankcase before it has cooled; renew the bearing');
+  add('dg_fleak' + k, 'Electrical', `DG${k}: high-pressure fuel pipe cracked (leakage)`, true, 'Fuel leakage alarm from the leak-off tank of the injection pipes: renew the pipe, drain the tank');
+  add('dg_dilut' + k, 'Electrical', `DG${k}: fuel in the lubricating oil (leaking fuel pump)`, true, 'Sump level rising, LO pressure falling with the thinner oil, an oil sample smells of fuel; renew the oil and the fuel pump seal');
 }
 add('dg_fuel_block', 'Electrical', 'Fuel supply to generators interrupted (black-out)', false);
 add('edg_fail', 'Electrical', 'Emergency generator: starter motor defective', false, 'The battery starter does not turn the engine: start failure after three attempts. The hydraulic starter still works');

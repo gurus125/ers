@@ -52,7 +52,7 @@ screens is about 5 % higher).
 | Scavenge air cooler heat, sensible kW | 206 / 270 (−24 %) | 988 / 1 060 (−7 %) | 1 996 / 2 280 (−12 %) | 2 847 / 3 190 (−11 %) | none stated |
 | Jacket water heat kW | 553 / 580 (−5 %) | 809 / 820 (−1 %) | 1 029 / 1 070 (−4 %) | 1 297 / 1 310 (−1 %) | +10 / −15 % |
 | Lubricating oil heat kW | 288 / 310 (−7 %) | 434 / 440 (−1 %) | 571 / 560 (+2 %) | 661 / 690 (−4 %) | ±10 % |
-| Steam from the exhaust gas boiler kg/h | 559 / 710 (−21 %) | 663 / 930 (−29 %) | 730 / 900 (−19 %) | 1 725 / 2 100 (−18 %) | guidance figure |
+| Steam from the exhaust gas boiler kg/h | 558 / 710 (−21 %) | 676 / 930 (−27 %) | 729 / 900 (−19 %) | 1 725 / 2 100 (−18 %) | guidance figure |
 <!-- /table:iso -->
 
 **Tropical conditions** – air 45 °C, 60 % relative humidity, scavenge air coolant 36 °C
@@ -89,7 +89,7 @@ were not used to set the model: they are a check of it.
 | Jacket water heat kW | 539 / 570 (−6 %) | 793 / 810 (−2 %) | 1 013 / 1 050 (−4 %) | 1 274 / 1 290 (−1 %) |
 | Lubricating oil heat kW | 288 / 310 (−7 %) | 433 / 430 (+1 %) | 571 / 550 (+4 %) | 660 / 690 (−4 %) |
 | Condensate from the air cooler t/24 h | 0.0 / 0.0 | 0.0 / 0.5 | 0.0 / 1.3 | 0.0 / 1.7 |
-| Steam from the exhaust gas boiler kg/h | 357 / 440 (−19 %) | 372 / 560 (−34 %) | 233 / 400 (−42 %) | 1 245 / 1 540 (−19 %) |
+| Steam from the exhaust gas boiler kg/h | 365 / 440 (−17 %) | 372 / 560 (−34 %) | 311 / 400 (−22 %) | 1 245 / 1 540 (−19 %) |
 <!-- /table:cold -->
 
 First figure: simulator; second: maker. The present figures are printed by `node tools/reference.mjs`;
@@ -255,16 +255,16 @@ Simulator at five loads (`node tools/reference.mjs`; the sets share the load equ
 <!-- table:gen -->
 | Engine load | 25 % | 50 % | 75 % | 85 % | 100 % | Published, full load |
 |---|---|---|---|---|---|---|
-| Electrical output kW | 232 | 467 | 698 | 793 | 945 |  |
-| Fuel consumption g/kWh (simulator / published) | 225.0 / 219.6 (+2.4 %) | 198.7 / 194.5 (+2.2 %) | 192.2 / 188.2 (+2.1 %) | 192.1 / 188.3 (+2 %) | 192.1 / 188.3 (+2 %) | tolerance +5 % |
-| Lubricating oil pressure bar | 4.2 | 4.1 | 4.1 | 4.1 | 4.0 | 3.1 to 4.5 |
-| Lubricating oil at the engine inlet °C | 62 | 64 | 66 | 67 | 68 | 50 to 72 |
-| Cooling water at the engine outlet °C | 79 | 80 | 82 | 82 | 83 | 70 to 85 |
-| Exhaust gas after the cylinders °C | 235 | 291 | 346 | 369 | 405 | 315 to 430 |
-| Exhaust gas after the turbocharger °C | 220 | 249 | 279 | 291 | 310 | 305 to 385 |
-| Charge air pressure bar | 0.50 | 1.10 | 1.76 | 2.01 | 2.43 | 2.2 to 2.7 |
-| Charge air temperature °C | 44 | 46 | 49 | 50 | 52 | 35 to 55 |
-| Heat to the cooling water kW | 176 | 308 | 428 | 488 | 579 | coolers 901 kW at 100 % |
+| Electrical output kW | 235 | 471 | 693 | 788 | 948 |  |
+| Fuel consumption g/kWh (simulator / published) | 224.4 / 219.6 (+2.2 %) | 198.5 / 194.5 (+2.1 %) | 192.2 / 188.2 (+2.1 %) | 192.1 / 188.3 (+2 %) | 192.2 / 188.3 (+2.1 %) | tolerance +5 % |
+| Lubricating oil pressure bar | 4.0 | 3.9 | 3.9 | 3.9 | 3.8 | 3.1 to 4.5 |
+| Lubricating oil at the engine inlet °C | 65 | 65 | 65 | 66 | 66 | 50 to 72 |
+| Cooling water at the engine outlet °C | 80 | 81 | 81 | 81 | 82 | 70 to 85 |
+| Exhaust gas after the cylinders °C | 236 | 293 | 347 | 369 | 406 | 315 to 430 |
+| Exhaust gas after the turbocharger °C | 220 | 250 | 279 | 291 | 310 | 305 to 385 |
+| Charge air pressure bar | 0.51 | 1.12 | 1.75 | 2.01 | 2.44 | 2.2 to 2.7 |
+| Charge air temperature °C | 44 | 47 | 49 | 50 | 52 | 35 to 55 |
+| Heat to the cooling water kW | 175 | 308 | 423 | 482 | 578 | coolers 901 kW at 100 % |
 <!-- /table:gen -->
 
 - **Heat to the cooling water.** The publication gives the capacities of the coolers (cylinder
@@ -296,6 +296,27 @@ full severity) and the 3 % more fuel are *typical* values chosen so that a sever
 alarm at any load of the set and a slight one stays inside the alarm limit but outside the normal
 band. The control position switch, the starting air stop valve and the emergency stop at the engine
 are arranged as is usual for auxiliary engines; the publication was not used for them.
+
+### Auxiliaries of the generator engines (1.54.0)
+
+The lubricating oil, cooling water and charge air systems of each set are modelled in
+`js/models/dgaux.js`. From the same publication: the set points of the thermostatic valves (oil
+66 °C, water 82 °C), the normal bands and alarm points of the readings (table above), the
+engine-driven pumps (lubricating oil 16 m³/h at 3–5 bar, HT cooling water 36 m³/h at 1–2.5 bar), the
+pressure drop across the lubricating oil filter (normal 0.5–1 bar, alarm 1.5 bar) and the level
+alarms of the sump,
+the preheating arrangement (an electric element in the HT circuit with thermosiphon circulation,
+recommended in automatic operation – connected with the engine in stand-by, disconnected when it
+runs – with its thermostat set at 70 °C, which the publication gives as about 50 °C at the top
+cover; engines in stand-by must be preheated) and the
+capacities of the coolers (cylinder cooling water 302 kW, charge air 505 kW, lubricating oil
+94 kW at 994 kW), which fix the shares in which the heat the fuel leaves to the coolers is sent
+to jacket water (35 %), charge air (53 %) and oil (12 %). *Typical* values: the wet sump of
+1.1 m³, the oil consumption of 0.7 g/kWh, the SAE 40 oil (150 cSt at 40 °C, 15 at 100 °C), the
+regulating valve at 5 bar, the preheater element of 15 kW, the readiness limit of 50 °C. The simulator's own: the heat capacities,
+the opening bands of the wax elements, the cooler UA values, the time constants of the
+malfunctions. The nozzle cooling, fuel pressure and turbocharger oil pressure channels of the
+publication are still not modelled.
 
 ## 7. Cylinder lubrication and cylinder condition (1.14.0)
 

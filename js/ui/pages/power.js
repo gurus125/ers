@@ -211,7 +211,7 @@ export function esb(host, ui) {
   const all = Object.keys(MOTORS);
   const ess = all.filter((id) => MOTORS[id].bus !== 'esb' && !MOTORS[id].ne), ne1 = all.filter((id) => MOTORS[id].ne === 1), ne2 = all.filter((id) => MOTORS[id].ne === 2), em = all.filter((id) => MOTORS[id].bus === 'esb');
   grp(40, 500, 760, 'ESSENTIAL CONSUMERS (MSB)', [...ess, 'light'], 'msb', null, 3);
-  grp(820, 500, 380, 'NON-ESSENTIAL GROUP 1', [...ne1, 'galley'], 'msb', (s) => s.el.ne1, 1);
+  grp(820, 500, 380, 'NON-ESSENTIAL GROUP 1', [...ne1, 'galley'], 'msb', (s) => s.el.ne1, 2);
   grp(820, 610, 380, 'NON-ESSENTIAL GROUP 2', [...ne2, 'deck'], 'msb', (s) => s.el.ne2, 1);
   grp(1220, 500, 350, 'EMERGENCY SWITCHBOARD CONSUMERS', [...em, 'nav', 'emlt'], 'esb', null, 1);
   const f0 = m.el('path', { d: 'M420 300 L420 500', class: 'pipe p-el thin' }), f1 = m.el('path', { d: 'M900 300 L900 500', class: 'pipe p-el thin' }), f2 = m.el('path', { d: 'M960 300 L960 470 L1210 470 L1210 660 L1200 660', class: 'pipe p-el thin' });

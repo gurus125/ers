@@ -149,6 +149,17 @@ for (let i = 0; i < 3; i++) {
   J('dgc' + k, 'Electrical', `DG${k}: clean the coolers, change the LO filters, check the thermostats`, 3, [genOff(i)], ['dg_lo' + k, 'dg_ht' + k], { int: 2000, key: 'dg' + k });
   J('avr' + k, 'Electrical', `DG${k}: change the voltage regulator`, 1, [genOff(i)], ['dg_avr' + k]);
   J('dginj' + k, 'Electrical', `DG${k}: change the fuel valve of cylinder 3`, 1.5, [genOff(i)], ['dg_inj' + k]);
+  // auxiliaries of the engine (dgaux.js)
+  J('dglf' + k, 'Electrical', `DG${k}: change the elements of the duplex LO filter, one side at a time, and clean the housings`, 1, [], ['dg_lofilt' + k], { done: (s) => { s.dga.g[i].dirt = [0, 0]; } });
+  J('dglstat' + k, 'Electrical', `DG${k}: renew the wax element of the LO thermostatic valve`, 1, [genOff(i)], ['dg_lostat' + k]);
+  J('dghstat' + k, 'Electrical', `DG${k}: renew the wax element of the cooling water thermostatic valve`, 1, [genOff(i)], ['dg_htstat' + k]);
+  J('dghleak' + k, 'Electrical', `DG${k}: repair the cooling water leak, fill and vent the system`, 2, [genOff(i)], ['dg_htleak' + k], { done: (s) => { s.dga.g[i].ht.exp = Math.max(s.dga.g[i].ht.exp, 0.7); } });
+  J('dgph' + k, 'Electrical', `DG${k}: renew the element of the jacket water preheater`, 1, [locked('dgph' + k)], ['dg_preheat' + k]);
+  J('dgpl' + k, 'Electrical', `DG${k}: overhaul the pre-lubricating pump`, 1.5, [locked('dgpl' + k)], ['dg_pl' + k]);
+  J('dgcac' + k, 'Electrical', `DG${k}: clean the charge air cooler and the turbocharger air filter`, 3, [genOff(i)], ['dg_caf' + k], { int: 4000, key: 'dg' + k, done: (s) => { s.dga.g[i].ca.foul = 0; s.dga.g[i].ca.filt = 0; } });
+  J('dgbrg' + k, 'Electrical', `DG${k}: open the crankcase when it has cooled, renew the hot bearing`, 8, [genOff(i), ['Crankcase cooled down: oil mist back to normal', (s) => s.dga.g[i].mist < 0.2]], ['dg_mist' + k]);
+  J('dgfp' + k, 'Electrical', `DG${k}: renew the cracked high-pressure fuel pipe, drain the leak-off tank`, 1, [genOff(i)], ['dg_fleak' + k], { done: (s) => { s.dga.g[i].leak = 0; } });
+  J('dgoil' + k, 'Electrical', `DG${k}: renew the sump oil, renew the seal of the leaking fuel pump`, 2, [genOff(i)], ['dg_dilut' + k], { int: 1500, key: 'dg' + k, done: (s) => { const x = s.dga.g[i]; x.oilH = 0; x.dil = 0; x.sump = 0.8; } });
 }
 J('dgfuel', 'Electrical', 'Generator fuel supply: clean the choked filter', 0.5, [], ['dg_fuel_block']);
 const EDG_OFF = ['Emergency generator stopped, automatic start off', (s) => s.el.edg.phase === 'stop' && !s.el.edg.auto];

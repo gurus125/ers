@@ -529,6 +529,21 @@ const PLAYS = {
     wait((s) => s.foam.fire.hot === 0, 1200, 10); sim.valve('foamMonM', 0); sim.set('fm.h.4', 0, null); sim.run(5); sim.motor('foamp', 'stop'); sim.valve('foamProp', 0);
     sim.run(5); sim.set('foam.flush', 120, 'Deck foam line flushed with water');
   },
+  dgready({ sim, at, wait, report }) {
+    const s = sim.s, done = (j) => (x) => x.mt.hist.some((r) => r.id === j && r.res === 'done');
+    at(90); sim.set('el.gen.1.mode', 'manual', 'DG2 to MANUAL: not ready as stand-by'); sim.set('el.gen.2.mode', 'auto', 'DG3 in AUTO as the stand-by set');
+    report('dg_preheat2'); report('dg_pl2');
+    sim.set('dga.g.1.ht.ph', 0, 'DG2 preheater OFF for the repair'); sim.run(2); sim.set('m.dgph2.iso', 1, 'DG2 preheater isolated'); sim.set('mt.req', 'start:dgph2', null); wait(done('dgph2'), 1800, 5);
+    sim.set('m.dgph2.iso', 0, null); sim.set('dga.g.1.ht.ph', 1, 'DG2 preheater AUTO');
+    sim.set('el.gen.1.pl', 0, 'DG2 pre-lubricating pump OFF for the repair'); sim.run(2); sim.set('m.dgpl2.iso', 1, null); sim.set('mt.req', 'start:dgpl2', null); wait(done('dgpl2'), 1800, 5);
+    sim.set('m.dgpl2.iso', 0, null); sim.set('el.gen.1.pl', 1, 'DG2 pre-lubricating pump AUTO');
+    wait((x) => x.al.st['DG1-LO-DP'] && x.al.st['DG1-LO-DP'].a, 2400, 5); sim.run(20); sim.set('dga.g.0.side', 1, 'DG1 duplex LO filter changed over'); report('dg_lofilt1');
+    sim.set('mt.req', 'start:dglf1', null);
+    wait((x) => x.al.st['DG1-HT-TH'] && x.al.st['DG1-HT-TH'].a, 2400, 5); report('dg_htstat1');
+    sim.set('el.pms.minGens', 2, 'PMS minimum generators 2 for the change-over');   // the surplus-set stop must not take the second set away again
+    sim.gen(2, 'start'); wait((x) => x.el.gen[2].phase === 'run', 60, 1); sim.gen(2, 'sync'); wait((x) => x.el.gen[2].cb, 180, 1); sim.run(90);
+    sim.gen(0, 'stop'); wait((x) => x.el.gen[0].phase === 'stop', 600, 5); sim.set('el.pms.minGens', 1, 'PMS minimum generators back to 1');
+  },
   btarr({ sim, at, wait, report }) {
     const s = sim.s, done = (j) => (x) => x.mt.hist.some((r) => r.id === j && r.res === 'done');
     at(70); sim.motor('btp', 'start'); sim.run(10); sim.motor('bt', 'start');         // the power management brings in the stand-by set first
