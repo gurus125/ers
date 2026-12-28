@@ -36,6 +36,7 @@
 import { clamp, lag, sat01 } from '../core/util.js';
 import { hullFactors } from './ship.js';
 import { SFT } from './shaft.js';
+import { dockDry } from './dock.js';
 
 export const HP = {
   zones: [{ id: 'fwd', name: 'FORWARD', share: 0.45 }, { id: 'aft', name: 'AFT', share: 0.55 }],
@@ -75,6 +76,7 @@ export function stepHullProt(s, dt, log) {
   h.rho = waterRho(env.salinity, env.tSea);
   h.alongside = env.inPort && v < 0.5 ? 1 : 0;
   h.prop = sat01((SFT.mvAlarm - (s.sft ? s.sft.mV : 0)) / HP.mvProt);                       // the propeller only through the earthing device
+  h.dry = dockDry(s) ? 1 : 0;                                                                   // no electrolyte: nothing to protect, nothing to measure
   const over = h.z.some((z) => z.e < HP.eOver);
   h.fc = clamp(h.fc + HP.fcRate * dt + (over ? HP.fcOverRate * dt : 0), 0, 1);
   let total = 0;
@@ -90,7 +92,7 @@ export function stepHullProt(s, dt, log) {
     const r = nA ? (HP.rAnode0 * (h.rho / HP.rho0)) / nA : 1e9;
     // the controller: the hull potential against the set point, the current within the rectifier's limits
     let iCmd = 0;
-    if (h.on && z.on && z.trOk && nA) {
+    if (h.on && z.on && z.trOk && nA && !h.dry) {
       if (z.auto) {
         if (!z.refOk[z.ctl]) { iCmd = 0; z.int = 0; }                                             // control electrode lost: regulated down to zero
         else if (f['iccp_ctrl' + fk]) iCmd = HP.iMax;                                             // controller stuck at full output
@@ -103,7 +105,7 @@ export function stepHullProt(s, dt, log) {
     z.v = z.i > 0.01 ? z.i * r + HP.vBack : 0;
     z.iA = [z.anodes[0] ? z.i / nA : 0, z.anodes[1] ? z.i / nA : 0];
     // the hull polarises slowly towards what the current gives it
-    const eT = z.demand > 0.01 ? HP.eCorr - HP.polK * Math.pow(z.i / z.demand, HP.polN) : HP.eCorr;
+    const eT = h.dry ? HP.eCorr : z.demand > 0.01 ? HP.eCorr - HP.polK * Math.pow(z.i / z.demand, HP.polN) : HP.eCorr;
     z.e = lag(z.e, eT, HP.polTau, dt);
     for (let j = 0; j < 2; j++) z.eRef[j] = z.refOk[j] ? lag(z.eRef[j], z.e, HP.refTau, dt) : 0;
     total += z.i;

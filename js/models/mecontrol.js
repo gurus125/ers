@@ -45,6 +45,7 @@ function startBlocks(s) {
   if (mec.sd) b.push('Shut-down active: ' + mec.sdReason);
   if (mec.emStop) b.push('Emergency stop activated');
   { const x = ecsBlock(s); if (x) b.push(x); }        // the local panel is part of the control system as well
+  if (s.dock && s.dock.in) b.push('Ship in dry dock');
   if (mec.loc === 'local') return b;                 // the local stand works without control air, control voltage and remote control
   if (s.air.pCtl < 5.5) b.push('Control air pressure low');
   if (!s.v.meCtlAir) b.push('Control air to manoeuvring system shut');

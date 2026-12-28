@@ -3,6 +3,7 @@
 //  Thermal: lumped water inventories, counter-flow heat exchangers by the epsilon-NTU method,
 //  three-way temperature control valves driven by PI controllers.
 import { actuate } from './ctlair.js';
+import { DK } from './dock.js';
 import { clamp, lag, pid, newCtl, pumpSys, hxEff, sat01 } from '../core/util.js';
 import { CP_W, CP_SW, CP_LO, hfg, tSat } from '../core/props.js';
 import { MOTORS } from '../core/plant.js';
@@ -46,7 +47,11 @@ export function coolerFouling(s) {
   return [hf === 'cc1' ? 0 : hf ? Math.min(2 * fo, 1) : fo, hf === 'cc2' ? 0 : hf ? Math.min(2 * fo, 1) : fo];
 }
 /** Water above the high sea chest [m] and the water it needs in this weather [m]. */
-export const chestCover = (s) => s.bal.dA - CC.zHigh;
+const dockW = (s) => (s.dock && s.dock.in ? s.dock.level * s.bal.dA : s.bal.dA);              // water over the keel: the dock's level in a dock
+export const chestCover = (s) => dockW(s) - CC.zHigh;
+/** What each sea chest can draw in a dock: nothing blanked, nothing above the water. */
+const dockLow = (s) => (!s.dock || !s.dock.in ? 1 : s.dock.blanks.low ? 0 : sat01((dockW(s) - CC.zLow - 0.3) / 0.5));
+const dockHigh = (s) => (!s.dock || !s.dock.in ? 1 : s.dock.blanks.high ? 0 : 1);
 export const chestNeed = (s) => CC.subMin + CC.subSea * (s.env.weather || 0);
 const newCooler = () => ({ q: 0, qf: 0, tSw: 25, tFw: 25, dpS: 0, dpF: 0, kw: 0, ua: 0, uaC: 0, lmtd: 0, k: 1, eps: 0 });
 export function upgradeCooling(s) {
@@ -75,8 +80,9 @@ export function stepCooling(s, dt) {
   const sw = s.sw, lt = s.lt, ht = s.ht, v = s.v, f = s.f, env = s.env, m = s.m;
 
   // ======================= sea water =======================
-  const gLow = v.swLow / (1 + 40 * (f.sw_str_low || 0)), gHigh = v.swHigh / (1 + 40 * (f.sw_str_high || 0));
+  const gLow = (v.swLow / (1 + 40 * (f.sw_str_low || 0))) * dockLow(s), gHigh = (v.swHigh / (1 + 40 * (f.sw_str_high || 0))) * dockHigh(s);
   const chest = gLow + gHigh;
+  const dockCw = !!(s.dock && s.dock.in && s.dock.cw && v.swOvb > 0.05);                      // the dock's temporary cooling water into the sea water main
   // shallow, muddy water: what the low chest draws in settles in its strainer
   if (f.sw_mud && gLow > 0.01 && sw.flow > 50) f.sw_str_low = Math.min((f.sw_str_low || 0) + (f.sw_mud * gLow / chest) * dt / 4000, 1);
   // the high chest lies near the water line at a light draught: with too little water above it the pumps draw air
@@ -93,9 +99,10 @@ export function stepCooling(s, dt) {
     const K = CC.kOvb / (v.swOvb * v.swOvb) + CC.kChest / (chest * chest) + 1 / (gSum * gSum);
     ({ q, dp } = pumpSys(nSw, CC.p0 * gulp, CC.qMax, K));
   }
+  if (dockCw && q < DK.cwFlow && gSum > 0) { q = DK.cwFlow; dp = Math.max(dp, DK.cwP); }
   sw.flow = lag(sw.flow, q, 2, dt);
-  sw.dpStr = CC.kChest / Math.max(chest * chest, 1e-4) * sw.flow * sw.flow;        // strainer differential pressure
-  sw.p = lag(sw.p, nSw > 0 ? dp - sw.dpStr + 0.3 : 0.3, 2, dt);
+  sw.dpStr = dockCw && chest < 0.01 ? 0 : CC.kChest / Math.max(chest * chest, 1e-4) * sw.flow * sw.flow;        // strainer differential pressure (none on the dock's supply)
+  sw.p = lag(sw.p, nSw > 0 || dockCw ? dp - sw.dpStr + 0.3 : 0.3, 2, dt);
 
   // ======================= LT fresh water =======================
   const nLt = m.ltp1.on + m.ltp2.on;

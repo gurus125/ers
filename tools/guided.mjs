@@ -26,7 +26,7 @@ const pages = [...readFileSync(new URL('../js/ui/pages.js', import.meta.url), 'u
   T('a procedure that sets a situation says which', GUIDES.every((g) => !g.prepare === !g.situation) && GUIDES.filter((g) => g.prepare).length >= 4, GUIDES.filter((g) => g.prepare).map((g) => g.id).join(' '));
   T('every procedure has an introduction and at least five steps to carry out', GUIDES.every((g) => g.intro.length > 80 && g.steps.filter((x) => !x.keep).length >= 5));
   let bad = '';
-  for (const ic of ['cold', 'power', 'inport', 'standby', 'sea']) { const s = fresh(ic).s; for (const [g, x] of steps) { try { const r = x.done(s); if (r !== true && r !== false && r !== 0 && r !== 1) bad += ` ${ic}/${g.id}: "${x.text.slice(0, 30)}" gives ${String(r)}`; } catch (e) { bad += ` ${ic}/${g.id}: "${x.text.slice(0, 30)}" throws ${e.message}`; } } }
+  for (const ic of ['cold', 'power', 'inport', 'standby', 'sea', 'dock']) { const s = fresh(ic).s; for (const [g, x] of steps) { try { const r = x.done(s); if (r !== true && r !== false && r !== 0 && r !== 1) bad += ` ${ic}/${g.id}: "${x.text.slice(0, 30)}" gives ${String(r)}`; } catch (e) { bad += ` ${ic}/${g.id}: "${x.text.slice(0, 30)}" throws ${e.message}`; } } }
   T('every step can be evaluated on every initial condition and gives yes or no', !bad, bad.slice(0, 400));
   for (const g of GUIDES) {
     const p = guideProgress(g, start(g).s, []);

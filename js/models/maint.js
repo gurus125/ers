@@ -7,6 +7,7 @@
 import { rechargeCo2 } from './erfire.js';
 import { POINT } from './gasdet.js';
 import { HP } from './hullprot.js';
+import { dockDry } from './dock.js';
 import { cleanFilter } from './ervent.js';
 import { cleanStrainer } from './bilge.js';
 import { MOTORS } from '../core/plant.js';
@@ -187,7 +188,7 @@ J('ecsfuse1', 'Main engine', 'ECS power supply A: renew the AC input fuse', 0.3,
 J('ecsfuse2', 'Main engine', 'ECS power supply B: renew the AC input fuse', 0.3, [], ['ecs_ps2ac']);
 J('ecsbatt1', 'Main engine', 'ECS power supply A: renew the battery fuse and the batteries', 1, [['Power supply B healthy on its AC input with its batteries charged', (s) => !!(s.ecs.ps[1].out && s.ecs.ps[1].ac && s.ecs.ps[1].soc > 0.5)]], ['ecs_ps1batt']);
 J('ecsbatt2', 'Main engine', 'ECS power supply B: renew the battery fuse and the batteries', 1, [['Power supply A healthy on its AC input with its batteries charged', (s) => !!(s.ecs.ps[0].out && s.ecs.ps[0].ac && s.ecs.ps[0].soc > 0.5)]], ['ecs_ps2batt']);
-const HP_OFF = (k) => [`ICCP ${['forward', 'aft'][k - 1]} zone switched off`, (s) => !s.hp.z[k - 1].on];
+const HP_OFF = (k) => [`ICCP ${['forward', 'aft'][k - 1]} zone switched off (or the system)`, (s) => !s.hp.on || !s.hp.z[k - 1].on];
 const IN_PORT = ['Ship in port, stopped', (s) => !!s.env.inPort && Math.abs(s.ship.v || 0) < 0.5];
 for (const k of [1, 2]) {
   J(`iccptr${k}`, 'Electrical', `ICCP ${['forward', 'aft'][k - 1]} zone: repair the transformer-rectifier`, 1.5, [HP_OFF(k)], [`iccp_tr${k}`]);
@@ -204,6 +205,12 @@ J('gdclogw1p', 'Cargo', 'Gas detection: clean the sampling line of No.1 WBT (P)'
 J('gdclogw2p', 'Cargo', 'Gas detection: clean the sampling line of No.2 WBT (P)', 1, [], ['gd_clog_w2p'], { done: (s) => { s.gd.clog.w2p = 0; } });
 J('gdcal', 'Cargo', 'Gas detection: calibrate the analyser with span gas', 0.5, [], ['gd_drift'], { int: 2000, key: 'me' });
 J('gdunit', 'Cargo', 'Gas detection: repair the analysing unit', 2, [], ['gd_unit']);
+const DOCK_DRY = ['Ship in dry dock, the dock dry', (s) => dockDry(s)];
+const BLANKED = ['Sea chest blanks fitted (both chests)', (s) => !!(s.dock.in && s.dock.blanks.high && s.dock.blanks.low)];
+J('dockcoat', 'Hull', 'Docking: hull cleaned and coating renewed', 6, [DOCK_DRY], ['hull_foul'], { done: (s) => { s.hp.fc = 0.02; } });
+J('dockprop', 'Hull', 'Docking: propeller polished', 2, [DOCK_DRY], ['prop_foul']);
+J('dockchest', 'Hull', 'Docking: sea chests and strainers cleaned', 3, [DOCK_DRY, BLANKED], ['sw_str_low', 'sw_str_high']);
+J('dockvalves', 'Hull', 'Docking: sea valves overhauled (valves open meanwhile)', 4, [DOCK_DRY, BLANKED], []);
 const EDG_OFF = ['Emergency generator stopped, automatic start off', (s) => s.el.edg.phase === 'stop' && !s.el.edg.auto];
 J('edg', 'Electrical', 'Emergency generator: overhaul the starter motor', 1.5, [EDG_OFF], ['edg_fail']);
 J('edgbatt', 'Electrical', 'Emergency generator: renew the starting batteries', 1, [EDG_OFF], ['edg_batt'], { done: (s) => { s.el.edg.soc = 1; } });

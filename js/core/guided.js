@@ -11,6 +11,7 @@
 // off again). A step marked `once` is an action that a later step rightly undoes (a pump started and
 // stopped again): it stays ticked. Steps marked `keep` are conditions to hold through the whole procedure.
 import { massAtLevel as jwMass } from '../models/jacket.js';
+import { dockList } from '../models/dock.js';
 import { FM, suctionLift } from '../models/firemain.js';
 import { tcPic, tcDesignFlow, tcSurgeX } from '../models/mainengine.js';
 import { levelAtCutOut } from '../models/domestic.js';
@@ -855,6 +856,23 @@ export const GUIDES = [
       { text: 'Gas detection: sampling lines flushed with compressed air', page: 'gasdet', once: true, done: (s) => s.gd.flushed === 1 && s.gd.lastFlush >= 0 },
       { text: 'Every space read again since the flush, alarm set point at 30 % LEL or lower', page: 'gasdet', once: true, done: (s) => s.gd.lastFlush >= 0 && s.gd.set <= 30 && Object.values(s.gd.rd).every((r) => r.at > s.gd.lastFlush && r.st === 'ok') },
       { text: 'No zone of the cathodic protection beyond -1.10 V', page: 'hullprot', keep: true, done: (s) => s.hp.z.every((z) => z.e > -1.1) },
+    ],
+  },
+  {
+    id: 'undocking', ic: 'dock', title: 'Undocking: from the dry dock to the harbour',
+    situation: 'In dry dock, the hull work done except the forward reference electrode of the hull protection; the sea chests blanked, the dock\u2019s cooling water on the sea water main, shore power on the board.',
+    prepare: (sim) => { const s = sim.s; s.hp.fc = 0.02; delete s.f.hull_foul; delete s.f.prop_foul; delete s.f.sw_str_low; delete s.f.sw_str_high; s.hp.mgps.chest.forEach((c) => { c.cu = 40000; c.al = 15000; }); s.mt.hist.push({ t: 0, c: 0, id: 'dockvalves', res: 'done', found: [] }); },
+    intro: 'The order of an undocking: the docking list complete and the last work closed; the sea chest blanks off and the sea valves shut; the dock master floods the dock (about an hour) and opens the gate when the water inside stands level with the harbour; a generator on the board before any big pump, because the shore supply cannot start one; the own sea water back on the low chest, the dock water disconnected; the hull protection and the growth prevention on once the hull is in the water; shore power off; out of the dock with the tugs.',
+    steps: [
+      { text: 'Docking list complete: forward reference electrode renewed (job), the rest done', page: 'dock', once: true, done: (s) => dockList(s).slice(0, 6).every((x) => x.ok) },
+      { text: 'Sea chest blanks removed, sea valves shut', page: 'dock', once: true, done: (s) => !s.dock.blanks.high && !s.dock.blanks.low && !(s.v.swHigh > 0) && !(s.v.swLow > 0) },
+      { text: 'Dock flooded: ship afloat, gate open', page: 'dock', once: true, done: (s) => s.dock.level >= 0.98 && !!s.dock.gate },
+      { text: 'A generator on the board, shore power off', page: 'msb', once: true, done: (s) => s.el.gen.some((g) => g.cb) && !s.el.shore.cb },
+      { text: 'Own sea water on the low chest with a pump, the dock water disconnected', page: 'dock', once: true, done: (s) => s.sw.flow > 300 && (!!s.m.swp1.on || !!s.m.swp2.on) && !s.dock.cw },
+      { text: 'Hull protection and growth prevention on, both zones polarising', page: 'hullprot', once: true, done: (s) => !!s.hp.on && !!s.hp.mgps.on && s.hp.z.every((z) => z.e < -0.75) },
+      { text: 'Ship out of the dock', page: 'dock', once: true, done: (s) => !s.dock.in && !!s.dock.undocked },
+      { text: 'No sea water pump on the shore supply', page: 'msb', keep: true, done: (s) => !(s.el.shore.cb && (s.m.swp1.on || s.m.swp2.on)) },
+      { text: 'Hull protection off while the hull is dry', page: 'hullprot', keep: true, done: (s) => !(s.hp.on && s.hp.dry) },
     ],
   },
 ];

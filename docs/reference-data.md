@@ -414,6 +414,20 @@ and at the unit at a set point not above 30 % LFL; readily tested and calibrated
 own: one point per space, the cycle of ten minutes, the leak and vent rates, the clogging of a
 line under water and its flush, the deck's ventilation, the drift of the sensor.
 
+### Dry-docking (1.59.0)
+
+Usual practice, the simulator's own design (no published source is reproduced): a dock is flooded
+or pumped in about an hour and its gate opened when the water inside stands level with the
+harbour; the sea chests are blanked from outside while the hull is dry so that the sea valves can
+be opened for their overhaul, and the dock is not flooded with that work open; a temporary dock
+cooling water supply keeps a generator and the hotel services cooled while the chests are dry;
+shore power carries the board, and a board that cannot run in parallel with the shore supply is
+changed over to a generator dead-bus; the own sea water is taken on the low chest once it is under
+water, with a generator on the board before the pump; the impressed current cathodic protection
+has no electrolyte while the hull is dry and is switched on afloat; the hull work renews the
+coating, polishes the propeller, cleans the chests and strainers, overhauls the sea valves and
+renews the anodes and reference electrodes. The levels, times and flows are the simulator's own.
+
 ## 7. Cylinder lubrication and cylinder condition (1.14.0)
 
 The project guide of the engine type describes the cylinder lubrication as load-dependent and

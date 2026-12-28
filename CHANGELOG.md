@@ -7,6 +7,36 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.59.0 – 2026-12-28
+
+Dry-docking: the ship on the blocks as a sixth initial condition, the docking list under its
+permits, the dock master's flooding and the undocking in its order.
+
+- **The dock** (`js/models/dock.js`). The dock's water level sets what the sea chests can draw:
+  nothing blanked, nothing above the water, the low chest the first under water as the dock
+  fills; the dock's temporary cooling water (60 m³/h at 2 bar) carries the sea water main while
+  the chests are dry; the hull protection has no electrolyte while the hull is dry; the main
+  engine is blocked in the dock; shore power carries the board. The dock master floods or pumps
+  in an hour and opens the gate when the water is level – and refuses to flood with the blanks
+  on, a sea valve open or the valve overhaul open (the blanks stay on meanwhile). Leaving the
+  dock needs the ship afloat with the gate open, shore power and the dock water off and the own
+  sea water running; the ship is then in port.
+- **The docking list.** Jobs under their permits with the dock dry (and the blanks on for the
+  chests and valves): coating renewed (breakdown back to 2 %), propeller polished, sea chests and
+  strainers cleaned, sea valves overhauled, and the anodes and reference electrodes of the hull
+  protection and the growth prevention renewed with the jobs of 1.58.
+- Initial condition *In dry dock* (6): shore power, the dock's water on the main, the list open.
+- New page *Dry dock: docking and undocking* (81 pages); 1 alarm (513): water into the engine
+  room through sea valves open for overhaul; 4 jobs (475).
+- Exercise 69 *Undocking day* (120 min; the dead-bus change-over from the shore supply is
+  expected and not penalised – an exercise may now allow a number of black-outs); guided
+  procedure *Undocking: from the dry dock to the harbour* (52); check-list 79.
+- Functional test B-51 (74 tests). `tools/dock.mjs` in `npm test`; an end-to-end check of the
+  page. The alarms of the hull protection's units (electrode, rectifier, anode) are silent while
+  the system is off.
+
+States saved by earlier releases are not in a dock. Usual practice, the simulator's own design.
+
 ## 1.58.0 – 2026-12-28
 
 The protection of the hull and the detection of cargo vapour in the ballast tanks: two systems

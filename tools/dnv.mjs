@@ -9,6 +9,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { HP } from '../js/models/hullprot.js';
 import { GD, gasDetAction } from '../js/models/gasdet.js';
 import { TANK } from '../js/models/ballast.js';
+import { DK as DOCK, dockAction, dockWater } from '../js/models/dock.js';
 import { umsReady } from '../js/core/alarms.js';
 import { Sim } from '../js/core/sim.js';
 import { orbAudit, opText, posAt, posText } from '../js/models/orb.js';
@@ -1407,6 +1408,30 @@ test('B-50', 'Table 4-3 (provided in addition: the fixed hydrocarbon gas detecti
     const tO = wait(sim, (q) => alarm(q, 'GD-OFF'), 2400, 10); f.tO = tO;
     const pass = a.cycles >= 2 && a.cycleT < 1800 && tA > 0 && b.rd >= 30 && b.lel < 60 && c.set === 30 && tF > 0 && d.st === 'lowflow' && e.clog > 0.5 && e.st === 'lowflow' && e.closed === 'closed' && e.after === 'ok' && e.clogAfter === 0 && tS > 0 && f.cab >= 25 && f.refused && Math.abs(f.port - f.true) < 1.5 && tO > 0;
     return { pass: !!pass, obs: `${a.cycles} cycles of ${f0(a.cycleT)} s in 25 min; leak: alarm after ${f0(tA)} s at a reading of ${f1(b.rd)} % (space ${f1(b.lel)} %); set point asked 45, held at ${c.set}; clogged line: low-flow alarm after ${f0(tF)} s (${d.st}); pressed-up tank in LOADED: clog ${f2(e.clog)}, ${e.st}; BALLAST mode: ${e.closed}; flushed: ${e.after}, clog ${f2(e.clogAfter)}; cabinet: shut down after ${f0(tS)} s at ${f1(f.cab)} %, restart ${f.refused ? 'refused' : 'NOT refused'}; portable ${f1(f.port)} % against ${f1(f.true)} %; out-of-service alarm after ${f0(f.tO)} s` };
+  });
+
+test('B-51', 'Table 4-4 (provided in addition: dry-docking - the ship in dock, the docking work under its permits, flooding and undocking)', 'Dry dock: the hull dry on the blocks, the docking list, the dock master\u2019s refusals, the flooding and the undocking',
+  'From the initial condition in dry dock: read the sea water main on the dock\u2019s supply and the main engine\u2019s block. Ask for the flooding with the blanks on, with the sea valves open for their overhaul (the blanks cannot come off meanwhile) and with a sea valve open; do the docking work; take the blanks off, shut the valves, flood. Try to leave with shore power on; put a generator on the board, the own sea water on the low chest, the dock water off, the hull protection on; leave.',
+  'The dock\u2019s supply carries 60 m3/h at 2 bar with nothing from the blanked chests; the engine is blocked in the dock; every flooding request is refused for its reason; the hull work resets coating, fouling, strainers, electrode and anodes; the low chest is under water within the first quarter of the hour\u2019s flooding and the ship afloat with the gate open at the end; leaving is refused until shore power and the dock water are off and the own sea water runs; afloat the hull protection polarises both zones; out of the dock the ship is in port and the engine no longer blocked.',
+  'Docking and undocking are the engineer\u2019s own planning and sequencing task, with the permits that keep the dock\u2019s water out of the engine room; the simulator reproduces the usual practice so that the order of the work can be trained.',
+  () => {
+    const wait = (sim, cond, max, step = 1) => { for (let t = 0; t < max; t += step) { if (cond(sim.s)) return t; sim.run(step); } return cond(sim.s) ? max : -1; };
+    const sim = ic('dock'), s = sim.s; s.mt.rate = 30; sim.run(60);
+    const a = { flow: s.sw.flow, p: s.sw.p, blocked: s.mec.blocked.includes('Ship in dry dock'), dry: s.hp.dry, shore: s.el.shore.cb };
+    const r1 = dockAction(s, 'flood', null);
+    sim.set('mt.req', 'start:dockvalves', null); sim.run(5); const r2 = dockAction(s, 'blank', 'low'), r3 = dockAction(s, 'flood', null); while (s.mt.jobs.length) sim.run(5);
+    const job = (id) => { sim.set('mt.req', 'start:' + id, null); return wait(sim, (q) => q.mt.hist.some((r) => r.id === id && r.res === 'done'), 1500, 5); };
+    const jobs = ['dockcoat', 'dockprop', 'dockchest', 'iccpref1', 'mgpsanode1', 'mgpsanode2'].map(job);
+    const work = { fc: s.hp.fc, foul: s.f.hull_foul || 0, str: s.f.sw_str_low || 0, ref: s.f.iccp_ref1 || 0, cu: Math.min(...s.hp.mgps.chest.map((c) => c.cu)) };
+    dockAction(s, 'blank', 'high'); dockAction(s, 'blank', 'low'); sim.valve('swHigh', 1); const r4 = dockAction(s, 'flood', null); sim.valve('swHigh', 0); sim.run(1); const r5 = dockAction(s, 'flood', null);
+    const tLow = wait(sim, (q) => dockWater(q) > 1.7, 3600, 10); const tA = wait(sim, (q) => q.dock.level >= DOCK.afloat, 3600, 10); sim.run(120); const fl = { tLow, tA, gate: s.dock.gate, dry: s.hp.dry };
+    const r6 = dockAction(s, 'leave', null);
+    sim.gen(0, 'start'); wait(sim, (q) => q.el.gen[0].phase === 'run' && q.el.gen[0].v > 0.95, 90, 1); sim.set('el.shore.cb', 0, null); sim.run(1); sim.gen(0, 'close'); sim.run(30);
+    sim.valve('swLow', 1); sim.motor('swp1', 'start'); sim.run(60); dockAction(s, 'cw', null); sim.run(30); const sw = { flow: s.sw.flow, p: s.sw.p, gen: s.el.gen[0].cb, shore: s.el.shore.cb };
+    sim.set('hp.on', 1, null); sim.set('hp.mgps.on', 1, null); sim.run(1500); const hp = { e: s.hp.z.map((z) => z.e) };
+    const r7 = dockAction(s, 'leave', null); sim.run(5); const out = { inDock: s.dock.in, inPort: s.env.inPort, blocked: s.mec.blocked.includes('Ship in dry dock') };
+    const pass = Math.abs(a.flow - DOCK.cwFlow) < 3 && a.p > 1.5 && a.blocked && a.dry === 1 && a.shore === 1 && /blanks/.test(r1) && /overhaul/.test(r2) && r3 !== '' && jobs.every((t) => t > 0) && work.fc <= 0.025 && !work.foul && !work.str && !work.ref && work.cu > 39000 && /sea valves/.test(r4) && r5 === '' && tLow > 0 && tLow < 1200 && tA > 0 && fl.gate === 1 && fl.dry === 0 && /shore|dock cooling/.test(r6) && sw.flow > 300 && sw.gen === 1 && sw.shore === 0 && hp.e.every((e) => e < -0.75) && r7 === '' && out.inDock === 0 && out.inPort === 1 && !out.blocked;
+    return { pass: !!pass, obs: `in dock: ${f0(a.flow)} m3/h at ${f2(a.p)} bar from the dock\u2019s supply, engine ${a.blocked ? 'blocked' : 'NOT blocked'}, hull ${a.dry ? 'dry' : 'wet'}, shore ${a.shore ? 'on' : 'off'}; flooding refused: "${r1}", blanks with the valves open: "${r2}", flooding then: ${r3 ? 'refused' : 'ACCEPTED'}, with a sea valve open: "${r4}", then ${r5 === '' ? 'accepted' : 'refused: ' + r5}; work: coating ${f1(work.fc * 100)} %, fouling ${work.foul}, strainer ${work.str}, electrode fault ${work.ref}, anode ${f0(work.cu)} g; low chest under water after ${f0(tLow)} s, afloat after ${f0(tLow + tA)} s with the gate ${fl.gate ? 'open' : 'shut'}; leaving refused: "${r6}"; own sea water ${f0(sw.flow)} m3/h at ${f2(sw.p)} bar, generator ${sw.gen ? 'on' : 'off'}, shore ${sw.shore ? 'on' : 'off'}; hull protection afloat ${hp.e.map((e) => e.toFixed(3)).join(' / ')} V; out of the dock: ${r7 === '' ? 'yes' : r7}, in port ${out.inPort}, engine ${out.blocked ? 'still blocked' : 'free'}` };
   });
 
 // ------------------------------------------------------------------ Table 4-5 operating environment

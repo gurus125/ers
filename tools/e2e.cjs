@@ -377,6 +377,14 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
       return { a, b: document.querySelector('#page').textContent, mode: x.s.gd.mode, set: x.s.gd.set, flushing: x.s.gd.flushing };
     });
     check('gas detection page: BALLAST mode taken, the set point held at 30 and the flushing started from the buttons', /SAMPLING POINTS/.test(gdA.a) && /No.2 WBT \(P\)/.test(gdA.a) && gdA.mode === 'ballast' && gdA.set === 30 && gdA.flushing === 1 && /flushing line/.test(gdA.b), `mode ${gdA.mode}, set ${gdA.set}, flushing ${gdA.flushing}`);
+    const ddA = await ins.evaluate(async () => {
+      const x = ers.sim; x.restore(await (await fetch('ics/dock.json')).text()); x.run(5); ers.ui.go('dock'); await new Promise((r) => setTimeout(r, 400));
+      const a = document.querySelector('#page').textContent, btns = (t) => [...document.querySelectorAll('#page g.btn')].filter((g) => g.textContent.trim() === t);
+      for (const b of btns('FIT / REMOVE BLANK')) b.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      const fl = btns('DOCK MASTER: FLOOD')[0]; if (fl) fl.dispatchEvent(new MouseEvent('click', { bubbles: true })); x.run(600); await new Promise((r) => setTimeout(r, 600));
+      return { a, b: document.querySelector('#page').textContent, blanks: x.s.dock.blanks, fill: x.s.dock.fill, level: x.s.dock.level };
+    });
+    check('dry dock page: both blanks removed and the dock master flooding from the buttons, the level rising', /DOCKING LIST/.test(ddA.a) && /dry on the blocks/.test(ddA.a) && ddA.blanks.high === 0 && ddA.blanks.low === 0 && ddA.fill === 1 && ddA.level > 0.1 && /FLOODING/.test(ddA.b), `blanks ${JSON.stringify(ddA.blanks)}, fill ${ddA.fill}, level ${ddA.level.toFixed(2)}`);
     const frA = await ins.evaluate(async () => {
       const x = ers.sim; x.restore(await (await fetch('ics/sea.json')).text()); x.run(5); ers.ui.go('erfire'); await new Promise((r) => setTimeout(r, 600));
       const a = document.querySelector('#page').textContent, btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.textContent.trim()) && g.classList.contains('btn'));

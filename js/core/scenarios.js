@@ -1811,6 +1811,32 @@ export const SCENARIOS = [
       { text: 'Unit kept running until its own shutdown (not switched off by hand)', pts: 10, maintain: true, check: (s) => !!s.gd.on || !!s.gd.shutdown || s.t > 1800 },
     ],
   },
+  {
+    id: 'undock', title: '69. Undocking day: the electrode renewed, blanks off, the dock flooded, the own sea water back, shore power off, out of the dock', level: 'Operational / Management', ic: 'dock', minutes: 120, allowBlackouts: 1,
+    stcw: 'A-III/1 · operate main and auxiliary machinery and associated control systems · A-III/2 · plan and schedule operations · organise safe maintenance and repair procedures',
+    brief: 'In dry dock, the hull work done but for the forward reference electrode of the hull protection. The dock master floods on your call once the sea chest blanks are off and the sea valves shut; the flooding takes an hour and the gate opens when the water stands level. Get a generator on the board before the sea water pump (a big pump started on the shore supply drops the board), take the own sea water on the low chest, disconnect the dock water, switch the hull protection and the growth prevention on afloat, shore power off, and leave the dock when the tugs come. The board cannot run in parallel with the shore supply: the change-over to the generator is a dead-bus one, and that single black-out is expected.',
+    hints: [
+      'Page "Dry dock": the docking list, the blanks, the dock water, the dock master\'s buttons and the undocking conditions. The electrode is a job with the hull protection off (it is).',
+      'Never start the sea water pump on shore power: start a generator first (its cooling is on the dock water), then open the shore breaker and close the generator.',
+      'The hull protection stays off while the hull is dry; on afloat it needs about 20 minutes to polarise both zones below -0.75 V.',
+    ],
+    setup: (sim) => { const s = sim.s; s.hp.fc = 0.02; delete s.f.hull_foul; delete s.f.prop_foul; delete s.f.sw_str_low; delete s.f.sw_str_high; s.hp.mgps.chest.forEach((c) => { c.cu = 40000; c.al = 15000; }); s.mt.hist.push({ t: 0, c: 0, id: 'dockvalves', res: 'done', found: [] }); },
+    events: [
+      { at: 120, run: msg('Dock master: flooding on your call once your sea chest blanks are off and your sea valves are shut - I open the gate when the water inside is level. The tugs come at two hours.') },
+      { at: 5400, run: msg('Dock master: tugs alongside in half an hour - be ready to leave.') },
+    ],
+    tasks: [
+      { text: 'Forward reference electrode renewed (job) before the flooding', pts: 10, from: 0, within: 7200, check: (s) => !s.f.iccp_ref1 && s.dock.level < 0.05 },
+      { text: 'Blanks off and sea valves shut, flooding started within 40 minutes', pts: 15, from: 0, within: 2400, check: (s) => s.dock.fill > 0 || s.dock.level > 0.02 },
+      { text: 'Dock flooded: ship afloat, gate open', pts: 15, from: 0, within: 7200, check: (s) => s.dock.level >= 0.98 && !!s.dock.gate },
+      { text: 'Own sea water on the low chest with a pump, the dock water disconnected', pts: 15, from: 0, within: 7200, check: (s) => s.sw.flow > 300 && (!!s.m.swp1.on || !!s.m.swp2.on) && !s.dock.cw && (!!s.v.swLow || !!s.v.swHigh) },
+      { text: 'Hull protection and growth prevention on afloat, both zones below -0.75 V', pts: 15, from: 0, within: 7200, check: (s) => !!s.hp.on && !!s.hp.mgps.on && !s.hp.dry && s.hp.z.every((z) => z.e < -0.75) },
+      { text: 'Shore power off with a generator on the board', pts: 10, from: 0, within: 7200, check: (s) => !s.el.shore.cb && s.el.gen.some((g) => g.cb) },
+      { text: 'Ship out of the dock within two hours', pts: 10, from: 0, within: 7200, check: (s) => !s.dock.in && !!s.dock.undocked },
+      { text: 'A sea water pump never started on the shore supply', pts: 5, maintain: true, check: (s) => !(s.el.shore.cb && (s.m.swp1.on || s.m.swp2.on)) },
+      { text: 'Hull protection never on with the hull dry', pts: 5, maintain: true, check: (s) => !(s.hp.on && s.hp.dry) },
+    ],
+  },
 ];
 
 const cmpGood = (s, i) => { const c = s.air.c[i]; return !!c.ld && c.tOn > 120 && c.pI > 4 && c.pI < 6 && c.tHp < 185 && c.tHp > 120; };
@@ -1859,7 +1885,8 @@ export class ScenarioEngine {
       if (k.check(s)) { st.done[i] = t; this.sim.log(`SCORE  Objective achieved: ${k.text}`, 'score'); }
     });
     // penalties
-    if (s.el.boCount > st.bo0 + st.pen.blackout) st.pen.blackout = s.el.boCount - st.bo0;
+    const boAllow = sc.allowBlackouts || 0;                                               // a dead-bus change-over the exercise expects (shore to generator)
+    if (s.el.boCount > st.bo0 + st.pen.blackout + boAllow) st.pen.blackout = s.el.boCount - st.bo0 - boAllow;
     if (s.mec.sd && !st.sd) st.pen.sd++; st.sd = s.mec.sd;
     if (s.mec.sld && !st.sld) st.pen.sld++; st.sld = s.mec.sld;
     if (t > sc.minutes * 60) this.finish();

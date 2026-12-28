@@ -4,6 +4,7 @@
 import { levelAtCutOut } from '../js/models/domestic.js';
 import { takeReadings as hpReadings } from '../js/models/hullprot.js';
 import { gasDetAction } from '../js/models/gasdet.js';
+import { dockAction } from '../js/models/dock.js';
 import { readFileSync } from 'node:fs';
 import { Sim } from '../js/core/sim.js';
 import { SCENARIOS, ScenarioEngine } from '../js/core/scenarios.js';
@@ -588,6 +589,15 @@ const PLAYS = {
     wait(act('GD-LEL'), 2400, 5); sim.run(30); report('gd_leak_w2p'); gasDetAction(s, 'deckvent', 'w2p'); sim.log('ACTION Deck asked to ventilate No.2 WBT (P)', 'action');
     wait(act('GD-CAB'), 1800, 5); sim.run(30); report('gd_cab'); gasDetAction(s, 'portable', 'w2p'); sim.log('ACTION Portable instrument reading of No.2 WBT (P) requested', 'action'); wait((x) => !!x.gd.portable.res, 300, 5);
     job('gdcab'); wait((x) => x.gd.lel.cab < 25, 600, 5); gasDetAction(s, 'on', null); sim.log('ACTION Gas detection unit ON', 'action');
+  },
+  undock({ sim, at, wait, report }) {
+    const s = sim.s, job = (id) => { sim.set('mt.req', 'start:' + id, null); wait((x) => x.mt.hist.some((r) => r.id === id && r.res === 'done'), 1500, 5); };
+    at(60); job('iccpref1'); dockAction(s, 'blank', 'high'); dockAction(s, 'blank', 'low'); sim.log('ACTION Sea chest blanks removed', 'action'); sim.valve('swHigh', 0); sim.valve('swLow', 0);
+    dockAction(s, 'flood', null); sim.log('ACTION Dock master asked to flood the dock', 'action'); wait((x) => x.dock.level >= 0.98 && x.dock.gate, 4200, 10);
+    sim.gen(0, 'start'); wait((x) => x.el.gen[0].phase === 'run' && x.el.gen[0].v > 0.95, 90, 1); sim.set('el.shore.cb', 0, 'Shore connection breaker OPEN'); sim.run(2); sim.gen(0, 'close'); sim.run(30);
+    sim.valve('swLow', 1); sim.motor('swp1', 'start'); sim.run(60); dockAction(s, 'cw', null); sim.log('ACTION Dock cooling water disconnected', 'action'); sim.run(30);
+    sim.set('hp.on', 1, 'ICCP system ON'); sim.set('hp.mgps.on', 1, 'MGPS ON'); wait((x) => x.hp.z.every((z) => z.e < -0.75), 2400, 10);
+    dockAction(s, 'leave', null); sim.log('ACTION Ship out of the dock', 'action');
   },
   btarr({ sim, at, wait, report }) {
     const s = sim.s, done = (j) => (x) => x.mt.hist.some((r) => r.id === j && r.res === 'done');

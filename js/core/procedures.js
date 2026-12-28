@@ -11,6 +11,22 @@ export function until(sim, cond, timeout, chunk = 1) {
 }
 
 export const STAGES = {
+  /** Dead ship in dry dock: shore power on the board, the hull dry, the sea chests blanked, the dock's cooling water on the sea water main. */
+  dock(sim) {
+    const s = sim.s;
+    Object.assign(s.dock, { in: 1, level: 0, fill: 0, blanks: { high: 1, low: 1 }, cw: 1, gate: 0, flooded: 0, undocked: 0, wet: 0 });
+    s.env.inPort = 1; s.hp.on = 0; s.hp.mgps.on = 0;
+    for (const id of Object.keys(s.chy.v)) s.chy.v[id] = 0;                                   // discharged for the docking
+    s.hp.fc = 0.09; s.f.hull_foul = 0.4; s.f.prop_foul = 0.3; s.f.sw_str_low = 0.5; s.f.sw_str_high = 0.3;   // the work the dock is for
+    s.f.iccp_ref1 = 1; s.hp.mgps.chest[0].cu = 2500; s.hp.mgps.chest[1].cu = 3000;
+    sim.set('el.shore.avail', 1, 'Shore power cable connected'); sim.set('el.shore.cb', 1, 'Shore connection breaker closed'); sim.run(5);
+    sim.edg('auto'); sim.valve('swOvb', 1); sim.valve('swHigh', 0); sim.valve('swLow', 0); sim.run(5);
+    for (const id of ['ltp1', 'erf1', 'hwcp']) { sim.motor(id, 'start'); sim.run(20); }                 // one at a time on the shore supply
+    sim.set('dw.sel', 1, 'Hydrophore: pump 1 duty, pump 2 stand-by'); sim.set('dw.uv', 1, 'Fresh water steriliser ON'); sim.run(30);
+    sim.set('air.auto1', 1, 'No.1 air compressor AUTO'); sim.valve('airRec2Out', 1); sim.valve('airDg', 1);
+    sim.run(900);
+    s.name = 'In dry dock - shore power, hull work in progress';
+  },
   /** Dead ship -> one generator on the board, basic services running. */
   power(sim) {
     const s = sim.s;

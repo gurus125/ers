@@ -48,6 +48,7 @@ import { initMop, stepMop, upgradeMop } from '../models/mop.js';
 import { initEcs, stepEcs, upgradeEcs } from '../models/ecs.js';
 import { initHullProt, stepHullProt, upgradeHullProt } from '../models/hullprot.js';
 import { initGasDet, stepGasDet, upgradeGasDet } from '../models/gasdet.js';
+import { initDock, stepDock, upgradeDock } from '../models/dock.js';
 import { initThruster, stepThruster, upgradeThruster, thrusterBlock } from '../models/thruster.js';
 import { initWaterMist, stepWaterMist, upgradeWaterMist } from '../models/watermist.js';
 import { initInsul, stepInsul } from '../models/insul.js';
@@ -79,7 +80,7 @@ export function coldState() {
   s.al = initAlarms(); initWatch(s);
   s.me = initME(); s.mec = initMEC(); s.ship = initShip(); s.el = initEL(); s.el.edg.auto = 0; initEmGen(s); initMotorStart(s);
   initSteam(s); initAux(s); initOws(s); initWaste(s); initCooling(s); initLube(s); initFuel(s); initAir(s); initPTO(s); initHull(s); initEmission(s); initInertGas(s); initCargoHyd(s); initFoam(s); initThruster(s); initWaterMist(s); initInsul(s); initHvac(s); initDomestic(s); initProvision(s); initVoyage(s); initMaint(s); initChem(s); initOrb(s);
-  initDgAux(s); initDgFuel(s); initMop(s); initEcs(s); initHullProt(s); initGasDet(s);
+  initDgAux(s); initDgFuel(s); initMop(s); initEcs(s); initHullProt(s); initGasDet(s); initDock(s);
   s.hps = newHps();
   initShaft(s);
   initFiremain(s);
@@ -121,6 +122,7 @@ export class Sim {
     stepSteam(s, dt, this.log);
     stepFiremain(s, dt);
     stepFoam(s, dt, this.log);
+    stepDock(s, dt, this.log);
     stepHullProt(s, dt, this.log);
     stepGasDet(s, dt, this.log);
     stepWaterMist(s, dt, this.log);
@@ -344,7 +346,7 @@ export class Sim {
     upgradeDgFuel(s);
     upgradeMop(s);
     upgradeEcs(s);
-    upgradeHullProt(s); upgradeGasDet(s);
+    upgradeHullProt(s); upgradeGasDet(s); upgradeDock(s);
     if (!s.watch) initWatch(s);
     if (s.al.test === undefined) { s.al.test = ''; s.al.testT = 0; s.al.tests = 0; }
     upgradeEL(s.el); upgradeMEC(s.mec);

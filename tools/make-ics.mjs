@@ -36,3 +36,4 @@ preheated(); save('power', 'In port - one generator running', 7 * 3600);
 STAGES.steam(sim); STAGES.auxiliaries(sim); preheated(); save('inport', 'In port - plant warm', 9 * 3600);
 STAGES.standby(sim); preheated(); save('standby', 'Stand-by for departure', 10 * 3600);
 STAGES.sea(sim); sim.run(2400); preheated(); save('sea', 'Full away at sea', 14 * 3600);
+const dk = new Sim(); STAGES.dock(dk); { const keep = sim.s; sim.s = dk.s; save('dock', 'In dry dock - shore power, hull work in progress', 8 * 3600); sim.s = keep; }

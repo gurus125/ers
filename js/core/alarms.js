@@ -428,14 +428,15 @@ def('WATCH-DM', 'DEAD MAN ALARM - engineer in the engine room does not respond',
 // ---- hull protection and gas detection ----
 for (const k of [0, 1]) {
   const Z = ['FWD', 'AFT'][k], z = (s) => (s.hp ? s.hp.z[k] : null);
-  def(`HP-${Z}-UNDER`, `ICCP ${Z.toLowerCase()} zone: hull potential more positive than -0.75 V - under-protection`, 'AUX', (s) => (z(s) ? z(s).e : -0.85), 'hi', HP.eUnder, 600, (s) => !s.hp || !s.hp.on);
+  def(`HP-${Z}-UNDER`, `ICCP ${Z.toLowerCase()} zone: hull potential more positive than -0.75 V - under-protection`, 'AUX', (s) => (z(s) ? z(s).e : -0.85), 'hi', HP.eUnder, 600, (s) => !s.hp || !s.hp.on || !!s.hp.dry);
   def(`HP-${Z}-OVER`, `ICCP ${Z.toLowerCase()} zone: hull potential more negative than -1.10 V - over-protection`, 'AUX', (s) => (z(s) ? -z(s).e : 0.85), 'hi', -HP.eOver, 60);
-  def(`HP-${Z}-REF`, `ICCP ${Z.toLowerCase()} zone: controlling reference electrode failed - output regulated to zero`, 'AUX', (s) => (z(s) && !z(s).refOk[z(s).ctl] ? 1 : 0), 'on', 1, 5);
-  def(`HP-${Z}-TR`, `ICCP ${Z.toLowerCase()} zone: rectifier failure`, 'AUX', (s) => (z(s) && !z(s).trOk ? 1 : 0), 'on', 1, 5);
-  def(`HP-${Z}-ANODE`, `ICCP ${Z.toLowerCase()} zone: anode failure`, 'AUX', (s) => (z(s) && z(s).anodes.some((a) => !a) ? 1 : 0), 'on', 1, 5);
+  def(`HP-${Z}-REF`, `ICCP ${Z.toLowerCase()} zone: controlling reference electrode failed - output regulated to zero`, 'AUX', (s) => (z(s) && !z(s).refOk[z(s).ctl] ? 1 : 0), 'on', 1, 5, (s) => !s.hp || !s.hp.on);
+  def(`HP-${Z}-TR`, `ICCP ${Z.toLowerCase()} zone: rectifier failure`, 'AUX', (s) => (z(s) && !z(s).trOk ? 1 : 0), 'on', 1, 5, (s) => !s.hp || !s.hp.on);
+  def(`HP-${Z}-ANODE`, `ICCP ${Z.toLowerCase()} zone: anode failure`, 'AUX', (s) => (z(s) && z(s).anodes.some((a) => !a) ? 1 : 0), 'on', 1, 5, (s) => !s.hp || !s.hp.on);
   def(`HP-${Z}-LIM`, `ICCP ${Z.toLowerCase()} zone: output at its voltage limit - current short (fresh water?)`, 'AUX', (s) => (z(s) && z(s).lim && z(s).e > HP.eSet + 0.03 ? 1 : 0), 'on', 1, 300);
 }
-def('HP-PROP', 'ICCP: propeller without protection (shaft earthing device)', 'AUX', (s) => (s.hp ? -s.hp.eProp : 0.85), 'lo', -HP.eUnder, 600, (s) => !s.hp || !s.hp.on);
+def('HP-PROP', 'ICCP: propeller without protection (shaft earthing device)', 'AUX', (s) => (s.hp ? -s.hp.eProp : 0.85), 'lo', -HP.eUnder, 600, (s) => !s.hp || !s.hp.on || !!s.hp.dry);
+def('DOCK-WATER', 'Dry dock: water into the engine room through the sea valves open for overhaul', 'AUX', (s) => (s.dock && s.dock.wet > 0.05 ? 1 : 0), 'on', 1, 0);
 def('MGPS-LOW', 'MGPS: copper dosing of the sea chest in use below 1 ppb', 'AUX', (s) => { if (!s.hp || !s.hp.mgps.on) return 9; const u = s.hp.mgps.chest.filter((c) => c.inUse); return u.length ? Math.min(...u.map((c) => c.ppb)) : 9; }, 'lo', 1.0, 120, (s) => !s.hp || !s.hp.mgps.on);
 def('MGPS-ANODE', 'MGPS: anode consumed - renew (below 10 %)', 'AUX', (s) => (s.hp ? Math.min(...s.hp.mgps.chest.map((c) => Math.min(c.cu / HP.mgps.cuMass, c.al / HP.mgps.alMass))) : 1), 'lo', HP.mgps.lifeAl, 60);
 def('GD-LEL', 'Gas detection: flammable vapour in a ballast tank or void space above the set point', 'AUX', (s) => (s.gd ? gasDetMax(s).lel - s.gd.set : -99), 'hi', 0, 0);

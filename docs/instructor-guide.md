@@ -2247,7 +2247,38 @@
 - Vapour in the cabinet shuts the unit down and the restart is refused until the leak is sealed (job "find and seal the sample leak"); out of service for 30 minutes brings the alarm to monitor with portable instruments.
 - The cracked bulkhead is sealed with the tank empty and gas-freed (job) - report the malfunction.
 
-## Guided procedures (51)
+### 69. Undocking day: the electrode renewed, blanks off, the dock flooded, the own sea water back, shore power off, out of the dock
+
+| | |
+|---|---|
+| Level | Operational / Management |
+| STCW / model course | A-III/1 · operate main and auxiliary machinery and associated control systems · A-III/2 · plan and schedule operations · organise safe maintenance and repair procedures |
+| Initial condition | In dry dock - shore power, hull work in progress |
+| Time allowed | 120 min (simulated) |
+
+**Briefing.** In dry dock, the hull work done but for the forward reference electrode of the hull protection. The dock master floods on your call once the sea chest blanks are off and the sea valves shut; the flooding takes an hour and the gate opens when the water stands level. Get a generator on the board before the sea water pump (a big pump started on the shore supply drops the board), take the own sea water on the low chest, disconnect the dock water, switch the hull protection and the growth prevention on afloat, shore power off, and leave the dock when the tugs come. The board cannot run in parallel with the shore supply: the change-over to the generator is a dead-bus one, and that single black-out is expected.
+
+**Programmed events** at 2:00, 90:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Forward reference electrode renewed (job) before the flooding | 10 | within 120:00 of the start |
+| Blanks off and sea valves shut, flooding started within 40 minutes | 15 | within 40:00 of the start |
+| Dock flooded: ship afloat, gate open | 15 | within 120:00 of the start |
+| Own sea water on the low chest with a pump, the dock water disconnected | 15 | within 120:00 of the start |
+| Hull protection and growth prevention on afloat, both zones below -0.75 V | 15 | within 120:00 of the start |
+| Shore power off with a generator on the board | 10 | within 120:00 of the start |
+| Ship out of the dock within two hours | 10 | within 120:00 of the start |
+| A sea water pump never started on the shore supply | 5 | maintain |
+| Hull protection never on with the hull dry | 5 | maintain |
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Dry dock": the docking list, the blanks, the dock water, the dock master's buttons and the undocking conditions. The electrode is a job with the hull protection off (it is).
+- Never start the sea water pump on shore power: start a generator first (its cooling is on the dock water), then open the shore breaker and close the generator.
+- The hull protection stays off while the hull is dry; on afloat it needs about 20 minutes to polarise both zones below -0.75 V.
+
+## Guided procedures (52)
 
 For the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. Procedures that begin from a situation (water in the bilges, a bunker barge alongside, a black-out, a scavenge fire) set it when the initial condition is loaded with the button on their page; the two emergencies can so be practised by a trainee alone, as often as needed, before they are met in a scored exercise. A procedure followed is noted in the event log (`GUIDE`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.
 
@@ -2956,6 +2987,20 @@ From the initial condition *Full away at sea*, with this situation set when it i
 6. Every space read again since the flush, alarm set point at 30 % LEL or lower
 7. No zone of the cathodic protection beyond -1.10 V *(to hold throughout)*
 
+### Undocking: from the dry dock to the harbour
+
+From the initial condition *In dry dock - shore power, hull work in progress*, with this situation set when it is loaded from the page of the procedure: In dry dock, the hull work done except the forward reference electrode of the hull protection; the sea chests blanked, the dock’s cooling water on the sea water main, shore power on the board. The order of an undocking: the docking list complete and the last work closed; the sea chest blanks off and the sea valves shut; the dock master floods the dock (about an hour) and opens the gate when the water inside stands level with the harbour; a generator on the board before any big pump, because the shore supply cannot start one; the own sea water back on the low chest, the dock water disconnected; the hull protection and the growth prevention on once the hull is in the water; shore power off; out of the dock with the tugs.
+
+1. Docking list complete: forward reference electrode renewed (job), the rest done
+2. Sea chest blanks removed, sea valves shut
+3. Dock flooded: ship afloat, gate open
+4. A generator on the board, shore power off
+5. Own sea water on the low chest with a pump, the dock water disconnected
+6. Hull protection and growth prevention on, both zones polarising
+7. Ship out of the dock
+8. No sea water pump on the shore supply *(to hold throughout)*
+9. Hull protection off while the hull is dry *(to hold throughout)*
+
 ## Malfunction library (558)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
@@ -3588,7 +3633,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 | Provision Rooms Defrost Heaters: overload trip | on/off |  |
 
-## Alarm list (512)
+## Alarm list (513)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -4006,6 +4051,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | HP-AFT-ANODE | ICCP aft zone: anode failure | status | 5 |
 | HP-AFT-LIM | ICCP aft zone: output at its voltage limit - current short (fresh water?) | status | 300 |
 | HP-PROP | ICCP: propeller without protection (shaft earthing device) | < 0.75 | 600 |
+| DOCK-WATER | Dry dock: water into the engine room through the sea valves open for overhaul | status | 0 |
 | MGPS-LOW | MGPS: copper dosing of the sea chest in use below 1 ppb | < 1 | 120 |
 | MGPS-ANODE | MGPS: anode consumed - renew (below 10 %) | < 0.1 | 60 |
 | GD-LEL | Gas detection: flammable vapour in a ballast tank or void space above the set point | > 0 | 0 |

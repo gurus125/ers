@@ -7,7 +7,7 @@ import { ALARMS } from '../js/core/alarms.js';
 import { GUIDES } from '../js/core/guided.js';
 
 const IC = {};
-for (const k of ['cold', 'power', 'inport', 'standby', 'sea']) IC[k] = JSON.parse(readFileSync(new URL(`../ics/${k}.json`, import.meta.url), 'utf8')).name;
+for (const k of ['cold', 'power', 'inport', 'standby', 'sea', 'dock']) IC[k] = JSON.parse(readFileSync(new URL(`../ics/${k}.json`, import.meta.url), 'utf8')).name;
 const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2, '0')}`;
 const o = [];
 o.push(`# Instructor Guide
