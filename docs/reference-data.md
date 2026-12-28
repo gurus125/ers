@@ -264,7 +264,7 @@ Simulator at five loads (`node tools/reference.mjs`; the sets share the load equ
 | Exhaust gas after the turbocharger °C | 220 | 250 | 279 | 291 | 310 | 305 to 385 |
 | Charge air pressure bar | 0.51 | 1.12 | 1.75 | 2.01 | 2.44 | 2.2 to 2.7 |
 | Charge air temperature °C | 44 | 47 | 49 | 50 | 52 | 35 to 55 |
-| Heat to the cooling water kW | 175 | 308 | 423 | 482 | 578 | coolers 901 kW at 100 % |
+| Heat to the cooling water kW | 175 | 308 | 422 | 482 | 578 | coolers 901 kW at 100 % |
 <!-- /table:gen -->
 
 - **Heat to the cooling water.** The publication gives the capacities of the coolers (cylinder
@@ -317,6 +317,25 @@ regulating valve at 5 bar, the preheater element of 15 kW, the readiness limit o
 the opening bands of the wax elements, the cooler UA values, the time constants of the
 malfunctions. The nozzle cooling, fuel pressure and turbocharger oil pressure channels of the
 publication are still not modelled.
+
+### Fuel, nozzle cooling, turbocharger and bearings of the generator engines (1.55.0)
+
+From the publication's table of operating data and set points, now used by `js/models/dgfuel.js`:
+fuel oil pressure after the filter 5–8 bar on MDO and 5–16 bar on HFO (the HFO pressure set to the
+preheating temperature so that the hot fuel does not gasify), alarm 4 bar; the leakage alarm as a
+level switch; nozzle cooling oil at the engine inlet 3–5 bar, alarm 2.0 (a system of engines
+burning heavy fuel); lubricating oil at the turbocharger inlet 1.3–2.2 bar, alarm 1.0; main
+bearing temperatures 75–85 °C, alarm 95; exhaust gas before the turbocharger 440–490 °C at full
+load, alarm 550 (the second stage at 600 not modelled). From its descriptions: the nozzles of
+engines on heavy fuel are temperature-controlled by a circuit of the engine's lubricating oil,
+cool enough at high load against carbon trumpets and warm enough at low load against cold
+corrosion; the clean leak oil of pumps, valves and pipes goes through a leakage alarm unit with a
+float switch, heated by the supply, into a clean leak fuel tank from which it is pumped to the
+service tank and reused without separation, the hot-box waste to the sludge tank. *Typical*
+values: the generator diesel oil pump of 5.5 bar, the filter drop and its alarm at 1 bar, the
+nozzle tip temperatures, the turbocharger bearing and speed, the fouling and cleaning times.
+Still not taken over: the HT and LT cooling water pressure alarms at 0.4 bar above the static head
+and the starting air inlet alarm at 7 bar (the simulator holds its start interlock at 9 bar).
 
 ## 7. Cylinder lubrication and cylinder condition (1.14.0)
 

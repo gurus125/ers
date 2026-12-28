@@ -275,12 +275,13 @@ export function stepEL(s, dt, log = () => {}) {
   for (let i = 0; i < 3; i++) {
     const g = el.gen[i], k = i + 1;
     if (f['dg_trip' + k] && g.phase !== 'stop' && g.phase !== 'trip') { g.trip = 'Engine shut-down (fault)'; }
+    const fuelOkI = fuelOk && (!s.dgf || !!s.dgf.g[i].ok);      // fuel at this engine (dgfuel.js): starved below 0.3 bar after its filter
     let rackCmd = 0;
     switch (g.phase) {
       case 'start':
         g.t += dt;
         if (g.t < 2.5) g.n = Math.min(g.n + 0.12 * dt, 0.3);
-        else if (f['dg_nostart' + k] || !fuelOk) { if (g.t > 8) { g.trip = 'Start failure'; } }
+        else if (f['dg_nostart' + k] || !fuelOkI) { if (g.t > 8) { g.trip = 'Start failure'; } }
         else { g.phase = 'run'; g.t = 0; }
         break;
       case 'run': case 'cool': {
@@ -291,9 +292,10 @@ export function stepEL(s, dt, log = () => {}) {
       }
       default: break;
     }
-    if (!fuelOk && g.phase !== 'stop') rackCmd = 0;
+    if (!fuelOkI && g.phase !== 'stop') rackCmd = 0;
     if (g.phase === 'stop' || g.phase === 'trip') rackCmd = 0;
     rackCmd *= 1 - 0.5 * (f['dg_fuel' + k] || 0);             // fuel rack / injection fault limits power
+    if (s.dgf) rackCmd *= s.dgf.g[i].lim;                       // fuel pressure short after the filter: the injection pumps cannot fill (dgfuel.js)
     g.rack = lag(g.rack, rackCmd, 0.12, dt);
     g.boost = lag(g.boost, g.rack, 2.5, dt);                  // charge air pressure follows load
     g.pm = Math.min(g.rack, g.boost + 0.45);                  // smoke-limited torque
@@ -411,7 +413,7 @@ export function stepEL(s, dt, log = () => {}) {
       if (g.tHt > DGE.htSd) g.trip = 'HT cooling water temperature high';
       if (g.tLo > DGE.loTSd) g.trip = 'LO temperature high';
       if (g.pLo < DGE.loSd && g.n > 0.8) { g.loT += dt; if (g.loT > 4) g.trip = 'LO pressure low'; } else g.loT = 0;
-      if (g.n < 0.3 && !g.cb && g.phase === 'run') { g.stT = (g.stT || 0) + dt; if (g.stT > 6) { g.trip = fuelOk ? 'Engine stalled' : 'Fuel starvation'; g.stT = 0; } } else g.stT = 0;
+      if (g.n < 0.3 && !g.cb && g.phase === 'run') { g.stT = (g.stT || 0) + dt; if (g.stT > 6) { g.trip = fuelOk && (!s.dgf || !!s.dgf.g[i].ok) ? 'Engine stalled' : 'Fuel starvation'; g.stT = 0; } } else g.stT = 0;
     }
     // breaker protections
     if (g.cb) {

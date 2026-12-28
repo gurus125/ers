@@ -2102,7 +2102,36 @@
 - Cooling water temperature of DG1 rising with its thermostat stuck: set the power management to a minimum of two generators (so that it does not stop the second set again as surplus), start the stand-by set, let it synchronise and share the load, then stop DG1 before its automatic stop at 95 °C.
 - A black-out at sea is the worst outcome: never leave the only set on the board to trip.
 
-## Guided procedures (47)
+### 64. Generator engines on heavy fuel: a clogging fuel filter, a turbocharger short of oil and a hot main bearing
+
+| | |
+|---|---|
+| Level | Operational / Management |
+| STCW / model course | A-III/1 · operate main and auxiliary machinery and associated control systems · maintain a safe engineering watch · A-III/2 · detect and identify the cause of machinery malfunctions and correct faults |
+| Initial condition | Full away at sea |
+| Time allowed | 60 min (simulated) |
+
+**Briefing.** At sea with the generators changed over to heavy fuel from the main engine's circulation loop. During the watch the duplex fuel filter of the running set clogs, then its turbocharger runs short of oil, and the set that takes over develops a hot main bearing. Read the published channels, act before the automatic stops and keep the switchboard alive.
+
+**Programmed events** at 10:00, 25:00, 26:00, 40:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| DG1 fuel filter changed over on its alarm, the pressure after the filter back above 5 bar | 15 | within 30:00 of 10:00 |
+| Second set on the switchboard within 8 minutes of the DG1 turbocharger oil alarm | 15 | within 8:00 of 25:00 |
+| DG1 stopped by the engineer before the turbocharger bearing failed | 20 | within 25:00 of 25:00 |
+| The set with the hot main bearing stopped on its bearing alarm, without an oil mist stop, another set on the board | 20 | within 20:00 of 40:00 |
+| No black-out | 20 | maintain |
+| No automatic stop of a generator engine | 10 | maintain |
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Generator engines: fuel, nozzle cooling, turbocharger, bearings". Fuel filter differential pressure alarm at 1.0 bar: change over to the clean side before the pressure after the filter reaches the alarm at 4 bar, where the injection pumps go short and the set cannot carry its load. Change the elements afterwards, one side at a time.
+- Turbocharger oil pressure low (alarm 1.0 bar): the bearing warms within minutes (alarm 110 °C) and fails at 130 °C. Start the stand-by set, let the power management share the load, stop the set and clean the orifice under a permit.
+- Main bearing temperature alarm (95 °C) comes minutes before the oil mist. Second set on the board first, then take the load off and stop; the crankcase is opened only after it has cooled.
+- Never leave the only set on the switchboard to trip: a second set on the board before every stop, with the power management held at a minimum of two generators so that it does not stop the second set again as surplus.
+
+## Guided procedures (48)
 
 For the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. Procedures that begin from a situation (water in the bilges, a bunker barge alongside, a black-out, a scavenge fire) set it when the initial condition is loaded with the button on their page; the two emergencies can so be practised by a trainee alone, as often as needed, before they are met in a scored exercise. A procedure followed is noted in the event log (`GUIDE`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.
 
@@ -2764,7 +2793,18 @@ From the initial condition *In port - plant warm*, with this situation set when 
 7. Control position REMOTE and the set in AUTO: ready as stand-by
 8. No start without pre-lubrication pressure *(to hold throughout)*
 
-## Malfunction library (491)
+### Generator engine on heavy fuel: duplex fuel filter change-over, the elements and the clean leak fuel
+
+From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: At sea on heavy fuel from the circulation loop. The duplex fuel filter of DG1 has collected dirt on its side A: the differential pressure stands near the alarm. The clean leak fuel tank is at 85 %. A duplex filter is changed over before the pressure after it reaches the alarm; the dirty side is then opened and its elements changed with the engine running on the other side. The clean leak fuel collected from the pumps and pipes goes back to the service tank without separation.
+
+1. Duplex fuel filter of DG1 changed over to the clean side B
+2. Pressure after the filter back above 6 bar, differential pressure below 0.5 bar
+3. Elements of the dirty side changed with the set running (job on the maintenance page)
+4. Transfer of the clean leak fuel to the diesel oil service tank started
+5. Clean leak fuel tank below 20 %, transfer stopped again
+6. Fuel pressure after the filter never below its alarm of 4 bar *(to hold throughout)*
+
+## Malfunction library (508)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -2990,6 +3030,11 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | DG1: bearing running hot (oil mist rising) | variable | Oil mist in the crankcase rising, automatic stop at the alarm; do not open the crankcase before it has cooled; renew the bearing |
 | DG1: high-pressure fuel pipe cracked (leakage) | variable | Fuel leakage alarm from the leak-off tank of the injection pipes: renew the pipe, drain the tank |
 | DG1: fuel in the lubricating oil (leaking fuel pump) | variable | Sump level rising, LO pressure falling with the thinner oil, an oil sample smells of fuel; renew the oil and the fuel pump seal |
+| DG1: duplex fuel filter clogging | variable | Differential pressure rising, fuel pressure after the filter falling towards the alarm at 4 bar, the set short of fuel at high load: change over, change the elements |
+| DG1: nozzle cooling oil orifices choked | variable | Nozzle cooling oil pressure low; at high load the nozzle tips run hot and grow carbon trumpets - exhaust temperatures and consumption creep up. Clean the orifices; renew the nozzles if trumpets have formed |
+| DG1: nozzle cooling thermostat stuck open | variable | Nozzle tips cold at low load: cold corrosion of the tips over the hours; renew the thermostatic element |
+| DG1: turbocharger oil supply orifice choked | variable | Turbocharger oil pressure low alarm, bearing temperature rising: take the load off and stop before the bearing fails; clean the orifice |
+| DG1: turbocharger turbine fouled | variable | Exhaust before the turbocharger high, charge air pressure low, exhaust temperatures up: dry-clean the turbine on load |
 | DG2: engine shut-down | on/off |  |
 | DG2: start failure | on/off |  |
 | DG2: fuel rack sticking / power limited | variable |  |
@@ -3008,6 +3053,11 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | DG2: bearing running hot (oil mist rising) | variable | Oil mist in the crankcase rising, automatic stop at the alarm; do not open the crankcase before it has cooled; renew the bearing |
 | DG2: high-pressure fuel pipe cracked (leakage) | variable | Fuel leakage alarm from the leak-off tank of the injection pipes: renew the pipe, drain the tank |
 | DG2: fuel in the lubricating oil (leaking fuel pump) | variable | Sump level rising, LO pressure falling with the thinner oil, an oil sample smells of fuel; renew the oil and the fuel pump seal |
+| DG2: duplex fuel filter clogging | variable | Differential pressure rising, fuel pressure after the filter falling towards the alarm at 4 bar, the set short of fuel at high load: change over, change the elements |
+| DG2: nozzle cooling oil orifices choked | variable | Nozzle cooling oil pressure low; at high load the nozzle tips run hot and grow carbon trumpets - exhaust temperatures and consumption creep up. Clean the orifices; renew the nozzles if trumpets have formed |
+| DG2: nozzle cooling thermostat stuck open | variable | Nozzle tips cold at low load: cold corrosion of the tips over the hours; renew the thermostatic element |
+| DG2: turbocharger oil supply orifice choked | variable | Turbocharger oil pressure low alarm, bearing temperature rising: take the load off and stop before the bearing fails; clean the orifice |
+| DG2: turbocharger turbine fouled | variable | Exhaust before the turbocharger high, charge air pressure low, exhaust temperatures up: dry-clean the turbine on load |
 | DG3: engine shut-down | on/off |  |
 | DG3: start failure | on/off |  |
 | DG3: fuel rack sticking / power limited | variable |  |
@@ -3026,6 +3076,12 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | DG3: bearing running hot (oil mist rising) | variable | Oil mist in the crankcase rising, automatic stop at the alarm; do not open the crankcase before it has cooled; renew the bearing |
 | DG3: high-pressure fuel pipe cracked (leakage) | variable | Fuel leakage alarm from the leak-off tank of the injection pipes: renew the pipe, drain the tank |
 | DG3: fuel in the lubricating oil (leaking fuel pump) | variable | Sump level rising, LO pressure falling with the thinner oil, an oil sample smells of fuel; renew the oil and the fuel pump seal |
+| DG3: duplex fuel filter clogging | variable | Differential pressure rising, fuel pressure after the filter falling towards the alarm at 4 bar, the set short of fuel at high load: change over, change the elements |
+| DG3: nozzle cooling oil orifices choked | variable | Nozzle cooling oil pressure low; at high load the nozzle tips run hot and grow carbon trumpets - exhaust temperatures and consumption creep up. Clean the orifices; renew the nozzles if trumpets have formed |
+| DG3: nozzle cooling thermostat stuck open | variable | Nozzle tips cold at low load: cold corrosion of the tips over the hours; renew the thermostatic element |
+| DG3: turbocharger oil supply orifice choked | variable | Turbocharger oil pressure low alarm, bearing temperature rising: take the load off and stop before the bearing fails; clean the orifice |
+| DG3: turbocharger turbine fouled | variable | Exhaust before the turbocharger high, charge air pressure low, exhaust temperatures up: dry-clean the turbine on load |
+| Generator diesel oil pump worn (pressure falling) | variable | Fuel pressure after the filters of all sets on MDO falling; overhaul the pump |
 | Fuel supply to generators interrupted (black-out) | on/off |  |
 | Emergency generator: starter motor defective | on/off | The battery starter does not turn the engine: start failure after three attempts. The hydraulic starter still works |
 | Emergency generator: starting battery aged | variable | Voltage normal on the charger. While cranking it collapses and the engine turns slowly or not at all; found only by a test start |
@@ -3252,6 +3308,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | DG1 Jacket Water Preheater: overload trip | on/off |  |
 | DG2 Jacket Water Preheater: overload trip | on/off |  |
 | DG3 Jacket Water Preheater: overload trip | on/off |  |
+| Generator Diesel Oil Pump: overload trip | on/off |  |
 | No.1 Main LO Pump: overload trip | on/off |  |
 | No.2 Main LO Pump: overload trip | on/off |  |
 | LO Purifier: overload trip | on/off |  |
@@ -3329,7 +3386,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 | Provision Rooms Defrost Heaters: overload trip | on/off |  |
 
-## Alarm list (451)
+## Alarm list (474)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -3493,6 +3550,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | EL-EDG-FUEL | Emergency generator fuel tank level low | < 0.6 | 10 |
 | EL-EDG-NV | Emergency generator running without voltage | status | 10 |
 | EL-24V | 24 V DC battery voltage low | < 23.5 | 5 |
+| DGF-LEAK-LH | Generator clean leak fuel tank level high | > 80 | 10 |
 | EL-CHG | 24 V DC battery charger failure - battery discharging | status | 10 |
 | EL-EF450 | 450 V system insulation low - earth fault | < 0.5 | 5 |
 | EL-EF220 | 220 V system insulation low - earth fault | < 0.5 | 5 |
@@ -3513,6 +3571,13 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | DG1-EXP-LL | DG1 cooling water expansion tank level low | < 30 | 10 |
 | DG1-OMD | DG1 crankcase oil mist high - SHUT DOWN | > 0.7 | 0 |
 | DG1-FUEL-LK | DG1 fuel leakage - leak-off tank of the injection pipes | > 0.5 | 2 |
+| DG1-FO-PL | DG1 fuel oil pressure after filter low | < 4 | 10 |
+| DG1-FO-DP | DG1 fuel filter differential pressure high | > 1 | 10 |
+| DG1-NZ-PL | DG1 nozzle cooling oil pressure low | < 2 | 10 |
+| DG1-TC-PL | DG1 turbocharger lubricating oil pressure low | < 1 | 5 |
+| DG1-TC-TH | DG1 turbocharger bearing temperature high | > 110 | 5 |
+| DG1-BRG-TH | DG1 main bearing temperature high | > 95 | 5 |
+| DG1-EXH-TC | DG1 exhaust gas temperature before turbocharger high | > 550 | 5 |
 | DG2-TRIP | DG2 tripped | status | 0 |
 | DG2-LO-PL | DG2 LO pressure low | < 3 | 3 |
 | DG2-LO-TH | DG2 LO temperature high | > 85 | 5 |
@@ -3529,6 +3594,13 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | DG2-EXP-LL | DG2 cooling water expansion tank level low | < 30 | 10 |
 | DG2-OMD | DG2 crankcase oil mist high - SHUT DOWN | > 0.7 | 0 |
 | DG2-FUEL-LK | DG2 fuel leakage - leak-off tank of the injection pipes | > 0.5 | 2 |
+| DG2-FO-PL | DG2 fuel oil pressure after filter low | < 4 | 10 |
+| DG2-FO-DP | DG2 fuel filter differential pressure high | > 1 | 10 |
+| DG2-NZ-PL | DG2 nozzle cooling oil pressure low | < 2 | 10 |
+| DG2-TC-PL | DG2 turbocharger lubricating oil pressure low | < 1 | 5 |
+| DG2-TC-TH | DG2 turbocharger bearing temperature high | > 110 | 5 |
+| DG2-BRG-TH | DG2 main bearing temperature high | > 95 | 5 |
+| DG2-EXH-TC | DG2 exhaust gas temperature before turbocharger high | > 550 | 5 |
 | DG3-TRIP | DG3 tripped | status | 0 |
 | DG3-LO-PL | DG3 LO pressure low | < 3 | 3 |
 | DG3-LO-TH | DG3 LO temperature high | > 85 | 5 |
@@ -3545,6 +3617,13 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | DG3-EXP-LL | DG3 cooling water expansion tank level low | < 30 | 10 |
 | DG3-OMD | DG3 crankcase oil mist high - SHUT DOWN | > 0.7 | 0 |
 | DG3-FUEL-LK | DG3 fuel leakage - leak-off tank of the injection pipes | > 0.5 | 2 |
+| DG3-FO-PL | DG3 fuel oil pressure after filter low | < 4 | 10 |
+| DG3-FO-DP | DG3 fuel filter differential pressure high | > 1 | 10 |
+| DG3-NZ-PL | DG3 nozzle cooling oil pressure low | < 2 | 10 |
+| DG3-TC-PL | DG3 turbocharger lubricating oil pressure low | < 1 | 5 |
+| DG3-TC-TH | DG3 turbocharger bearing temperature high | > 110 | 5 |
+| DG3-BRG-TH | DG3 main bearing temperature high | > 95 | 5 |
+| DG3-EXH-TC | DG3 exhaust gas temperature before turbocharger high | > 550 | 5 |
 | BLR-LL | Boiler water level low | < 30 | 5 |
 | BLR-LLL | Boiler water level low-low - burner trip | < 15 | 2 |
 | BLR-LH | Boiler water level high | > 82 | 5 |
@@ -3708,6 +3787,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | TRIP-DGPH1 | DG1 Jacket Water Preheater tripped | status | 0 |
 | TRIP-DGPH2 | DG2 Jacket Water Preheater tripped | status | 0 |
 | TRIP-DGPH3 | DG3 Jacket Water Preheater tripped | status | 0 |
+| TRIP-DGDOP | Generator Diesel Oil Pump tripped | status | 0 |
 | TRIP-LOP1 | No.1 Main LO Pump tripped | status | 0 |
 | TRIP-LOP2 | No.2 Main LO Pump tripped | status | 0 |
 | TRIP-LOPUR | LO Purifier tripped | status | 0 |

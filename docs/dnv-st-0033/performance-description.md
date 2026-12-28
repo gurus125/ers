@@ -1,6 +1,6 @@
 # Performance Description and STCW Cross-Reference
 
-*Engine Room Simulator 1.54.0 (2026-12-20) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.55.0 (2026-12-21) · MT TRAINING STAR · two-stroke diesel product tanker*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.3]. It states what the simulator can be used for, within which limits,
@@ -18,12 +18,12 @@ and which STCW competences its exercises address.
 
 ## 2. Capabilities
 
-- Complete plant operation from dead ship to full sea speed and back, with 89 motor starters, 451 alarm points and 75 operating pages.
+- Complete plant operation from dead ship to full sea speed and back, with 90 motor starters, 474 alarm points and 76 operating pages.
 - Deterministic, first-principles models (mass, energy and momentum balances; see the software description) computed with a fixed time step of 0.05 s; time factor 1× to 60×, freeze.
-- 491 malfunctions, with severity where physically meaningful, activated at once, at a set time or from the exercise programme.
-- 63 exercises with briefing, objectives, automatic scoring and debriefing report; 5 initial conditions; snapshots.
+- 508 malfunctions, with severity where physically meaningful, activated at once, at a set time or from the exercise programme.
+- 64 exercises with briefing, objectives, automatic scoring and debriefing report; 5 initial conditions; snapshots.
 - Recording of every exercise with replay at ¼× to 30×, restart from any replay position, recordings saved to a file.
-- Exercise editor: instructors define further exercises (events, objectives, scoring) from a library of 173 plant conditions; they are scored, recorded and reported like the built-in ones.
+- Exercise editor: instructors define further exercises (events, objectives, scoring) from a library of 174 plant conditions; they are scored, recorded and reported like the built-in ones.
 - Classroom network: monitoring and control of all stations by the instructor, text communication, collection of results.
 - Watch team: several stations operate one plant together with roles (control room, engine room, switchboard, bridge, observer); the instructor can join the plant of any station live. Several monitors per station: further windows show and operate the same plant.
 - Bridge end of the propulsion plant: telegraph with reply, sub-telegraph, bridge panel of the remote control, steering stand, group alarm panel; wrong-way alarm; local (emergency) control stand with emergency telegraph for manoeuvring without the remote control.
@@ -112,18 +112,19 @@ and which STCW competences its exercises address.
 | 61. Anchoring in a rising wind: scope, dragging, heaving up and the hydraulic power | Operational / Management | 90 min | ● |  | ○ |  |  |
 | 62. Fire at the cargo manifold during discharge: ESD, fire pumps and the deck foam system | Operational / Management | 60 min | ○ | ○ |  |  | ● |
 | 63. Generator engines: the stand-by set not ready, a clogging LO filter and a sticking thermostat | Operational | 60 min | ● |  | ○ | ○ |  |
+| 64. Generator engines on heavy fuel: a clogging fuel filter, a turbocharger short of oil and a hot main bearing | Operational / Management | 60 min | ● | ○ | ○ | ○ |  |
 
 ● main competence of the exercise · ○ also exercised
 
 ### Exercises per competence
 
-**Table A-III/1.4 Operate main and auxiliary machinery and associated control systems.** 55 exercises: 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 48, 49, 50, 51, 53, 54, 55, 56, 57, 59, 60, 61, 62, 63.
+**Table A-III/1.4 Operate main and auxiliary machinery and associated control systems.** 56 exercises: 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 48, 49, 50, 51, 53, 54, 55, 56, 57, 59, 60, 61, 62, 63, 64.
 
-**Table A-III/1.5 Operate fuel, lubrication, ballast and other pumping systems and associated control systems.** 43 exercises: 2, 3, 5, 6, 10, 13, 14, 15, 17, 18, 21, 22, 24, 25, 26, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 50, 51, 52, 53, 54, 58, 59, 60, 62.
+**Table A-III/1.5 Operate fuel, lubrication, ballast and other pumping systems and associated control systems.** 44 exercises: 2, 3, 5, 6, 10, 13, 14, 15, 17, 18, 21, 22, 24, 25, 26, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 50, 51, 52, 53, 54, 58, 59, 60, 62, 64.
 
-**Table A-III/1.6 Operate electrical, electronic and control systems.** 16 exercises: 1, 7, 8, 11, 16, 18, 19, 27, 48, 49, 55, 56, 57, 59, 61, 63.
+**Table A-III/1.6 Operate electrical, electronic and control systems.** 17 exercises: 1, 7, 8, 11, 16, 18, 19, 27, 48, 49, 55, 56, 57, 59, 61, 63, 64.
 
-**Table A-III/2.4 Manage fuel, lubrication and ballast operations.** 7 exercises: 5, 14, 15, 21, 26, 58, 63.
+**Table A-III/2.4 Manage fuel, lubrication and ballast operations.** 8 exercises: 5, 14, 15, 21, 26, 58, 63, 64.
 
 **Table A-III/4.2 For keeping a boiler watch: maintain the correct water levels and steam pressures.** 5 exercises: 2, 12, 23, 52, 62.
 
@@ -213,5 +214,6 @@ and are not part of the class C / D claim.
 | 61. Anchoring in a rising wind: scope, dragging, heaving up and the hydraulic power | Stand-by for departure | 8 | 105 | 1 |
 | 62. Fire at the cargo manifold during discharge: ESD, fire pumps and the deck foam system | In port - plant warm | 9 | 100 | – |
 | 63. Generator engines: the stand-by set not ready, a clogging LO filter and a sticking thermostat | Full away at sea | 6 | 100 | – |
+| 64. Generator engines on heavy fuel: a clogging fuel filter, a turbocharger short of oil and a hot main bearing | Full away at sea | 6 | 100 | – |
 
 The pass mark is 70 %. Briefings, objectives and guidance of every exercise are printed in the instructor guide.

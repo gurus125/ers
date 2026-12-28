@@ -7,6 +7,58 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.55.0 – 2026-12-21
+
+The generator engines' fuel at the engine, nozzle cooling, turbocharger lubrication and turbine,
+main bearings and exhaust before the turbocharger: the published channels of the auxiliary engine
+that were still missing.
+
+- **Fuel at the engine** (`js/models/dgfuel.js`). On diesel oil the generator diesel oil pump (a
+  motor of the emergency switchboard, in AUTO while the selector stands on MDO) gives 5.5 bar at
+  the engines; without it the gravity head gives 0.6 bar. On heavy fuel the engines take the
+  pressure and viscosity of the main engine's circulation loop. Each engine has its duplex fuel
+  filter, collecting dirt with the hours (faster with catalyst fines) and changed over by hand; the
+  pressure after it is read against the published bands (5–8 bar on MDO, 5–16 on HFO, alarm
+  4 bar), below 3 bar the injection pumps go short and the set can no longer carry its load,
+  below 0.3 bar it starves. The leak-off of pumps, valves and pipes passes the leakage unit into
+  the clean leak fuel tank, which is pumped back to the diesel oil service tank.
+- **Nozzle cooling oil.** A circuit of the engine's lubricating oil (published 3–5 bar, alarm
+  2.0) with a thermostat holding the nozzle tip near 220 °C: a tip above 280 °C grows carbon
+  trumpets in hours (exhaust and consumption up until the nozzles are renewed), a tip below
+  150 °C at low load corrodes.
+- **Turbocharger.** Oil through its orifice (published 1.3–2.2 bar, alarm 1.0); the bearing warms
+  within minutes when the oil is short (alarm 110 °C) and fails at 130 °C with an automatic stop.
+  The turbine fouls with the hours on heavy fuel (exhaust before the turbocharger up, charge air
+  down) and is cleaned dry with granules on load above 40 %; the exhaust before the turbocharger
+  is read against the published 440–490 °C (alarm 550).
+- **Main bearings.** Eight temperatures a few degrees apart (published 75–85 °C, alarm 95); the
+  bearing that runs hot warms minutes before its oil mist, so the engineer has a warning before
+  the stop.
+- New page *Generator engines: fuel, nozzle cooling, turbocharger, bearings* (76 pages), one
+  drawing per set with the three sets side by side; the generator diesel oil pump (90 motors).
+- 23 alarms (474): fuel pressure after the filter, filter differential pressure, nozzle cooling
+  oil pressure, turbocharger oil pressure and bearing temperature, main bearing temperature,
+  exhaust before the turbocharger, the clean leak fuel tank, the trip of the new motor.
+- 17 malfunctions (508, 479 with a repair): for each set the clogging fuel filter, choked nozzle
+  cooling orifices, the nozzle cooling thermostat stuck open, the turbocharger oil orifice choked,
+  the turbine fouled; the diesel oil pump worn. 17 jobs (421), among them the dry cleaning of the
+  turbine on load, the renewal of the nozzles and the elements of the fuel filter changed with the
+  set running.
+- Exercise 64 *Generator engines on heavy fuel: a clogging fuel filter, a turbocharger short of
+  oil and a hot main bearing*; guided procedure *Generator engine on heavy fuel: duplex fuel
+  filter change-over, the elements and the clean leak fuel* (48); check-list 74; a condition in
+  the exercise editor.
+- Functional test B-46 (69 tests). `tools/dgfuel.mjs` in `npm test`; an end-to-end check of the
+  page. `tools/soak.mjs`: a day of the plant with random operation and malfunctions, every number
+  of the state checked after each action and the snapshot round trip every hour (not in
+  `npm test`; the two seeds used before this release passed 24 hours each).
+- `docs/reference-data.md`: the published bands and set points taken over, what is typical and
+  what is not yet modelled.
+
+States saved by earlier releases get the diesel oil pump in AUTO, clean filters and the clean
+leak tank at 20 %. The bands and set points are the maker's; sizes, times and the rest are typical
+values or the simulator's own.
+
 ## 1.54.0 – 2026-12-20
 
 The auxiliaries of the generator engines in detail: lubricating oil, cooling water with

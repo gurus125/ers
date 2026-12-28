@@ -1682,6 +1682,32 @@ export const SCENARIOS = [
       { text: 'No automatic stop of a generator engine', pts: 10, maintain: true, check: (s) => s.el.gen.every((g) => !g.trip) },
     ],
   },
+  {
+    id: 'dgfuel', title: '64. Generator engines on heavy fuel: a clogging fuel filter, a turbocharger short of oil and a hot main bearing', level: 'Operational / Management', ic: 'sea', minutes: 60,
+    stcw: 'A-III/1 · operate main and auxiliary machinery and associated control systems · maintain a safe engineering watch · A-III/2 · detect and identify the cause of machinery malfunctions and correct faults',
+    brief: 'At sea with the generators changed over to heavy fuel from the main engine\'s circulation loop. During the watch the duplex fuel filter of the running set clogs, then its turbocharger runs short of oil, and the set that takes over develops a hot main bearing. Read the published channels, act before the automatic stops and keep the switchboard alive.',
+    hints: [
+      'Page "Generator engines: fuel, nozzle cooling, turbocharger, bearings". Fuel filter differential pressure alarm at 1.0 bar: change over to the clean side before the pressure after the filter reaches the alarm at 4 bar, where the injection pumps go short and the set cannot carry its load. Change the elements afterwards, one side at a time.',
+      'Turbocharger oil pressure low (alarm 1.0 bar): the bearing warms within minutes (alarm 110 °C) and fails at 130 °C. Start the stand-by set, let the power management share the load, stop the set and clean the orifice under a permit.',
+      'Main bearing temperature alarm (95 °C) comes minutes before the oil mist. Second set on the board first, then take the load off and stop; the crankcase is opened only after it has cooled.',
+      'Never leave the only set on the switchboard to trip: a second set on the board before every stop, with the power management held at a minimum of two generators so that it does not stop the second set again as surplus.',
+    ],
+    setup: (sim) => { const s = sim.s; s.fo.dgSel = 1; s.el.gen[1].mode = 'auto'; s.el.gen[2].mode = 'auto'; },
+    events: [
+      { at: 600, run: (sim) => sim.fault('dg_ffilt1', 1) },
+      { at: 1500, run: (sim) => sim.fault('dg_tcoil1', 0.8) },
+      { at: 1560, run: msg('Chief engineer: DG1 turbocharger oil pressure - do not wait for the bearing. Get the stand-by set on and take DG1 off.') },
+      { at: 2400, run: (sim) => { const s = sim.s; if (s.el.gen[2].cb && !s.el.gen[1].cb) sim.fault('dg_mist3', 0.6); else sim.fault('dg_mist2', 0.6); } },
+    ],
+    tasks: [
+      { text: 'DG1 fuel filter changed over on its alarm, the pressure after the filter back above 5 bar', pts: 15, from: 600, within: 1800, check: (s) => s.dgf.g[0].side === 1 && s.dgf.g[0].pFo > 5 },
+      { text: 'Second set on the switchboard within 8 minutes of the DG1 turbocharger oil alarm', pts: 15, from: 1500, within: 480, check: (s) => s.el.gen.filter((g) => g.cb).length >= 2 },
+      { text: 'DG1 stopped by the engineer before the turbocharger bearing failed', pts: 20, from: 1500, within: 1500, check: (s) => s.el.gen[0].phase === 'stop' && !s.el.gen[0].trip && s.el.gen.some((g, i) => i > 0 && g.cb) },
+      { text: 'The set with the hot main bearing stopped on its bearing alarm, without an oil mist stop, another set on the board', pts: 20, from: 2400, within: 1200, check: (s) => s.el.gen.every((g, i) => !s.f['dg_mist' + (i + 1)] || g.phase === 'stop') && s.el.gen.every((g) => !/mist/i.test(g.trip)) && s.el.gen.some((g) => g.cb) },
+      { text: 'No black-out', pts: 20, maintain: true, check: (s) => !!s.el.bus.live },
+      { text: 'No automatic stop of a generator engine', pts: 10, maintain: true, check: (s) => s.el.gen.every((g) => !g.trip) },
+    ],
+  },
 ];
 
 const cmpGood = (s, i) => { const c = s.air.c[i]; return !!c.ld && c.tOn > 120 && c.pI > 4 && c.pI < 6 && c.tHp < 185 && c.tHp > 120; };

@@ -45,6 +45,7 @@ export const MOTORS = {
   dgph1: { name: 'DG1 Jacket Water Preheater', kW: 12, bus: 'msb', seq: 30, ne: 1 },
   dgph2: { name: 'DG2 Jacket Water Preheater', kW: 12, bus: 'msb', seq: 30, ne: 1 },
   dgph3: { name: 'DG3 Jacket Water Preheater', kW: 12, bus: 'msb', seq: 30, ne: 1 },
+  dgdop: { name: 'Generator Diesel Oil Pump', kW: 2.2, bus: 'esb', seq: 4 },
   lop1: { name: 'No.1 Main LO Pump', kW: 90, bus: 'msb', seq: 3 },
   lop2: { name: 'No.2 Main LO Pump', kW: 90, bus: 'msb', seq: 3 },
   lopur: { name: 'LO Purifier', kW: 9, bus: 'msb', seq: 0 },

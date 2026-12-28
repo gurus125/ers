@@ -144,7 +144,14 @@ for (let k = 1; k <= 3; k++) {
   add('dg_mist' + k, 'Electrical', `DG${k}: bearing running hot (oil mist rising)`, true, 'Oil mist in the crankcase rising, automatic stop at the alarm; do not open the crankcase before it has cooled; renew the bearing');
   add('dg_fleak' + k, 'Electrical', `DG${k}: high-pressure fuel pipe cracked (leakage)`, true, 'Fuel leakage alarm from the leak-off tank of the injection pipes: renew the pipe, drain the tank');
   add('dg_dilut' + k, 'Electrical', `DG${k}: fuel in the lubricating oil (leaking fuel pump)`, true, 'Sump level rising, LO pressure falling with the thinner oil, an oil sample smells of fuel; renew the oil and the fuel pump seal');
+  // fuel at the engine, nozzle cooling, turbocharger (dgfuel.js)
+  add('dg_ffilt' + k, 'Electrical', `DG${k}: duplex fuel filter clogging`, true, 'Differential pressure rising, fuel pressure after the filter falling towards the alarm at 4 bar, the set short of fuel at high load: change over, change the elements');
+  add('dg_nozc' + k, 'Electrical', `DG${k}: nozzle cooling oil orifices choked`, true, 'Nozzle cooling oil pressure low; at high load the nozzle tips run hot and grow carbon trumpets - exhaust temperatures and consumption creep up. Clean the orifices; renew the nozzles if trumpets have formed');
+  add('dg_nozstat' + k, 'Electrical', `DG${k}: nozzle cooling thermostat stuck open`, true, 'Nozzle tips cold at low load: cold corrosion of the tips over the hours; renew the thermostatic element');
+  add('dg_tcoil' + k, 'Electrical', `DG${k}: turbocharger oil supply orifice choked`, true, 'Turbocharger oil pressure low alarm, bearing temperature rising: take the load off and stop before the bearing fails; clean the orifice');
+  add('dg_tcfoul' + k, 'Electrical', `DG${k}: turbocharger turbine fouled`, true, 'Exhaust before the turbocharger high, charge air pressure low, exhaust temperatures up: dry-clean the turbine on load');
 }
+add('dg_dop', 'Electrical', 'Generator diesel oil pump worn (pressure falling)', true, 'Fuel pressure after the filters of all sets on MDO falling; overhaul the pump');
 add('dg_fuel_block', 'Electrical', 'Fuel supply to generators interrupted (black-out)', false);
 add('edg_fail', 'Electrical', 'Emergency generator: starter motor defective', false, 'The battery starter does not turn the engine: start failure after three attempts. The hydraulic starter still works');
 add('edg_batt', 'Electrical', 'Emergency generator: starting battery aged', true, 'Voltage normal on the charger. While cranking it collapses and the engine turns slowly or not at all; found only by a test start');

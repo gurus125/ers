@@ -10,6 +10,7 @@ import { LS } from '../models/losys.js';
 import { JW } from '../models/jacket.js';
 import { DGE, dgExhDev } from '../models/electrical.js';
 import { DGA } from '../models/dgaux.js';
+import { DGF } from '../models/dgfuel.js';
 import { CH } from '../models/cargohyd.js';
 import { DK } from '../models/deckmach.js';
 import { BAL } from '../models/hull.js';
@@ -208,6 +209,7 @@ def('EL-EDG-ROOM', 'Emergency generator room temperature high', 'ELEC', (s) => s
 def('EL-EDG-FUEL', 'Emergency generator fuel tank level low', 'ELEC', (s) => s.el.edg.fuel, 'lo', EMG.fuelAl, 10);
 def('EL-EDG-NV', 'Emergency generator running without voltage', 'ELEC', (s) => (s.el.edg.phase === 'run' && s.el.edg.n > 0.95 * EMG.nRated && !s.el.edg.ready ? 1 : 0), 'on', 1, 10);
 def('EL-24V', '24 V DC battery voltage low', 'ELEC', (s) => s.el.v24, 'lo', INS.vLow, 5);
+def('DGF-LEAK-LH', 'Generator clean leak fuel tank level high', 'ELEC', (s) => (s.dgf ? s.dgf.leakTank * 100 : 20), 'hi', 80, 10);
 def('EL-CHG', '24 V DC battery charger failure - battery discharging', 'ELEC', (s) => (s.el.esb.live && s.el.iChg <= 0 ? 1 : 0), 'on', 1, 10);
 def('EL-EF450', '450 V system insulation low - earth fault', 'ELEC', (s) => s.ins.r450, 'lo', INS.alarm, 5, (s) => !bus(s));
 def('EL-EF220', '220 V system insulation low - earth fault', 'ELEC', (s) => s.ins.r220, 'lo', INS.alarm, 5, (s) => !bus(s) || s.el.fb.light === 0);
@@ -234,6 +236,15 @@ for (let i = 0; i < 3; i++) {
   def(`DG${i + 1}-EXP-LL`, `DG${i + 1} cooling water expansion tank level low`, 'ELEC', (s) => (x(s) ? x(s).ht.exp * 100 : 70), 'lo', DGA.exp.lo * 100, 10);
   def(`DG${i + 1}-OMD`, `DG${i + 1} crankcase oil mist high - SHUT DOWN`, 'ELEC', (s) => (x(s) ? x(s).mist : 0), 'hi', DGA.mist.al, 0);
   def(`DG${i + 1}-FUEL-LK`, `DG${i + 1} fuel leakage - leak-off tank of the injection pipes`, 'ELEC', (s) => (x(s) ? x(s).leak : 0), 'hi', DGA.leak.al, 2);
+  // fuel at the engine, nozzle cooling, turbocharger, main bearings (dgfuel.js); published set points
+  const y = (s) => (s.dgf ? s.dgf.g[i] : null), off = (s) => g(s).n < 0.8;
+  def(`DG${i + 1}-FO-PL`, `DG${i + 1} fuel oil pressure after filter low`, 'ELEC', (s) => (y(s) ? y(s).pFo : 6), 'lo', DGF.fo.pAl, 10, off);
+  def(`DG${i + 1}-FO-DP`, `DG${i + 1} fuel filter differential pressure high`, 'ELEC', (s) => (y(s) ? y(s).dp : 0), 'hi', DGF.fo.dpAl, 10);
+  def(`DG${i + 1}-NZ-PL`, `DG${i + 1} nozzle cooling oil pressure low`, 'ELEC', (s) => (y(s) ? y(s).nz.p : 4), 'lo', DGF.nz.pAl, 10, off);
+  def(`DG${i + 1}-TC-PL`, `DG${i + 1} turbocharger lubricating oil pressure low`, 'ELEC', (s) => (y(s) ? y(s).tc.p : 2), 'lo', DGF.tc.pAl, 5, off);
+  def(`DG${i + 1}-TC-TH`, `DG${i + 1} turbocharger bearing temperature high`, 'ELEC', (s) => (y(s) ? y(s).tc.tBrg : 0), 'hi', DGF.tc.tBrgAl, 5);
+  def(`DG${i + 1}-BRG-TH`, `DG${i + 1} main bearing temperature high`, 'ELEC', (s) => (y(s) ? Math.max(...y(s).brg) : 0), 'hi', DGF.brg.al, 5);
+  def(`DG${i + 1}-EXH-TC`, `DG${i + 1} exhaust gas temperature before turbocharger high`, 'ELEC', (s) => (y(s) ? y(s).tc.tIn : 0), 'hi', DGF.exh.al, 5);
 }
 // ---- steam ----
 def('BLR-LL', 'Boiler water level low', 'STEAM', (s) => s.stm.level, 'lo', 30, 5, (s) => s.stm.p < 0.5 && s.stm.brn.state === 'off');

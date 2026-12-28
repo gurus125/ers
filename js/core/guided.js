@@ -800,6 +800,20 @@ export const GUIDES = [
       { text: 'No start without pre-lubrication pressure', page: 'dglocal', keep: true, done: (s) => s.el.gen[2].lst !== 2 },
     ],
   },
+  {
+    id: 'dgfilt', ic: 'sea', title: 'Generator engine on heavy fuel: duplex fuel filter change-over, the elements and the clean leak fuel',
+    situation: 'At sea on heavy fuel from the circulation loop. The duplex fuel filter of DG1 has collected dirt on its side A: the differential pressure stands near the alarm. The clean leak fuel tank is at 85 %.',
+    prepare: (sim) => { const s = sim.s; s.fo.dgSel = 1; s.dgf.g[0].dirt = [0.7, 0]; s.dgf.g[0].side = 0; s.dgf.leakTank = 0.85; },
+    intro: 'A duplex filter is changed over before the pressure after it reaches the alarm; the dirty side is then opened and its elements changed with the engine running on the other side. The clean leak fuel collected from the pumps and pipes goes back to the service tank without separation.',
+    steps: [
+      { text: 'Duplex fuel filter of DG1 changed over to the clean side B', page: 'dgeng', once: true, done: (s) => s.dgf.g[0].side === 1 },
+      { text: 'Pressure after the filter back above 6 bar, differential pressure below 0.5 bar', page: 'dgeng', once: true, done: (s) => s.dgf.g[0].side === 1 && s.dgf.g[0].pFo > 6 && s.dgf.g[0].dp < 0.5 },
+      { text: 'Elements of the dirty side changed with the set running (job on the maintenance page)', page: 'maint', once: true, done: (s) => s.mt.hist.some((r) => r.id === 'dgff1' && r.res === 'done') },
+      { text: 'Transfer of the clean leak fuel to the diesel oil service tank started', page: 'dgeng', once: true, done: (s) => s.v.dgLeakXfer > 0 && s.dgf.leakTank < 0.84 },
+      { text: 'Clean leak fuel tank below 20 %, transfer stopped again', page: 'dgeng', once: true, done: (s) => s.dgf.leakTank < 0.2 && !(s.v.dgLeakXfer > 0) },
+      { text: 'Fuel pressure after the filter never below its alarm of 4 bar', page: 'dgeng', keep: true, done: (s) => s.dgf.g[0].pFo > 4 },
+    ],
+  },
 ];
 const cushionOk = (s) => levelAtCutOut(s.dw.pV) >= 0.62 && levelAtCutOut(s.dw.pV) <= 0.78;
 export const GUIDE_BY_ID = Object.fromEntries(GUIDES.map((g) => [g.id, g]));

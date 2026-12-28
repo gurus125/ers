@@ -160,8 +160,15 @@ for (let i = 0; i < 3; i++) {
   J('dgbrg' + k, 'Electrical', `DG${k}: open the crankcase when it has cooled, renew the hot bearing`, 8, [genOff(i), ['Crankcase cooled down: oil mist back to normal', (s) => s.dga.g[i].mist < 0.2]], ['dg_mist' + k]);
   J('dgfp' + k, 'Electrical', `DG${k}: renew the cracked high-pressure fuel pipe, drain the leak-off tank`, 1, [genOff(i)], ['dg_fleak' + k], { done: (s) => { s.dga.g[i].leak = 0; } });
   J('dgoil' + k, 'Electrical', `DG${k}: renew the sump oil, renew the seal of the leaking fuel pump`, 2, [genOff(i)], ['dg_dilut' + k], { int: 1500, key: 'dg' + k, done: (s) => { const x = s.dga.g[i]; x.oilH = 0; x.dil = 0; x.sump = 0.8; } });
+  // fuel at the engine, nozzle cooling, turbocharger (dgfuel.js)
+  J('dgff' + k, 'Electrical', `DG${k}: change the elements of the duplex fuel filter, one side at a time`, 1, [], ['dg_ffilt' + k], { done: (s) => { s.dgf.g[i].dirt = [0, 0]; } });
+  J('dgnoz' + k, 'Electrical', `DG${k}: clean the nozzle cooling oil orifices, renew the thermostatic element`, 2, [genOff(i)], ['dg_nozc' + k, 'dg_nozstat' + k]);
+  J('dgnozv' + k, 'Electrical', `DG${k}: renew the injection nozzles (carbon trumpets, cold corrosion)`, 3, [genOff(i)], [], { int: 4000, key: 'dg' + k, done: (s) => { s.dgf.g[i].nz.trumpet = 0; s.dgf.g[i].nz.corr = 0; } });
+  J('dgtco' + k, 'Electrical', `DG${k}: clean the turbocharger oil orifice, inspect the bearing`, 3, [genOff(i)], ['dg_tcoil' + k]);
+  J('dgtcc' + k, 'Electrical', `DG${k}: dry-clean the turbine with granules on load`, 0.5, [[`DG${k} on load above 40 %`, (s) => s.el.gen[i].cb === 1 && s.el.gen[i].p > 360]], ['dg_tcfoul' + k], { int: 250, key: 'dg' + k, eff: 0.7, done: (s) => { s.dgf.g[i].tc.foul = 0; s.dgf.g[i].tc.cleaned += 1; } });
 }
 J('dgfuel', 'Electrical', 'Generator fuel supply: clean the choked filter', 0.5, [], ['dg_fuel_block']);
+J('dgdop', 'Electrical', 'Generator diesel oil pump: overhaul', 1.5, [locked('dgdop')], ['dg_dop']);
 const EDG_OFF = ['Emergency generator stopped, automatic start off', (s) => s.el.edg.phase === 'stop' && !s.el.edg.auto];
 J('edg', 'Electrical', 'Emergency generator: overhaul the starter motor', 1.5, [EDG_OFF], ['edg_fail']);
 J('edgbatt', 'Electrical', 'Emergency generator: renew the starting batteries', 1, [EDG_OFF], ['edg_batt'], { done: (s) => { s.el.edg.soc = 1; } });

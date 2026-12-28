@@ -544,6 +544,20 @@ const PLAYS = {
     sim.gen(2, 'start'); wait((x) => x.el.gen[2].phase === 'run', 60, 1); sim.gen(2, 'sync'); wait((x) => x.el.gen[2].cb, 180, 1); sim.run(90);
     sim.gen(0, 'stop'); wait((x) => x.el.gen[0].phase === 'stop', 600, 5); sim.set('el.pms.minGens', 1, 'PMS minimum generators back to 1');
   },
+  dgfuel({ sim, at, wait, report }) {
+    const s = sim.s, act = (tag) => (x) => !!(x.al.st[tag] && x.al.st[tag].a);
+    const bring = (o) => { sim.set('el.pms.minGens', 2, 'PMS minimum generators 2 for the change-over'); sim.gen(o, 'start'); wait((x) => x.el.gen[o].phase === 'run', 60, 1); sim.gen(o, 'sync'); wait((x) => x.el.gen[o].cb, 180, 1); sim.run(30); };
+    wait(act('DG1-FO-DP'), 2400, 5); sim.run(10); sim.set('dgf.g.0.side', 1, 'DG1 duplex fuel filter changed over'); report('dg_ffilt1'); sim.set('mt.req', 'start:dgff1', null);
+    wait(act('DG1-TC-PL'), 2400, 5); report('dg_tcoil1'); bring(1);
+    sim.set('el.gen.0.mode', 'manual', 'DG1 out of AUTO: defect'); sim.gen(0, 'stop'); wait((x) => x.el.gen[0].phase === 'stop', 600, 5); sim.set('el.gen.0.iso', 1, null); sim.set('mt.req', 'start:dgtco1', null); sim.set('el.pms.minGens', 1, 'PMS minimum generators back to 1');
+    wait((x) => [1, 2, 3].some((k) => act(`DG${k}-BRG-TH`)(x)), 3000, 5);
+    const i = [0, 1, 2].find((j) => act(`DG${j + 1}-BRG-TH`)(s));
+    if (i !== undefined) {
+      report('dg_mist' + (i + 1)); sim.set(`el.gen.${i}.mode`, 'manual', `DG${i + 1} out of AUTO: hot bearing`);      // the power management must not restart it
+      const o = [0, 1, 2].find((j) => j !== i && s.el.gen[j].phase === 'stop' && !s.el.gen[j].iso); if (o !== undefined) bring(o);
+      sim.gen(i, 'stop'); wait((x) => x.el.gen[i].phase === 'stop', 600, 5); sim.set('el.pms.minGens', 1, 'PMS minimum generators back to 1');
+    }
+  },
   btarr({ sim, at, wait, report }) {
     const s = sim.s, done = (j) => (x) => x.mt.hist.some((r) => r.id === j && r.res === 'done');
     at(70); sim.motor('btp', 'start'); sim.run(10); sim.motor('bt', 'start');         // the power management brings in the stand-by set first

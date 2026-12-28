@@ -330,6 +330,17 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
     });
     check('generator auxiliaries page: a clogging filter shown, changed over from its button, the sump topped up from its button, the second set chosen', /LUBRICATING OIL/.test(gxA.a) && /JACKET COOLING WATER/.test(gxA.a) && /THE THREE SETS/.test(gxA.a)
       && gxA.dp > 0.7 && gxA.side === 1 && gxA.p2 > gxA.p1 && gxA.fill === 1 && gxA.sump > 0.8 && /DG2 · LUBRICATING OIL/.test(gxA.c), `dp ${gxA.dp.toFixed(2)} bar, ${gxA.p1.toFixed(2)} -> ${gxA.p2.toFixed(2)} bar after the change-over`);
+    const geA = await ins.evaluate(async () => {
+      const x = ers.sim; x.restore(await (await fetch('ics/sea.json')).text()); x.run(5); ers.ui.go('dgeng'); await new Promise((r) => setTimeout(r, 400));
+      const a = document.querySelector('#page').textContent, find = (t) => [...document.querySelectorAll('#page g.btn')].find((g) => g.textContent.trim() === t);
+      x.fault('dg_ffilt1', 1); x.run(900); const dp = x.s.dgf.g[0].dp, p1 = x.s.dgf.g[0].pFo;
+      const co = find('CHANGE OVER'); if (co) co.dispatchEvent(new MouseEvent('click', { bubbles: true })); x.run(30);
+      const tx = find('TO SERVICE TANK'); if (tx) tx.dispatchEvent(new MouseEvent('click', { bubbles: true })); x.run(5); await new Promise((r) => setTimeout(r, 600));
+      const d2 = find('DG2'); if (d2) d2.dispatchEvent(new MouseEvent('click', { bubbles: true })); await new Promise((r) => setTimeout(r, 400));
+      return { a, c: document.querySelector('#page').textContent, dp, p1, side: x.s.dgf.g[0].side, p2: x.s.dgf.g[0].pFo, xfer: x.s.v.dgLeakXfer };
+    });
+    check('generator engines page: a clogging fuel filter shown and changed over from its button, the leak fuel transfer from its button, the second set chosen', /FUEL AT THE ENGINE/.test(geA.a) && /NOZZLE COOLING OIL/.test(geA.a) && /MAIN BEARINGS/.test(geA.a)
+      && geA.dp > 0.8 && geA.side === 1 && geA.p2 > geA.p1 && geA.xfer === 1 && /DG2 · FUEL AT THE ENGINE/.test(geA.c), `dp ${geA.dp.toFixed(2)} bar, ${geA.p1.toFixed(2)} -> ${geA.p2.toFixed(2)} bar after the change-over`);
     const frA = await ins.evaluate(async () => {
       const x = ers.sim; x.restore(await (await fetch('ics/sea.json')).text()); x.run(5); ers.ui.go('erfire'); await new Promise((r) => setTimeout(r, 600));
       const a = document.querySelector('#page').textContent, btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.textContent.trim()) && g.classList.contains('btn'));
