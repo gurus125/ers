@@ -8,6 +8,9 @@ import { fmt } from '../../core/util.js';
 
 export function mop(host, ui) {
   const m = new Mimic(host, ui), sim = ui.sim, z = MOP.z;
+  const btn = m.button.bind(m);                           // the panel in use must be alive: otherwise its buttons do nothing (page "Engine control system")
+  m.button = (x, y, w, h, label, fn, o) => btn(x, y, w, h, label, () => { const e = sim.s.ecs; if (e && !e.mopOk) return ui.toast('No main operating panel available: take the other panel on the page "Engine control system"', 'bad'); fn(); }, o);
+  m.dyn(1180, 40, (s) => (!s.ecs ? '' : s.ecs.mopOk ? `MOP-${['A', 'B'][s.ecs.mopSel]} in use` : 'NO OPERATING PANEL AVAILABLE'), { cls: 'mid' });
   m.title('ME-C Operating Panel: Engine Adjustments, Cylinder Pressure, Auto-tuning', `Injection and exhaust valve timing set by the control system · firing pressure limit ${ME.pMaxLim} bar · the measurement reads the online sensors on the cylinder covers · the auto-tuning moves the timing of each cylinder towards the mean firing pressure`);
   const M = (s) => s.mop, P = (s) => s.mop.pmi, sens = (s, i) => s.me.cyl[i].pmax + sensorOffset(s, i);
   const adj = (key, i, d, max, label) => () => { const v = +Math.max(-max, Math.min(max, (sim.s.mop[key][i] || 0) + d)).toFixed(1); sim.set(`mop.${key}.${i}`, v, `ME cylinder ${i + 1} ${label} ${v > 0 ? '+' : ''}${v}`); };

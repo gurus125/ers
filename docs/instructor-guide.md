@@ -2161,7 +2161,35 @@
 - A firing pressure that reads high with a normal compression pressure and a normal exhaust temperature is a sensor, not a cylinder: do not retard it and keep the auto-tuning off, calibrate the sensors (job) and report.
 - The deviation alarm is held at 8 bar from the mean above 40 % load.
 
-## Guided procedures (49)
+### 66. Engine control system: a control unit fails, a cylinder unit fails, a power supply on battery
+
+| | |
+|---|---|
+| Level | Operational / Management |
+| STCW / model course | A-III/1 · operate main and auxiliary machinery and associated control systems · A-III/2 · manage the operation of propulsion plant machinery · detect and identify the cause of machinery malfunctions |
+| Initial condition | Full away at sea |
+| Time allowed | 60 min (simulated) |
+
+**Briefing.** At sea at navigation full on the electronically controlled engine. Engine control unit A fails: unit B takes over without the engine noticing, and A is replaced running. Then cylinder control unit 3 fails: the system cuts its cylinder out and the five others run hot at the full order - bring the order down until the liner temperatures are inside their limit, replace the unit, and the cylinder comes back. Last the AC input fuse of control power supply A blows: the supply runs on its batteries for half an hour; renew the fuse before they are flat, and the engine never knows.
+
+**Programmed events** at 7:00, 25:00, 45:00, 46:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Engine control unit A replaced within 30 minutes of its failure (job), unit A healthy again | 15 | within 30:00 of 7:00 |
+| Order reduced within 15 minutes of the cylinder cut-out: index below 80 %, liner temperature alarm clear | 20 | within 15:00 of 25:00 |
+| Cylinder control unit 3 replaced (job) and cylinder 3 back in operation within 40 minutes | 20 | within 40:00 of 25:00 |
+| Control power supply A back on AC before its battery was flat (fuse renewed, job) | 15 | within 30:00 of 45:00 |
+| Engine never stopped: no shut-down, no black-out, speed above 60 r/min | 20 | maintain |
+| A healthy engine control unit in control throughout | 10 | maintain |
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Engine control system": the unit in control, every controller with its state, the two power supplies with their batteries. Any controller is replaced with the engine running (maintenance page, jobs "ECS: ...").
+- A cut-out cylinder: the governor holds the speed with the five others, index and liner temperatures rise. Bring the order down (speed fine setting or a telegraph step) until the liner temperature alarm clears and the index is below 80 %; the cylinder comes back by itself when the unit is replaced.
+- A power supply on battery is an alarm, not a stop: the other supply feeds every controller too. The battery lasts about 30 minutes; renew the AC input fuse (job) within that time.
+
+## Guided procedures (50)
 
 For the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. Procedures that begin from a situation (water in the bilges, a bunker barge alongside, a black-out, a scavenge fire) set it when the initial condition is loaded with the button on their page; the two emergencies can so be practised by a trainee alone, as often as needed, before they are met in a scored exercise. A procedure followed is noted in the event log (`GUIDE`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.
 
@@ -2846,7 +2874,19 @@ From the initial condition *Full away at sea*, with this situation set when it i
 6. Auto-tuning switched on to hold the balance
 7. No cylinder beyond 3° of timing offset *(to hold throughout)*
 
-## Malfunction library (515)
+### Engine control system: test of the stand-by units and the power supplies in port
+
+From the initial condition *In port - plant warm*. The control system of the electronically controlled engine is built so that no single failure stops the engine: two engine control units, two operating panels on two networks, two power supplies with batteries. The stand-by units are proved in port with the engine stopped, one after the other: the operating panel changed over, the engine control unit changed over by hand, and each power supply switched off its AC input so that its batteries carry it - then switched on again before the other is tested, so that one supply always stands on AC.
+
+1. Main operating panel B taken in use (A stands by)
+2. Engine control unit B put in control by the change-over by hand
+3. Power supply A: AC input switched off - the supply on its batteries, the alarm seen
+4. Power supply A back on AC: input switched on, batteries charging
+5. Power supply B tested the same way: off on its batteries, then back on AC
+6. Panel A and engine control unit A back in use after the test
+7. Never both supplies off their AC at the same time *(to hold throughout)*
+
+## Malfunction library (537)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -2936,6 +2976,28 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Unit 5: FIVA valve drifting (injection late) | variable | Firing pressure of the unit low at the same index, its exhaust temperature up; the measurement shows it and the auto-tuning masks it with an early timing offset. Renew the valve |
 | Unit 6: FIVA valve drifting (injection late) | variable | Firing pressure of the unit low at the same index, its exhaust temperature up; the measurement shows it and the auto-tuning masks it with an early timing offset. Renew the valve |
 | PMI pressure sensor of unit 2 reading high | variable | The measurement shows a firing pressure about 10 bar above the others, above the limit the control system holds, at a normal compression and exhaust temperature: a healthy cylinder must not be retarded on it, and the auto-tuning would. Calibrate the sensors |
+| Engine control unit A failed | variable | Unit B takes over without interruption and the engine does not notice; the alarm tells which. The unit is replaced with the engine running (job). |
+| Engine control unit B failed | variable | Unit A takes over without interruption; replaced with the engine running (job). With both units gone the engine stops: no injection, no exhaust valve actuation. |
+| Cylinder control unit 1 failed | variable | Cylinder 1 is cut out by the system at once: the governor holds the speed with the five others, index and exhaust temperatures rise - bring the order down. Replace the unit (job); the cylinder comes back by itself. |
+| Cylinder control unit 2 failed | variable | Cylinder 2 is cut out by the system at once: the governor holds the speed with the five others, index and exhaust temperatures rise - bring the order down. Replace the unit (job); the cylinder comes back by itself. |
+| Cylinder control unit 3 failed | variable | Cylinder 3 is cut out by the system at once: the governor holds the speed with the five others, index and exhaust temperatures rise - bring the order down. Replace the unit (job); the cylinder comes back by itself. |
+| Cylinder control unit 4 failed | variable | Cylinder 4 is cut out by the system at once: the governor holds the speed with the five others, index and exhaust temperatures rise - bring the order down. Replace the unit (job); the cylinder comes back by itself. |
+| Cylinder control unit 5 failed | variable | Cylinder 5 is cut out by the system at once: the governor holds the speed with the five others, index and exhaust temperatures rise - bring the order down. Replace the unit (job); the cylinder comes back by itself. |
+| Cylinder control unit 6 failed | variable | Cylinder 6 is cut out by the system at once: the governor holds the speed with the five others, index and exhaust temperatures rise - bring the order down. Replace the unit (job); the cylinder comes back by itself. |
+| Auxiliary control unit 1 failed (auxiliary blower 1, start-up pump 1, engine-driven pump 1) | variable | Its blower and start-up pump are no longer started by the system, its engine-driven pump goes to zero stroke; the others carry on - about two thirds of the load with one main pump out. Replace the unit (job). |
+| Auxiliary control unit 2 failed (auxiliary blower 2, start-up pump 2, engine-driven pump 2) | variable | Its blower and start-up pump are no longer started by the system, its engine-driven pump goes to zero stroke; the others carry on - about two thirds of the load with one main pump out. Replace the unit (job). |
+| Auxiliary control unit 3 failed (engine-driven pump 3, scavenge air control) | variable | Engine-driven pump 3 goes to zero stroke; the two others carry the pressure up to about two thirds of the load. Replace the unit (job). |
+| Auxiliary control unit 4 failed (exhaust gas bypass valve (liner cooling control not applied)) | variable | The exhaust gas bypass valve stays where it is; the engine runs, the turbocharger a little off its line at other loads. Replace the unit (job). |
+| Engine interface unit 1 failed | variable | No effect with the other unit healthy. With both failed the bridge control is lost and the control room takes the engine at the same order. |
+| Engine interface unit 2 failed | variable | No effect with the other unit healthy. With both failed the bridge control is lost and the control room takes the engine at the same order. |
+| Control network A failed | variable | No effect with the other network healthy. With both gone the operating panels lose the controllers: the engine keeps running on its last orders, the local panel still works. |
+| Control network B failed | variable | No effect with the other network healthy. With both gone the operating panels lose the controllers: the engine keeps running on its last orders, the local panel still works. |
+| Main operating panel A failed (panel PC) | variable | Take panel B in use (page "Engine control system"); the engine is not affected. Replace the PC (job). |
+| Main operating panel B failed (panel PC) | variable | Take panel A in use (page "Engine control system"); the engine is not affected. Replace the PC (job). |
+| Control power supply A: AC input fuse blown | variable | The UPS carries the supply on its batteries for about half an hour, with the alarm; supply B feeds every controller as well, so the engine does not notice - until both are gone. Renew the fuse (job). |
+| Control power supply B: AC input fuse blown | variable | The UPS carries the supply on its batteries for about half an hour, with the alarm; supply A feeds every controller as well. Renew the fuse (job). |
+| Control power supply A: batteries not available (fuse) | variable | The supply has no back-up: an AC failure takes it out at once; supply B alone then keeps the system alive. Renew the fuse and the batteries (job). |
+| Control power supply B: batteries not available (fuse) | variable | The supply has no back-up: an AC failure takes it out at once; supply A alone then keeps the system alive. Renew the fuse and the batteries (job). |
 | Unit 1: crosshead bearing running hot | variable | No temperature sensor there: only the oil mist of that crankcase compartment rises, and it goes on rising while the engine turns |
 | Unit 2: crosshead bearing running hot | variable | No temperature sensor there: only the oil mist of that crankcase compartment rises, and it goes on rising while the engine turns |
 | Unit 3: crosshead bearing running hot | variable | No temperature sensor there: only the oil mist of that crankcase compartment rises, and it goes on rising while the engine turns |
@@ -3435,7 +3497,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 | Provision Rooms Defrost Heaters: overload trip | on/off |  |
 
-## Alarm list (476)
+## Alarm list (492)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -3455,6 +3517,22 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | ME-ASPR | Exhaust valve air spring pressure low - SLOW DOWN | < 4.5 | 3 |
 | ME-PMAX-DEV | ME firing pressure deviation between cylinders high | > 8 | 30 |
 | ME-PMAX-H | ME firing pressure above its limit | > 155 | 5 |
+| ME-ECS-SD | ME control system failed (no engine control unit) - SHUT DOWN | status | 0 |
+| ME-ECS-ECU | ME control system: engine control unit failed - stand-by unit in control | status | 0 |
+| ME-ECS-CCU | ME control system: cylinder control unit failed - its cylinder cut out | status | 0 |
+| ME-ECS-ACU | ME control system: auxiliary control unit failed | status | 0 |
+| ME-ECS-EICU | ME control system: interface unit failed | status | 0 |
+| ME-ECS-BRG | ME control system: bridge control not available (both interface units) | status | 0 |
+| ME-ECS-NET | ME control network: one network failed | status | 0 |
+| ME-ECS-MOP | ME main operating panel failed | status | 0 |
+| ME-ECS-PSA-AC | ME control power supply A: AC power failed - UPS on battery | status | 2 |
+| ME-ECS-PSA-BATT | ME control power supply A: batteries not available (fuse) | status | 0 |
+| ME-ECS-PSA-LOW | ME control power supply A: battery low | < 0.2 | 5 |
+| ME-ECS-PSA-OUT | ME control power supply A: 24 V output failed | status | 0 |
+| ME-ECS-PSB-AC | ME control power supply B: AC power failed - UPS on battery | status | 2 |
+| ME-ECS-PSB-BATT | ME control power supply B: batteries not available (fuse) | status | 0 |
+| ME-ECS-PSB-LOW | ME control power supply B: battery low | < 0.2 | 5 |
+| ME-ECS-PSB-OUT | ME control power supply B: 24 V output failed | status | 0 |
 | ME-OMD | Crankcase oil mist concentration high - SLOW DOWN | > 0.8 | 3 |
 | ME-CCX | Crankcase explosion: relief valve lifted - SHUT DOWN | status | 0 |
 | ME-OMD-F | Oil mist detector failure | status | 5 |

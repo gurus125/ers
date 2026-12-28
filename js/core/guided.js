@@ -829,6 +829,19 @@ export const GUIDES = [
       { text: 'No cylinder beyond 3° of timing offset', page: 'mop', keep: true, done: (s) => s.mop.tim.every((v) => Math.abs(v) <= 3) },
     ],
   },
+  {
+    id: 'ecstest', ic: 'inport', title: 'Engine control system: test of the stand-by units and the power supplies in port',
+    intro: 'The control system of the electronically controlled engine is built so that no single failure stops the engine: two engine control units, two operating panels on two networks, two power supplies with batteries. The stand-by units are proved in port with the engine stopped, one after the other: the operating panel changed over, the engine control unit changed over by hand, and each power supply switched off its AC input so that its batteries carry it - then switched on again before the other is tested, so that one supply always stands on AC.',
+    steps: [
+      { text: 'Main operating panel B taken in use (A stands by)', page: 'ecs', once: true, done: (s) => s.ecs.mopSel === 1 },
+      { text: 'Engine control unit B put in control by the change-over by hand', page: 'ecs', once: true, done: (s) => s.ecs.act === 1 },
+      { text: 'Power supply A: AC input switched off - the supply on its batteries, the alarm seen', page: 'ecs', once: true, done: (s) => !s.ecs.ps[0].sw && s.ecs.ps[0].onBatt === 1 },
+      { text: 'Power supply A back on AC: input switched on, batteries charging', page: 'ecs', once: true, done: (s) => s.ecs.ps[0].sw === 1 && s.ecs.ps[0].ac === 1 && s.ecs.ps[0].soc < 0.999 },
+      { text: 'Power supply B tested the same way: off on its batteries, then back on AC', page: 'ecs', once: true, done: (s) => s.ecs.ps[1].sw === 1 && s.ecs.ps[1].ac === 1 && s.ecs.ps[1].soc < 0.999 },
+      { text: 'Panel A and engine control unit A back in use after the test', page: 'ecs', once: true, done: (s) => s.ecs.mopSel === 0 && s.ecs.act === 0 && s.ecs.ps[0].soc < 0.999 && s.ecs.ps[1].soc < 0.999 },
+      { text: 'Never both supplies off their AC at the same time', page: 'ecs', keep: true, done: (s) => s.ecs.ps[0].ac === 1 || s.ecs.ps[1].ac === 1 },
+    ],
+  },
 ];
 const cushionOk = (s) => levelAtCutOut(s.dw.pV) >= 0.62 && levelAtCutOut(s.dw.pV) <= 0.78;
 export const GUIDE_BY_ID = Object.fromEntries(GUIDES.map((g) => [g.id, g]));

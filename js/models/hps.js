@@ -35,6 +35,7 @@
 //  The power taken by the pumps is shown; it is part of the mechanical losses of the engine model.
 import { clamp, lag, sat01 } from '../core/util.js';
 import { ME } from './mainengine.js';
+import { acuOk } from './ecs.js';
 
 export const HPS = {
   nMain: 3, qMain: 1.30,            // engine-driven pumps; delivery of one at full stroke and rated engine speed [l/s]
@@ -114,20 +115,20 @@ export function stepHps(s, dt) {
   h.tRun = rpmAbs > 30 && h.p > 200 ? Math.min(h.tRun + dt, 60) : 0;
   if (h.auto) {
     const want = prepared && h.tRun < 20 ? 1 : 0;
-    const d = h.duty ? m.hsp2 : m.hsp1, o = h.duty ? m.hsp1 : m.hsp2;
-    h.tLow = want && d.cmd && h.p < H.pReady - 10 ? h.tLow + dt : 0;
+    const d = h.duty ? m.hsp2 : m.hsp1, o = h.duty ? m.hsp1 : m.hsp2, dOk = acuOk(s, h.duty ? 1 : 0), oOk = acuOk(s, h.duty ? 0 : 1);
+    h.tLow = want && (d.cmd || !dOk) && h.p < H.pReady - 10 ? h.tLow + dt : 0;      // a pump without its control unit does not come: the other follows
     if (!want || h.duty !== h.pDuty) h.sb = 0; else if (d.trip || h.tLow > 15) h.sb = 1;   // a new duty selection resets the stand-by start
     h.pDuty = h.duty;
     if (want && !h.pWant) h.nAuto = (h.nAuto || 0) + 1;
     h.pWant = want;
-    d.cmd = want; o.cmd = want && h.sb ? 1 : 0;
+    d.cmd = want && dOk ? 1 : 0; o.cmd = want && h.sb && oOk ? 1 : 0;
   } else h.pWant = 0;
   const nSt = (m.hsp1.on ? 1 : 0) + (m.hsp2.on ? 1 : 0);
 
   // ---- set point and swash plates ----
   h.set = lag(h.set, turning ? hpsSet(idxF) : H.pSetLo, 1.5, dt);
   const open = h.hcu.reduce((a, x) => a + (x ? 1 : 0), 0);
-  const ok = [1, f.hps_pump ? 0 : 1, 1];                    // No.2: swash plate control failed, the pump is on zero stroke
+  const ok = [acuOk(s, 0) ? 1 : 0, f.hps_pump || !acuOk(s, 1) ? 0 : 1, acuOk(s, 2) ? 1 : 0];   // No.2: swash plate control failed, the pump is on zero stroke; a pump without its control unit the same
   const nOk = ok[0] + ok[1] + ok[2];
   const qNeed = turning ? hpsDemand(me.rpm, idxF, h.set, open) : 0;
   const cap = hpsCapacity(me.rpm, h.set, nOk) * suc;

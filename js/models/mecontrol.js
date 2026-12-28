@@ -8,6 +8,7 @@ import { TELEGRAPH, TG_STOP } from '../core/plant.js';
 import { ME } from './mainengine.js';
 import { HPS } from './hps.js';
 import { SA } from './startair.js';
+import { acuOk, ecsBlock } from './ecs.js';
 
 export const MEC = {
   fireRpm: 14, startIdx: 32, kp: 2.2, ki: 0.9,
@@ -43,6 +44,7 @@ function startBlocks(s) {
   if (mec.lowHyd) b.push('Hydraulic oil pressure low (start-up pump)');
   if (mec.sd) b.push('Shut-down active: ' + mec.sdReason);
   if (mec.emStop) b.push('Emergency stop activated');
+  { const x = ecsBlock(s); if (x) b.push(x); }        // the local panel is part of the control system as well
   if (mec.loc === 'local') return b;                 // the local stand works without control air, control voltage and remote control
   if (s.air.pCtl < 5.5) b.push('Control air pressure low');
   if (!s.v.meCtlAir) b.push('Control air to manoeuvring system shut');
@@ -119,7 +121,7 @@ export function stepMEC(s, dt) {
     const need = (mec.state !== 'stop' || mec.tStop < 40 || wantDir !== 0) && !mec.sd;
     if (me.pScav < 1.55) mec.blwLatch = 1; else if (me.pScav > 1.72) mec.blwLatch = 0;
     const run = need && mec.blwLatch ? 1 : 0;
-    s.m.blw1.cmd = run; s.m.blw2.cmd = run;
+    s.m.blw1.cmd = run && acuOk(s, 0) ? 1 : 0; s.m.blw2.cmd = run && acuOk(s, 1) ? 1 : 0;   // each blower started by its auxiliary control unit
   }
 
   if (mec.loc === 'local') {

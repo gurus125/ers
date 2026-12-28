@@ -1,6 +1,6 @@
 # Description of the User Interface
 
-*Engine Room Simulator 1.56.0 (2026-12-21) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.57.0 (2026-12-27) · MT TRAINING STAR · two-stroke diesel product tanker*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.2.3].
@@ -15,7 +15,7 @@ together. All operation is by mouse or touch.
 | Area of the screen | Function |
 |---|---|
 | Top bar | Ship time and exercise time, plant state (RUN / FREEZE, time factor), alarm counter with acknowledge and horn silence, replay button, button for a further window, panel dimmer, zoom, sound on/off and volume; a tag next to the title names the plant shown when the window is a further screen or a station of a watch team |
-| Navigation column | The 77 pages in 5 groups; a badge on a page shows alarms standing in that system |
+| Navigation column | The 78 pages in 5 groups; a badge on a page shows alarms standing in that system |
 | Page | Mimic diagram or panel. Pumps, fans, valves, breakers and controllers are operated by clicking the symbol; values are shown next to the measuring point; colours follow the state (running green, tripped red flashing, stand-by amber) |
 | Alarm line | Latest alarm with tag and time, always visible |
 | Replay bar | Shown in replay mode: start, previous / next action, play / pause, time slider, speed ¼× … 30×, resume from here, save and open recording, exit |
@@ -80,6 +80,7 @@ names the role behind every action taken on another station.
 | Turbocharger compressor map | Compressor map of the turbocharger in corrected flow and pressure ratio: lines of constant speed marked in rev/min, surge line with the region beyond it shaded, line of best efficiency, the clean line at the measured speed, the working point with its track (red while surging). Readings and the clean map: turbocharger speed, air before the compressor and filter pressure drop, corrected speed and flow, pressure ratio measured and by the clean map, pressure rise against the map, efficiency from the temperatures, air temperature after the compressor, flow above the surge line, surge cycles counted; lamps for surging, auxiliary blowers and turbine bypass. Strip chart of the scavenge air pressure over the last 60 seconds. Notes on what moves the working point. |
 | Load diagram & performance | Engine load diagram (propeller curves at trial and through MCR, limits for continuous operation, barred speed range) with the live operating point and its track; performance monitoring table: eleven readings compared with the shop-trial reference at equal power, deviation with tolerance colouring and guidance for diagnosis. |
 | ME-C operating panel: adjustments, PMI, auto-tuning | ME-C operating panel: the running mode (fuel economy, emission) and the firing pressure limit, the auto-tuning on or off with its record, the cylinder pressure measurement with the result per cylinder (firing and compression pressure, exhaust, deviation from the mean and a timing proposal), the adjustments per cylinder (injection timing, fuel index, exhaust valve closing) with the live readings of the online sensors, the firing pressures of the six cylinders against the mean, the limit and the deviation band. |
+| Engine control system: controllers, redundancy, power supplies | Engine control system of the ME-C engine: the two operating panels and the control network, the two 24 V DC power supplies with their batteries (AC input switches for the test), the engine control units with the one in control and the change-over by hand, the cylinder control units with the cylinders cut out by the system, the auxiliary and interface units, the local panel and the bridge control, the alarms and events of the system. |
 | Voyage & energy efficiency | Fuel and carbon account of the whole ship: consumption by consumer and grade, carbon dioxide, fuel per mile, fuel cost at adjustable bunker prices, heat balance of the main engine and efficiency of the whole plant; carbon intensity (AER against the required CII of the year with rating A to E, EEOI) now and for the passage; passage counters and tank contents; just-in-time arrival (distance to go, required arrival, required speed and revolutions, fuel at the present and at the required speed); hull and propeller against the clean-ship curve (power excess, speed loss, slip); draught, trim, best trim and the cost of the present trim; departure, noon and arrival report buttons. |
 
 ### Electrical

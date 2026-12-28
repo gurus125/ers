@@ -7,6 +7,46 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.57.0 – 2026-12-27
+
+The engine control system of the electronically controlled main engine: its controllers, their
+redundancy and the two power supplies with batteries, as the maker publishes the design.
+
+- **Controllers** (`js/models/ecs.js`). Two engine control units, one in control and one hot
+  stand-by that takes over without interruption, and a change-over by hand; one cylinder control
+  unit per cylinder – its failure cuts the cylinder out automatically, the governor holds the
+  speed with the others, index and liner temperatures rise until the order is brought down, and
+  the cylinder comes back by itself when the unit is replaced (the pressure measurement, the
+  auto-tuning and the deviation alarms leave a cut-out cylinder alone); four auxiliary control
+  units for the blowers, the start-up and engine-driven hydraulic pumps and the bypass valve –
+  a failed unit leaves its blower and start-up pump unstarted and its engine-driven pump on
+  zero stroke; two interface units – with both failed the bridge control is lost and the
+  control room takes the engine at the same order; two operating panels over two networks, the
+  panel in use chosen by the operator; the local panel needs only a live engine control unit.
+- **Power supplies A and B.** Each an AC input (main and emergency switchboard) through a UPS
+  with batteries for about half an hour, both feeding every controller: one supply lost is an
+  alarm, both lost stop the engine (shut-down by the safety system) until the power returns and
+  the controllers have started up again. AC input switches for the test in port.
+- Any controller is replaced with the engine running (jobs "ECS: ..."); the units are allowed a
+  permit at sea in the maintenance checks for that reason.
+- New page *Engine control system: controllers, redundancy, power supplies* (78 pages); a banner
+  and a guard on the operating panel page when no panel is available.
+- 16 alarms (492): shut-down on the loss of the engine control units, the failed unit of each
+  kind, the bridge control lost, and per supply the AC power failed with the UPS on battery, the
+  batteries not available, the battery low and the output failed.
+- 22 malfunctions (537, 508 with a repair) and 22 jobs (450): each controller, panel and network,
+  the AC input fuse and the batteries of each supply.
+- Exercise 66 *Engine control system: a control unit fails, a cylinder unit fails, a power supply
+  on battery*; guided procedure *Engine control system: test of the stand-by units and the power
+  supplies in port* (50); check-list 76.
+- Functional test B-48 (71 tests). `tools/ecs.mjs` in `npm test`; an end-to-end check of the
+  page. `docs/reference-data.md`: what the maker publishes and what is the simulator's own.
+- Fix: the count of functional tests in the software description.
+
+States saved by earlier releases get the system healthy with unit A in control and both supplies
+on AC. The maker publishes the layout and the design philosophy; battery and start-up times and
+the division of the auxiliaries are the simulator's own.
+
 ## 1.56.0 – 2026-12-21
 
 The operating panel of the electronically controlled main engine: the adjustments per cylinder,

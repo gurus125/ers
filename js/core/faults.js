@@ -1,5 +1,6 @@
 // Instructor fault library. sev: true = adjustable severity 0..100 %, false = on/off.
 import { MOTORS } from './plant.js';
+import { ECS } from '../models/ecs.js';
 
 const F = [];
 const add = (id, sys, name, sev = true, hint = '') => F.push({ id, sys, name, sev, hint });
@@ -66,6 +67,20 @@ add('lo_filter', 'Lubrication', 'LO automatic filter clogging', true, 'Deposits 
 add('lo_af_fail', 'Lubrication', 'LO automatic filter: flushing arm does not turn', false, 'No back-flushing although the differential pressure is up or the timer has run out; put the by-pass filter in service and overhaul the drive');
 for (let k = 1; k <= 6; k++) add('fiva' + k, 'Main engine', `Unit ${k}: FIVA valve drifting (injection late)`, true, 'Firing pressure of the unit low at the same index, its exhaust temperature up; the measurement shows it and the auto-tuning masks it with an early timing offset. Renew the valve');
 add('pmi_sens', 'Main engine', 'PMI pressure sensor of unit 2 reading high', true, 'The measurement shows a firing pressure about 10 bar above the others, above the limit the control system holds, at a normal compression and exhaust temperature: a healthy cylinder must not be retarded on it, and the auto-tuning would. Calibrate the sensors');
+add('ecs_ecu1', 'Main engine', 'Engine control unit A failed', true, 'Unit B takes over without interruption and the engine does not notice; the alarm tells which. The unit is replaced with the engine running (job).');
+add('ecs_ecu2', 'Main engine', 'Engine control unit B failed', true, 'Unit A takes over without interruption; replaced with the engine running (job). With both units gone the engine stops: no injection, no exhaust valve actuation.');
+for (let k = 1; k <= 6; k++) add(`ecs_ccu${k}`, 'Main engine', `Cylinder control unit ${k} failed`, true, `Cylinder ${k} is cut out by the system at once: the governor holds the speed with the five others, index and exhaust temperatures rise - bring the order down. Replace the unit (job); the cylinder comes back by itself.`);
+for (let k = 1; k <= 4; k++) add(`ecs_acu${k}`, 'Main engine', `Auxiliary control unit ${k} failed (${ECS.acu[k - 1].text})`, true, k <= 2 ? 'Its blower and start-up pump are no longer started by the system, its engine-driven pump goes to zero stroke; the others carry on - about two thirds of the load with one main pump out. Replace the unit (job).' : k === 3 ? 'Engine-driven pump 3 goes to zero stroke; the two others carry the pressure up to about two thirds of the load. Replace the unit (job).' : 'The exhaust gas bypass valve stays where it is; the engine runs, the turbocharger a little off its line at other loads. Replace the unit (job).');
+add('ecs_eicu1', 'Main engine', 'Engine interface unit 1 failed', true, 'No effect with the other unit healthy. With both failed the bridge control is lost and the control room takes the engine at the same order.');
+add('ecs_eicu2', 'Main engine', 'Engine interface unit 2 failed', true, 'No effect with the other unit healthy. With both failed the bridge control is lost and the control room takes the engine at the same order.');
+add('ecs_net1', 'Main engine', 'Control network A failed', true, 'No effect with the other network healthy. With both gone the operating panels lose the controllers: the engine keeps running on its last orders, the local panel still works.');
+add('ecs_net2', 'Main engine', 'Control network B failed', true, 'No effect with the other network healthy. With both gone the operating panels lose the controllers: the engine keeps running on its last orders, the local panel still works.');
+add('ecs_mop1', 'Main engine', 'Main operating panel A failed (panel PC)', true, 'Take panel B in use (page "Engine control system"); the engine is not affected. Replace the PC (job).');
+add('ecs_mop2', 'Main engine', 'Main operating panel B failed (panel PC)', true, 'Take panel A in use (page "Engine control system"); the engine is not affected. Replace the PC (job).');
+add('ecs_ps1ac', 'Main engine', 'Control power supply A: AC input fuse blown', true, 'The UPS carries the supply on its batteries for about half an hour, with the alarm; supply B feeds every controller as well, so the engine does not notice - until both are gone. Renew the fuse (job).');
+add('ecs_ps2ac', 'Main engine', 'Control power supply B: AC input fuse blown', true, 'The UPS carries the supply on its batteries for about half an hour, with the alarm; supply A feeds every controller as well. Renew the fuse (job).');
+add('ecs_ps1batt', 'Main engine', 'Control power supply A: batteries not available (fuse)', true, 'The supply has no back-up: an AC failure takes it out at once; supply B alone then keeps the system alive. Renew the fuse and the batteries (job).');
+add('ecs_ps2batt', 'Main engine', 'Control power supply B: batteries not available (fuse)', true, 'The supply has no back-up: an AC failure takes it out at once; supply A alone then keeps the system alive. Renew the fuse and the batteries (job).');
 for (let k = 1; k <= 6; k++) add('xhd' + k, 'Main engine', `Unit ${k}: crosshead bearing running hot`, true, 'No temperature sensor there: only the oil mist of that crankcase compartment rises, and it goes on rising while the engine turns');
 add('omd_fail', 'Main engine', 'Oil mist detector failure (measuring track dirty)', false, 'The detector reports nothing and the crankcase is not protected: watch the bearing temperatures, clean the measuring track');
 add('lo_leak', 'Lubrication', 'LO sump leakage (level falling)');

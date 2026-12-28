@@ -1734,6 +1734,31 @@ export const SCENARIOS = [
       { text: 'No slow-down or shut-down of the main engine', pts: 10, maintain: true, check: (s) => !s.mec.sd && !s.mec.sld },
     ],
   },
+  {
+    id: 'ecsfail', title: '66. Engine control system: a control unit fails, a cylinder unit fails, a power supply on battery', level: 'Operational / Management', ic: 'sea', minutes: 60,
+    stcw: 'A-III/1 · operate main and auxiliary machinery and associated control systems · A-III/2 · manage the operation of propulsion plant machinery · detect and identify the cause of machinery malfunctions',
+    brief: 'At sea at navigation full on the electronically controlled engine. Engine control unit A fails: unit B takes over without the engine noticing, and A is replaced running. Then cylinder control unit 3 fails: the system cuts its cylinder out and the five others run hot at the full order - bring the order down until the liner temperatures are inside their limit, replace the unit, and the cylinder comes back. Last the AC input fuse of control power supply A blows: the supply runs on its batteries for half an hour; renew the fuse before they are flat, and the engine never knows.',
+    hints: [
+      'Page "Engine control system": the unit in control, every controller with its state, the two power supplies with their batteries. Any controller is replaced with the engine running (maintenance page, jobs "ECS: ...").',
+      'A cut-out cylinder: the governor holds the speed with the five others, index and liner temperatures rise. Bring the order down (speed fine setting or a telegraph step) until the liner temperature alarm clears and the index is below 80 %; the cylinder comes back by itself when the unit is replaced.',
+      'A power supply on battery is an alarm, not a stop: the other supply feeds every controller too. The battery lasts about 30 minutes; renew the AC input fuse (job) within that time.',
+    ],
+    setup: (sim) => { sim.s.mop.auto = 0; },
+    events: [
+      { at: 420, run: (sim) => sim.fault('ecs_ecu1', 1) },
+      { at: 1500, run: (sim) => sim.fault('ecs_ccu3', 1) },
+      { at: 2700, run: (sim) => sim.fault('ecs_ps1ac', 1) },
+      { at: 2760, run: msg('Chief engineer: a UPS alarm from the control system cabinet - find out which supply and get it back on AC before the battery goes.') },
+    ],
+    tasks: [
+      { text: 'Engine control unit A replaced within 30 minutes of its failure (job), unit A healthy again', pts: 15, from: 420, within: 1800, check: (s) => !!s.ecs.ecu[0].ok && s.mt.hist.some((r) => r.id === 'ecsecu1' && r.res === 'done') },
+      { text: 'Order reduced within 15 minutes of the cylinder cut-out: index below 80 %, liner temperature alarm clear', pts: 20, from: 1500, within: 900, check: (s) => s.me.cyl[2].cut === 1 && s.me.idx < 80 && !(s.al.st['ME-LINER-TH'] && s.al.st['ME-LINER-TH'].a) },
+      { text: 'Cylinder control unit 3 replaced (job) and cylinder 3 back in operation within 40 minutes', pts: 20, from: 1500, within: 2400, check: (s) => !!s.ecs.ccu[2].ok && !s.me.cyl[2].cut && s.mt.hist.some((r) => r.id === 'ecsccu3' && r.res === 'done') },
+      { text: 'Control power supply A back on AC before its battery was flat (fuse renewed, job)', pts: 15, from: 2700, within: 1800, check: (s) => s.ecs.ps[0].ac === 1 && s.ecs.ps[0].soc > 0.05 && s.mt.hist.some((r) => r.id === 'ecsfuse1' && r.res === 'done') },
+      { text: 'Engine never stopped: no shut-down, no black-out, speed above 60 r/min', pts: 20, maintain: true, check: (s) => !s.mec.sd && !!s.el.bus.live && Math.abs(s.me.rpm) > 60 },
+      { text: 'A healthy engine control unit in control throughout', pts: 10, maintain: true, check: (s) => !!s.ecs.ecu[s.ecs.act].ok },
+    ],
+  },
 ];
 
 const cmpGood = (s, i) => { const c = s.air.c[i]; return !!c.ld && c.tOn > 120 && c.pI > 4 && c.pI < 6 && c.tHp < 185 && c.tHp > 120; };

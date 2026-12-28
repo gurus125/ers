@@ -55,10 +55,10 @@ export function stepMop(s, dt, log = () => {}) {
   if (p.t > 0) {
     p.t += dt;
     if (p.t >= MOP.measure) {
-      let sum = 0, sumC = 0;
-      for (let i = 0; i < z; i++) { p.pmax[i] = +(cyl[i].pmax + noise(s.t, i) + sensorOffset(s, i)).toFixed(1); p.pcomp[i] = +(cyl[i].pcomp + 0.5 * noise(s.t + 7, i)).toFixed(1); p.texh[i] = +cyl[i].texh.toFixed(0); sum += p.pmax[i]; sumC += p.pcomp[i]; }
-      p.mean = +(sum / z).toFixed(1); p.meanC = +(sumC / z).toFixed(1);
-      for (let i = 0; i < z; i++) { p.dev[i] = +(p.pmax[i] - p.mean).toFixed(1); p.prop[i] = +clamp(-p.dev[i] / 4, -MOP.timMax, MOP.timMax).toFixed(1); }
+      let sum = 0, sumC = 0, n = 0;                      // a cylinder cut out is measured but left out of the mean: no deviation, no proposal
+      for (let i = 0; i < z; i++) { p.pmax[i] = +(cyl[i].pmax + noise(s.t, i) + sensorOffset(s, i)).toFixed(1); p.pcomp[i] = +(cyl[i].pcomp + 0.5 * noise(s.t + 7, i)).toFixed(1); p.texh[i] = +cyl[i].texh.toFixed(0); if (!cyl[i].cut) { sum += p.pmax[i]; sumC += p.pcomp[i]; n++; } }
+      p.mean = +(sum / Math.max(n, 1)).toFixed(1); p.meanC = +(sumC / Math.max(n, 1)).toFixed(1);
+      for (let i = 0; i < z; i++) { p.dev[i] = cyl[i].cut ? 0 : +(p.pmax[i] - p.mean).toFixed(1); p.prop[i] = +clamp(-p.dev[i] / 4, -MOP.timMax, MOP.timMax).toFixed(1); }
       p.done = 1; p.at = s.t; p.load = +me.load.toFixed(0); p.t = 0; p.req = 0;
       log(`PMI    Measurement completed at ${p.load} % load: pmax mean ${p.mean} bar (${p.pmax.join(' / ')}), pcomp mean ${p.meanC} bar`, 'event');
     }
@@ -68,9 +68,9 @@ export function stepMop(s, dt, log = () => {}) {
     m.tuneT += dt;
     if (m.tuneT >= MOP.tune.every) {
       m.tuneT = 0;
-      const v = cyl.map((c, i) => c.pmax + sensorOffset(s, i)), mean = v.reduce((a, b) => a + b, 0) / z;
+      const on = cyl.map((c) => !c.cut), v = cyl.map((c, i) => c.pmax + sensorOffset(s, i)), mean = v.reduce((a, b, i) => a + (on[i] ? b : 0), 0) / Math.max(on.filter(Boolean).length, 1);
       const moved = [];
-      for (let i = 0; i < z; i++) { const d = v[i] - mean; if (Math.abs(d) > MOP.tune.band) { const was = m.tim[i]; m.tim[i] = +clamp(m.tim[i] - Math.sign(d) * MOP.tune.step, -MOP.timMax, MOP.timMax).toFixed(1); if (m.tim[i] !== was) moved.push(`${i + 1}: ${m.tim[i] > 0 ? '+' : ''}${m.tim[i].toFixed(1)}°`); } }
+      for (let i = 0; i < z; i++) { const d = v[i] - mean; if (on[i] && Math.abs(d) > MOP.tune.band) { const was = m.tim[i]; m.tim[i] = +clamp(m.tim[i] - Math.sign(d) * MOP.tune.step, -MOP.timMax, MOP.timMax).toFixed(1); if (m.tim[i] !== was) moved.push(`${i + 1}: ${m.tim[i] > 0 ? '+' : ''}${m.tim[i].toFixed(1)}°`); } }
       if (moved.length) { m.tunes += 1; m.lastTune = `t ${(s.t / 60).toFixed(0)} min, mean ${mean.toFixed(1)} bar: ${moved.join(', ')}`; log(`PMI    Auto-tuning: injection timing adjusted on cylinder ${moved.join(', ')} (mean firing pressure ${mean.toFixed(1)} bar)`, 'event'); }
     }
   } else m.tuneT = 0;
@@ -78,6 +78,7 @@ export function stepMop(s, dt, log = () => {}) {
 /** Largest deviation of a firing pressure from the mean [bar], as the online sensors see it; 0 below the load of the alarm. */
 export function pmaxDeviation(s) {
   const me = s.me; if (me.load < MOP.loadMin) return 0;
-  const v = me.cyl.map((c, i) => c.pmax + sensorOffset(s, i)), mean = v.reduce((a, b) => a + b, 0) / v.length;
+  const on = me.cyl.filter((c) => !c.cut); if (on.length < 2) return 0;                     // a cylinder cut out is not a deviation
+  const v = on.map((c) => c.pmax + sensorOffset(s, me.cyl.indexOf(c))), mean = v.reduce((a, b) => a + b, 0) / v.length;
   return Math.max(...v.map((x) => Math.abs(x - mean)));
 }

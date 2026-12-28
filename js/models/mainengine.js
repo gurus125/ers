@@ -217,7 +217,7 @@ export function stepME(s, dt, log) {
   const egbCmd = clamp((me.load - P.egbL0) / (100 - P.egbL0), 0, 1) * (rps > 0.1 ? 1 : 0);
   me.egbCmd = egbCmd;
   const egbT = Math.max(egbCmd * (1 - (f.egb_shut || 0)), f.egb_open || 0);
-  me.egb = egbT === 0 && (me.egb || 0) < 1e-3 ? 0 : lag(me.egb || 0, egbT, 4, dt);
+  me.egb = s.ecs && !s.ecs.acu[3].ok ? (me.egb || 0) : egbT === 0 && (me.egb || 0) < 1e-3 ? 0 : lag(me.egb || 0, egbT, 4, dt);   // without its control unit the valve stays
   const aBp = P.Abp * me.egb, xT = aT / (aT + aBp);                 // share of the gas that passes the turbine
   const mf = me.mFuel;
   const flowEng = (pe) => (aEng * me.pScav * 1e5 * psi(pe / me.pScav, 1.4)) / Math.sqrt(R_AIR * tScavK);
@@ -245,7 +245,7 @@ export function stepME(s, dt, log) {
     const fire = f['scavfire' + k] || 0;
     const cv = CYL_VAR[i], adj = mopAdj(s, i), fiva = f['fiva' + k] || 0;    // the operator's adjustments on the control system (mop.js); a FIVA valve drifting late
     // the hydraulic cylinder unit injects the fuel: no injection with its inlet valve shut or without hydraulic pressure
-    let mfi = c.cut || !hps.hcu[i] ? 0 : (me.idx / 100) * P.mfMax * (1 + cv.mf) * adj.idx * (1 - 0.4 * fpw) * fuelAvail * (1 - misfire) * hps.inj * (1 + hps.une * HPS_UNEVEN[i]);
+    let mfi = c.cut || !hps.hcu[i] || (s.ecs && !s.ecs.alive) ? 0 : (me.idx / 100) * P.mfMax * (1 + cv.mf) * adj.idx * (1 - 0.4 * fpw) * fuelAvail * (1 - misfire) * hps.inj * (1 + hps.une * HPS_UNEVEN[i]);
     if (rps < 0.12) mfi = 0;
     const r = cycle(P, me.pScav, tScavK + ring * 30 + fire * 120, mAirCyc, mfi, fo.lhv, {
       leak: clamp(exv + 0.8 * ring, 0, 1), pc: cv.pc + adj.pc, wall: wallF / P.fw, lim: adj.lim,

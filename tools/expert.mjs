@@ -568,6 +568,12 @@ const PLAYS = {
     const hi = s.mop.pmi.dev.findIndex((d, i) => d > 4 && Math.abs(s.mop.pmi.pcomp[i] - s.mop.pmi.meanC) < 2);
     if (hi >= 0) { report('pmi_sens'); sim.set('mop.auto', 0, 'ME auto-tuning OFF: sensor fault'); sim.set('mt.req', 'start:pmical', null); }
   },
+  ecsfail({ sim, at, wait, report }) {
+    const act = (tag) => (x) => !!(x.al.st[tag] && x.al.st[tag].a), job = (id) => { sim.set('mt.req', 'start:' + id, null); wait((x) => x.mt.hist.some((r) => r.id === id && r.res === 'done'), 1500, 5); };
+    wait(act('ME-ECS-ECU'), 900, 5); sim.run(20); report('ecs_ecu1'); job('ecsecu1');
+    wait(act('ME-ECS-CCU'), 1500, 5); sim.run(10); report('ecs_ccu3'); sim.set('mec.fine', -15, 'Speed fine setting: a cylinder cut out'); sim.run(180); job('ecsccu3'); sim.run(60); sim.set('mec.fine', 0, 'Speed fine setting back to normal');
+    wait(act('ME-ECS-PSA-AC'), 1800, 5); sim.run(20); report('ecs_ps1ac'); job('ecsfuse1');
+  },
   btarr({ sim, at, wait, report }) {
     const s = sim.s, done = (j) => (x) => x.mt.hist.some((r) => r.id === j && r.res === 'done');
     at(70); sim.motor('btp', 'start'); sim.run(10); sim.motor('bt', 'start');         // the power management brings in the stand-by set first

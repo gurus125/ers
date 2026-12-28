@@ -8,6 +8,7 @@ import { CC } from '../models/cooling.js';
 import { FW } from '../models/feedwater.js';
 import { LS } from '../models/losys.js';
 import { JW } from '../models/jacket.js';
+import { ECS } from '../models/ecs.js';
 import { DGE, dgExhDev } from '../models/electrical.js';
 import { DGA } from '../models/dgaux.js';
 import { DGF } from '../models/dgfuel.js';
@@ -60,6 +61,21 @@ def('ME-BRG-TH', 'Main bearing temperature high', 'ME', (s) => Math.max(...s.lo.
 def('ME-ASPR', 'Exhaust valve air spring pressure low - SLOW DOWN', 'ME', (s) => s.air.ca.spring, 'lo', CA.pSpring, 3, (s) => !run(s), 'sld');
 def('ME-PMAX-DEV', 'ME firing pressure deviation between cylinders high', 'ME', (s) => pmaxDeviation(s), 'hi', MOP.devAl, 30);
 def('ME-PMAX-H', 'ME firing pressure above its limit', 'ME', (s) => (s.me.load > 20 ? Math.max(...s.me.cyl.map((c, i) => c.pmax + sensorOffset(s, i))) : 0), 'hi', ME.pMaxLim + MOP.pmaxHi, 5);
+def('ME-ECS-SD', 'ME control system failed (no engine control unit) - SHUT DOWN', 'ME', (s) => (s.ecs && !s.ecs.alive ? 1 : 0), 'on', 1, 0, null, 'sd');
+def('ME-ECS-ECU', 'ME control system: engine control unit failed - stand-by unit in control', 'ME', (s) => (s.ecs && !s.ecs.dead && (!s.ecs.ecu[0].ok || !s.ecs.ecu[1].ok) ? 1 : 0), 'on', 1, 0);
+def('ME-ECS-CCU', 'ME control system: cylinder control unit failed - its cylinder cut out', 'ME', (s) => (s.ecs && !s.ecs.dead && s.ecs.ccu.some((c) => !c.ok) ? 1 : 0), 'on', 1, 0);
+def('ME-ECS-ACU', 'ME control system: auxiliary control unit failed', 'ME', (s) => (s.ecs && !s.ecs.dead && s.ecs.acu.some((c) => !c.ok) ? 1 : 0), 'on', 1, 0);
+def('ME-ECS-EICU', 'ME control system: interface unit failed', 'ME', (s) => (s.ecs && !s.ecs.dead && (!s.ecs.eicu[0].ok || !s.ecs.eicu[1].ok) ? 1 : 0), 'on', 1, 0);
+def('ME-ECS-BRG', 'ME control system: bridge control not available (both interface units)', 'ME', (s) => (s.ecs && !s.ecs.dead && !s.ecs.bridgeOk ? 1 : 0), 'on', 1, 0);
+def('ME-ECS-NET', 'ME control network: one network failed', 'ME', (s) => (s.ecs && !s.ecs.dead && (!s.ecs.net[0].ok || !s.ecs.net[1].ok) ? 1 : 0), 'on', 1, 0);
+def('ME-ECS-MOP', 'ME main operating panel failed', 'ME', (s) => (s.ecs && !s.ecs.dead && (!s.ecs.mop[0].ok || !s.ecs.mop[1].ok) ? 1 : 0), 'on', 1, 0);
+for (const i of [0, 1]) {
+  const k = ['A', 'B'][i], p = (s) => (s.ecs ? s.ecs.ps[i] : null);
+  def(`ME-ECS-PS${k}-AC`, `ME control power supply ${k}: AC power failed - UPS on battery`, 'ME', (s) => (p(s) && p(s).onBatt ? 1 : 0), 'on', 1, 2);
+  def(`ME-ECS-PS${k}-BATT`, `ME control power supply ${k}: batteries not available (fuse)`, 'ME', (s) => (p(s) && !p(s).batt ? 1 : 0), 'on', 1, 0);
+  def(`ME-ECS-PS${k}-LOW`, `ME control power supply ${k}: battery low`, 'ME', (s) => (p(s) ? p(s).soc : 1), 'lo', ECS.socLow, 5, (s) => !p(s) || !p(s).onBatt);
+  def(`ME-ECS-PS${k}-OUT`, `ME control power supply ${k}: 24 V output failed`, 'ME', (s) => (p(s) && !p(s).out ? 1 : 0), 'on', 1, 0);
+}
 def('ME-OMD', 'Crankcase oil mist concentration high - SLOW DOWN', 'ME', (s) => s.lo.mist, 'hi', 0.8, 3, null, 'sld');
 def('ME-CCX', 'Crankcase explosion: relief valve lifted - SHUT DOWN', 'ME', (s) => s.lo.ccx, 'on', 1, 0, null, 'sd');
 def('ME-OMD-F', 'Oil mist detector failure', 'ME', (s) => (s.lo.omOk === 0 ? 1 : 0), 'on', 1, 5);
@@ -74,7 +90,7 @@ def('ME-PCO-TH', 'Piston cooling oil outlet temperature high - SLOW DOWN', 'ME',
 def('ME-PCO-NF', 'Piston cooling oil non-flow - SLOW DOWN', 'ME', (s) => Math.min(...s.me.cyl.map((c) => c.pcFlow || 0)), 'lo', 1.2, 4, (s) => !run(s), 'sld');
 def('ME-EXH-TH', 'Cylinder exhaust gas temperature high - SLOW DOWN', 'ME', (s) => Math.max(...s.me.cyl.map((c) => c.texh)), 'hi', 470, 8, null, 'sldc');
 // a cylinder whose fuel has been cut out on purpose is taken out of the mean and of the comparison (the simulator's own arrangement)
-const meExhDev = (s) => { const t = s.me.cyl.filter((c) => !c.cut).map((c) => c.texh); if (t.length < 2) return 0; const a = t.reduce((x, y) => x + y, 0) / t.length; return Math.max(...t.map((x) => Math.abs(x - a))); };
+const meExhDev = (s) => { const t = s.me.cyl.filter((c, i) => !c.cut && !(s.ecs && s.ecs.ccu[i].warm > 0)).map((c) => c.texh); if (t.length < 2) return 0; const a = t.reduce((x, y) => x + y, 0) / t.length; return Math.max(...t.map((x) => Math.abs(x - a))); };
 def('ME-EXH-DEV', 'Cylinder exhaust gas temperature deviation high', 'ME', meExhDev, 'hi', 50, 15, (s) => s.me.load < 25);
 def('ME-EXH-DEVH', 'Cylinder exhaust gas temperature deviation high-high - SLOW DOWN', 'ME', meExhDev, 'hi', 70, 15, (s) => s.me.load < 25, 'sldc');
 def('ME-TC-TIN', 'Turbocharger exhaust inlet temperature high', 'ME', (s) => s.me.tExh, 'hi', 500, 8);

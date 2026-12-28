@@ -353,6 +353,30 @@ full load), the emission mode's retard and limit, the measurement's time and noi
 auto-tuning's interval, band and step, the alarm limits. The published firing pressure of the
 engine (table above) is the limit the control system holds.
 
+### The engine control system (1.57.0)
+
+From the project guide of the main engine (section 16.01, control system layout, control units
+and interfaces): the design requirement that no single failure related to the control system
+may cause the engine to stop, and that in most cases a single failure does not affect the power
+available, or only partly through a slow-down; any controller replaceable without stopping the
+engine, which returns to normal operation at once; two main operating panels in the control
+room, one the back-up of the other; two engine control units in parallel doing the same tasks
+(speed governor, start and stop sequences, timing of injection, exhaust valve and starting
+valves, the running modes, the supervision of the auxiliary functions), one the hot stand-by of
+the other, taking over without interruption; one cylinder control unit per cylinder for its
+injection, exhaust valve and starting air valve, a failure cutting that cylinder alone out
+automatically; the auxiliary equipment (auxiliary blowers, the electrically and engine-driven
+hydraulic pumps, the scavenge air control) divided among auxiliary control units so that the
+failure of one leaves enough to keep the engine running; the engine interface control unit as
+the interface to the surrounding systems; a redundant Ethernet control network between the
+panels and the controllers; two separate 24 V DC power supplies with battery back-up, floating,
+for the control system alone, each with alarms for the AC power, the UPS on battery and the
+batteries not available; the local operating panel on the engine with the basic functions. The
+simulator's own: the batteries' duration (30 min) and recharge (3 h), the start-up time of the
+controllers after a loss of both supplies (60 s), the division of the auxiliaries among the four
+units, what a failed auxiliary unit does to its pump and blower, the loss of the bridge control
+with both interface units failed, the warming-up mask of a reinstated cylinder.
+
 ## 7. Cylinder lubrication and cylinder condition (1.14.0)
 
 The project guide of the engine type describes the cylinder lubrication as load-dependent and

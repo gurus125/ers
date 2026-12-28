@@ -350,6 +350,15 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
     });
     check('operating panel page: a cylinder pressure measurement from its button, the timing of cylinder 1 advanced from its button', /RUNNING MODE/.test(mpA.a) && /CYLINDER PRESSURE MEASUREMENT/.test(mpA.a) && /ENGINE ADJUSTMENTS/.test(mpA.a)
       && mpA.done === 1 && mpA.mean > 120 && mpA.tim0 === 0.5 && /measured at/.test(mpA.b), `mean ${mpA.mean} bar, cylinder 1 at ${mpA.pmax0.toFixed(1)} bar with +0.5°`);
+    const ecA = await ins.evaluate(async () => {
+      const x = ers.sim; x.restore(await (await fetch('ics/sea.json')).text()); x.run(5); ers.ui.go('ecs'); await new Promise((r) => setTimeout(r, 400));
+      const a = document.querySelector('#page').textContent, find = (t) => [...document.querySelectorAll('#page g.btn')].find((g) => g.textContent.trim() === t);
+      const b = find('USE MOP-B'); if (b) b.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      const co = find('CHANGE-OVER BY HAND'); if (co) co.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      const off = find('AC OFF'); if (off) off.dispatchEvent(new MouseEvent('click', { bubbles: true })); x.run(30); await new Promise((r) => setTimeout(r, 600));
+      return { a, b: document.querySelector('#page').textContent, mop: x.s.ecs.mopSel, act: x.s.ecs.act, onBatt: x.s.ecs.ps[0].onBatt, alive: x.s.ecs.alive };
+    });
+    check('engine control system page: panel B taken in use, the control unit changed over and supply A put on its batteries from the buttons', /CONTROLLERS/.test(ecA.a) && /POWER SUPPLIES/.test(ecA.a) && ecA.mop === 1 && ecA.act === 1 && ecA.onBatt === 1 && ecA.alive === 1 && /on battery for/.test(ecA.b), `panel ${ecA.mop}, unit ${ecA.act}, supply A on battery ${ecA.onBatt}`);
     const frA = await ins.evaluate(async () => {
       const x = ers.sim; x.restore(await (await fetch('ics/sea.json')).text()); x.run(5); ers.ui.go('erfire'); await new Promise((r) => setTimeout(r, 600));
       const a = document.querySelector('#page').textContent, btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.textContent.trim()) && g.classList.contains('btn'));
