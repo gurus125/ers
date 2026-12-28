@@ -44,6 +44,7 @@ import { stepDeck, upgradeDeck } from '../models/deckmach.js';
 import { initFoam, stepFoam, upgradeFoam } from '../models/foam.js';
 import { initDgAux, stepDgAux, upgradeDgAux } from '../models/dgaux.js';
 import { initDgFuel, stepDgFuel, upgradeDgFuel } from '../models/dgfuel.js';
+import { initMop, stepMop, upgradeMop } from '../models/mop.js';
 import { initThruster, stepThruster, upgradeThruster, thrusterBlock } from '../models/thruster.js';
 import { initWaterMist, stepWaterMist, upgradeWaterMist } from '../models/watermist.js';
 import { initInsul, stepInsul } from '../models/insul.js';
@@ -75,7 +76,7 @@ export function coldState() {
   s.al = initAlarms(); initWatch(s);
   s.me = initME(); s.mec = initMEC(); s.ship = initShip(); s.el = initEL(); s.el.edg.auto = 0; initEmGen(s); initMotorStart(s);
   initSteam(s); initAux(s); initOws(s); initWaste(s); initCooling(s); initLube(s); initFuel(s); initAir(s); initPTO(s); initHull(s); initEmission(s); initInertGas(s); initCargoHyd(s); initFoam(s); initThruster(s); initWaterMist(s); initInsul(s); initHvac(s); initDomestic(s); initProvision(s); initVoyage(s); initMaint(s); initChem(s); initOrb(s);
-  initDgAux(s); initDgFuel(s);
+  initDgAux(s); initDgFuel(s); initMop(s);
   s.hps = newHps();
   initShaft(s);
   initFiremain(s);
@@ -104,6 +105,7 @@ export class Sim {
     stepEL(s, dt, this.log);
     stepDgAux(s, dt, this.log);
     stepDgFuel(s, dt, this.log);
+    stepMop(s, dt, this.log);
     stepInsul(s, dt, this.log);
     this.standby(dt);
     stepAir(s, dt, this.log);
@@ -334,6 +336,7 @@ export class Sim {
     upgradeFoam(s);
     upgradeDgAux(s);
     upgradeDgFuel(s);
+    upgradeMop(s);
     if (!s.watch) initWatch(s);
     if (s.al.test === undefined) { s.al.test = ''; s.al.testT = 0; s.al.tests = 0; }
     upgradeEL(s.el); upgradeMEC(s.mec);

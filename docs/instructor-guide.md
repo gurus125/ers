@@ -2131,7 +2131,37 @@
 - Main bearing temperature alarm (95 °C) comes minutes before the oil mist. Second set on the board first, then take the load off and stop; the crankcase is opened only after it has cooled.
 - Never leave the only set on the switchboard to trip: a second set on the board before every stop, with the power management held at a minimum of two generators so that it does not stop the second set again as surplus.
 
-## Guided procedures (48)
+### 65. Main engine cylinder balancing: a drifting FIVA valve, the pressure measurement and a sensor that lies
+
+| | |
+|---|---|
+| Level | Operational / Management |
+| STCW / model course | A-III/1 · operate main and auxiliary machinery and associated control systems · A-III/2 · operate, monitor and evaluate engine performance and capacity · detect and identify the cause of machinery malfunctions |
+| Initial condition | Full away at sea |
+| Time allowed | 45 min (simulated) |
+
+**Briefing.** At sea at navigation full. The FIVA valve of cylinder 3 drifts and the unit fires late: its firing pressure falls below the others and the deviation alarm comes. Measure the cylinder pressures, compensate the unit with its timing offset or let the auto-tuning do it, and report the valve for renewal in port. Later the pressure sensor of cylinder 2 starts reading high: recognise the sensor from the measurement before anyone retards a healthy cylinder.
+
+**Programmed events** at 5:00, 25:00, 26:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Cylinder pressure measurement made within 10 minutes of the deviation alarm | 15 | within 15:00 of 5:00 |
+| Cylinder 3 compensated: its firing pressure within 4 bar of the mean within 20 minutes (timing offset or auto-tuning) | 20 | within 20:00 of 5:00 |
+| Drifting FIVA valve of cylinder 3 reported | 15 | within 25:00 of 5:00 |
+| Sensor fault of cylinder 2 reported within 15 minutes | 15 | within 15:00 of 25:00 |
+| Cylinder 2 never retarded on the false reading (timing offset not below −0.5°) | 15 | maintain |
+| Auto-tuning off at the end, with the sensor fault standing (it would retard cylinder 2) | 10 | within 5:00 of 40:00 |
+| No slow-down or shut-down of the main engine | 10 | maintain |
+
+**Guidance for the trainee (shown on request):**
+
+- Page "ME-C operating panel": MEASURE reads all cylinders in a minute; the deviation and a timing proposal are shown per cylinder. A unit with a low firing pressure at a normal compression pressure and a hot exhaust fires late: the FIVA valve.
+- The timing offset of the cylinder (half a degree per step) or the auto-tuning brings its firing pressure back to the mean. The valve itself is renewed with the engine stopped: report the defect.
+- A firing pressure that reads high with a normal compression pressure and a normal exhaust temperature is a sensor, not a cylinder: do not retard it and keep the auto-tuning off, calibrate the sensors (job) and report.
+- The deviation alarm is held at 8 bar from the mean above 40 % load.
+
+## Guided procedures (49)
 
 For the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. Procedures that begin from a situation (water in the bilges, a bunker barge alongside, a black-out, a scavenge fire) set it when the initial condition is loaded with the button on their page; the two emergencies can so be practised by a trainee alone, as often as needed, before they are met in a scored exercise. A procedure followed is noted in the event log (`GUIDE`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.
 
@@ -2804,7 +2834,19 @@ From the initial condition *Full away at sea*, with this situation set when it i
 5. Clean leak fuel tank below 20 %, transfer stopped again
 6. Fuel pressure after the filter never below its alarm of 4 bar *(to hold throughout)*
 
-## Malfunction library (508)
+### Main engine: cylinder pressure measurement and balancing at sea
+
+From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: At sea at navigation full. The cylinders have drifted apart a little since the last measurement: cylinder 5 fires about 4 bar high and cylinder 2 about 3 bar low. The firing pressures of the cylinders are balanced at steady load: a measurement over all cylinders, the deviations against the mean, the timing of the high cylinder taken back and of the low one advanced, and the auto-tuning left to hold the balance. Nothing is adjusted on a reading that compression pressure and exhaust temperature do not support.
+
+1. Engine steady above 50 % load
+2. Cylinder pressure measurement made (MEASURE, one minute)
+3. Timing of the high cylinder 5 taken back by about a degree after the proposal
+4. Timing of the low cylinder 2 advanced by about a degree
+5. Every firing pressure within 2 bar of the mean
+6. Auto-tuning switched on to hold the balance
+7. No cylinder beyond 3° of timing offset *(to hold throughout)*
+
+## Malfunction library (515)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -2887,6 +2929,13 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Hydraulic accumulators: diaphragms failed, nitrogen lost | variable | The pressure swings with every injection, the cylinders get unequal quantities of fuel; start-up pressure comes and goes quickly |
 | Hydraulic oil automatic filter: back-flushing failed, filter clogging | variable | Differential pressure rises with the minutes; change over to the redundant filter before the pumps lose their suction |
 | Hydraulic safety valve lifts early | variable | Pressure stays below the set point at high load although the pumps are on full stroke; poorer combustion, higher exhaust temperatures |
+| Unit 1: FIVA valve drifting (injection late) | variable | Firing pressure of the unit low at the same index, its exhaust temperature up; the measurement shows it and the auto-tuning masks it with an early timing offset. Renew the valve |
+| Unit 2: FIVA valve drifting (injection late) | variable | Firing pressure of the unit low at the same index, its exhaust temperature up; the measurement shows it and the auto-tuning masks it with an early timing offset. Renew the valve |
+| Unit 3: FIVA valve drifting (injection late) | variable | Firing pressure of the unit low at the same index, its exhaust temperature up; the measurement shows it and the auto-tuning masks it with an early timing offset. Renew the valve |
+| Unit 4: FIVA valve drifting (injection late) | variable | Firing pressure of the unit low at the same index, its exhaust temperature up; the measurement shows it and the auto-tuning masks it with an early timing offset. Renew the valve |
+| Unit 5: FIVA valve drifting (injection late) | variable | Firing pressure of the unit low at the same index, its exhaust temperature up; the measurement shows it and the auto-tuning masks it with an early timing offset. Renew the valve |
+| Unit 6: FIVA valve drifting (injection late) | variable | Firing pressure of the unit low at the same index, its exhaust temperature up; the measurement shows it and the auto-tuning masks it with an early timing offset. Renew the valve |
+| PMI pressure sensor of unit 2 reading high | variable | The measurement shows a firing pressure about 10 bar above the others, above the limit the control system holds, at a normal compression and exhaust temperature: a healthy cylinder must not be retarded on it, and the auto-tuning would. Calibrate the sensors |
 | Unit 1: crosshead bearing running hot | variable | No temperature sensor there: only the oil mist of that crankcase compartment rises, and it goes on rising while the engine turns |
 | Unit 2: crosshead bearing running hot | variable | No temperature sensor there: only the oil mist of that crankcase compartment rises, and it goes on rising while the engine turns |
 | Unit 3: crosshead bearing running hot | variable | No temperature sensor there: only the oil mist of that crankcase compartment rises, and it goes on rising while the engine turns |
@@ -3386,7 +3435,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 | Provision Rooms Defrost Heaters: overload trip | on/off |  |
 
-## Alarm list (474)
+## Alarm list (476)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -3404,6 +3453,8 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | ME-THR-THH | Thrust bearing temperature high-high - SHUT DOWN | > 90 | 3 |
 | ME-BRG-TH | Main bearing temperature high | > 75 | 5 |
 | ME-ASPR | Exhaust valve air spring pressure low - SLOW DOWN | < 4.5 | 3 |
+| ME-PMAX-DEV | ME firing pressure deviation between cylinders high | > 8 | 30 |
+| ME-PMAX-H | ME firing pressure above its limit | > 155 | 5 |
 | ME-OMD | Crankcase oil mist concentration high - SLOW DOWN | > 0.8 | 3 |
 | ME-CCX | Crankcase explosion: relief valve lifted - SHUT DOWN | status | 0 |
 | ME-OMD-F | Oil mist detector failure | status | 5 |

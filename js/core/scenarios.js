@@ -1708,6 +1708,32 @@ export const SCENARIOS = [
       { text: 'No automatic stop of a generator engine', pts: 10, maintain: true, check: (s) => s.el.gen.every((g) => !g.trip) },
     ],
   },
+  {
+    id: 'balance', title: '65. Main engine cylinder balancing: a drifting FIVA valve, the pressure measurement and a sensor that lies', level: 'Operational / Management', ic: 'sea', minutes: 45,
+    stcw: 'A-III/1 · operate main and auxiliary machinery and associated control systems · A-III/2 · operate, monitor and evaluate engine performance and capacity · detect and identify the cause of machinery malfunctions',
+    brief: 'At sea at navigation full. The FIVA valve of cylinder 3 drifts and the unit fires late: its firing pressure falls below the others and the deviation alarm comes. Measure the cylinder pressures, compensate the unit with its timing offset or let the auto-tuning do it, and report the valve for renewal in port. Later the pressure sensor of cylinder 2 starts reading high: recognise the sensor from the measurement before anyone retards a healthy cylinder.',
+    hints: [
+      'Page "ME-C operating panel": MEASURE reads all cylinders in a minute; the deviation and a timing proposal are shown per cylinder. A unit with a low firing pressure at a normal compression pressure and a hot exhaust fires late: the FIVA valve.',
+      'The timing offset of the cylinder (half a degree per step) or the auto-tuning brings its firing pressure back to the mean. The valve itself is renewed with the engine stopped: report the defect.',
+      'A firing pressure that reads high with a normal compression pressure and a normal exhaust temperature is a sensor, not a cylinder: do not retard it and keep the auto-tuning off, calibrate the sensors (job) and report.',
+      'The deviation alarm is held at 8 bar from the mean above 40 % load.',
+    ],
+    setup: (sim) => { sim.s.mop.auto = 0; },
+    events: [
+      { at: 300, run: (sim) => sim.fault('fiva3', 0.8) },
+      { at: 1500, run: (sim) => sim.fault('pmi_sens', 1) },
+      { at: 1560, run: msg('Chief engineer: the firing pressure of cylinder 2 looks odd on the panel - measure and check it before anyone touches the timing.') },
+    ],
+    tasks: [
+      { text: 'Cylinder pressure measurement made within 10 minutes of the deviation alarm', pts: 15, from: 300, within: 900, check: (s) => !!s.mop.pmi.done && s.mop.pmi.at > 300 },
+      { text: 'Cylinder 3 compensated: its firing pressure within 4 bar of the mean within 20 minutes (timing offset or auto-tuning)', pts: 20, from: 300, within: 1200, check: (s) => s.me.load > 40 && Math.abs(s.me.cyl[2].pmax - s.me.cyl.reduce((a, c) => a + c.pmax, 0) / 6) < 4 },
+      { text: 'Drifting FIVA valve of cylinder 3 reported', pts: 15, from: 300, within: 1500, check: (s) => s.scn.reports.some((r) => r.id === 'fiva3' && r.ok) },
+      { text: 'Sensor fault of cylinder 2 reported within 15 minutes', pts: 15, from: 1500, within: 900, check: (s) => s.scn.reports.some((r) => r.id === 'pmi_sens' && r.ok) },
+      { text: 'Cylinder 2 never retarded on the false reading (timing offset not below −0.5°)', pts: 15, maintain: true, check: (s) => (s.mop.tim[1] || 0) >= -0.5 },
+      { text: 'Auto-tuning off at the end, with the sensor fault standing (it would retard cylinder 2)', pts: 10, from: 2400, within: 300, check: (s) => !s.mop.auto },
+      { text: 'No slow-down or shut-down of the main engine', pts: 10, maintain: true, check: (s) => !s.mec.sd && !s.mec.sld },
+    ],
+  },
 ];
 
 const cmpGood = (s, i) => { const c = s.air.c[i]; return !!c.ld && c.tOn > 120 && c.pI > 4 && c.pI < 6 && c.tHp < 185 && c.tHp > 120; };

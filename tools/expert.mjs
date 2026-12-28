@@ -558,6 +558,16 @@ const PLAYS = {
       sim.gen(i, 'stop'); wait((x) => x.el.gen[i].phase === 'stop', 600, 5); sim.set('el.pms.minGens', 1, 'PMS minimum generators back to 1');
     }
   },
+  balance({ sim, at, wait, report }) {
+    const s = sim.s, act = (tag) => (x) => !!(x.al.st[tag] && x.al.st[tag].a), measure = () => { sim.set('mop.pmi.req', 1, 'ME cylinder pressure measurement requested'); wait((x) => x.mop.pmi.done && x.mop.pmi.at > x.t - 5, 120, 1); };
+    wait(act('ME-PMAX-DEV'), 1200, 5); sim.run(30); measure();
+    const low = s.mop.pmi.dev.findIndex((d) => d < -5);
+    if (low >= 0) { sim.set(`mop.tim.${low}`, Math.min(3, s.mop.pmi.prop[low]), `ME cylinder ${low + 1} injection timing offset`); report(`fiva${low + 1}`); }
+    sim.run(300); measure(); const l2 = s.mop.pmi.dev.findIndex((d) => d < -4); if (l2 >= 0) sim.set(`mop.tim.${l2}`, Math.min(3, (s.mop.tim[l2] || 0) + 0.5), null);
+    at(1580); measure();
+    const hi = s.mop.pmi.dev.findIndex((d, i) => d > 4 && Math.abs(s.mop.pmi.pcomp[i] - s.mop.pmi.meanC) < 2);
+    if (hi >= 0) { report('pmi_sens'); sim.set('mop.auto', 0, 'ME auto-tuning OFF: sensor fault'); sim.set('mt.req', 'start:pmical', null); }
+  },
   btarr({ sim, at, wait, report }) {
     const s = sim.s, done = (j) => (x) => x.mt.hist.some((r) => r.id === j && r.res === 'done');
     at(70); sim.motor('btp', 'start'); sim.run(10); sim.motor('bt', 'start');         // the power management brings in the stand-by set first

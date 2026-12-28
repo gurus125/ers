@@ -25,6 +25,7 @@ import { eltest } from './pages/eltest.js';
 import { dglocal } from './pages/dglocal.js';
 import { dgaux } from './pages/dgaux.js';
 import { dgeng } from './pages/dgeng.js';
+import { mop } from './pages/mop.js';
 import { hvac } from './pages/hvac.js';
 import { domestic } from './pages/domestic.js';
 import { provision } from './pages/provision.js';
@@ -72,6 +73,7 @@ export const PAGES = [
   P('shaft', 'Propulsion', 'Shaft line & stern tube', shaft),
   P('tcmap', 'Propulsion', 'Turbocharger compressor map', tcmap),
   P('perf', 'Propulsion', 'Load diagram & performance', perf),
+  P('mop', 'Propulsion', 'ME-C operating panel: adjustments, PMI, auto-tuning', mop, ['ME']),
   P('voyage', 'Propulsion', 'Voyage & energy efficiency', voyage),
   P('msb', 'Electrical', 'Main switchboard', msb, ['ELEC']),
   P('esb', 'Electrical', 'Emergency & distribution', esb),

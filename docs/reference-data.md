@@ -337,6 +337,22 @@ nozzle tip temperatures, the turbocharger bearing and speed, the fouling and cle
 Still not taken over: the HT and LT cooling water pressure alarms at 0.4 bar above the static head
 and the starting air inlet alarm at 7 bar (the simulator holds its start interlock at 9 bar).
 
+### The operating panel of the electronically controlled engine (1.56.0)
+
+From the project guide of the main engine (sections on engine optimisation, the control system
+and the engine management services): the engine control system controls injection and exhaust
+valve timing from the measured crankshaft position; the operating panels are the operator's
+interface to it; the engine has running modes chosen by the operator or automatically, the basic
+one the fuel economy mode that complies with the NOx limit; the engine has an indicator cock for
+the pressure transducer; the engine management PC runs the PMI auto-tuning, which measures the
+cylinder pressures continuously with online sensors on each cylinder cover, compares them with a
+reference and lets the control system adjust the injection and valve timing to reduce the
+deviation, so that the engine runs at the wanted maximum pressure. The simulator's own: the
+offsets and their ranges, the gains (a degree of timing for about 2–3 bar of firing pressure at
+full load), the emission mode's retard and limit, the measurement's time and noise, the
+auto-tuning's interval, band and step, the alarm limits. The published firing pressure of the
+engine (table above) is the limit the control system holds.
+
 ## 7. Cylinder lubrication and cylinder condition (1.14.0)
 
 The project guide of the engine type describes the cylinder lubrication as load-dependent and

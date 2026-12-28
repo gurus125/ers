@@ -7,6 +7,41 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.56.0 – 2026-12-21
+
+The operating panel of the electronically controlled main engine: the adjustments per cylinder,
+the running modes, the cylinder pressure measurement and the auto-tuning.
+
+- **Engine adjustments** (`js/models/mop.js`). For each cylinder the operator sets an injection
+  timing offset (earlier raises the firing pressure up to the limit and the efficiency, later
+  lowers it and heats the exhaust), a fuel index offset and an exhaust valve closing offset (the
+  compression pressure), within ±3°, ±5 % and ±3°; the running mode – fuel economy, the basic
+  mode the maker names, or emission, which retards the injection of all cylinders and lowers the
+  firing pressure limit – and an offset of the limit. The dual-cycle cylinder model of 1.12
+  carries the offsets.
+- **Cylinder pressure measurement.** On load above 20 % the online sensors of all cylinders are
+  read in a minute: firing and compression pressure, exhaust temperature, deviation from the mean
+  and a timing proposal per cylinder. The sensors are read with their noise and their faults.
+- **Auto-tuning.** Above half load, every five minutes, the timing of each cylinder more than
+  1.5 bar off the mean firing pressure is moved half a degree towards it – on the sensor values,
+  as the maker's system does: a drifting FIVA valve is compensated and masked, a sensor reading
+  high gets a healthy cylinder retarded.
+- New page *ME-C operating panel: adjustments, PMI, auto-tuning* (77 pages).
+- 2 alarms (476): firing pressure deviation between cylinders above 8 bar (above 40 % load),
+  firing pressure above the limit.
+- 7 malfunctions (515, 486 with a repair): the FIVA valve of each unit drifting late, the pressure
+  sensor of unit 2 reading high; 7 jobs (428): the valves renewed with the engine stopped, the
+  sensors calibrated.
+- Exercise 65 *Main engine cylinder balancing: a drifting FIVA valve, the pressure measurement
+  and a sensor that lies*; guided procedure *Main engine: cylinder pressure measurement and
+  balancing at sea* (49); check-list 75; a condition in the exercise editor.
+- Functional test B-47 (70 tests). `tools/mop.mjs` in `npm test`; an end-to-end check of the
+  page. `docs/reference-data.md`: what the maker describes and what is the simulator's own.
+
+States saved by earlier releases get the panel with no offsets, the economy mode and the
+auto-tuning off. The maker describes the control system, the panel, the running modes and the
+auto-tuning; gains, limits and times are the simulator's own.
+
 ## 1.55.0 – 2026-12-21
 
 The generator engines' fuel at the engine, nozzle cooling, turbocharger lubrication and turbine,

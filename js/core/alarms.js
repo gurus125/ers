@@ -11,6 +11,8 @@ import { JW } from '../models/jacket.js';
 import { DGE, dgExhDev } from '../models/electrical.js';
 import { DGA } from '../models/dgaux.js';
 import { DGF } from '../models/dgfuel.js';
+import { MOP, pmaxDeviation, sensorOffset } from '../models/mop.js';
+import { ME } from '../models/mainengine.js';
 import { CH } from '../models/cargohyd.js';
 import { DK } from '../models/deckmach.js';
 import { BAL } from '../models/hull.js';
@@ -56,6 +58,8 @@ def('ME-THR-TH', 'Thrust bearing temperature high - SLOW DOWN', 'ME', (s) => s.l
 def('ME-THR-THH', 'Thrust bearing temperature high-high - SHUT DOWN', 'ME', (s) => s.lo.tThrust, 'hi', 90, 3, (s) => !run(s), 'sd');
 def('ME-BRG-TH', 'Main bearing temperature high', 'ME', (s) => Math.max(...s.lo.brg), 'hi', 75, 5, null, 'sld');
 def('ME-ASPR', 'Exhaust valve air spring pressure low - SLOW DOWN', 'ME', (s) => s.air.ca.spring, 'lo', CA.pSpring, 3, (s) => !run(s), 'sld');
+def('ME-PMAX-DEV', 'ME firing pressure deviation between cylinders high', 'ME', (s) => pmaxDeviation(s), 'hi', MOP.devAl, 30);
+def('ME-PMAX-H', 'ME firing pressure above its limit', 'ME', (s) => (s.me.load > 20 ? Math.max(...s.me.cyl.map((c, i) => c.pmax + sensorOffset(s, i))) : 0), 'hi', ME.pMaxLim + MOP.pmaxHi, 5);
 def('ME-OMD', 'Crankcase oil mist concentration high - SLOW DOWN', 'ME', (s) => s.lo.mist, 'hi', 0.8, 3, null, 'sld');
 def('ME-CCX', 'Crankcase explosion: relief valve lifted - SHUT DOWN', 'ME', (s) => s.lo.ccx, 'on', 1, 0, null, 'sd');
 def('ME-OMD-F', 'Oil mist detector failure', 'ME', (s) => (s.lo.omOk === 0 ? 1 : 0), 'on', 1, 5);

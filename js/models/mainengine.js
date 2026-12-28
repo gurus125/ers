@@ -13,6 +13,7 @@
 //                friction mean effective pressure; cylinder energy balance gives exhaust temperature
 //  Shaft         J dw/dt = Q_engine + Q_start-air - Q_propeller - Q_friction
 import { clamp, lag, psi, sat01 } from '../core/util.js';
+import { mopAdj } from './mop.js';
 import { CP_AIR, CP_GAS, R_AIR } from '../core/props.js';
 import { propLoad } from './ship.js';
 import { startAirFactor } from './startair.js';
@@ -134,7 +135,7 @@ function cycle(P, pScav, tScavK, mAirCyc, mf, lhv, o) {
     let alpha = 1 + (o.xv * q) / (cv * tComp);
     // the control system retards the injection to hold the firing pressure; with a compression pressure
     // at the limit already, the fuel burns at nearly constant pressure
-    const aLim = Math.max(P.pMaxLim / pcomp, 1.02);
+    const aLim = Math.max((P.pMaxLim + (o.lim || 0)) / pcomp, 1.02);     // the firing pressure limit of the running mode (mop.js)
     let xv = o.xv;
     if (alpha > aLim) { alpha = aLim; xv = ((alpha - 1) * cv * tComp) / q; }
     const beta = 1 + ((1 - xv) * q) / (cp * alpha * tComp);
@@ -242,14 +243,14 @@ export function stepME(s, dt, log) {
     const c = me.cyl[i], k = i + 1;
     const inj = f['inj' + k] || 0, fpw = f['fpw' + k] || 0, exv = f['exv' + k] || 0, ring = f['ring' + k] || 0;
     const fire = f['scavfire' + k] || 0;
-    const cv = CYL_VAR[i];
+    const cv = CYL_VAR[i], adj = mopAdj(s, i), fiva = f['fiva' + k] || 0;    // the operator's adjustments on the control system (mop.js); a FIVA valve drifting late
     // the hydraulic cylinder unit injects the fuel: no injection with its inlet valve shut or without hydraulic pressure
-    let mfi = c.cut || !hps.hcu[i] ? 0 : (me.idx / 100) * P.mfMax * (1 + cv.mf) * (1 - 0.4 * fpw) * fuelAvail * (1 - misfire) * hps.inj * (1 + hps.une * HPS_UNEVEN[i]);
+    let mfi = c.cut || !hps.hcu[i] ? 0 : (me.idx / 100) * P.mfMax * (1 + cv.mf) * adj.idx * (1 - 0.4 * fpw) * fuelAvail * (1 - misfire) * hps.inj * (1 + hps.une * HPS_UNEVEN[i]);
     if (rps < 0.12) mfi = 0;
     const r = cycle(P, me.pScav, tScavK + ring * 30 + fire * 120, mAirCyc, mfi, fo.lhv, {
-      leak: clamp(exv + 0.8 * ring, 0, 1), pc: cv.pc, wall: wallF / P.fw,
+      leak: clamp(exv + 0.8 * ring, 0, 1), pc: cv.pc + adj.pc, wall: wallF / P.fw, lim: adj.lim,
       comb: (1 - 0.12 * inj) * (1 - viscPen) * (1 - 0.1 * fire) * (1 - 0.1 * hps.atom),
-      xv: P.xv0 * (1 - 0.65 * inj) * (1 - 0.5 * (f.vit_late || 0)) * (1 - viscPen) * (1 - 0.5 * hps.atom),
+      xv: P.xv0 * (1 - 0.65 * inj) * (1 - 0.5 * (f.vit_late || 0)) * (1 - viscPen) * (1 - 0.5 * hps.atom) * clamp(1 + 0.08 * adj.tim - 0.45 * fiva, 0.3, 1.4),
     });
     const Qw = wallF * r.Q;
     // unburnt fuel partly burns late in the exhaust
@@ -259,7 +260,7 @@ export function stepME(s, dt, log) {
     // air that passes straight through at a high delivery ratio (auxiliary blower operation at low load).
     const mSens = mfi + Math.min(mAirCyc, 1.4 * r.mref);
     // ... and reads a time average of the pulsating flow, which lies below the mass average in the receiver
-    const tEx = mTot > 1e-4 ? tScavK + (0.94 * Eex) / (mSens * CP_GAS) + exv * 70 + fire * 60 + inj * 28 + cv.t * sat01(mfi / (0.3 * P.mfMax)) : tScavK;
+    const tEx = mTot > 1e-4 ? tScavK + (0.94 * Eex) / (mSens * CP_GAS) + exv * 70 + fire * 60 + inj * 28 + fiva * 18 - adj.tim * 4 + cv.t * sat01(mfi / (0.3 * P.mfMax)) : tScavK;
     c.pcomp = lag(c.pcomp, rps > 0.1 ? r.pcomp : me.pScav, 0.5, dt);
     c.pmax = lag(c.pmax, rps > 0.1 ? r.pmax : me.pScav, 0.5, dt);
     c.imep = r.imep; c.lam = r.lam; c.mf = mfi; c.L = r.L;

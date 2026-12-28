@@ -814,6 +814,21 @@ export const GUIDES = [
       { text: 'Fuel pressure after the filter never below its alarm of 4 bar', page: 'dgeng', keep: true, done: (s) => s.dgf.g[0].pFo > 4 },
     ],
   },
+  {
+    id: 'pmi', ic: 'sea', title: 'Main engine: cylinder pressure measurement and balancing at sea',
+    situation: 'At sea at navigation full. The cylinders have drifted apart a little since the last measurement: cylinder 5 fires about 4 bar high and cylinder 2 about 3 bar low.',
+    prepare: (sim) => { const m = sim.s.mop; m.tim = [0, -0.8, 0, 0, 0.9, 0]; m.auto = 0; m.pmi.done = 0; },
+    intro: 'The firing pressures of the cylinders are balanced at steady load: a measurement over all cylinders, the deviations against the mean, the timing of the high cylinder taken back and of the low one advanced, and the auto-tuning left to hold the balance. Nothing is adjusted on a reading that compression pressure and exhaust temperature do not support.',
+    steps: [
+      { text: 'Engine steady above 50 % load', page: 'mop', once: true, done: (s) => s.me.load > 50 && Math.abs(s.me.rpm) > 100 },
+      { text: 'Cylinder pressure measurement made (MEASURE, one minute)', page: 'mop', once: true, done: (s) => !!s.mop.pmi.done },
+      { text: 'Timing of the high cylinder 5 taken back by about a degree after the proposal', page: 'mop', once: true, done: (s) => s.mop.tim[4] <= 0.2 },
+      { text: 'Timing of the low cylinder 2 advanced by about a degree', page: 'mop', once: true, done: (s) => s.mop.tim[1] >= -0.2 },
+      { text: 'Every firing pressure within 2 bar of the mean', page: 'mop', once: true, done: (s) => !!s.mop.pmi.done && s.me.load > 40 && Math.max(...s.me.cyl.map((c) => Math.abs(c.pmax - s.me.cyl.reduce((a, d) => a + d.pmax, 0) / 6))) < 2 },
+      { text: 'Auto-tuning switched on to hold the balance', page: 'mop', once: true, done: (s) => !!s.mop.auto && s.me.load > 40 },
+      { text: 'No cylinder beyond 3° of timing offset', page: 'mop', keep: true, done: (s) => s.mop.tim.every((v) => Math.abs(v) <= 3) },
+    ],
+  },
 ];
 const cushionOk = (s) => levelAtCutOut(s.dw.pV) >= 0.62 && levelAtCutOut(s.dw.pV) <= 0.78;
 export const GUIDE_BY_ID = Object.fromEntries(GUIDES.map((g) => [g.id, g]));

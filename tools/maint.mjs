@@ -30,7 +30,7 @@ const logged = (sim, re) => sim.s.log.some((l) => re.test(l.x));
   T('running hours and maintenance history of the ship are the same on every station', JSON.stringify(a) === JSON.stringify(b));
   const s = fresh().s, due = MAINT_JOBS.filter((j) => jobState(s, j) === 'over');
   T('some planned work is overdue at the start, most is not', due.length >= 3 && due.length <= 12, due.map((j) => j.id).join(', '));
-  T('work on the main engine cannot get a permit at sea speed', MAINT_JOBS.filter((j) => j.sys === 'Main engine' && j.id !== 'rcs' && j.id !== 'omd').every((j) => permit(s, j).length > 0));
+  T('work on the main engine cannot get a permit at sea speed', MAINT_JOBS.filter((j) => j.sys === 'Main engine' && j.id !== 'rcs' && j.id !== 'omd' && j.id !== 'pmical').every((j) => permit(s, j).length > 0));
 }
 
 // ---------------- running hours ----------------

@@ -23,6 +23,7 @@ import { MAINT_JOBS, JOB_BY_ID, jobState } from '../models/maint.js';
 import { SAMPLES, LIMITS, coolPh } from '../models/chem.js';
 import { orbAudit } from '../models/orb.js';
 import { dgStandbyBlock } from '../models/dgaux.js';
+import { pmaxDeviation } from '../models/mop.js';
 
 const inRange = (id, v) => Object.entries(LIMITS[id]).every(([k, [lo, hi]]) => v[k] >= lo && v[k] <= hi);
 
@@ -47,6 +48,7 @@ export const CONDITIONS = [
   { id: 'gens_max', grp: 'Electrical', text: 'Diesel generators on the switchboard, not more than', p: 'num', unit: 'sets', def: 1, check: (s, v) => nGen(s) <= v },
   { id: 'pms_auto', grp: 'Electrical', text: 'Power management in AUTO with a stand-by generator', check: (s) => !!s.el.pms.auto && s.el.gen.some((g) => g.mode === 'auto' && g.phase === 'stop' && !g.trip && !g.loc) },
   { id: 'dg_remote', grp: 'Electrical', text: 'All generator engines in REMOTE control, starting air valves open, pre-lubricating pumps in AUTO', check: (s) => s.el.gen.every((g) => !g.loc && !!g.airV && !!g.pl) },
+  { id: 'pmax_bal', grp: 'Main engine', text: 'Main engine firing pressures within 5 bar of their mean (above 40 % load)', check: (s) => pmaxDeviation(s) < 5 },
   { id: 'dg_fuel_ok', grp: 'Electrical', text: 'Fuel pressure after the filter of every running generator engine above 4 bar', check: (s) => s.el.gen.every((g, i) => g.n < 0.8 || (s.dgf && s.dgf.g[i].pFo > 4)) },
   { id: 'dg_stby_ready', grp: 'Electrical', text: 'A stand-by generator ready: in AUTO and REMOTE, preheated above 50 °C, pre-lubrication pressure, sump and expansion tank above their low levels', check: (s) => s.el.gen.some((g, i) => g.mode === 'auto' && g.phase === 'stop' && !g.trip && !g.loc && !g.iso && !dgStandbyBlock(s, i)) },
   { id: 'dg_dev', grp: 'Electrical', text: 'No exhaust temperature deviation alarm on a generator engine', check: (s) => ![1, 2, 3].some((k) => s.al.st[`DG${k}-EXH-DEV`] && s.al.st[`DG${k}-EXH-DEV`].a) },

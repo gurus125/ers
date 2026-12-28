@@ -45,6 +45,7 @@ const J = (id, sys, name, h, need, fix, o = {}) => JOBS.push({ id, sys, name, h,
 
 for (let k = 1; k <= 6; k++) {
   J('inj' + k, 'Main engine', `Cyl ${k}: change the fuel valves`, 1.5, [...ME_SAFE, FO_OFF], ['inj' + k], { int: 8000, key: 'me' });
+  J('fiva' + k, 'Main engine', `Cyl ${k}: renew the FIVA valve of the cylinder unit`, 2, [...ME_SAFE, FO_OFF], ['fiva' + k], { done: (s) => { if (s.mop) s.mop.tim[k - 1] = 0; } });
   J('fpu' + k, 'Main engine', `Cyl ${k}: overhaul the fuel pump`, 4, [...ME_SAFE, FO_OFF], ['fpw' + k], { int: 16000, key: 'me' });
   J('exv' + k, 'Main engine', `Cyl ${k}: change the exhaust valve`, 4, [...ME_SAFE, JW_OFF], ['exv' + k], { int: 16000, key: 'me', done: jwOpened(0.05) });
   J('pis' + k, 'Main engine', `Cyl ${k}: piston overhaul, new rings, liner calibration`, 10, [...ME_SAFE, JW_OFF, LO_OFF, COOL], ['ring' + k, 'liner' + k, 'pcool' + k], { int: 16000, key: 'me', done: jwOpened(0.1) });
@@ -169,6 +170,7 @@ for (let i = 0; i < 3; i++) {
 }
 J('dgfuel', 'Electrical', 'Generator fuel supply: clean the choked filter', 0.5, [], ['dg_fuel_block']);
 J('dgdop', 'Electrical', 'Generator diesel oil pump: overhaul', 1.5, [locked('dgdop')], ['dg_dop']);
+J('pmical', 'Main engine', 'PMI: calibrate the cylinder pressure sensors against the reference transducer', 0.5, [], ['pmi_sens']);
 const EDG_OFF = ['Emergency generator stopped, automatic start off', (s) => s.el.edg.phase === 'stop' && !s.el.edg.auto];
 J('edg', 'Electrical', 'Emergency generator: overhaul the starter motor', 1.5, [EDG_OFF], ['edg_fail']);
 J('edgbatt', 'Electrical', 'Emergency generator: renew the starting batteries', 1, [EDG_OFF], ['edg_batt'], { done: (s) => { s.el.edg.soc = 1; } });
