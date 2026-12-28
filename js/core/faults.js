@@ -1,6 +1,7 @@
 // Instructor fault library. sev: true = adjustable severity 0..100 %, false = on/off.
 import { MOTORS } from './plant.js';
 import { ECS } from '../models/ecs.js';
+import { POINT } from '../models/gasdet.js';
 
 const F = [];
 const add = (id, sys, name, sev = true, hint = '') => F.push({ id, sys, name, sev, hint });
@@ -81,6 +82,22 @@ add('ecs_ps1ac', 'Main engine', 'Control power supply A: AC input fuse blown', t
 add('ecs_ps2ac', 'Main engine', 'Control power supply B: AC input fuse blown', true, 'The UPS carries the supply on its batteries for about half an hour, with the alarm; supply A feeds every controller as well. Renew the fuse (job).');
 add('ecs_ps1batt', 'Main engine', 'Control power supply A: batteries not available (fuse)', true, 'The supply has no back-up: an AC failure takes it out at once; supply B alone then keeps the system alive. Renew the fuse and the batteries (job).');
 add('ecs_ps2batt', 'Main engine', 'Control power supply B: batteries not available (fuse)', true, 'The supply has no back-up: an AC failure takes it out at once; supply A alone then keeps the system alive. Renew the fuse and the batteries (job).');
+for (const k of [1, 2]) {
+  const Z = ['forward', 'aft'][k - 1];
+  add(`iccp_tr${k}`, 'Electrical', `ICCP ${Z} zone: transformer-rectifier failed`, true, 'No current to that zone: its hull potential drifts towards the corrosion potential within the hour, the under-protection alarm follows. Repair the rectifier (job).');
+  add(`iccp_ref${k}`, 'Electrical', `ICCP ${Z} zone: primary reference electrode failed`, true, 'In automatic the controller regulates its output down to zero on the lost electrode: select the auxiliary electrode as controlling and the current comes back. Renew the electrode (job, afloat).');
+  add(`iccp_anode${k}`, 'Electrical', `ICCP ${Z} zone: one anode open-circuit`, true, 'The other anode carries the zone with twice the circuit resistance: at the voltage limit the current is short of the demand at speed or in brackish water. Renewed at the next docking or by divers (job in port, system off).');
+  add(`iccp_ctrl${k}`, 'Electrical', `ICCP ${Z} zone: controller stuck at full output`, true, 'The hull polarises beyond -1.10 V: over-protection, the coating disbonds by the day. Put the zone to MANUAL at a sensible current until the controller is repaired (job).');
+}
+add('mgps_panel', 'Electrical', 'MGPS control panel failed', true, 'No dosing in either sea chest: growth settles in the strainers, twice as fast in warm water. Repair the panel (job).');
+add('mgps_anode1', 'Electrical', 'MGPS: copper anode of the high sea chest without contact', true, 'No dosing while that chest is in use (alarm below 1 ppb): change over to the other chest or renew the anode with the chest isolated (job).');
+add('mgps_anode2', 'Electrical', 'MGPS: copper anode of the low sea chest without contact', true, 'No dosing while that chest is in use (alarm below 1 ppb): change over to the other chest or renew the anode with the chest isolated (job).');
+for (const id of ['w1p', 'w1s', 'w2p', 'w2s', 'fpt']) add(`gd_leak_${id}`, 'Cargo', `Cargo vapour leaking into ${POINT[id].name} (cracked bulkhead)`, true, 'The space fills with flammable vapour from the cargo tank beside it, up to 2 % LEL a minute, more with a small ullage; the gas detection alarms at its set point within its 10-minute cycle. No ballasting of that tank; have the deck ventilate it; the bulkhead is sealed with the tank empty (job).');
+add('gd_cab', 'Cargo', 'Gas detection: sample leaking inside the analyser cabinet', true, 'The cabinet sampling point rises to 30 % LEL and the unit shuts itself down; find and seal the leak (job), then start the unit again. Meanwhile the spaces are monitored with the portable instrument.');
+add('gd_clog_w1p', 'Cargo', 'Gas detection: sampling line of No.1 WBT (P) clogged', true, 'Low-flow alarm when that line is sampled, no reading; clean the line (job).');
+add('gd_clog_w2p', 'Cargo', 'Gas detection: sampling line of No.2 WBT (P) clogged', true, 'Low-flow alarm when that line is sampled, no reading; clean the line (job).');
+add('gd_drift', 'Cargo', 'Gas detection: sensor drifting low (reads half)', true, 'Every reading half the true concentration: a leak is seen late. Found by the calibration with span gas (job).');
+add('gd_unit', 'Cargo', 'Gas detection: analysing unit failed', true, 'No readings; after 30 minutes the alarm to monitor with portable instruments. Repair the unit (job).');
 for (let k = 1; k <= 6; k++) add('xhd' + k, 'Main engine', `Unit ${k}: crosshead bearing running hot`, true, 'No temperature sensor there: only the oil mist of that crankcase compartment rises, and it goes on rising while the engine turns');
 add('omd_fail', 'Main engine', 'Oil mist detector failure (measuring track dirty)', false, 'The detector reports nothing and the crankcase is not protected: watch the bearing temperatures, clean the measuring track');
 add('lo_leak', 'Lubrication', 'LO sump leakage (level falling)');

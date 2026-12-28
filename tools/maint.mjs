@@ -60,7 +60,7 @@ const logged = (sim, re) => sim.s.log.some((l) => re.test(l.x));
   sim.run(200);
   sim.valve('swLow', 1); sim.run(3);
   T('opening the valve during the work breaks the permit: crew withdrawn, recorded as unsafe', s.mt.unsafe === 1 && !s.mt.jobs.length && s.mt.hist.at(-1).res === 'unsafe' && logged(sim, /UNSAFE - permit broken/));
-  T('interrupted work rectifies nothing', s.f.sw_str_low === 0.8);
+  T('interrupted work rectifies nothing (the strainer\'s own growth aside)', Math.abs(s.f.sw_str_low - 0.8) < 1e-3, `${s.f.sw_str_low}`);
   sim.valve('swLow', 0); sim.run(3); job(sim, 'strlow'); const t0 = s.t; sim.run(415);
   T('work is not finished before its time', !done(s, 'strlow'));
   sim.run(10);

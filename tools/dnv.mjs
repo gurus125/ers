@@ -6,6 +6,9 @@
 //   node tools/dnv.mjs            run, print, write both documents
 //   node tools/dnv.mjs --check    run and print only (used by npm test)
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { HP } from '../js/models/hullprot.js';
+import { GD, gasDetAction } from '../js/models/gasdet.js';
+import { TANK } from '../js/models/ballast.js';
 import { umsReady } from '../js/core/alarms.js';
 import { Sim } from '../js/core/sim.js';
 import { orbAudit, opText, posAt, posText } from '../js/models/orb.js';
@@ -1367,6 +1370,43 @@ test('B-48', 'Table 4-3 (main engine control system; provided in addition: the p
     const jobs = j1 && j2 && j3 && j4 && j5 && j6 && j7;
     const pass = devMax < 1 && devAcu < 10 && !stopped && ecu.act === 1 && ecu.ok === 1 && cut === 1 && idxRed < 80 && back === 1 && acu.alarm && !acu.blw1 && eicu.bridge === 1 && net.mop === 1 && mop.before === 0 && mop.after === 1 && ps.onBatt === 1 && ps.soc > 0.5 && ps.alive === 1 && ps.ac === 1 && jobs && alarmsNone === 0 && Math.abs(end.rpm) < 30 && end.sd === 1 && end.blocked;   // the propeller keeps the stopped engine turning slowly at this speed
     return { pass: !!pass, obs: `speed within ${f1(devMax)} r/min of its order through six of the single failures${stopped ? ' - BUT THE ENGINE STOPPED' : ''}: unit ${['A', 'B'][ecu.act]} took over; cylinder 3 ${cut ? 'cut out' : 'NOT cut out'}, index ${f0(idxRed)} % at the reduced order, ${back ? 'back' : 'NOT back'} after the replacement; auxiliary unit 1 ${acu.alarm ? 'alarmed' : 'NO alarm'}, its engine-driven pump out: hydraulic pressure ${f0(acu.hps)} bar, limit ${acu.lim ? 'on' : 'off'}, speed within ${f1(devAcu)} r/min; bridge control ${eicu.bridge ? 'kept' : 'LOST'} with one interface unit; panel ${net.mop ? 'kept' : 'LOST'} with one network; panel A failed: ${mop.before ? 'panel still there' : 'no panel'} until B taken (${mop.after ? 'panel again' : 'still none'}); supply A ${ps.onBatt ? 'on battery' : 'NOT on battery'} at ${f0(ps.soc * 100)} % after 10 min, back on AC ${ps.ac ? 'yes' : 'no'}; all jobs ${jobs ? 'done' : 'NOT done'}, ${alarmsNone} alarm(s) left; both units gone: ${f0(end.rpm)} r/min, shut-down ${end.sd ? 'active' : 'NOT active'}, start ${end.blocked ? 'blocked by the system' : 'NOT blocked'}` };
+  });
+
+test('B-49', 'Table 4-3 (provided in addition: the hull protection - impressed current cathodic protection, shaft earthing, marine growth prevention)', 'Hull protection: the cathodic protection holding its potential, a failed reference electrode, fresh water, over-protection, the propeller through the earthing device, the growth prevention',
+  'At sea read the potentials and currents of both zones after an hour. Fail the primary reference electrode of the aft zone, wait half an hour, make the auxiliary electrode controlling and wait again. Put the ship in water of 1 ppt for half an hour. Let the forward controller stick at full output for an hour. Wear the earthing brushes. Read the dosing of the marine growth prevention and lose the copper anode of the chest in use.',
+  'Both zones at the set point within 20 mV, the coated-hull current density in the published band of 15-45 mA/m2; the lost electrode regulates the zone to zero and the hull drifts to the under-protection alarm, the auxiliary electrode brings it back; in fresh water the rectifier reaches its voltage limit and the hull falls short of its potential; the stuck controller drives the zone beyond -1.10 V with the over-protection alarm; worn brushes leave the propeller at its corrosion potential; the dose about 2 ppb, gone with the anode and alarmed within two minutes.',
+  'A classification guidance publishes the protection criteria, the design current densities, the arrangement of anodes and electrodes, the behaviour of the controller on a lost electrode and the daily readings; a simulator of the hull protection must reproduce these so that the engineer learns what the readings mean.',
+  () => {
+    const wait = (sim, cond, max, step = 1) => { for (let t = 0; t < max; t += step) { if (cond(sim.s)) return t; sim.run(step); } return cond(sim.s) ? max : -1; }, f3 = (x) => x.toFixed(3);
+    const sim = ic('sea'), s = sim.s, h = s.hp; sim.run(3600); const dens = (h.total / h.area) * 1000;
+    const a = { e: h.z.map((z) => z.e), dens, ok: h.z.every((z) => Math.abs(z.e - HP.eSet) < 0.02) && dens > 15 && dens < 45 };
+    sim.fault('iccp_ref2', 1); const tU = wait(sim, (q) => alarm(q, 'HP-AFT-UNDER'), 3600, 10); const b = { i: h.z[1].i, e: h.z[1].e, tU };
+    sim.set('hp.z.1.ctl', 1, null); const tR = wait(sim, (q) => Math.abs(q.hp.z[1].e - HP.eSet) < 0.02, 3600, 10); const c = { tR, e: h.z[1].e };
+    sim.fault('iccp_ref2', 0); sim.set('env.salinity', 1, null); sim.run(1800); const d = { lim: h.z.some((z) => z.lim), v: Math.max(...h.z.map((z) => z.v)), short: h.z.some((z) => z.e > HP.eSet + 0.03), al: alarm(s, 'HP-AFT-LIM') || alarm(s, 'HP-FWD-LIM') };
+    sim.set('env.salinity', 35, null); sim.run(1800); sim.fault('iccp_ctrl1', 1); sim.run(3600); const e = { e: h.z[0].e, al: alarm(s, 'HP-FWD-OVER') };
+    sim.fault('iccp_ctrl1', 0); sim.set('hp.z.0.auto', 0, null); sim.set('hp.z.0.iSet', 70, null); sim.fault('sh_earth', 1); sim.run(1800); const f = { mV: s.sft.mV, eProp: h.eProp, al: alarm(s, 'HP-PROP') };
+    const m = h.mgps.chest[1], g = { ppb: m.ppb, use: m.inUse }; sim.fault('mgps_anode2', 1); const tM = wait(sim, (q) => alarm(q, 'MGPS-LOW'), 600, 5); g.tM = tM; g.after = m.ppb;
+    const pass = a.ok && b.i < 5 && b.e > HP.eUnder && b.tU > 0 && c.tR > 0 && d.lim && d.v > HP.vMax - 1 && d.short && d.al && e.e < HP.eOver && e.al && f.mV > 80 && f.eProp > -0.7 && f.al && g.use && Math.abs(g.ppb - 2) < 0.2 && tM > 0 && tM < 150 && g.after < 0.1;
+    return { pass: !!pass, obs: `at sea after an hour: ${f3(a.e[0])} / ${f3(a.e[1])} V, ${f1(a.dens)} mA/m2 on the coated hull; electrode lost: aft zone ${f0(b.i)} A, ${f3(b.e)} V, under-protection alarm after ${f0(b.tU)} s; auxiliary electrode: back at ${f3(c.e)} V after ${f0(c.tR)} s; 1 ppt: ${d.lim ? 'at the voltage limit' : 'NOT at the limit'} (${f1(d.v)} V), ${d.short ? 'short of the potential' : 'potential held'}, alarm ${d.al ? 'yes' : 'NO'}; controller stuck: ${f3(e.e)} V, over-protection alarm ${e.al ? 'yes' : 'NO'}; brushes worn: ${f0(f.mV)} mV, propeller ${f3(f.eProp)} V, alarm ${f.al ? 'yes' : 'NO'}; MGPS ${f2(g.ppb)} ppb, anode lost: alarm after ${f0(g.tM)} s at ${f2(g.after)} ppb` };
+  });
+
+test('B-50', 'Table 4-3 (provided in addition: the fixed hydrocarbon gas detection of the ballast tanks and voids beside the cargo tanks)', 'Gas detection: the sampling cycle, a leak alarmed at the set point, a clogged line, the modes and the flushing, the cabinet shutdown and the portable instrument',
+  'At sea watch two cycles. Leak cargo vapour into No.2 WBT (P) and wait for the alarm. Try to set the alarm above 30 % LEL. Clog a line. Press No.2 WBT (S) up in LOADED mode for an hour, then BALLAST mode, back to LOADED and flush. Leak a sample inside the cabinet; after the shutdown take a portable reading of a tank and wait half an hour.',
+  'A cycle of ten minutes within the published 30; the alarm within one cycle of the space passing 30 % LEL, at a reading of 30 or more; the set point refused above 30; the clogged line alarmed as low flow when its turn comes; the pressed-up tank clogs its line in LOADED mode, its point is closed in BALLAST mode and the flush clears it; the cabinet shuts the unit down at 30 % inside and the restart is refused until the leak is sealed; the portable reading gives the true concentration after three minutes; half an hour out of service brings the alarm to monitor with portable instruments.',
+  'The FSS Code publishes the sampling interval, the alarm set point, the clogging precautions, the cabinet shutdown and the fall-back to portable instruments; a simulator of a tanker must reproduce these so that the engineer works the system as the rule means it.',
+  () => {
+    const wait = (sim, cond, max, step = 1) => { for (let t = 0; t < max; t += step) { if (cond(sim.s)) return t; sim.run(step); } return cond(sim.s) ? max : -1; };
+    const sim = ic('sea'), s = sim.s, g = s.gd; sim.run(1500); const a = { cycles: g.cycles, cycleT: g.cycleT };
+    sim.fault('gd_leak_w2p', 1); const tA = wait(sim, (q) => alarm(q, 'GD-LEL'), 3600, 5); const b = { tA, rd: g.rd.w2p.lel, lel: g.lel.w2p };
+    gasDetAction(s, 'set', 45); const c = { set: g.set }; sim.fault('gd_leak_w2p', 0); gasDetAction(s, 'deckvent', 'w2p');
+    sim.fault('gd_clog_w1p', 1); const tF = wait(sim, (q) => alarm(q, 'GD-FLOW'), 900, 5); const d = { tF, st: g.rd.w1p.st }; sim.fault('gd_clog_w1p', 0); g.clog.w1p = 0; sim.run(700);
+    sim.set('bal.t.w2s', TANK.w2s.cap, null); sim.run(3600); const e = { clog: g.clog.w2s, st: g.rd.w2s.st };
+    gasDetAction(s, 'mode', 'ballast'); sim.run(700); e.closed = g.rd.w2s.st; sim.set('bal.t.w2s', 100, null); gasDetAction(s, 'mode', 'loaded'); gasDetAction(s, 'flush', null); sim.run(GD.flushT * GD.points.length + 700); e.after = g.rd.w2s.st; e.clogAfter = g.clog.w2s;
+    sim.fault('gd_cab', 1); const tS = wait(sim, (q) => q.gd.shutdown === 1, 1800, 5); const f = { tS, cab: g.lel.cab, refused: /vapour/.test(gasDetAction(s, 'on', null)) };
+    sim.fault('gd_leak_w1p', 0.5); sim.run(600); gasDetAction(s, 'portable', 'w1p'); sim.run(GD.portableT + 5); f.port = g.portable.res ? g.portable.res.lel : -1; f.true = g.lel.w1p;
+    const tO = wait(sim, (q) => alarm(q, 'GD-OFF'), 2400, 10); f.tO = tO;
+    const pass = a.cycles >= 2 && a.cycleT < 1800 && tA > 0 && b.rd >= 30 && b.lel < 60 && c.set === 30 && tF > 0 && d.st === 'lowflow' && e.clog > 0.5 && e.st === 'lowflow' && e.closed === 'closed' && e.after === 'ok' && e.clogAfter === 0 && tS > 0 && f.cab >= 25 && f.refused && Math.abs(f.port - f.true) < 1.5 && tO > 0;
+    return { pass: !!pass, obs: `${a.cycles} cycles of ${f0(a.cycleT)} s in 25 min; leak: alarm after ${f0(tA)} s at a reading of ${f1(b.rd)} % (space ${f1(b.lel)} %); set point asked 45, held at ${c.set}; clogged line: low-flow alarm after ${f0(tF)} s (${d.st}); pressed-up tank in LOADED: clog ${f2(e.clog)}, ${e.st}; BALLAST mode: ${e.closed}; flushed: ${e.after}, clog ${f2(e.clogAfter)}; cabinet: shut down after ${f0(tS)} s at ${f1(f.cab)} %, restart ${f.refused ? 'refused' : 'NOT refused'}; portable ${f1(f.port)} % against ${f1(f.true)} %; out-of-service alarm after ${f0(f.tO)} s` };
   });
 
 // ------------------------------------------------------------------ Table 4-5 operating environment

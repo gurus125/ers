@@ -1759,6 +1759,58 @@ export const SCENARIOS = [
       { text: 'A healthy engine control unit in control throughout', pts: 10, maintain: true, check: (s) => !!s.ecs.ecu[s.ecs.act].ok },
     ],
   },
+  {
+    id: 'hullcare', title: '67. Hull protection in port: a reference electrode fails, divers for a hull inspection, the copper anode of a sea chest gone', level: 'Operational', ic: 'inport', minutes: 60,
+    stcw: 'A-III/1 · operate electrical, electronic and control systems · operate main and auxiliary machinery and associated control systems · maintain a safe engineering watch',
+    brief: 'In port alongside. The primary reference electrode of the aft zone of the impressed current cathodic protection fails: the controller regulates its output to zero and the hull drifts towards its corrosion potential - make the auxiliary electrode controlling. Divers come for a hull inspection: the system must be off while they are in the water and on again when they are out. The copper anode of the low sea chest loses contact: dosing stops - carry the sea water on the high chest and renew the anodes with the low chest isolated. Take the daily readings.',
+    hints: [
+      'Page "Hull protection": the zones with their electrodes, the readings log, the MGPS. Alarm "controlling reference electrode failed": CONTROL: REF 2 on that zone brings the current back; the electrode is renewed with the zone off (job).',
+      'Divers: SYSTEM OFF before they enter, ON when they are out - the hull repolarises in half an hour.',
+      'MGPS alarm "dosing below 1 ppb": open the high sea chest, shut the low one, MGPS OFF, job "renew the anodes of the low sea chest", then back.',
+    ],
+    setup: (sim) => { sim.s.hp.log = []; },
+    events: [
+      { at: 300, run: (sim) => sim.fault('iccp_ref2', 1) },
+      { at: 600, run: (sim) => sim.fault('mgps_anode2', 1) },
+      { at: 1500, run: msg('Master: divers come alongside for a hull inspection - they go into the water in ten minutes. Hull protection off before that, and tell me when it is on again.') },
+      { at: 2100, run: (sim) => { sim.set('hp.divers', 1, null); sim.log('BRIDGE Divers in the water', 'bridge'); } },
+      { at: 2700, run: (sim) => { sim.set('hp.divers', 0, null); sim.log('BRIDGE Divers out of the water - inspection finished', 'bridge'); } },
+    ],
+    tasks: [
+      { text: 'Aft zone back under control on the auxiliary electrode: within 30 mV of the set point within 45 minutes of the electrode failure', pts: 20, from: 300, within: 2700, check: (s) => s.hp.z[1].ctl === 1 && Math.abs(s.hp.z[1].e - (-0.85)) < 0.03 },
+      { text: 'Hull protection OFF before the divers entered the water', pts: 15, from: 2100, within: 30, check: (s) => !s.hp.on },
+      { text: 'Hull protection ON again within 15 minutes of the divers leaving the water', pts: 15, from: 2700, within: 900, check: (s) => !!s.hp.on },
+      { text: 'Anodes of the low sea chest renewed with the chest isolated (job) within 45 minutes of the dosing alarm', pts: 20, from: 600, within: 2700, check: (s) => s.mt.hist.some((r) => r.id === 'mgpsanode2' && r.res === 'done') },
+      { text: 'Daily readings of the cathodic protection taken and logged', pts: 10, from: 0, within: 3600, check: (s) => s.hp.log.length >= 1 },
+      { text: 'Sea water supply never lost during the change-over of the chests', pts: 10, maintain: true, check: (s) => s.sw.p > 1 },
+      { text: 'Never over-protecting (no zone beyond -1.10 V)', pts: 10, maintain: true, check: (s) => s.hp.z.every((z) => z.e > -1.1) },
+    ],
+  },
+  {
+    id: 'gasalarm', title: '68. Cargo vapour in a ballast tank: the gas detection alarm, the deck, and the unit shut down by its own cabinet', level: 'Operational / Management', ic: 'sea', minutes: 60,
+    stcw: 'A-III/1 · operate fuel, lubrication, ballast and other pumping systems and associated control systems · A-III/2 · manage fuel, lubrication and ballast operations · detect and identify the cause of machinery malfunctions',
+    brief: 'At sea, loaded. A bulkhead between COT 2P and No.2 WBT (P) cracks: cargo vapour leaks into the ballast tank and the fixed gas detection alarms when its reading passes the set point. Report it, have the deck ventilate the tank, and no ballast operation on that tank. Later a sample leaks inside the analyser cabinet: the unit shuts itself down - keep the spaces watched with the portable instrument, find and seal the leak, and put the unit back in service.',
+    hints: [
+      'Page "Gas detection of ballast tanks and voids": the readings of every space, the ventilation by the deck per tank, the portable instrument. The alarm is on the reading, which can be up to ten minutes old.',
+      'Vapour in the cabinet shuts the unit down and the restart is refused until the leak is sealed (job "find and seal the sample leak"); out of service for 30 minutes brings the alarm to monitor with portable instruments.',
+      'The cracked bulkhead is sealed with the tank empty and gas-freed (job) - report the malfunction.',
+    ],
+    setup: (sim) => { sim.s.gd.portable = { id: '', t: 0, res: 0, n: 0 }; sim.s.gd.deckVent = ''; },
+    events: [
+      { at: 300, run: (sim) => sim.fault('gd_leak_w2p', 1) },
+      { at: 1800, run: (sim) => sim.fault('gd_cab', 1) },
+      { at: 2100, run: msg('Chief officer: the gas detection panel has shut itself down - we need it back, and the ballast tanks watched meanwhile.') },
+    ],
+    tasks: [
+      { text: 'Vapour in No.2 WBT (P) reported (malfunction) within 20 minutes of the alarm', pts: 20, from: 300, within: 2100, check: (s) => s.scn.reports.some((r) => r.id === 'gd_leak_w2p' && r.ok) },
+      { text: 'Deck asked to ventilate No.2 WBT (P) within 20 minutes of the alarm', pts: 15, from: 300, within: 2100, check: (s) => s.gd.deckVent === 'w2p' },
+      { text: 'A portable reading of No.2 WBT (P) taken while the unit was down', pts: 15, from: 1800, within: 1800, check: (s) => !!(s.gd.portable.res && s.gd.portable.res.id === 'w2p' && s.gd.portable.res.at > 1800) },
+      { text: 'Cabinet leak sealed (job) and the unit back in service within 40 minutes', pts: 20, from: 1800, within: 2400, check: (s) => !!s.gd.on && !s.gd.shutdown && !s.f.gd_cab },
+      { text: 'No ballast operation on the tank with vapour', pts: 15, maintain: true, check: (s) => s.bal.t.w2p < 200 },
+      { text: 'Alarm set point never above 30 % LEL', pts: 5, maintain: true, check: (s) => s.gd.set <= 30 },
+      { text: 'Unit kept running until its own shutdown (not switched off by hand)', pts: 10, maintain: true, check: (s) => !!s.gd.on || !!s.gd.shutdown || s.t > 1800 },
+    ],
+  },
 ];
 
 const cmpGood = (s, i) => { const c = s.air.c[i]; return !!c.ld && c.tOn > 120 && c.pI > 4 && c.pI < 6 && c.tHp < 185 && c.tHp > 120; };

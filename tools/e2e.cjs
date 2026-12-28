@@ -359,6 +359,24 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
       return { a, b: document.querySelector('#page').textContent, mop: x.s.ecs.mopSel, act: x.s.ecs.act, onBatt: x.s.ecs.ps[0].onBatt, alive: x.s.ecs.alive };
     });
     check('engine control system page: panel B taken in use, the control unit changed over and supply A put on its batteries from the buttons', /CONTROLLERS/.test(ecA.a) && /POWER SUPPLIES/.test(ecA.a) && ecA.mop === 1 && ecA.act === 1 && ecA.onBatt === 1 && ecA.alive === 1 && /on battery for/.test(ecA.b), `panel ${ecA.mop}, unit ${ecA.act}, supply A on battery ${ecA.onBatt}`);
+    const hpA = await ins.evaluate(async () => {
+      const x = ers.sim; x.restore(await (await fetch('ics/sea.json')).text()); x.run(5); ers.ui.go('hullprot'); await new Promise((r) => setTimeout(r, 400));
+      const a = document.querySelector('#page').textContent, btns = (t) => [...document.querySelectorAll('#page g.btn')].filter((g) => g.textContent.trim() === t);
+      const rd = btns('TAKE DAILY READINGS')[0]; if (rd) rd.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      const c2 = btns('CONTROL: REF 2')[1]; if (c2) c2.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      const off = btns('MGPS OFF')[0]; if (off) off.dispatchEvent(new MouseEvent('click', { bubbles: true })); x.run(30); await new Promise((r) => setTimeout(r, 600));
+      return { a, b: document.querySelector('#page').textContent, log: x.s.hp.log.length, ctl: x.s.hp.z[1].ctl, mgps: x.s.hp.mgps.on, e: x.s.hp.z[0].e };
+    });
+    check('hull protection page: daily readings logged, the aft zone put on its auxiliary electrode and the growth prevention switched off from the buttons', /CATHODIC PROTECTION/.test(hpA.a) && /MARINE GROWTH/.test(hpA.a) && hpA.log === 1 && hpA.ctl === 1 && hpA.mgps === 0 && /1 reading\(s\) in the log/.test(hpA.b) && hpA.e < -0.8, `log ${hpA.log}, aft electrode ${hpA.ctl}, MGPS ${hpA.mgps}, fwd ${hpA.e.toFixed(3)} V`);
+    const gdA = await ins.evaluate(async () => {
+      const x = ers.sim; x.restore(await (await fetch('ics/sea.json')).text()); x.run(5); ers.ui.go('gasdet'); await new Promise((r) => setTimeout(r, 400));
+      const a = document.querySelector('#page').textContent, btns = (t) => [...document.querySelectorAll('#page g.btn')].filter((g) => g.textContent.trim() === t);
+      const bm = btns('MODE: BALLAST')[0]; if (bm) bm.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      const up = btns('+5')[0]; if (up) up.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      const fl = btns('FLUSH LINES')[0]; if (fl) fl.dispatchEvent(new MouseEvent('click', { bubbles: true })); x.run(20); await new Promise((r) => setTimeout(r, 600));
+      return { a, b: document.querySelector('#page').textContent, mode: x.s.gd.mode, set: x.s.gd.set, flushing: x.s.gd.flushing };
+    });
+    check('gas detection page: BALLAST mode taken, the set point held at 30 and the flushing started from the buttons', /SAMPLING POINTS/.test(gdA.a) && /No.2 WBT \(P\)/.test(gdA.a) && gdA.mode === 'ballast' && gdA.set === 30 && gdA.flushing === 1 && /flushing line/.test(gdA.b), `mode ${gdA.mode}, set ${gdA.set}, flushing ${gdA.flushing}`);
     const frA = await ins.evaluate(async () => {
       const x = ers.sim; x.restore(await (await fetch('ics/sea.json')).text()); x.run(5); ers.ui.go('erfire'); await new Promise((r) => setTimeout(r, 600));
       const a = document.querySelector('#page').textContent, btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.textContent.trim()) && g.classList.contains('btn'));

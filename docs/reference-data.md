@@ -377,6 +377,43 @@ controllers after a loss of both supplies (60 s), the division of the auxiliarie
 units, what a failed auxiliary unit does to its pump and blower, the loss of the bridge control
 with both interface units failed, the warming-up mask of a reinstated cylinder.
 
+### Hull protection and gas detection (1.58.0)
+
+From a classification society's guidance notes on the cathodic protection of ships (2017): steel
+in aerated sea water protected at −0.80 V or more negative versus the Ag/AgCl/sea water
+reference electrode (−0.90 V with active sulphate-reducing bacteria), −1.10 V the negative limit
+for mild steel; design current densities for bare steel 100–200 mA/m² at rest, 220–350 at 1–10
+m/s, 350–500 at 10 m/s and more, for coated steel 5–15, 11–28 and 18–40, the propeller 500 and
+more; the coated steel's current the bare current times a coating breakdown factor that grows
+with age and damage; typical averages of coated hulls 15–25 mA/m² in the first 18 months, 26–45
+to 36 months, 46–75 to 60 months; an impressed current zone with a transformer-rectifier under
+automatic potential control (at least 1.25 times the maximum demand), anodes in port-and-starboard
+sets, two reference electrodes per controller, one controlling and one auxiliary, the output
+switched off or regulated to zero on a lost control electrode, a set-point precision of ±10 mV,
+indicators for on, manual, malfunction and anode failure, the readings recorded; the shaft
+insulated by its oil film so that the propeller is protected only through the earthing device
+(contact resistance below 0.01 Ω with an oil-lubricated bearing, shaft-to-hull reading below 40
+mV); daily readings of current, voltage, potentials and anode currents, yearly calibration of
+the electrodes with the current off, the system off during diving. From vendor and regulator
+material on marine growth prevention: copper and aluminium anodes in the sea chests dosing
+about 2 ppb copper by an impressed direct current adjusted to the flow. The simulator's own:
+this hull's wetted area, the breakdown's growth, the polarisation law and its time constant,
+the rectifier rating, the anode circuit resistance and its dependence on the water, the demand
+alongside, the propeller's share through the earthing reading, the growth of the strainers.
+
+From IMO resolution MSC.292(87) (FSS Code chapter 16) and SOLAS II-2/4.5.7: oil tankers of 20 000
+dwt and more built from 2012 carry a fixed hydrocarbon gas detection of the ballast tanks and
+void spaces beside the cargo tanks (the fore peak included) unless those spaces are kept inerted;
+a central analysing unit with sampling pipes, no common lines, two points per space (one allowed
+below 50 000 dwt), means against clogging after ballasting and a clogged-line alarm, the unit in
+a safe space with flame arresters and an isolating valve per line, in a gas-tight cabinet with
+its own sampling point shutting the unit down above 30 % LFL inside; each line sampled in turn
+at intervals not exceeding 30 minutes; portable instruments when the system is out of order,
+with procedures to go on monitoring and record; alarms in the cargo control room, on the bridge
+and at the unit at a set point not above 30 % LFL; readily tested and calibrated. The simulator's
+own: one point per space, the cycle of ten minutes, the leak and vent rates, the clogging of a
+line under water and its flush, the deck's ventilation, the drift of the sensor.
+
 ## 7. Cylinder lubrication and cylinder condition (1.14.0)
 
 The project guide of the engine type describes the cylinder lubrication as load-dependent and

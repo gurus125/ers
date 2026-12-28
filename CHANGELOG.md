@@ -7,6 +7,49 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.58.0 – 2026-12-28
+
+The protection of the hull and the detection of cargo vapour in the ballast tanks: two systems
+of the ship outside the engine room that the engineers keep, built on published criteria.
+
+- **Hull protection** (`js/models/hullprot.js`). The impressed current cathodic protection in two
+  zones, each a 24 V / 300 A rectifier with two anodes and two reference electrodes: the
+  controller holds the hull at −0.85 V against the controlling electrode (protected at −0.80 V
+  or more negative, −1.10 V the limit, as published); the demand follows the wetted area, the
+  speed and the coating breakdown; a lost control electrode regulates the output to zero and the
+  auxiliary electrode is made controlling; fresh or brackish water starves the anodes at the
+  voltage limit; a stuck controller over-protects and the coating disbonds; manual mode; the
+  demand higher alongside; the propeller protected only through the shaft earthing device
+  (`shaft.js`); the daily readings taken into a log and compared; the system off for divers. The marine
+  growth prevention: copper and aluminium anodes in each sea chest dosing about 2 ppb by
+  Faraday's law to the flow drawn, the anodes consumed, growth settling in the strainers without
+  the dose, twice as fast in warm water.
+- **Gas detection of the ballast tanks and voids** (`js/models/gasdet.js`). The fixed
+  hydrocarbon gas detection the FSS Code requires of this tanker: eight sampling points drawn in
+  turn (a cycle of ten minutes within the published 30), the alarm at a set point not above 30 %
+  LEL, cargo vapour leaking through a cracked bulkhead into a ballast tank, LOADED and BALLAST
+  modes, a line left under water clogging and the flush with compressed air, the cabinet shutting
+  the unit down at 30 % inside, the portable instrument when the unit is out of service, the
+  deck's ventilation of a tank, a drifting sensor found by the calibration.
+- Two new pages, *Hull protection* and *Gas detection of ballast tanks and voids* (80 pages).
+- 20 alarms (512): per zone under- and over-protection, electrode, rectifier and anode failure,
+  the voltage limit; the propeller unprotected; dosing low and anode life; the gas detection's
+  vapour, clogged line, cabinet shutdown, unit fault and out-of-service alarms.
+- 21 malfunctions (558, 529 with a repair) and 21 jobs (471): rectifier, electrode, anode and
+  controller of each zone; the MGPS panel and anodes; vapour leaks into five spaces, the cabinet
+  leak, clogged lines, the drifting sensor, the unit.
+- Exercises 67 *Hull protection in port* and 68 *Cargo vapour in a ballast tank*; guided
+  procedure *Hull protection and gas detection: the daily round* (51); check-lists 77 and 78.
+- Functional tests B-49 and B-50 (73 tests). `tools/hullprot.mjs` and `tools/gasdet.mjs` in
+  `npm test`; end-to-end checks of both pages. `docs/reference-data.md`: what is published and
+  what is the simulator's own.
+
+States saved by earlier releases get the hull protection on in automatic with the hull
+polarising and the gas detection unit sampling in LOADED mode. The potential criteria, the
+current densities, the system's arrangement and operation, and the gas detection's requirements
+are published; the hull's demand, the polarisation, the rectifier, the growth and the vapour
+rates are the simulator's own.
+
 ## 1.57.0 – 2026-12-27
 
 The engine control system of the electronically controlled main engine: its controllers, their

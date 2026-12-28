@@ -842,6 +842,21 @@ export const GUIDES = [
       { text: 'Never both supplies off their AC at the same time', page: 'ecs', keep: true, done: (s) => s.ecs.ps[0].ac === 1 || s.ecs.ps[1].ac === 1 },
     ],
   },
+  {
+    id: 'hullcheck', ic: 'sea', title: 'Hull protection and gas detection: the daily round',
+    situation: 'At sea. The readings of the cathodic protection have not been taken today; the gas detection lines were not flushed after the last ballast change.',
+    prepare: (sim) => { sim.s.hp.log = []; sim.s.gd.flushed = 0; sim.s.gd.lastFlush = -1; },
+    intro: 'Two systems the watch checks once a day. The impressed current cathodic protection: the readings of each zone (current, voltage, the two reference electrodes) and the shaft-to-hull potential are taken, logged and compared with the day before - more current at the same potential means coating damage, a lower potential at the same current a failing electrode or anode. The marine growth prevention: the dose in the sea chest in use. The fixed gas detection of the ballast tanks: the lines flushed with air after a ballast change, the alarm set point not above 30 % LEL, every space read in the cycle.',
+    steps: [
+      { text: 'Daily readings of the cathodic protection taken (readings log)', page: 'hullprot', once: true, done: (s) => s.hp.log.length >= 1 },
+      { text: 'Both zones in automatic within 30 mV of the set point, checked after the readings', page: 'hullprot', once: true, done: (s) => s.hp.log.length >= 1 && s.hp.z.every((z) => z.auto && Math.abs(z.e - (-0.85)) < 0.03) },
+      { text: 'Shaft earthing device: shaft-to-hull potential below 40 mV', page: 'hullprot', once: true, done: (s) => s.hp.log.length >= 1 && s.sft.mV < 40 },
+      { text: 'MGPS: the sea chest in use dosed at 1.5 ppb copper or more', page: 'hullprot', once: true, done: (s) => s.hp.log.length >= 1 && s.hp.mgps.chest.some((c) => c.inUse && c.ppb >= 1.5) },
+      { text: 'Gas detection: sampling lines flushed with compressed air', page: 'gasdet', once: true, done: (s) => s.gd.flushed === 1 && s.gd.lastFlush >= 0 },
+      { text: 'Every space read again since the flush, alarm set point at 30 % LEL or lower', page: 'gasdet', once: true, done: (s) => s.gd.lastFlush >= 0 && s.gd.set <= 30 && Object.values(s.gd.rd).every((r) => r.at > s.gd.lastFlush && r.st === 'ok') },
+      { text: 'No zone of the cathodic protection beyond -1.10 V', page: 'hullprot', keep: true, done: (s) => s.hp.z.every((z) => z.e > -1.1) },
+    ],
+  },
 ];
 const cushionOk = (s) => levelAtCutOut(s.dw.pV) >= 0.62 && levelAtCutOut(s.dw.pV) <= 0.78;
 export const GUIDE_BY_ID = Object.fromEntries(GUIDES.map((g) => [g.id, g]));

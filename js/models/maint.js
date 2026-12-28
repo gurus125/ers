@@ -5,6 +5,8 @@
 // the malfunctions are cleared, completely or in part, and the result is recorded. Work on the
 // wrong machine costs the time and finds nothing.
 import { rechargeCo2 } from './erfire.js';
+import { POINT } from './gasdet.js';
+import { HP } from './hullprot.js';
 import { cleanFilter } from './ervent.js';
 import { cleanStrainer } from './bilge.js';
 import { MOTORS } from '../core/plant.js';
@@ -185,6 +187,23 @@ J('ecsfuse1', 'Main engine', 'ECS power supply A: renew the AC input fuse', 0.3,
 J('ecsfuse2', 'Main engine', 'ECS power supply B: renew the AC input fuse', 0.3, [], ['ecs_ps2ac']);
 J('ecsbatt1', 'Main engine', 'ECS power supply A: renew the battery fuse and the batteries', 1, [['Power supply B healthy on its AC input with its batteries charged', (s) => !!(s.ecs.ps[1].out && s.ecs.ps[1].ac && s.ecs.ps[1].soc > 0.5)]], ['ecs_ps1batt']);
 J('ecsbatt2', 'Main engine', 'ECS power supply B: renew the battery fuse and the batteries', 1, [['Power supply A healthy on its AC input with its batteries charged', (s) => !!(s.ecs.ps[0].out && s.ecs.ps[0].ac && s.ecs.ps[0].soc > 0.5)]], ['ecs_ps2batt']);
+const HP_OFF = (k) => [`ICCP ${['forward', 'aft'][k - 1]} zone switched off`, (s) => !s.hp.z[k - 1].on];
+const IN_PORT = ['Ship in port, stopped', (s) => !!s.env.inPort && Math.abs(s.ship.v || 0) < 0.5];
+for (const k of [1, 2]) {
+  J(`iccptr${k}`, 'Electrical', `ICCP ${['forward', 'aft'][k - 1]} zone: repair the transformer-rectifier`, 1.5, [HP_OFF(k)], [`iccp_tr${k}`]);
+  J(`iccpref${k}`, 'Electrical', `ICCP ${['forward', 'aft'][k - 1]} zone: renew the primary reference electrode (afloat)`, 1, [HP_OFF(k)], [`iccp_ref${k}`]);
+  J(`iccpanode${k}`, 'Electrical', `ICCP ${['forward', 'aft'][k - 1]} zone: anode renewed by divers`, 3, [HP_OFF(k), IN_PORT], [`iccp_anode${k}`]);
+  J(`iccpctrl${k}`, 'Electrical', `ICCP ${['forward', 'aft'][k - 1]} zone: repair the potential controller`, 1, [HP_OFF(k)], [`iccp_ctrl${k}`]);
+}
+J('mgpspanel', 'Electrical', 'MGPS: repair the control panel', 1, [['MGPS switched off', (s) => !s.hp.mgps.on]], ['mgps_panel']);
+J('mgpsanode1', 'Electrical', 'MGPS: renew the anodes of the high sea chest', 2, [shut('swHigh', 'High sea chest suction'), ['MGPS switched off', (s) => !s.hp.mgps.on]], ['mgps_anode1'], { done: (s) => { s.hp.mgps.chest[0].cu = HP.mgps.cuMass; s.hp.mgps.chest[0].al = HP.mgps.alMass; } });
+J('mgpsanode2', 'Electrical', 'MGPS: renew the anodes of the low sea chest', 2, [shut('swLow', 'Low sea chest suction'), ['MGPS switched off', (s) => !s.hp.mgps.on]], ['mgps_anode2'], { done: (s) => { s.hp.mgps.chest[1].cu = HP.mgps.cuMass; s.hp.mgps.chest[1].al = HP.mgps.alMass; } });
+for (const id of ['w1p', 'w1s', 'w2p', 'w2s', 'fpt']) J(`gdleak${id}`, 'Cargo', `Seal the cracked bulkhead of ${POINT[id].name} (tank empty, gas-freed)`, 6, [[`${POINT[id].name} empty`, (s) => s.bal.t[id] < 50], [`${POINT[id].name} gas-freed (below 10 % LEL)`, (s) => s.gd.lel[id] < 10]], [`gd_leak_${id}`]);
+J('gdcab', 'Cargo', 'Gas detection: find and seal the sample leak in the analyser cabinet', 1, [['Unit switched off', (s) => !s.gd.on || s.gd.shutdown]], ['gd_cab']);
+J('gdclogw1p', 'Cargo', 'Gas detection: clean the sampling line of No.1 WBT (P)', 1, [], ['gd_clog_w1p'], { done: (s) => { s.gd.clog.w1p = 0; } });
+J('gdclogw2p', 'Cargo', 'Gas detection: clean the sampling line of No.2 WBT (P)', 1, [], ['gd_clog_w2p'], { done: (s) => { s.gd.clog.w2p = 0; } });
+J('gdcal', 'Cargo', 'Gas detection: calibrate the analyser with span gas', 0.5, [], ['gd_drift'], { int: 2000, key: 'me' });
+J('gdunit', 'Cargo', 'Gas detection: repair the analysing unit', 2, [], ['gd_unit']);
 const EDG_OFF = ['Emergency generator stopped, automatic start off', (s) => s.el.edg.phase === 'stop' && !s.el.edg.auto];
 J('edg', 'Electrical', 'Emergency generator: overhaul the starter motor', 1.5, [EDG_OFF], ['edg_fail']);
 J('edgbatt', 'Electrical', 'Emergency generator: renew the starting batteries', 1, [EDG_OFF], ['edg_batt'], { done: (s) => { s.el.edg.soc = 1; } });

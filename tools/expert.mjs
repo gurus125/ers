@@ -2,6 +2,8 @@
 // Each play-through must reach a pass mark, which proves that every objective is achievable
 // within the time allowed and that the scoring logic recognises correct actions.
 import { levelAtCutOut } from '../js/models/domestic.js';
+import { takeReadings as hpReadings } from '../js/models/hullprot.js';
+import { gasDetAction } from '../js/models/gasdet.js';
 import { readFileSync } from 'node:fs';
 import { Sim } from '../js/core/sim.js';
 import { SCENARIOS, ScenarioEngine } from '../js/core/scenarios.js';
@@ -573,6 +575,19 @@ const PLAYS = {
     wait(act('ME-ECS-ECU'), 900, 5); sim.run(20); report('ecs_ecu1'); job('ecsecu1');
     wait(act('ME-ECS-CCU'), 1500, 5); sim.run(10); report('ecs_ccu3'); sim.set('mec.fine', -15, 'Speed fine setting: a cylinder cut out'); sim.run(180); job('ecsccu3'); sim.run(60); sim.set('mec.fine', 0, 'Speed fine setting back to normal');
     wait(act('ME-ECS-PSA-AC'), 1800, 5); sim.run(20); report('ecs_ps1ac'); job('ecsfuse1');
+  },
+  hullcare({ sim, at, wait, report }) {
+    const s = sim.s, act = (tag) => (x) => !!(x.al.st[tag] && x.al.st[tag].a), job = (id) => { sim.set('mt.req', 'start:' + id, null); wait((x) => x.mt.hist.some((r) => r.id === id && r.res === 'done'), 1500, 5); };
+    at(120); hpReadings(s); sim.log('ACTION ICCP daily readings taken and logged', 'action');
+    wait(act('HP-AFT-REF'), 600, 5); sim.run(10); sim.set('hp.z.1.ctl', 1, 'ICCP AFT: reference electrode 2 (auxiliary) controlling'); report('iccp_ref2');
+    wait(act('MGPS-LOW'), 900, 5); report('mgps_anode2'); sim.valve('swHigh', 1); sim.run(20); sim.valve('swLow', 0); sim.set('hp.mgps.on', 0, 'MGPS OFF'); sim.run(30); job('mgpsanode2'); sim.set('hp.mgps.on', 1, 'MGPS ON'); sim.valve('swLow', 1); sim.run(20); sim.valve('swHigh', 0);
+    wait((x) => x.hp.divers === 1, 2400, 5); sim.set('hp.on', 0, 'ICCP system OFF: divers'); wait((x) => x.hp.divers === 0, 1200, 5); sim.run(60); sim.set('hp.on', 1, 'ICCP system ON: divers out');
+  },
+  gasalarm({ sim, at, wait, report }) {
+    const s = sim.s, act = (tag) => (x) => !!(x.al.st[tag] && x.al.st[tag].a), job = (id) => { sim.set('mt.req', 'start:' + id, null); wait((x) => x.mt.hist.some((r) => r.id === id && r.res === 'done'), 1500, 5); };
+    wait(act('GD-LEL'), 2400, 5); sim.run(30); report('gd_leak_w2p'); gasDetAction(s, 'deckvent', 'w2p'); sim.log('ACTION Deck asked to ventilate No.2 WBT (P)', 'action');
+    wait(act('GD-CAB'), 1800, 5); sim.run(30); report('gd_cab'); gasDetAction(s, 'portable', 'w2p'); sim.log('ACTION Portable instrument reading of No.2 WBT (P) requested', 'action'); wait((x) => !!x.gd.portable.res, 300, 5);
+    job('gdcab'); wait((x) => x.gd.lel.cab < 25, 600, 5); gasDetAction(s, 'on', null); sim.log('ACTION Gas detection unit ON', 'action');
   },
   btarr({ sim, at, wait, report }) {
     const s = sim.s, done = (j) => (x) => x.mt.hist.some((r) => r.id === j && r.res === 'done');

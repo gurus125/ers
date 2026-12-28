@@ -27,6 +27,8 @@ import { dgaux } from './pages/dgaux.js';
 import { dgeng } from './pages/dgeng.js';
 import { mop } from './pages/mop.js';
 import { ecs } from './pages/ecs.js';
+import { hullprot } from './pages/hullprot.js';
+import { gasdet } from './pages/gasdet.js';
 import { hvac } from './pages/hvac.js';
 import { domestic } from './pages/domestic.js';
 import { provision } from './pages/provision.js';
@@ -115,6 +117,8 @@ export const PAGES = [
   P('incin', 'Systems', 'Incinerator: waste oil tank, furnace, flue gas', incin, ['AUX']),
   P('ballast', 'Systems', 'Ballast & water treatment', ballast),
   P('bwts', 'Systems', 'Ballast water treatment plant: filter, UV reactor, record', bwts),
+  P('hullprot', 'Systems', 'Hull protection: cathodic protection, shaft earthing, growth prevention', hullprot, ['AUX']),
+  P('gasdet', 'Systems', 'Gas detection of ballast tanks and voids', gasdet, ['AUX']),
   P('bunker', 'Systems', 'Bunkering & deck machinery', bunker),
   P('deckm', 'Systems', 'Deck machinery: windlass, mooring winches', deckmach, ['AUX']),
   P('igs', 'Systems', 'Inert gas & cargo discharge', inertgas),
