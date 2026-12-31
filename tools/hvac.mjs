@@ -68,8 +68,8 @@ for (const ic of ['power', 'inport', 'standby', 'sea']) {
   weather(w, -5, 80); w.run(6 * 3600);
   T('winter -5 °C: compressor stopped, heating coil holds the accommodation with warm supply air', !q.m.accp.on && b.heat > 0.2 && b.tRoom > 21 && b.tRoom < 23.6 && b.tSup > b.tRoom + 5, `${f1(b.tRoom)} °C, valve ${f0(b.heat * 100)} %, supply air ${f1(b.tSup)} °C`);
   { // two copies of the same plant, one with the heating switched off: every other steam consumer does the same in both
-    const c = new Sim(), k = new Sim(); c.restore(w.snapshot()); k.restore(w.snapshot()); c.set('ac.htg', 0, 'Heating OFF'); c.run(400); k.run(400);
-    const d1 = k.s.stm.demand, d2 = c.s.stm.demand, qh = k.s.ac.qHeat, exp = (qh / 2.1e6) * 3600;
+    const c = new Sim(), k = new Sim(); c.restore(w.snapshot()); k.restore(w.snapshot()); c.set('ac.htg', 0, 'Heating OFF'); c.run(300); k.run(300);
+    const d1 = mean(k, 120, (x) => x.stm.demand), d2 = mean(c, 120, (x) => x.stm.demand), qh = k.s.ac.qHeat, exp = (qh / 2.1e6) * 3600;   // means: the deck steam line's condensation makes an instant unreliable
     T('the heating coil takes its steam from the plant', qh > 50e3 && Math.abs((d1 - d2) - exp) < 0.25 * exp, `${f0(qh / 1000)} kW: steam demand ${f0(d1)} kg/h with the heating, ${f0(d2)} kg/h in the same plant with the heating switched off`); }
   weather(w, -18, 70); w.run(6 * 3600); let hum = 0; for (let i = 0; i < 720; i++) { w.run(5); hum += b.humOn; }
   T('hard frost: dry air, the humidifier keeps the accommodation above 30 % relative humidity', hum > 0 && b.rh > 30 && b.rh < 45 && b.tRoom > 20, `${f1(b.tRoom)} °C, ${f0(b.rh)} %, humidifier on ${f0(hum / 7.2)} % of the time`);

@@ -20,7 +20,7 @@
 // jacket water with the metal it washes 1.5 MJ/K, the oil in the sump and the engine 2.4 MJ/K. The published figures are the
 // set points of the thermostats and the normal bands of the readings; sizes, times and the rest are typical values
 // or the simulator's own.
-import { clamp, lag, sat01 } from '../core/util.js';
+import { clamp, lag, sat01, nth } from '../core/util.js';
 import { MOTORS, newMotor } from '../core/plant.js';
 import { DGE } from './electrical.js';
 
@@ -88,7 +88,7 @@ export function stepDgAux(s, dt, log = () => {}) {
   const D = DGA, f = s.f, v = s.v, m = s.m, el = s.el, bus = el.bus, tER = s.env.tER;
   const ltOk = s.lt.flow > 20 && v.ltDg ? 1 : 0, tLt = s.lt.tSup;
   for (let i = 0; i < 3; i++) {
-    const g = el.gen[i], x = s.dga.g[i], k = i + 1, sev = (id) => f[id + k] || 0;
+    const g = el.gen[i], x = s.dga.g[i], k = i + 1, sev = (id) => f[nth(id, k)] || 0;
     const n = clamp(g.n, 0, 1.3), running = n > 0.3, stopped = g.phase === 'stop' || g.phase === 'trip';
     const eLoad = clamp(Math.max(g.p, 0) / DGE.etaGen / DGE.pR, 0, 1.25), pEng = eLoad * DGE.pR;     // engine load, kW
     const qFuel = running ? g.qCool || 0 : 0;                                                     // heat the fuel leaves to the coolers, W
@@ -107,7 +107,7 @@ export function stepDgAux(s, dt, log = () => {}) {
     x.sump = clamp(x.sump, 0, 1.05);
     if (running) x.oilH += dt / 3600;
     // ---- lubricating oil pressure ----
-    const suction = x.sump > D.sumpMin ? 1 : 0.3;
+    const suction = x.sump - (s.sk ? s.sk.dgDrop : 0) > D.sumpMin ? 1 : 0.3;   // the roll moves the oil away from the suction (seakeeping.js)
     x.qPump = D.pump.q0 * n * (1 - 0.8 * sev('dg_lo')) * suction;                                 // m3/h
     const nu = oilVisc(x.tLo) * (1 - 0.6 * x.dil), vr = nu / visc66;
     const pFlow = D.pump.pRef * (x.qPump / D.pump.q0) * vr ** 0.35;

@@ -22,7 +22,7 @@ add('me_brg_wear', 'Main engine', 'Bearing clearances excessive (LO pressure dro
 add('me_friction', 'Main engine', 'Increased mechanical friction');
 add('vit_late', 'Main engine', 'Injection timing retarded (all units)');
 add('cyl_lub_fail', 'Main engine', 'Cylinder lubricator failure', false);
-add('cyl_lub_low', 'Main engine', 'Cylinder lubricators deliver less than ordered (worn plungers)', true, 'No alarm: the scavenge drain oil shows a low residual BN and high iron although the settings are right');
+add('cyl_lub_low', 'Main engine', 'Cylinder lubricators deliver less than ordered (worn plungers)', true, 'No alarm of the lubrication itself: the flow meter reads less than ordered, the drain oil of the units shows iron above 200 mg/kg and a low residual BN although the settings are right');
 add('me_rc_fail', 'Main engine', 'Remote control system failure (bridge and control room levers dead)', false, 'The engine keeps its last speed: take it over at the local control stand');
 add('me_gov_hunt', 'Main engine', 'Governor hunting (actuator linkage worn)', true, 'Fuel index and speed swing with a period of about 6 s; steady in local control');
 for (let k = 1; k <= 6; k++) {
@@ -114,6 +114,131 @@ add('gf_misfire2', 'Main engine', 'Gas: cylinder 2 misfiring on gas (pilot injec
 add('gf_control', 'Main engine', 'Gas: plant control unit failed', true, 'Every failure of the control stops the gas; no start until the unit is renewed (job).');
 add('gf_tank_p_sensor', 'Main engine', 'Gas: LNG tank pressure transmitter reading 3 bar high', true, 'A high-pressure alarm without the pressure. Renew the transmitter (job).');
 add('gf_n2_leak', 'Main engine', 'Gas: nitrogen bank leaking', true, 'The bank drains about a per cent a minute; below 20 % the alarm, below 5 % no purging and so no gas. Renew the bottles (job).');
+// ---- LNG bunkering (lngbunker.js)
+add('lb_comm', 'Auxiliaries', 'Bunkering: radio to the tanker failed', true, 'Communication lost: the transfer stops by itself and may not resume until it is back (IGF 18.4.4). Renew the radio (job) or clear the fault.');
+add('lb_truck_esd', 'Auxiliaries', 'Bunkering: emergency shutdown signalled by the tanker', false, 'The ship-shore link carries the tanker\u2019s shutdown: the ship\u2019s valve closes and the pump stops. Reset when the tanker is clear.');
+add('lb_breakaway', 'Auxiliaries', 'Bunkering: break-away coupling parted', true, 'With liquid in the line the coupling parts: LNG spilled on the drip tray, gas at the station, emergency shutdown. Renew the coupling (job) before any reset.');
+add('lb_hose_leak', 'Auxiliaries', 'Bunkering: hose or connection leaking', true, 'The leak test with nitrogen fails; with gas in the line the station detector rises with the severity (alarm 20 %, shutdown 40 % LEL). Renew the hose (job).');
+add('lb_gasdet', 'Auxiliaries', 'Bunkering: station gas detector failed', true, 'No reading and no response to the test gas: the pre-bunkering verification fails. Calibrate / repair (job).');
+add('lb_esdv_stuck', 'Auxiliaries', 'Bunkering: remote shutdown valve stuck open', true, 'The test before the transfer finds it; on an emergency the valve does not close and the manual valve must be shut by hand. Overhaul the valve (job).');
+add('lb_truck_pump', 'Auxiliaries', 'Bunkering: tanker pump tripped', false, 'No flow; the tanker driver resets it. Clear the fault.');
+add('lb_vapour_block', 'Auxiliaries', 'Bunkering: vapour return blocked', true, 'The displaced vapour has nowhere to go: the tank pressure climbs with the liquid entering. Reduce the rate or stop; clear the line (job).');
+add('lb_ssl', 'Auxiliaries', 'Bunkering: ship-shore link without signal', true, 'The link test fails and the transfer may not start. Renew the cable (job).');
+add('lb_ignition', 'Auxiliaries', 'Bunkering: ignition source in the safety zone', false, 'A repeated check of the checklist fails (part C): stop the transfer until the zone is clear. Clear the fault.');
+add('lb_people', 'Auxiliaries', 'Bunkering: unauthorised people in the safety zone', false, 'A repeated check of the checklist fails (part C): stop until the zone is clear. Clear the fault.');
+// ---- torsional vibrations (torsion.js)
+add('tv_damper', 'Main engine', 'Torsional vibration damper: silicone oil degraded', true, 'The damping falls with the severity: the stress in the barred range rises above the transient limit at full severity, the damper runs hot. Oil sample and renewal (job).');
+add('tv_damper_seized', 'Main engine', 'Torsional vibration damper seized', true, 'No damping at all: the resonance is several times the transient limit - do not enter the barred range; the damper runs very hot. Renew (job).');
+add('tv_axial', 'Main engine', 'Axial vibration damper: oil supply failed', true, 'The crankshaft\u2019s axial vibration grows with speed and load: alarm above 1.5 mm. Overhaul the damper (job).');
+add('tv_tors', 'Main engine', 'Torsiograph failed', true, 'No vibratory torque reading. Calibrate / repair (job).');
+// ---- crankshaft alignment (crank.js)
+for (let k = 1; k <= 7; k++) add('ckwear' + k, 'Main engine', `Main bearing ${k}: lower shell wearing (oil film broken down)`, true, 'The shell wears at up to 0.1 mm per hour at full severity: the bearing runs hotter than the others (deviation alarm from about 0.17 mm), the journal floats above the shell when the engine is stopped and the neighbours carry its load. Deflections and clearances, renew the shells (job).');
+add('ck_chocks', 'Main engine', 'Engine foundation: holding-down bolts slack at the aft end, chocks fretting', true, 'The aft seating sags towards the thrust bearing by 0.6 mm at full severity: the crankshaft hogs over bearing 4, the deflections of units 3 and 4 go positive beyond the realignment limit. Check and re-tighten (job).');
+add('ck_shaftline', 'Main engine', 'Shaft line: intermediate shaft bearing settled (low)', true, 'The intermediate bearing 4 mm low at full severity pulls the aft end of the crankshaft down: bearing 7 unloaded, the aftmost units read negative. Shaft line alignment check and correction (job).');
+add('ck_gauge', 'Main engine', 'Crankshaft deflection gauge defective (loose stem)', true, 'Readings scatter by 0.05 mm: a repeat measurement does not agree. Renew the gauge (job).');
+// ---- the crankcase explosion (crankcase.js)
+add('ccx_valve_stuck', 'Main engine', 'Crankcase relief valve of the hot unit does not re-seat after lifting (spring broken)', true, 'After a primary explosion air rushes in through the open valve within minutes: a secondary explosion follows while the hot spot is hot. Relief valves overhauled (job).');
+add('ccx_arrester', 'Main engine', 'Crankcase relief valve flame arrester damaged', true, 'The flame passes the valve at the explosion: fire at the engine. Relief valves overhauled (job).');
+// ---- the high-voltage shore connection (hvsc.js)
+add('hv_pilot', 'Electrical', 'Shore cable: pilot circuit open (plug contact)', true, 'The pilot loop test fails; the shore will not energise the cable; repair the plug (job).');
+add('hv_cable', 'Electrical', 'Shore cable: insulation failing (earth fault)', true, 'The insulation falls after connection; the shore protection trips on the earth fault; renew the cable (job).');
+add('hv_freq', 'Electrical', 'Shore supply frequency converter: output 0.8 Hz low', true, 'Synchronising with the shore fails (window 0.3 Hz); the port is asked to correct its converter.');
+add('hv_capacity', 'Electrical', 'Shore supply capacity reduced to 35 % (port restriction)', true, 'The transfer is refused or the shore trips when the ship\u2019s load exceeds the reduced capacity; shed load.');
+// ---- the engine power limitation (epl.js)
+add('epl_limiter', 'Main engine', 'Engine power limitation: the fuel index limiter released by itself (module fault)', true, 'The power climbs above the limited power with the limit in force: the "exceeds the limited power" indication (2.2.2); reduce the power by the telegraph, report the defect (3.6), repair (job).');
+add('epl_torque', 'Main engine', 'Shaft torque meter reading 15 % low', true, 'The shaft power shown disagrees with the engine\u2019s own power; the record would be wrong; calibrate (job).');
+// ---- the cylinder condition (cylcond.js)
+add('cc_calliper', 'Main engine', 'Liner wear calliper: zero error (reads 0.3 mm low)', true, 'Every reading of the scavenge port inspection comes out 0.3 mm low; the check on the setting ring (CALLIPER ZERO) finds it; calibrate (job).');
+add('cc_quill', 'Main engine', 'Cyl 4: cylinder oil quill partly blocked (half the feed to the liner)', true, 'Unit 4 wears twice as fast; its drain oil iron rises above the others; clean the quill (job).');
+// ---- the fire detection and fire alarm system (firedet.js)
+add('fd_galley', 'Fire', 'Cooking smoke at the galley lobby smoke detector (nuisance alarm, comes and goes)', true, 'The panel shows S4-02; send someone, acknowledge, reset when the smoke has cleared; a heat detector belongs in the galley itself (2.4.2.4).');
+add('fd_hotwork', 'Fire', 'Welding in the workshop (smoke at the workshop detectors)', true, 'The workshop detectors are disconnected for the hot work with the timer and a fire patrol (2.1.1); otherwise a nuisance alarm.');
+add('fd_laundry', 'Fire', 'Drying room heat detector: a jammed tumble dryer', true, 'A real heat alarm (72 \u00b0C): the dryer stopped and cooled, then reset.');
+add('fd_dirty', 'Fire', 'Dirty smoke detector in cabin 12 (grows over-sensitive, alarms on nothing)', true, 'Repeated alarms from one detector with no fire; the test shows it responds; clean or renew (job).');
+add('fd_open', 'Fire', 'Fire detection section S2: open circuit (broken wire)', true, 'Fault signal; the loop is fed from both ends so every detector is still identified (2.1.6.1); repair (job).');
+add('fd_short', 'Fire', 'Fire detection section S2: wire-to-wire short circuit', true, 'Fault signal; the short-circuit isolators cut detectors 04 to 06 out: not monitored until repaired (job); a fire patrol for those spaces.');
+add('fd_earth', 'Fire', 'Fire detection section S3: earth fault', true, 'Fault signal distinct from fire (2.5.1.5); the detectors keep working; repair (job).');
+add('fd_power', 'Fire', 'Fire detection panel: mains supply breaker tripped', true, 'The panel runs on its battery (2.2.1); close the breaker (MAINS) before the battery is exhausted.');
+add('fd_charger', 'Fire', 'Fire detection panel: battery charger failed', true, 'Fault signal; the battery is not charged; repair (job).');
+add('fd_sounder', 'Fire', 'Fire detection: bridge indicating unit sounder circuit fault', true, 'Fault signal; repair (job).');
+add('fd_prgas', 'Fire', 'Oil mist at the cargo pump room smoke detector', true, 'A pump room alarm: a leaking gland; stop the pump, ventilate.');
+// ---- the cargo tank atmosphere (tankatm.js)
+add('ta_fan', 'Cargo', 'Portable gas-freeing fan failed (one of two)', true, 'The tank ventilation halves; the readings trend shows it; repair (job).');
+add('ta_scope', 'Cargo', 'Tankscope reading low (sample line leaking air into the instrument)', true, 'The hydrocarbon by volume reads half the truth: a tank judged purged is not; compare with the trend of the purge, calibrate (job).');
+add('ta_o2cell', 'Cargo', 'Portable oxygen meter reading high (cell ageing, span out)', true, 'Reads 4 % above the truth: an inerted tank looks less inert, a gas-freed tank looks ready early; calibrate on air and span gas (job).');
+add('ta_vent', 'Cargo', 'Purge pipe partly blocked (sediment)', true, 'The displacement purge gives only 30 % of the flow; the riser works; clear the pipe (job).');
+add('ta_rec', 'Cargo', 'Inert gas recorder (oxygen and pressure) failed', true, 'No record while gas is supplied (2.2.4.2); alarm; repair (job).');
+add('igg_roomleak', 'Cargo', 'Inert gas leaking into the plant space (flange gasket)', true, 'The space\u2019s oxygen falls; the two sensors alarm below 19 %; leave, ventilate, repair (job).');
+// ---- crude oil washing (cow.js)
+add('cw_machine', 'Cargo', 'Tank washing machine not rotating (drive failed)', true, 'The rotation check before washing finds it (157.155(a)(4)); if washed anyway the areas stay unwashed and the dips show it. Overhaul (job).');
+add('cw_strip', 'Cargo', 'Stripping eductor/pump capacity lost (worn)', true, 'The pool on the tank bottom grows during washing; the bottom wash loses its effect; the oil level dipped during bottom washing shows it. Stop the bottom wash until repaired (job).');
+add('cw_pressure', 'Cargo', 'Washing pump worn: supply pressure to the machines low', true, 'The machines run at reduced throughput and effect; the record shows the pressure; overhaul (job).');
+add('cw_o2', 'Cargo', 'Inert gas oxygen analyser reading low (3 % under the truth at severity 1)', true, 'The interlock sees a tank that is not in condition as safe: the portable instrument check (O2 CHECK) reveals it; calibrate (job).');
+// ---- the loading computer and the ballast exchange (strength.js)
+add('bwe_sounder', 'Auxiliaries', 'Echo sounder failed: the depth for the exchange unknown', true, 'The conditions of the convention cannot be verified; the exchange waits or the chart depth is used with the master\u2019s decision; repair (job).');
+// ---- the oil discharge monitor (odme.js)
+add('od_sample', 'Cargo', 'ODME: loss of sample (sampling line blocked)', true, 'The oil content reading falls to zero with the pump running; the system alarms "loss of sample" and stops the discharge (6.12.3.2). Clear the probe (job).');
+add('od_meter', 'Cargo', 'ODME: oil content meter reading low (fouled cell)', true, 'The reading under-reports the effluent: the rate looks fine while the oil layer is being pumped - the visual check of the discharge is the alternative (6.11.1). Clean and check the meter (job).');
+add('od_speed', 'Cargo', 'ODME: speed input lost (log failure)', true, 'Without the speed the rate cannot be computed: the system alarms and stops; manual override with the engine rpm as the alternative (6.11.1.3) and manual recording.');
+add('od_flow', 'Cargo', 'ODME: flow meter failure', true, 'No flow signal with the pump running: failure alarm, the discharge stopped; the pump characteristic is the alternative (6.11.1.2).');
+add('od_power', 'Cargo', 'ODME: power failure', false, 'The system drops out; the overboard discharge control closes the valve (fail-safe, 6.7.1); the total is retained (6.8.4).');
+// ---- scrubber wash water (egcwash.js)
+add('ew_estuary', 'Emissions', 'Estuary: inlet sea water turbidity high (40 FNU)', true, 'The discharge turbidity is judged as a 15-minute rolling difference over the inlet; the inlet alarm; the recorder continuous in estuaries.');
+add('ew_ph_sensor', 'Emissions', 'Discharge pH electrode drifting low (0.8 units at severity 1)', true, 'The reading sits below the overboard limit at loads that complied yesterday; compare with the inlet reading and a hand meter; recalibrate (job).');
+add('ew_pah_monitor', 'Emissions', 'PAH monitor fouled: reads high (3.5 times at severity 1)', true, 'PAH reading well above the flow-normalised limit with clean exhaust and low smoke; clean the optical cell (job).');
+add('ew_recorder', 'Emissions', 'EGC data recorder failed', true, 'No records while the system operates: a data gap; the guidelines ask for continuous recording and 18 months of retention; repair (job).');
+add('ew_botu', 'Emissions', 'Bleed-off treatment unit filter clogged (severity = removal lost; below 0.3 the effluent stays inside the 100 % band)', true, 'The treated bleed-off reads high PAH and turbidity; change the filter (job) or retain the bleed-off on board.');
+// ---- fuel quality (fuelq.js): the next delivery's properties, set before the bunkering starts
+add('fq_incompat', 'Fuel', 'Next delivery paraffinic: incompatible with the fuel on board (severity = how far apart)', true, 'The spot test of the delivery with the tank it goes into shows 3 to 5; the blend forms sludge over hours: purifier sludge, filter differential pressure, fuel pumps sticking. Segregate, run the old stem down first, do not commingle.');
+add('fq_pour', 'Fuel', 'Next delivery with a high pour point (severity 1 = 40 C)', true, 'The bunker tank at its usual 38 C is within 10 C of the pour point: wax forms, the transfer pump starves, the coils foul. Raise the tank heating set point.');
+add('fq_alsi', 'Fuel', 'Next delivery with cat fines above the limit (severity 1 = 98 mg/kg)', true, 'Al+Si above 60 mg/kg in the bunker tank: settle longer, purify at 98 C with the throughput and the discharge interval reduced.');
+add('fq_unstable', 'Fuel', 'Next delivery unstable in itself (aged sediment above 0.10 %)', true, 'The spot test of the delivery alone rates 3 or more; sludge forms wherever it goes.');
+add('fq_cfpp', 'Fuel', 'Distillate with a high cold filter plugging point (severity 1 = 18 C)', true, 'In a cold engine room on distillate the filters wax up: trace heating, the service tank kept above the CFPP.');
+// ---- condition monitoring by vibration (vibration.js)
+add('vib_bear_swp1', 'Cooling', 'No.1 main SW pump: rolling bearing defect developing (severity = how far gone)', true, 'A line at the bearing\u2019s defect frequency and its harmonic, high-frequency energy; grows with the running hours, fast past the half: zone C, zone D, then the bearing fails and the motor trips. Overhaul (job m_swp1).');
+add('vib_mis_lop1', 'Lubrication', 'No.1 main LO pump: coupling misaligned after the last overhaul', true, 'A 2x line above the 1x on both sides of the coupling, growing slowly. Alignment (job).');
+add('vib_unb_erf1', 'Ventilation', 'No.1 engine room fan: impeller unbalance (fouling, a lost balance weight)', true, 'A 1x line dominating, growing as the fouling builds. Impeller cleaned and balanced (job).');
+add('vib_loose_bap1', 'Ballast', 'No.1 ballast pump: holding-down bolts loose (soft foot)', true, 'Harmonics 1x, 2x, 3x all raised. Bolts tightened and shimmed (job).');
+// ---- the battery energy storage system (bess.js)
+add('bs_cell', 'Electrical', 'Battery: internal short in a cell (module by the severity)', true, 'A cell heats itself, faster the hotter it gets: the module temperature alarm, the trip at 55 C, and without cooling or disconnection the runaway at 150 C with hydrogen and CO into the battery space. Module renewed (job).');
+add('bs_cool', 'Electrical', 'Battery cooling unit failed', true, 'The modules warm with the joule heat at every discharge: the alarm within minutes at full power. Cooling unit repaired (job).');
+add('bs_vent', 'Electrical', 'Battery space ventilation fan failed', true, 'The off-gas of a cell failure is not cleared: hydrogen to its explosive limit, CO beyond the lethal level. Fan renewed (job).');
+add('bs_bms', 'Electrical', 'Battery management system communication lost', true, 'The converter blocks and the battery is disconnected: no peak shaving, no reserve. BMS renewed (job).');
+// ---- heavy weather (seakeeping.js)
+add('sk_keel', 'Hull', 'Bilge keels torn off: roll damping halved', false, 'The roll at resonance more than doubles; nothing to be done at sea but course and speed.');
+// ---- the burner management and the furnace (burner.js)
+add('bms_igniter', 'Steam', 'Boiler igniter fails (electrodes fouled, no spark)', true, 'The spark is not proven: no fuel is admitted (62.35-20 (d)(2)), the trial trips - a nuisance, not a danger. Electrodes cleaned and gapped (job).');
+add('bms_scanner', 'Steam', 'Boiler flame scanner bypassed (sees a flame whatever burns)', true, 'With the flame lost the fuel goes on into the furnace: the vapour reaches the explosive limit in a minute and the hot refractory lights it - puffs, then worse. Scanner renewed (job).');
+add('bms_valve_leak', 'Steam', 'Boiler burner fuel valve passing while shut', true, 'About a kilogram an hour into a standing furnace: puffs while the refractory is hot, an explosive furnace once it has cooled - the vapour alarm, the smell at the front. Valve overhauled (job), furnace cleaned (job).');
+add('bms_purge_short', 'Steam', 'Boiler pre-purge timer tampered: five seconds instead of five air changes', true, 'A purge that removes a fifth of what is in the furnace: with fuel lying there the spark finds an explosive mixture. Timer restored (job).');
+// ---- a short circuit on the 440 V system (shortcircuit.js)
+add('sc_swp1', 'Electrical', 'Short circuit: No.1 main SW pump terminal box flashes over', true, 'A bolted fault at the end of the motor cable: 7 to 8 kA. Selective protection clears it by the motor breaker in 15 ms and the ship hardly notices; generator breakers with a low instantaneous setting trip with it - blackout. The terminal box is burnt out (job).');
+add('sc_lop1', 'Electrical', 'Short circuit: No.1 ME LO pump terminal box flashes over', true, 'As for the SW pump, on a 90 kW motor with a bigger cable: more current, the same lesson.');
+add('sc_erf1', 'Electrical', 'Short circuit: No.1 engine room fan terminal box flashes over', true, 'As for the SW pump, on a 22 kW motor.');
+add('sc_galley', 'Electrical', 'Short circuit: flashover in the galley distribution board', true, 'A non-vital feeder: 46 CFR 111.51-5 - it must never trip vital equipment.');
+add('sc_bus', 'Electrical', 'Short circuit: a tool left on the main switchboard busbars', true, 'A bolted fault on the bars with nothing between it and the sources: only the generator breakers can clear it (short-time delay) - blackout, the busbars damaged (48 h job on a dead board).');
+add('sc_dg2', 'Electrical', 'Short circuit: flashover in the DG2 generator terminal box', true, 'The fault is fed by DG2 itself and, backwards through its breaker, by every other source. With a right instantaneous setting its own breaker clears the bus in 40 ms; without one every short-time element times out together - blackout. DG2 is damaged either way (rewind, 48 h).');
+add('sc_swp1cub', 'Electrical', 'Short circuit: No.1 main SW pump starter, load terminals of its breaker', true, 'The case of 46 CFR 111.51-2: the fault at the load terminals of the protective device, nearly the bolted bus current through the motor breaker and every generator breaker. The motor breaker must clear it alone.');
+add('sc_lop1cub', 'Electrical', 'Short circuit: No.1 ME LO pump starter, load terminals of its breaker', true, 'As for the SW pump starter, on the 90 kW motor.');
+add('sc_galleycub', 'Electrical', 'Short circuit: galley feeder breaker, load terminals', true, 'A non-vital feeder at the switchboard: the worst case for the generator breakers\u2019 instantaneous elements.');
+add('sc_stuck', 'Electrical', 'Faulted motor\u2019s breaker fails to open (contacts welded)', true, 'The generator breakers back it up with their short-time element: 0.4 s of fault current, the contactors drop out, the starter cubicle burnt. Breaker renewed (job).');
+// ---- the deck steam line (steamline.js)
+add('stl_trap', 'Steam', 'Deck steam line: drip leg trap blocked', true, 'The running condensate collects in the line - 10 kg in an hour with the insulation sound, a slug waiting for the next opening. Trap overhauled (job).');
+add('stl_insul', 'Steam', 'Deck steam line: insulation lost on a length', true, 'Eight times the running condensation: the trap cannot cope, condensate collects, the cargo gets less heat. Insulation renewed (job).');
+add('stl_sag', 'Steam', 'Deck steam line sagging between supports: a pocket the drains cannot reach', true, 'A pocket of 25 kg of condensate stays in the line whatever the drains do: water hammer at every brisk opening. Supports adjusted (job).');
+// ---- flooding of the engine room (flooding.js)
+add('fld_swpipe', 'Auxiliaries', 'Main sea water pipe burst at the tank top (severity: the opening, full bore of DN 300 at 1)', true, 'Up to about 1900 m3/h by the head of the sea: the engine room floor floods at a metre an hour for every third of the bore. Emergency bilge suction and the ballast pumps on the bilge buy time; isolate the line (job: renew the pipe).');
+add('fld_hull', 'Auxiliaries', 'Hull damage in the engine room side 4 m above the keel (severity: the opening)', true, 'Up to about 1300 m3/h; shoring and a collision mat cut it by four fifths; a cement box repairs it (job).');
+add('fld_stern', 'Auxiliaries', 'Stern tube aft seal destroyed: sea water into the engine room', true, 'Up to 40 m3/h with the shaft turning, a quarter with it stopped; the emergency seal (shaft stopped) stops it; the seal renewed (job).');
+add('fld_wtd', 'Auxiliaries', 'Watertight door to the steering gear room jammed open', true, 'Water above the sill floods the steering gear room and its pumps. Free the door (clear the fault).');
+// ---- enclosed space entry (ese.js)
+add('ese_o2cell', 'Safety', 'Gas meter 1: oxygen cell dead (reads fresh air whatever the gas)', true, 'The bump test shows it: 20.9 % against the 18 % of the test gas. Not to be used; calibration by the service (job).');
+add('ese_lelcell', 'Safety', 'Gas meter 2: flammable gas sensor poisoned (reads zero)', true, 'The bump test shows it: 0 % LFL against the 50 % of the test gas. Not to be used; calibration by the service (job).');
+add('ese_fan', 'Safety', 'Portable ventilation fan tripped', true, 'The space being ventilated gets no more air: oxygen falls again quickly in a rusting tank - everybody out at once (8.3), retest before re-entry. Reset the fan (clear the fault).');
+add('ese_prleak', 'Safety', 'Cargo vapour leaking into the pump room (gland of a cargo pump)', true, 'The flammable vapour rises to the explosive range in minutes with the fan stopped, higher at the bottom; the pump room fan clears it to a few per cent. Stop the leak (clear the fault).');
+add('ese_h2s', 'Safety', 'Sour cargo: hydrogen sulphide in the cargo tank and the pump room', true, 'H2S above the exposure limit at the bottom of the pump room and in the tank; the meter alarms at 5 ppm. Ventilate and test; clear the fault when the cargo is gone.');
+add('ese_rust', 'Safety', 'No.1 WBT (P) heavily corroded: oxygen used up three times faster when closed', true, 'A closed tank falls below 16 % oxygen in an hour; after the fan stops it falls in minutes. Ventilate continuously.');
+add('ccx_blocked', 'Main engine', 'Crankcase relief valves: free area blocked (lagging, paint, corroded arresters)', true, 'Up to 80 % of the free area lost at full severity: the peak pressure of an explosion rises from a few tenths of a bar to several bar and the crankcase doors are blown off. Relief valves overhauled (job).');
 for (let k = 1; k <= 6; k++) add('xhd' + k, 'Main engine', `Unit ${k}: crosshead bearing running hot`, true, 'No temperature sensor there: only the oil mist of that crankcase compartment rises, and it goes on rising while the engine turns');
 add('omd_fail', 'Main engine', 'Oil mist detector failure (measuring track dirty)', false, 'The detector reports nothing and the crankcase is not protected: watch the bearing temperatures, clean the measuring track');
 add('lo_leak', 'Lubrication', 'LO sump leakage (level falling)');
@@ -362,7 +487,7 @@ add('fire_damper', 'Fire', 'Engine room fire damper stuck open', false, 'Lamp "n
 add('co2_pilot', 'Fire', 'CO2 system: pilot cylinders have lost their pressure', false, 'Both valves in the cabinet open and nothing happens: release by hand in the CO2 room');
 add('co2_short', 'Fire', 'CO2 system: bottles have lost content', true, 'Concentration after the discharge below what the space needs; the fire is knocked down but not out');
 add('fd_loop', 'Fire', 'Fire detection: loop A open (purifier room, boiler flat not monitored)', false, 'Fault alarm of the fire detection; a fire in these zones is found late, by the smoke in other zones');
-add('fd_false', 'Fire', 'Fire detection: dirty detector in the workshop gives false alarms', false, 'Alarm in one zone that comes and goes with no smoke anywhere else');
+add('fd_false', 'Fire', 'Fire detection: dirty detector in the workshop gives false alarms', false, 'A fire signal of one zone with no smoke anywhere else, back again minutes after each reset of the panel. Disconnect it with a patrol in the space, clean it (job)');
 add('erv_filt1', 'Auxiliaries', 'No.1 engine room fan: filter mats clogged', true, 'Filter differential pressure high, the fan delivers less, the engine room gets warmer and its over-pressure falls');
 add('erv_filt2', 'Auxiliaries', 'No.2 engine room fan: filter mats clogged', true, 'Filter differential pressure high, the fan delivers less, the engine room gets warmer and its over-pressure falls');
 add('erv_flap', 'Auxiliaries', 'Funnel casing weather flaps stuck shut', false, 'Engine room over-pressure high, doors hard to open, less air passes through the space');

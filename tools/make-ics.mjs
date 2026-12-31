@@ -6,6 +6,7 @@ import { resetVoyage } from '../js/models/voyage.js';
 import { initMaint } from '../js/models/maint.js';
 import { initOrb } from '../js/models/orb.js';
 import { initChem, scavStroke } from '../js/models/chem.js';
+import { warmedThrough } from '../js/models/steamline.js';
 
 const out = new URL('../ics/', import.meta.url);
 mkdirSync(out, { recursive: true });
@@ -33,7 +34,7 @@ const preheated = () => {
 sim.s.name = 'Dead ship (cold)'; sim.run(5); save('cold', 'Dead ship (cold)', 6 * 3600);
 STAGES.power(sim); until(sim, (x) => x.fw.p > 4.5 && !x.dw.run && !x.dw.sb, 600);   // hydrophore filled, both pumps stopped again
 preheated(); save('power', 'In port - one generator running', 7 * 3600);
-STAGES.steam(sim); STAGES.auxiliaries(sim); preheated(); save('inport', 'In port - plant warm', 9 * 3600);
-STAGES.standby(sim); preheated(); save('standby', 'Stand-by for departure', 10 * 3600);
-STAGES.sea(sim); sim.run(2400); preheated(); save('sea', 'Full away at sea', 14 * 3600);
+STAGES.steam(sim); STAGES.auxiliaries(sim); warmedThrough(sim.s); sim.run(5); preheated(); save('inport', 'In port - plant warm', 9 * 3600);
+STAGES.standby(sim); warmedThrough(sim.s); sim.run(5); preheated(); save('standby', 'Stand-by for departure', 10 * 3600);
+STAGES.sea(sim); sim.run(2400); warmedThrough(sim.s); sim.run(5); preheated(); save('sea', 'Full away at sea', 14 * 3600);
 const dk = new Sim(); STAGES.dock(dk); { const keep = sim.s; sim.s = dk.s; save('dock', 'In dry dock - shore power, hull work in progress', 8 * 3600); sim.s = keep; }

@@ -15,8 +15,8 @@ export const FO = { capBunk: 400, capSett: 60, capServ: 40, capDoStor: 120, capD
 
 export function initFuel(s) {
   s.fo = {
-    bunkP: { vol: 310, t: 38, cat: 28, rho: 991 }, bunkS: { vol: 290, t: 38, cat: 28, rho: 991 },
-    sett: { vol: 42, t: 55, water: 0.004, cat: 26, rho: 991 }, serv: { vol: 30, t: 70, water: 0.001, cat: 7, rho: 991 },
+    bunkP: { vol: 310, t: 38, cat: 28, rho: 991, b: 0, sed: 0.04, wax: 0 }, bunkS: { vol: 290, t: 38, cat: 28, rho: 991, b: 0, sed: 0.04, wax: 0 },
+    sett: { vol: 42, t: 55, water: 0.004, cat: 26, rho: 991, b: 0, sed: 0.04, wax: 0 }, serv: { vol: 30, t: 70, water: 0.001, cat: 7, rho: 991, b: 0, sed: 0.04, wax: 0 },
     doStor: { vol: 85 }, doServ: { vol: 15, t: 30 },
     ovf: 1.5, sludge: 2.0,
     spBunk: 45, spSett: 72, spServ: 92, ftpAuto: 0,
@@ -60,10 +60,11 @@ export function stepFuel(s, dt) {
   if (!fo.sys) upgradeFoSys(s);
 
   // ---------------- tank heating ----------------
-  dem.bunk = heatTank(fo.bunkP, 200, fo.spBunk, v.stmBunk, 2500, tStm, pStm, env, dt, 960)
-           + heatTank(fo.bunkS, 200, fo.spBunk, v.stmBunk, 2500, tStm, pStm, env, dt, 960);
-  dem.sett = heatTank(fo.sett, FO.capSett, fo.spSett, v.stmSett, 2600, tStm, pStm, env, dt, 950);
-  dem.serv = heatTank(fo.serv, FO.capServ, fo.spServ, v.stmServ, 2400, tStm, pStm, env, dt, 940);
+  const coil = (tk) => 1 - 0.7 * (tk.wax || 0);                                                     // wax on the coils (fuelq.js)
+  dem.bunk = heatTank(fo.bunkP, 200, fo.spBunk, v.stmBunk, 2500 * coil(fo.bunkP), tStm, pStm, env, dt, 960)
+           + heatTank(fo.bunkS, 200, fo.spBunk, v.stmBunk, 2500 * coil(fo.bunkS), tStm, pStm, env, dt, 960);
+  dem.sett = heatTank(fo.sett, FO.capSett, fo.spSett, v.stmSett, 2600 * coil(fo.sett), tStm, pStm, env, dt, 950);
+  dem.serv = heatTank(fo.serv, FO.capServ, fo.spServ, v.stmServ, 2400 * coil(fo.serv), tStm, pStm, env, dt, 940);
   fo.doServ.t = lag(fo.doServ.t, env.tER, 5000, dt);
 
   // ---------------- HFO transfer pump: bunker -> settling ----------------
@@ -71,9 +72,10 @@ export function stepFuel(s, dt) {
   if (m.ftp.on) {
     const src = [v.foBunkP ? fo.bunkP : null, v.foBunkS ? fo.bunkS : null].filter((t) => t && t.vol > 3);
     for (const tk of src) {
-      const pumpable = sat01((2500 - fuelVisc(tk.t, 0)) / 1500);        // too cold = too viscous to pump
+      const pumpable = sat01((2500 - fuelVisc(tk.t, 0)) / 1500) * (1 - 0.9 * (tk.wax || 0));        // too cold = too viscous to pump; wax in the tank
       const dv = ((28 / src.length) * pumpable / 3600) * dt;
       tk.vol -= dv;
+      fo.sett.b = ((fo.sett.b || 0) * fo.sett.vol + (tk.b || 0) * dv) / (fo.sett.vol + dv); fo.sett.sed = ((fo.sett.sed || 0) * fo.sett.vol + (tk.sed || 0) * dv) / (fo.sett.vol + dv);   // the stem and its sediment travel with the oil (fuelq.js)
       fo.sett.t = (fo.sett.t * fo.sett.vol + tk.t * dv) / (fo.sett.vol + dv);
       fo.sett.water = (fo.sett.water * fo.sett.vol + (0.006 + 0.05 * (f.fo_bunker_water || 0)) * dv) / (fo.sett.vol + dv);
       fo.sett.cat = (fo.sett.cat * fo.sett.vol + tk.cat * dv) / (fo.sett.vol + dv);
@@ -88,7 +90,7 @@ export function stepFuel(s, dt) {
   if (fo.serv.vol > 0.985 * FO.capServ) {
     const dv = fo.serv.vol - 0.985 * FO.capServ; fo.serv.vol -= dv;
     fo.sett.t = (fo.sett.t * fo.sett.vol + fo.serv.t * dv) / (fo.sett.vol + dv);                       // the hot overflow warms the settling tank
-    fo.sett.cat = (fo.sett.cat * fo.sett.vol + fo.serv.cat * dv) / (fo.sett.vol + dv); fo.sett.rho = (fo.sett.rho * fo.sett.vol + fo.serv.rho * dv) / (fo.sett.vol + dv); fo.sett.vol += dv;   // and returns cleaned oil to it
+    fo.sett.cat = (fo.sett.cat * fo.sett.vol + fo.serv.cat * dv) / (fo.sett.vol + dv); fo.sett.rho = (fo.sett.rho * fo.sett.vol + fo.serv.rho * dv) / (fo.sett.vol + dv); fo.sett.b = ((fo.sett.b || 0) * fo.sett.vol + (fo.serv.b || 0) * dv) / (fo.sett.vol + dv); fo.sett.vol += dv;   // and returns cleaned oil to it
   }
   if (fo.sett.vol > FO.capSett) { fo.ovf += fo.sett.vol - FO.capSett; fo.sett.vol = FO.capSett; }
   // water settles out and can be drained

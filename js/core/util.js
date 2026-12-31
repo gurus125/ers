@@ -6,6 +6,20 @@ export const sat01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 export const sign = (x) => (x > 0 ? 1 : x < 0 ? -1 : 0);
 export const sq = (x) => x * x;
 
+/** Name of the k-th of several like malfunctions ('inj', 3 -> 'inj3'), kept so that no string is built in the time step. */
+const NAMES = new Map();
+export const nth = (p, k) => { let a = NAMES.get(p); if (!a) NAMES.set(p, (a = Array.from({ length: 16 }, (_, i) => p + i))); return a[k]; };
+
+/** A table with more than 128 entries (the valves) is kept by the JavaScript engine as a slow hash table. Read once through
+ *  an object that inherits from it, it is laid out for fast access again; its contents do not change. */
+export function fastLayout(o) {
+  function View() {}
+  View.prototype = o;
+  const x = new View(); let n = 0;
+  for (let i = 0; i < 20; i++) if (x.nothing === undefined) n++;
+  return n ? o : null;
+}
+
 /** Exact first-order lag: y -> target with time constant tau [s]. */
 export function lag(y, target, tau, dt) {
   if (tau <= 0) return target;

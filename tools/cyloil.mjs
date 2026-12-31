@@ -17,6 +17,8 @@ const T = (name, ok, info = '') => { if (!ok) fails++; console.log(`${ok ? 'ok  
 const fresh = (ic = 'sea') => { const sim = new Sim(); sim.restore(load(ic)); return sim; };
 const f1 = (x) => x.toFixed(1), f2 = (x) => x.toFixed(2), f0 = (x) => x.toFixed(0);
 const alarm = (s, tag) => !!(s.al.st[tag] && s.al.st[tag].a);
+// the alarms that are active; the drain oil of each unit is watched since the cylinder condition model (1.80)
+const active = (s) => Object.keys(s.al.st).filter((k) => s.al.st[k].a).sort().join(' ');
 const logged = (sim, re) => sim.s.log.some((l) => re.test(l.x));
 const test = (sim) => { sim.set('chem.req', 'test:drain', 'Sample'); sim.run(CHEM.testTime + 3); return sim.s.chem.res.filter((r) => r.id === 'drain').at(-1); };
 const near = (a, b, tol) => Math.abs(a - b) <= tol;
@@ -72,7 +74,7 @@ const SLOW = TELEGRAPH.findIndex((x) => x.name === 'SLOW AHEAD');
   T('change of grade: the oil in the line is used up first (63 % after one line volume)', near((100 - lo.cylBn) / 60, 0.632, 0.04) && !alarm(s, 'ME-CYL-LO'), `BN ${f0(lo.cylBn)} after ${f0(tau / 60)} min`);
   sim.run(5400 - tau);
   T('BN 40 oil at 0.6 g/kWh on 2.7 % sulphur fuel: reserve used up, iron far above the limit', lo.drBn < 5 && lo.drFe > 400, `BN ${f1(lo.drBn)}, Fe ${f0(lo.drFe)} mg/kg`);
-  T('corrosive wear exposure counted, liners begin to suffer, and no alarm tells', lo.cylCorr > 3 && s.f.liner1 > 0.01 && s.f.liner6 > s.f.liner1 && s.al.n === 0, `exposure ${f1(lo.cylCorr)} h, liner defect ${f2(s.f.liner1)}`);
+  T('corrosive wear exposure counted, liners begin to suffer; only the drain oil and the wear rate of the units tell', lo.cylCorr > 3 && s.f.liner1 > 0.01 && s.f.liner6 > s.f.liner1 && active(s) === 'CC-FE CC-RATE', `exposure ${f1(lo.cylCorr)} h, liner defect ${f2(s.f.liner1)}; ${active(s)}`);
   const r = test(sim);
   T('the laboratory shows it', r.v.bn < LIMITS.drain.bn[0] && r.v.fe > LIMITS.drain.fe[1], `BN ${r.v.bn}, Fe ${r.v.fe}`);
   sim.valve('cylOut1', 1); sim.run(3); sim.valve('cylOut2', 0); sim.set('lo.sSet', 2.7, 'Sulphur entered'); sim.run(3600);
@@ -111,7 +113,7 @@ const SLOW = TELEGRAPH.findIndex((x) => x.name === 'SLOW AHEAD');
 {
   const sim = fresh(), s = sim.s, lo = s.lo; sim.fault('cyl_lub_low', 1); sim.run(1500);
   const ord = (lo.cylOrd * s.me.power) / 1e6;
-  T('worn lubricators: 40 % of the order on the flow meter, the order itself unchanged, no alarm', near((lo.cylFlow * 3600) / ord, 0.4, 0.02) && near(lo.cylOrd, 0.81, 0.001) && s.al.n === 0, `${f2(lo.cylFlow * 3600)} of ${f2(ord)} kg/h`);
+  T('worn lubricators: 40 % of the order on the flow meter, the order itself unchanged, no alarm of the lubrication', near((lo.cylFlow * 3600) / ord, 0.4, 0.02) && near(lo.cylOrd, 0.81, 0.001) && active(s) === 'CC-FE CC-RATE', `${f2(lo.cylFlow * 3600)} of ${f2(ord)} kg/h; ${active(s)}`);
   T('drain oil: reserve gone, iron high', lo.drBn < 10 && lo.drFe > 300, `BN ${f1(lo.drBn)}, Fe ${f0(lo.drFe)}`);
   const sim2 = fresh(), s2 = sim2.s; sim2.fault('cyl_lub_low', 0.6); sim2.set('lo.ri', 160, 'Running-in setting'); sim2.run(3600);
   T('compensated with the running-in setting until the overhaul', s2.lo.cylSpec > 0.78 && s2.lo.drBn > 35 && s2.lo.drFe < 100 && !s2.f.liner1, `${f2(s2.lo.cylSpec)} g/kWh, BN ${f0(s2.lo.drBn)}`);

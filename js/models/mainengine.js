@@ -12,7 +12,7 @@
 //                efficiency from compression pressure, firing-pressure ratio and cut-off ratio;
 //                friction mean effective pressure; cylinder energy balance gives exhaust temperature
 //  Shaft         J dw/dt = Q_engine + Q_start-air - Q_propeller - Q_friction
-import { clamp, lag, psi, sat01 } from '../core/util.js';
+import { clamp, lag, psi, sat01, nth } from '../core/util.js';
 import { GF } from './gasfuel.js';
 import { mopAdj } from './mop.js';
 import { CP_AIR, CP_GAS, R_AIR } from '../core/props.js';
@@ -243,9 +243,9 @@ export function stepME(s, dt, log) {
   const wallF = P.fw * clamp(1 + P.fwLow * (P.idxR / Math.max(me.idx, 5) - 1), 1, 2.4);   // a larger share at low load: more time per cycle
   for (let i = 0; i < P.z; i++) {
     const c = me.cyl[i], k = i + 1;
-    const inj = f['inj' + k] || 0, fpw = f['fpw' + k] || 0, exv = f['exv' + k] || 0, ring = f['ring' + k] || 0;
-    const fire = f['scavfire' + k] || 0;
-    const cv = CYL_VAR[i], adj = mopAdj(s, i), fiva = f['fiva' + k] || 0;    // the operator's adjustments on the control system (mop.js); a FIVA valve drifting late
+    const inj = f[nth('inj', k)] || 0, fpw = f[nth('fpw', k)] || 0, exv = f[nth('exv', k)] || 0, ring = f[nth('ring', k)] || 0;
+    const fire = f[nth('scavfire', k)] || 0;
+    const cv = CYL_VAR[i], adj = mopAdj(s, i), fiva = f[nth('fiva', k)] || 0;    // the operator's adjustments on the control system (mop.js); a FIVA valve drifting late
     // the hydraulic cylinder unit injects the fuel: no injection with its inlet valve shut or without hydraulic pressure
     let mfi = c.cut || !hps.hcu[i] || (s.ecs && !s.ecs.alive) ? 0 : (me.idx / 100) * P.mfMax * (1 + cv.mf) * adj.idx * (1 - 0.4 * fpw) * fuelAvail * (1 - misfire) * hps.inj * (1 + hps.une * HPS_UNEVEN[i]);
     if (rps < 0.12) mfi = 0;
@@ -274,7 +274,7 @@ export function stepME(s, dt, log) {
     // three minutes. At higher load, or with the unit firing, it keeps burning.
     if (fire) {
       c.fireT = c.cut && Math.abs(me.rpm) < 50 ? (c.fireT || 0) + dt : 0;
-      if (c.fireT > 180) { delete f['scavfire' + k]; c.fireT = 0; if (log) log(`ME     Scavenge fire of unit ${k} has burnt out: scavenge box temperature falling`, 'event'); }
+      if (c.fireT > 180) { delete f[nth('scavfire', k)]; c.fireT = 0; if (log) log(`ME     Scavenge fire of unit ${k} has burnt out: scavenge box temperature falling`, 'event'); }
     } else if (c.fireT) c.fireT = 0;
     wi += r.Wi; mfTot += mfi; qWall += Qw; eExh += Eex;
     if (r.lam < lamMin) lamMin = r.lam;
@@ -357,10 +357,10 @@ export function stepME(s, dt, log) {
   for (let i = 0; i < P.z; i++) {
     const c = me.cyl[i], k = i + 1;
     const share = mfTot > 1e-6 ? (c.mf / mfTot) * P.z : 0;
-    c.tJw = lag(c.tJw, s.ht.tIn + (s.ht.flow > 0.5 ? (me.qJw / P.z) * (0.5 + 0.5 * share) / ((s.ht.flow / P.z) * 4190) : (me.tMetal - s.ht.tIn)) + 25 * (f['liner' + k] || 0) + (k === s.ht.gasCyl && !c.cut && me.rpm > 20 ? 4 * (f.jw_gas || 0) * (1 + Math.sin(s.t * 0.9)) : 0), 20, dt);   // gas from the crack passes this outlet
+    c.tJw = lag(c.tJw, s.ht.tIn + (s.ht.flow > 0.5 ? (me.qJw / P.z) * (0.5 + 0.5 * share) / ((s.ht.flow / P.z) * 4190) : (me.tMetal - s.ht.tIn)) + 25 * (f[nth('liner', k)] || 0) + (k === s.ht.gasCyl && !c.cut && me.rpm > 20 ? 4 * (f.jw_gas || 0) * (1 + Math.sin(s.t * 0.9)) : 0), 20, dt);   // gas from the crack passes this outlet
     // water carried over from the mist catcher washes the oil film off the liners
-    c.tLiner = lag(c.tLiner, me.tMetal + 95 * loadF * share + 140 * (f['liner' + k] || 0) + 60 * (f['ring' + k] || 0) + 45 * sat01((me.wCarry || 0) / 0.15) * loadF, 30, dt);
-    const pcFlow = s.lo.flow / P.z * 0.45 * (1 - 0.85 * (f['pcool' + k] || 0));    // kg/s piston cooling oil
+    c.tLiner = lag(c.tLiner, me.tMetal + 95 * loadF * share + 140 * (f[nth('liner', k)] || 0) + 60 * (f[nth('ring', k)] || 0) + 45 * sat01((me.wCarry || 0) / 0.15) * loadF, 30, dt);
+    const pcFlow = s.lo.flow / P.z * 0.45 * (1 - 0.85 * (f[nth('pcool', k)] || 0));    // kg/s piston cooling oil
     c.tPco = lag(c.tPco, s.lo.tIn + (pcFlow > 0.2 ? (P.fLo * qW / P.z * share) / (pcFlow * 1950) : (rps > 0.1 ? 60 : 0)), 15, dt);
     c.pcFlow = pcFlow;
   }

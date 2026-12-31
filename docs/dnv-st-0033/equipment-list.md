@@ -1,6 +1,6 @@
 # Instrument and Equipment List
 
-*Engine Room Simulator 1.60.0 (2026-12-28) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.82.0 (2026-12-31) · MT TRAINING STAR · two-stroke diesel product tanker*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.2.4]. Part A lists what the training centre installs; part B lists the
@@ -17,7 +17,7 @@ simulated machinery, which is identical on every station because it is part of t
 | Server | Any PC with Node.js 18 or later running `tools/serve.mjs` (static files and classroom relay); or any static web host for stand-alone stations | |
 | Network | Local network or internet between stations and server; about 5 kbit/s per station, about 150 kbit/s to each station of a watch team | |
 | Printer (optional) | Any printer of the instructor PC for the alarm and event log and the debriefing report | |
-| Software release | Engine Room Simulator 1.60.0 of 2026-12-28 | |
+| Software release | Engine Room Simulator 1.82.0 of 2026-12-31 | |
 
 The simulator needs no licence dongle, no database and no connection to the internet. For remote (cloud) delivery
 the same folder is placed on a web server reachable by the students; see the operation manual.
@@ -146,41 +146,45 @@ the same folder is placed on a web server reachable by the students; see the ope
 | Galley & Laundry | 55 | Main switchboard 450 V | 1 |
 | Deck Machinery / Workshop | 40 | Main switchboard 450 V | 2 |
 
-### Alarm and monitoring system (532 alarm points)
+### Alarm and monitoring system (670 alarm points)
 
 | Group | Points | With automatic action (slow-down, shut-down, trip) |
 |---|---|---|
-| Main engine and remote control | 114 | 25 |
+| Main engine and remote control | 143 | 26 |
 | Cooling water | 7 | 0 |
-| Fuel oil | 25 | 0 |
-| Auxiliary systems, hull and deck | 119 | 0 |
+| Fuel oil | 32 | 0 |
+| Auxiliary systems, hull and deck | 181 | 0 |
 | Compressed air | 15 | 0 |
-| Electrical power plant | 190 | 0 |
-| Steam plant | 19 | 0 |
+| Electrical power plant | 212 | 0 |
+| Steam plant | 29 | 0 |
 | Provision refrigeration | 5 | 0 |
 | Air conditioning | 7 | 0 |
 | Domestic fresh water | 10 | 0 |
-| Fire and safety | 21 | 0 |
+| Fire and safety | 29 | 0 |
 
 The complete alarm list with limits and delays is printed in the instructor guide (`docs/instructor-guide.md`).
 
-### Malfunction library (573)
+### Malfunction library (682)
 
 | System | Malfunctions | Of which with variable severity |
 |---|---|---|
-| Main engine | 127 | 116 |
+| Main engine | 148 | 137 |
 | Turbocharger | 10 | 10 |
 | Hull & propeller | 2 | 2 |
-| Cooling | 13 | 11 |
-| Lubrication | 11 | 10 |
-| Electrical | 118 | 101 |
-| Cargo | 23 | 19 |
-| Fuel | 24 | 18 |
+| Cooling | 14 | 12 |
+| Lubrication | 12 | 11 |
+| Electrical | 136 | 119 |
+| Cargo | 38 | 33 |
+| Auxiliaries | 97 | 67 |
+| Fire | 37 | 22 |
+| Emissions | 11 | 11 |
+| Fuel | 29 | 23 |
+| Ventilation | 1 | 1 |
+| Ballast | 1 | 1 |
+| Hull | 1 | 0 |
+| Steam | 27 | 23 |
+| Safety | 6 | 6 |
 | Compressed air | 22 | 16 |
-| Steam | 20 | 16 |
-| Auxiliaries | 81 | 55 |
-| Fire | 26 | 11 |
-| Emissions | 6 | 6 |
 | Motor trips | 90 | 0 |
 
 ### Initial conditions

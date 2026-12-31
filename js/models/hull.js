@@ -12,6 +12,8 @@ import { FO } from './fuel.js';
 import { BAL, newBallastState, stepBallast } from './ballast.js';
 import { CH, CAP } from './cargohyd.js';
 import { initDeck } from './deckmach.js';
+import { FLD } from './flooding.js';
+import { stemOf } from './fuelq.js';
 
 export { BAL };
 
@@ -56,16 +58,18 @@ export function stepHull(s, dt, log = () => {}) {
     let wc = 0, mxc = 0, cx = 0; for (const t of CH.tanks) { const wt = s.chy.v[t.id] * CH.rho * 1e-3; wc += wt; mxc += wt * t.x; my += wt * t.y; cx += t.cap * t.x; }
     mx += mxc - wc * (cx / CAP);
   }
-  const dead = b.cargo * B.cargo + w + fuel;
+  const fw = s.fld ? s.fld.mass : 0;                                     // flood water in the engine room (flooding.js)
+  const dead = b.cargo * B.cargo + w + fuel + fw;
   const disp = B.light + dead;
   b.draft = B.t0 + (dead - 570) / (100 * B.tpc);                         // 570 t of bunkers in the reference condition
-  b.trim = -mx / (100 * B.mct) + 1.2 * (1 - b.cargo);                    // m, + by the stern
-  b.heel = (Math.atan(my / (disp * (b.cargo > 0.5 ? 2.2 : 4.0))) * 180) / Math.PI;   // deg, + to starboard
+  b.trim = -(mx + fw * FLD.xER) / (100 * B.mct) + 1.2 * (1 - b.cargo);   // m, + by the stern
+  const gm = Math.max(0.05, (b.cargo > 0.5 ? 2.2 : 4.0) - (s.fld ? s.fld.dGM : 0) - (s.str ? s.str.fsc : 0));   // the free surface of a flooded engine room and of slack tanks (strength.js)
+  b.heel = (Math.atan(my / (disp * gm)) * 180) / Math.PI + (s.fld && s.fld.capsize ? 15 : 0);   // deg, + to starboard
   b.dF = b.draft - b.trim / 2; b.dA = b.draft + b.trim / 2;
 
   // ======================= bunkering =======================
   const bk = s.bk, fo = s.fo;
-  if (!bk.conn || !env.inPort) { bk.req = 0; if (!env.inPort) bk.conn = 0; }
+  if (!bk.conn || !env.inPort) { bk.req = 0; if (!env.inPort) bk.conn = 0; bk.stemSet = 0; }
   bk.rate = lag(bk.rate, bk.conn ? bk.req : 0, 25, dt);                  // the barge pump follows the agreed rate
   if (bk.rate < 0.5 && bk.req === 0) bk.rate = 0;
   let pLine = 0;
@@ -80,6 +84,7 @@ export function stepHull(s, dt, log = () => {}) {
         const d = dv / dest.length;
         if (tk.t !== undefined) tk.t = (tk.t * tk.vol + bk.tSup * d) / (tk.vol + d);
         if (tk.cat !== undefined) tk.cat = (tk.cat * tk.vol + (bk.cat ?? 35) * d) / (tk.vol + d); if (tk.rho !== undefined) tk.rho = (tk.rho * tk.vol + (bk.rho ?? 991) * d) / (tk.vol + d);       // cat fines of the delivery (bunker delivery note)
+        if (tk.b !== undefined && s.fq) { if (!bk.stemSet) { s.fq.B = { ...stemOf(s) }; bk.stemSet = 1; } const v0 = tk.vol; tk.b = (tk.b * v0 + d) / (v0 + d); tk.sed = ((tk.sed || 0) * v0 + s.fq.B.tsp * d) / (v0 + d); }   // the delivered stem and its sediment (fuelq.js)
         tk.vol += d;
         if (tk.vol > cap * 0.98) { fo.ovf += tk.vol - cap * 0.98; tk.vol = cap * 0.98; }   // overflow line to the overflow tank
       }

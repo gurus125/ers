@@ -10,7 +10,8 @@
 //  Screw pumps with relief valve; engine inlet pressure depends on flow and oil viscosity
 //  (Walther viscosity-temperature equation); oil cooler by epsilon-NTU with three-way valve.
 import { actuate } from './ctlair.js';
-import { clamp, lag, pid, newCtl, hxEff, sat01 } from '../core/util.js';
+import { CK } from './crank.js';
+import { clamp, lag, pid, newCtl, hxEff, sat01, nth } from '../core/util.js';
 import { CP_LO, loVisc, hfg, tSat } from '../core/props.js';
 import { ME } from './mainengine.js';
 import { LS, upgradeLoSys, filterDp, pumpPoint, stepFilter, stepMist, stepCharge } from './losys.js';
@@ -50,7 +51,7 @@ export function stepLube(s, dt) {
 
   // ---- hydraulics (pumps, automatic filter: see losys.js) ----
   const on1 = m.lop1.on ? 1 : 0, on2 = m.lop2.on ? 1 : 0;
-  const suction = sat01((lo.sump - 2.5) / 2);                       // loss of suction at low sump level
+  const suction = sat01((lo.sump - 2.5 - (s.sk ? s.sk.sumpDrop : 0)) / 2);   // loss of suction at low sump level; the roll moves the oil away from it (seakeeping.js)
   lo.visc = loVisc(lo.tIn);
   const vr = Math.pow(lo.visc / 78, 0.55);
   const wear = 1 - 0.45 * (f.me_brg_wear || 0);                     // worn bearings: larger clearances, lower pressure
@@ -97,8 +98,9 @@ export function stepLube(s, dt) {
   // ---- bearings, thrust block, oil mist, turbocharger ----
   const noOil = lo.pIn < 0.6 && rpmF > 0.05 ? 1 : 0;
   for (let i = 0; i < 7; i++) {
-    const fb = f['brg' + (i + 1)] || 0;
-    const tT = lo.tIn + (rpmF > 0.02 ? 6 + 13 * rpmF * rpmF + 4 * (me.load / 100) : 0) + 55 * fb * (0.3 + rpmF) + noOil * 60;
+    const fb = f[nth('brg', i + 1)] || 0;
+    const worn = s.ck ? CK.dtWear * Math.min(s.ck.wear[i] / CK.wearRef, 1.5) * rpmF : 0;     // a worn lower shell: thinner oil film, more heat (crank.js)
+    const tT = lo.tIn + (rpmF > 0.02 ? 6 + 13 * rpmF * rpmF + 4 * (me.load / 100) : 0) + 55 * fb * (0.3 + rpmF) + noOil * 60 + worn;
     lo.brg[i] = lag(lo.brg[i], tT, 60, dt);
   }
   stepMist(lo, f, rpmF, noOil, dt);                                 // oil mist in the crankcase compartments
@@ -129,13 +131,13 @@ export function stepLube(s, dt) {
     const corr = 8 * sat01((CYL.bnLow - bnRes) / CYL.bnLow) ** 1.5;                                          // acid not neutralised: corrosive wear
     const dry = 5 * sat01((0.5 - feed) / 0.5);                                                               // oil film too thin
     let dmg = 0;
-    for (let k = 1; k <= 6; k++) dmg += (6 * (f['liner' + k] || 0) + 4 * (f['ring' + k] || 0)) / 6;
+    for (let k = 1; k <= 6; k++) dmg += (6 * (f[nth('liner', k)] || 0) + 4 * (f[nth('ring', k)] || 0)) / 6;
     lo.cylW = 1 + corr + dry + 0.08 * Math.max((s.fo.eng.cat || 0) - 10, 0) + 3 * sat01((me.wCarry || 0) / 0.15) + dmg;
     lo.drBn = lag(lo.drBn, clamp(bnRes, 0, 100), 480, dt);
     lo.drFe = lag(lo.drFe, clamp(CYL.fe0 * lo.cylW * (CYL.feedRef / Math.max(feed, 0.2)), 0, 2500), 480, dt);
     lo.cylCorr += Math.max(corr + dry - 0.5, 0) * dt / 3600;                                                 // exposure [h, weighted]
     lo.cylDep += (loadF > CYL.loadBreak ? sat01((bnRes - CYL.bnHigh) / 30) : 0) * dt / 3600;                                              // unused alkaline ash: deposits
-    if (corr + dry > 2) { const d = 2e-6 * (corr + dry - 2) * dt; for (let k = 1; k <= 6; k++) f['liner' + k] = Math.min(0.9, (f['liner' + k] || 0) + d * (0.9 + 0.04 * k)); }   // training time scale: hours, not weeks
+    if (corr + dry > 2) { const d = 2e-6 * (corr + dry - 2) * dt; for (let k = 1; k <= 6; k++) f['liner' + k] = Math.min(0.9, (f[nth('liner', k)] || 0) + d * (0.9 + 0.04 * k)); }   // training time scale: hours, not weeks
   }
 
   // the stern tube (gravity tank level lo.stTank, bearing temperature lo.tStern) is part of the shaft line model

@@ -88,7 +88,7 @@ network or over the internet.
 | Bridge | Navigation bridge page: telegraph handle, bridge panel of the remote control, shaft speed and speed log, steering stand with hand steering and autopilot, calls to the engine room, group alarm panel of the engine room |
 | Ship | Fixed-pitch propeller (four quadrants), hull resistance with weather, fouling, draught, trim and ice, sea state on the propeller (load swings, racing in heavy weather), steering and heading |
 | Voyage and energy | Fuel and CO₂ account by consumer and grade reconciled with the tanks, fuel per mile and fuel cost, heat balance of the main engine, carbon intensity (EEOI, AER against the required CII with rating A–E), clean-ship speed and power curve with power excess and speed loss, best trim and its cost, just-in-time arrival, departure / noon / arrival reports with CSV export |
-| Maintenance | Running hours of every machine, planned maintenance list with work due and overdue, 490 jobs under a permit to work with conditions tested against the plant (lock-off, valves, engine secured), two working parties, repairs that remove the defect found – 544 of the 573 malfunctions – with cleaning in service and overhaul, work record |
+| Maintenance | Running hours of every machine, planned maintenance list with work due and overdue, 582 jobs under a permit to work with conditions tested against the plant (lock-off, valves, engine secured), two working parties, repairs that remove the defect found – 622 of the 682 malfunctions (the others are fires, circuits to isolate, and conditions from outside: weather, fuel, harbour, shore) – with cleaning in service and overhaul, work record |
 | Electrical | 3 diesel generators with local panels at the engines (control position, start interlocks, emergency stop, exhaust temperature of every cylinder) and their auxiliaries in detail (wet sump with consumption and top-up, engine-driven and pre-lubricating pumps, LO cooler and duplex filter with their thermostat and differential pressure, jacket water with thermostat, expansion tank and electric preheater, charge air cooler, fuel leak-off tank, oil mist; fuel at the engine with the duplex filter and the clean leak fuel, nozzle cooling oil, turbocharger lubrication and turbine fouling, main bearing temperatures, exhaust before the turbocharger), shaft generator with converter, steam turbo generator, emergency generator, shore connection, synchroscope, synchronising lamps and manual synchronising, load-sharing modes, protection relays with adjustable settings and secondary injection test, preferential trips, power management with heavy consumer start request, sequential restart, starting of the large motors (direct on line, star-delta, autotransformer) with their voltage dip, bow thruster with the load limitation and reserve of the power management |
 | Insulation and control supply | Unearthed 450 V and 220 V systems with insulation monitors and earth lamps, earth fault tracing by feeder and motor, 500 V insulation tester with isolation and lock-off rules, 24 V DC battery supply with charger and supply test |
 | Cooling | Sea water system in detail (low and high sea chest against draught and weather, strainers, two pumps on their curve) with two central plate coolers (temperatures, flows and pressure drops of both sides, heat transfer against the clean value, fouled plates, blocked inlet, back-flushing), central LT fresh water with three-way temperature control and its handwheel, jacket (HT) circuit with the water kept as a mass (expansion tank level that follows the temperature, a leak, the make-up and the overflow), static and pump pressure with the boiling point at the cylinder covers, combustion gas from a cracked cover (deaerating tank, swinging pressure, the cylinder found by cutting out its fuel), air left after work and the vent cocks, preheating |
@@ -102,8 +102,8 @@ network or over the internet.
 | Hull and deck | Ballast system with six tanks (soundings, the water over the bellmouths with the trim, an air-bound pump, a stripping eductor on the fire main, gravity ballasting, overflow), filter and UV treatment plant with its dose, the organisms in every tank and the record for the Ballast Water Record Book, draught / trim / heel; deck machinery: the windlass with its anchor and chain against the depth and the wind (scope, holding power, dragging, breaking out, a stalled windlass), four mooring winches in autotension or on their brakes, the hydraulic power pack with its flows, relief valve, oil cooling and trips |
 | Inert gas and cargo | Oil-fired inert gas generator with scrubbing tower, oxygen control, automatic venting, deck water seal and pressure control; test switches for its alarms and shut-downs, oxygen analyser calibration; cargo tank pressure and oxygen; cargo discharge by hydraulic power packs and its load on the power plant |
 | Emissions | Continuous emission monitoring (CO₂, SO₂/CO₂ ratio, NOx), wet SOx scrubber in open or closed loop with wash water monitoring, SCR reactor with urea dosing, sea areas with sulphur and NOx limits |
-| Monitoring | 532 alarms (process limits and motor trips) with delays and inhibits, alarm channel test, dead-man alarm and unattended-machinery (UMS) mode, trend recorder, event log, engine log book and voyage reports with CSV export |
-| Training | 6 initial conditions, 53 guided procedures whose steps are verified against the live plant (the next step stays in view on every page) – eleven routine sequences and operations, bunkering, the first start of a generator engine after work, the start of the air conditioning plant, the air cushion of the hydrophore, the pull-down of the provision rooms after stores, the start of the stand-by fuel purifier, the test run of the stand-by air compressor, the combustion check of the boiler, the tests of the steering gear before departure, the checks of the hydraulic power supply before starting, the change of the stern tube gravity tank for the draught, the washing of the turbocharger compressor in service, the weekly test of the emergency fire pump at a light draught, the performance check and back-flushing of the central coolers, blowing down the boiler gauge glass and finding a false level, cleaning the candles of the automatic LO filter on the by-pass filter, venting the jacket water system after work on a cylinder cover, changing to the clean fuel oil heater without a temperature shock, a slow turning failure with water in a cylinder, soot blowing on a fouled economiser, the oily water separator back in service after an overhaul, the control air lines drained and the reducing station tested, the weekly test of the emergency generator, the waste oil prepared and burned in the incinerator, the sewage plant sampled and changed over to the holding tank, the engine room ventilated in cold weather, the bow thruster made ready and handed over to the bridge, the weekly test of the local water mist pump unit, the ballast water treatment plant from start-up to the flush, the cargo hydraulic power packs made ready for a discharge, the deck hydraulic power ready for anchoring, the monthly test of the deck foam system, a generator engine back to stand-by after work on its cooling water, the duplex fuel filter of a generator engine on heavy fuel, the cylinder pressure measurement and balancing of the main engine, the engine control system with a control unit, a cylinder unit and a power supply failing, the hull protection in port, cargo vapour in a ballast tank, an undocking, the change-over to gas, and three emergencies (black-out, scavenge fire, the engine room closed and the CO₂ released), thirty-three of them with their situation set, 70 scored exercises plus an exercise editor for instructor-defined ones, 573 instructor malfunctions (immediate or armed for a later time), snapshots, exercise replay at ¼× to 30× with restart from any moment, printable debriefing report, classroom network with messages and collected results, several screens per station, watch teams on one plant with a bridge station, live instructor access, trainee kiosk mode, engine-room sound |
+| Monitoring | 670 alarms (process limits and motor trips) with delays and inhibits, alarm channel test, dead-man alarm and unattended-machinery (UMS) mode, trend recorder, event log, engine log book and voyage reports with CSV export |
+| Training | 6 initial conditions, 75 guided procedures whose steps are verified against the live plant (the next step stays in view on every page) – eleven routine sequences and operations, bunkering, the first start of a generator engine after work, the start of the air conditioning plant, the air cushion of the hydrophore, the pull-down of the provision rooms after stores, the start of the stand-by fuel purifier, the test run of the stand-by air compressor, the combustion check of the boiler, the tests of the steering gear before departure, the checks of the hydraulic power supply before starting, the change of the stern tube gravity tank for the draught, the washing of the turbocharger compressor in service, the weekly test of the emergency fire pump at a light draught, the performance check and back-flushing of the central coolers, blowing down the boiler gauge glass and finding a false level, cleaning the candles of the automatic LO filter on the by-pass filter, venting the jacket water system after work on a cylinder cover, changing to the clean fuel oil heater without a temperature shock, a slow turning failure with water in a cylinder, soot blowing on a fouled economiser, the oily water separator back in service after an overhaul, the control air lines drained and the reducing station tested, the weekly test of the emergency generator, the waste oil prepared and burned in the incinerator, the sewage plant sampled and changed over to the holding tank, the engine room ventilated in cold weather, the bow thruster made ready and handed over to the bridge, the weekly test of the local water mist pump unit, the ballast water treatment plant from start-up to the flush, the cargo hydraulic power packs made ready for a discharge, the deck hydraulic power ready for anchoring, the monthly test of the deck foam system, a generator engine back to stand-by after work on its cooling water, the duplex fuel filter of a generator engine on heavy fuel, the cylinder pressure measurement and balancing of the main engine, the engine control system with a control unit, a cylinder unit and a power supply failing, the hull protection in port, cargo vapour in a ballast tank, an undocking, the change-over to gas, an LNG bunkering, the passage of the barred speed range, the crankshaft deflections, the crankcase explosion, an enclosed space entry, an engine room flooding, the warming-through of the deck steam line, a short circuit on the switchboard, unburnt fuel in a boiler furnace, heavy weather, a battery module running away, and three emergencies (black-out, scavenge fire, the engine room closed and the CO₂ released), thirty-three of them with their situation set, 93 scored exercises plus an exercise editor for instructor-defined ones, 682 instructor malfunctions (immediate or armed for a later time), snapshots, exercise replay at ¼× to 30× with restart from any moment, printable debriefing report, classroom network with messages and collected results, several screens per station, watch teams on one plant with a bridge station, live instructor access, trainee kiosk mode, engine-room sound |
 
 ## Exercises
 
@@ -177,6 +177,29 @@ network or over the internet.
 68. Cargo vapour in a ballast tank: the gas detection alarm, the deck, and the unit shut down by its own cabinet
 69. Undocking day: the electrode renewed, blanks off, the dock flooded, the own sea water back, shore power off, out of the dock
 70. Gas fuel at sea: the change-over to dual fuel, a leak into the double wall, the gas stopped by hand and restored after the repair
+71. LNG bunkering by road tanker: the checklist and the agreement, the line cooled down, the transfer with its stops, the delivery note
+72. Passing the barred speed range: manoeuvring with a degraded damper, then a cylinder cut out near the 3rd-order critical
+73. Crankshaft deflections and main bearing clearances in port: a worn bearing found and renewed, the records
+74. Crankcase explosion at sea with the oil mist detector out of order: the drill after the explosion
+75. Enclosed space entry: No.1 water ballast tank inspected after ten days closed - the meters, the ventilation, the permit, the fan trip
+76. Engine room flooding at sea: a main sea water pipe bursts at the tank top - the pumps on the bilge, the line isolated, the stability
+77. Steam on deck for the cargo heating: the cold line warmed through, the condensate that collects, the trap and the insulation
+78. Short circuit in a starter at manoeuvring: the generator breaker settings a service engineer left behind, selectivity or blackout
+79. Unburnt fuel in a standing boiler furnace: the smell at the burner front, the burner in AUTO, the purge that makes the spark safe
+80. Heavy weather on the beam: synchronous rolling, the sumps and the boiler, racing, and the advice to the bridge
+81. A battery module warming up at manoeuvring: the cooling unit, the management's trip, the gas alarm, the water mist
+82. The vibration round finds a bearing: zone C on No.1 SW pump, the trend, the change-over, the overhaul before the failure
+83. A paraffinic delivery: the spot test before the hose, segregation, the heel, the tank heating, the purifier set for the cat fines
+84. Sludge in the fuel system at sea after a commingled transfer: the purifier, the auto filter, the fuel pumps, the clean tank
+85. Approaching a port that prohibits open-loop discharge: closed loop before the limit, the bleed-off treatment, the allowance, the record
+86. Decanting the slop tank after crude oil washing: the monitor started, the interface watched, the discharge stopped by the operator, the 50-mile line, the Oil Record Book
+87. Ballast water exchange at sea by the sequential method: the step checked on the loading computer, the fore peak and No.1 pair, the draughts, the slack tanks, the record
+88. Crude oil washing of COT 2P during the discharge: the checks, the programme, the stripping, the inert gas condition lost and regained, the dips and the record
+89. Gas-freeing COT 2P for a survey after the purge: the readings at three levels, the bottom not yet purged, the tank isolated from the main, the fans, the generator fault, the fan failure, gas-free for entry
+90. The fire detection system on a night at sea: a cooking-smoke alarm, a loop fault, hot work in the workshop with the detectors disconnected, and a real fire in the purifier room
+91. Cylinder condition at the port call: the calliper, the scavenge port inspection, the unit to overhaul, the piston overhaul and the running-in prepared
+92. The power reserve in a gale: the engine power limit released by the master, the reserve used and recorded, the limit reset, the notification; later the limiter fails and the power exceeds the limit
+93. Shore power at the berth: the cable and its pilot loop, the energising, the transfer to the shore, the supply lost on a port restriction, the ship restored and reconnected, the transfer back before the cargo discharge
 
 Objectives are checked automatically against the plant state; the Assessment page shows the score,
 penalties (black-outs, shut-downs, wrong fault reports) and the record of events.
@@ -197,7 +220,9 @@ functions, browser short-cuts blocked.
 ## Physics and mathematics
 
 All models are first-principles or standard engineering correlations, integrated with a fixed
-50 ms step. The complete plant state is one plain JSON object, so snapshots are exact.
+50 ms step; five processes that take minutes or hours (vibration survey, loading computer, tank
+atmosphere, fire detection, cylinder wear) with 0.25 s. The complete plant state is one plain JSON
+object, so snapshots are exact.
 
 - **Main engine** – mean-value model: compressor pressure ratio as a function of turbocharger speed,
   rotor dynamics from turbine and compressor power, exhaust receiver pressure solved from engine
@@ -394,6 +419,211 @@ All models are first-principles or standard engineering correlations, integrated
   the engine stopped, 110 % load – stops the gas and leaves the engine on fuel oil; a leaking gas
   valve or a misfiring cylinder cut out by its safety unit; the gas in the consumption, the CO2
   and the SO2/CO2 ratio of the emission and voyage accounts.
+- **LNG bunkering** – a road tanker at the bunkering station in port: the bunker safety checklist
+  in four parts (items the plant verifies and items the persons in charge attest) signed before the
+  hose and before the transfer, the agreement on rate, volume, filling limit and pressure, the tests
+  of the radio, the ship-shore link, the station gas detector and the shutdown, the line purged with
+  nitrogen and leak-tested, cooled down at a small rate (liquid at the full rate into a warm line
+  damages the hose), the transfer with the vapour return (without it the liquid entering compresses
+  the vapour space), the colder liquid lowering the tank's saturation pressure, the loading limit by
+  density (about 90 % for liquid at −150 °C), the stops and shutdowns the Code requires –
+  communication lost, 20 / 40 % LEL at the station, the overflow control at 98 %, the parted
+  coupling, the tanker's shutdown over the link, the emergency stop – the drain and purge after,
+  and the bunker delivery note. IGF Code clauses paraphrased and cited; the tanker, the timing and
+  the checklist wording the simulator's own.
+- **Torsional vibrations** – the one-node system of engine and propeller at 5.6 Hz, the 6th order
+  resonating at 56 rpm in the barred range 52–60: the vibratory torque and stress in the intermediate
+  shaft against the continuous and transient limits of IACS UR M68 for this shaft (the continuous
+  limit falling with the speed ratio, the transient one 1.7 times it), the stress curve with the live
+  point, each passage of the range logged with its time (over 60 s a slow passage that uses the
+  shaft's fatigue budget by Miner's rule), the viscous damper with its condition and temperature (a
+  degraded damper lifts the range above the transient limit and runs hot, a seized one several
+  times), a cylinder cut out raising the 3rd order to a second critical near 112 rpm (keep below
+  100), the axial damper and the torsiograph; the engine maker's layout facts and the class note on
+  passing times paraphrased and cited.
+- **Crankshaft alignment** – the crankshaft as a beam on its seven main bearings and the thrust
+  bearing (Euler–Bernoulli finite elements, the throws softer than the journals, the weights of shaft,
+  running gear and flywheel), the bearings' heights from the wear of the shells, the foundation, the
+  hull's hog and sag and the thermal bow of the bedplate; a bearing whose reaction would pull the shaft
+  down is released – the journal floats above its worn shell and the neighbours carry its load; the
+  dial gauge between the webs read at five crank positions in 1/100 mm, the vertical deflection top
+  minus bottom as a curve against the limits and the baseline from the works, the horizontal
+  deflection; the top clearances with the feeler gauge; a worn shell running hotter at sea (deviation
+  alarm); the foundation and shaft line faults; the records with the condition of engine and ship;
+  the class guidance and the surveyors' article on the method paraphrased and cited.
+- **Crankcase explosion** – the oil mist of a hot bearing against the explosive limit, the explosion
+  relief valves (two per unit, their free area at the rule of 115 cm² per m³ of crankcase volume), the
+  primary explosion solved as a vented deflagration (the burning mist heating the crankcase gas, the
+  valves opening and venting, choked above a pressure ratio of 1.89, the heat lost to the structure –
+  a few tenths of a bar with the valves as fitted, several bar with their area blocked and the doors
+  blown off, the unvented reference (γ−1)E/V), the under-pressure after it and the air coming back
+  through the leaks, a valve that failed to re-seat or opened doors, the hot spot's cooling, the
+  secondary explosion with its flame on the people at open doors, the fire at the engine put out by
+  the fire party or the water mist, the drill and the inspection and valve overhaul under the permit;
+  the class note on the type testing of the valves paraphrased and cited.
+- **Enclosed space entry** – seven spaces with their atmospheres: two ballast tanks and the chain
+  locker that use their oxygen up by rusting when closed (faster once the ventilation stops), the
+  cargo pump room with a leaking gland and sour cargo (vapour and H₂S stratified towards the
+  bottom), a cargo tank gas-freed from inert gas, the main engine crankcase after an explosion (CO,
+  CO₂, little oxygen) and the engine room after a CO₂ release; ventilation as dC/dt = (Q/V)(C_air −
+  C); two portable gas meters with the bump test that finds a dead oxygen cell or a poisoned LEL
+  sensor; the test at three levels against the recommendations' criteria (20.9 % O₂, CO₂ under
+  0.5 %, under 1 % LFL, toxic under half the exposure limit) valid for 30 minutes; the entry permit
+  of the recommendations' appendix with its thirteen items, the attendant, the officer of the watch,
+  communication and rescue gear, signed for at most eight hours; the entry with a personal detector,
+  the alarms when the ventilation stops or the detector trips, the collapse of a person left in a bad
+  atmosphere, the rescuer without breathing apparatus who collapses too, the rescue team with it,
+  the two-monthly drill; the IMO revised recommendations paraphrased and cited by paragraph.
+- **Engine room flooding** – the ingress through a burst sea water line, a hull damage or a destroyed
+  stern tube seal as Q = C_d A √(2gh) by the head of the sea above the opening or above the water
+  inside, the level from the flood volume through the floor areas and permeabilities of the levels,
+  the pumps on the bilge (the emergency bilge suction through a main sea water pump, the two ballast
+  pumps, the emergency fire pump outside the space) and their loss as the motors go under 1.4 m above
+  the floor plates, the main engine shut down at its crankcase doors, the generators tripped at their
+  flat, the sinkage, the trim by the stern and the free-surface loss of metacentric height, the
+  watertight door to the steering gear room, the isolation, the shoring and the emergency seal, the
+  repairs; the rule's bilge main and pump capacity from the flag administration's instructions.
+- **High-voltage shore connection** – the berth's 6.6 kV supply, the ship's cable with its pilot loop
+  and equipotential bond, the earthing switch, the request to energise answered after the loop is
+  proven, the HV breaker and the transformer to the main switchboard, the synchronised transfer of the
+  load to the shore with a short parallel running and the generators opened, the transfer back with a
+  generator synchronised in the window, the shore capacity against the ship's load and the trip when
+  it is exceeded, the loss of the supply and the blackout it leaves, the cable's insulation, the
+  emergency stop; the US EPA shore power assessment (public domain) paraphrased and cited, the
+  IEC/ISO/IEEE 80005-1 practice modelled with the simulator's own figures.
+- **Engine power limitation (EEXI)** – the overridable limit on the main engine's power held by a
+  fuel index limiter in the engine control system, the shaft power from the torque meter beside the
+  engine's own power, the load diagram with the limited power and the reserve, the release only by
+  the master or the officer of the watch with the PIN and a reason for the safety of the ship, the
+  recorder of the unlimited running, the record page with position, time, reason, Beaufort number and
+  wave height, the reset as soon as the risk is past, the notification of the Administration/RO and
+  the port without delay, the RO's confirmation, the indication when the power exceeds the limit
+  with the limit in force (a limiter malfunction) and the defect report; IMO resolution MEPC.335(76)
+  paraphrased and cited; the limit at 70 % of MCR is the simulator's own and is fitted by the
+  instructor (the ship is delivered without it).
+- **Cylinder condition** – the liner wear of each main engine unit and its rate from the cylinder
+  lubrication (residual base number, oil film, cat fines, water) and the rings, the hours to the wear
+  limit, the rings losing their condition with the hours until one breaks, the deposits, the scavenge
+  port inspection with the calliper (its zero checked on the setting ring) and the grades of rings,
+  liner and deposits, the drain oil's iron and base number per unit, the piston overhaul and the liner
+  renewal as maintenance jobs, the running-in programme over a day with the feed raised and the
+  scuffing of a unit loaded too early, the wear trend against the hours; typical and own values (the
+  makers' service guidance not reproduced).
+- **Fire detection and fire alarm system** – an addressable system of six sections with 36 smoke, heat
+  and flame detectors and manual call points, the control panel with its fire and fault signals,
+  acknowledge, silence and reset, the general alarm two minutes after an unacknowledged fire signal
+  or raised by hand, the loop faults a section survives (an open circuit, an earth fault) and the one
+  that cuts detectors out (wire-to-wire), the two power supplies and the battery, the disconnection of
+  detectors for hot work restored by a timer with the fire patrol, the periodic test of each detector
+  in TEST mode, the nuisance sources (cooking smoke, welding, a jammed dryer) and the dirty detector
+  that grows over-sensitive, the event log; the engine room fire model takes its zones from the panel.
+  FSS Code chapter 9 (MSC.311(88)) paraphrased and cited.
+- **Cargo tank atmosphere** – inerting, purging and gas-freeing of each cargo tank with two zones (the
+  gas entering at the top and the atmosphere it pushes down), the inert gas from the main with the outlet
+  by the purge pipe (displacement) or the riser (dilution), the portable fans with air, the vapour the
+  residue gives off, the flammable envelope on the oxygen–hydrocarbon diagram with the dilution line to
+  air, the three portable instruments at three levels and what the explosimeter reads without oxygen,
+  the fans refused on a tank open to the main, the ullage ports, the recorder of the main's oxygen and
+  pressure, the plant space's oxygen sensors; FSS Code chapter 15 (MSC.367(93)) and MSC/Circ.387
+  paraphrased and cited; the 2 % purge criterion as industry practice. The enclosed space entry model's
+  cargo tank is COT 2P with this atmosphere.
+- **Crude oil washing** – the cargo being discharged as the washing medium inside an inerted tank: the
+  machines' throughput at the supply pressure, the top and bottom programmes and the cycles, the
+  residue and clingage removed with the shadow areas that stay, the stripping designed at 1.25 times
+  the bottom machines' rate and the pool that grows without it, the source tank lowered a metre or
+  the slop tank holding only crude, the steam heater isolated, the rotation check, the hydrant blanks,
+  the oxygen at two sample points and the positive pressure with the interlock that holds the start
+  and stops the machines, the generator trip, the hand dips and the operations manual record; 33 CFR
+  157 subpart D and IMO A.897(21) paraphrased and cited. The cargo discharge takes the tanks one by one.
+- **Loading computer and ballast water exchange** – the still-water shear force and bending moment
+  along the hull from the weights on board against a buoyancy distribution and the loading manual's
+  permissible values, GM with the free surface of slack tanks, the draughts against the minimum
+  forward draught and the propeller immersion; the what-if of a step before a tank is emptied or
+  filled; the exchange at sea by the sequential, flow-through or dilution method to the D-1 standard
+  (95 % new water, or three volumes pumped through a full tank into the overflow), the conditions of
+  the convention (200 miles, 200 m, the weather, sloshing in slack tanks), the record; the IMO
+  guidelines G6 paraphrased and cited.
+- **Slop tank decanting and the oil discharge monitor** – the slop tank after crude oil washing with
+  its settled water and oil layer, decanted from the bottom while the interface comes down; the
+  monitoring and control system of MARPOL Annex I (paraphrased) and MEPC.108(49): the starting
+  interlock, the rate in litres per nautical mile from oil content, flow and speed, the total against
+  1/30 000 of the previous cargo, the automatic stop at 30 l/nm, on the total and on a failure (sample,
+  flow, speed, power – fail-safe), the manual override, the recorder at start, stop, ten minutes,
+  alarms and every 10 l/nm, the conditions of the regulation (50 miles, en route, special areas) and
+  the Oil Record Book entry.
+- **Scrubber wash water** – the discharge against the IMO 2015 EGCS guidelines, paraphrased and cited:
+  the pH from the acid load on the sea water's alkalinity and the overboard limit the plume criterion
+  gives the technical manual, the PAH limit normalised by the wash water per MWh (the flow table), the
+  turbidity as a 15-minute rolling difference over the inlet, the 15-minutes-in-12-hours allowances,
+  the nitrate sample for the survey, the recorder every five minutes against UTC and distance, the
+  closed loop's bleed-off through the treatment unit with its effluent monitored, zero discharge, the
+  residue landed ashore and logged, the port that prohibits open-loop discharge, the monitor and
+  recorder malfunctions.
+- **Fuel quality** – the stems in the four heavy-fuel tanks and what their blend does: the
+  stability of a fuel and the compatibility of two (a paraffinic delivery into an aromatic fuel on
+  board), the aged-sediment limit, the spot test on board with its five reference spots and its
+  hour, the delivery into a bunker tank with the heel it meets, the sludge that forms over hours
+  and where it goes (the purifier's sludge space, the auto filter's differential pressure, the fuel
+  pumps sticking), the cold flow properties – wax within 10 °C of the pour point, the transfer pump
+  starving and the coils fouling, the distillate below its cold filter plugging point – and the
+  change-over against the fuel pumps' 2 °C/min: thrown over, the pumps stick; in steps at half
+  power, nothing does. The Joint Industry Guidance on 0.50 %-sulphur fuel paraphrased and cited.
+- **Condition monitoring by vibration** – the handheld meter's round over twelve pumps, fans and
+  motors: the overall velocity on the bearing housings against the evaluation zones of ISO 20816-3
+  (paraphrased, the commonly quoted boundaries), the spectrum that names the defect – unbalance at
+  1x, misalignment at 2x, looseness in the harmonics, a rolling bearing at its own frequency with the
+  high-frequency floor – the trend from round to round, defects that grow with the running hours (the
+  bearing's fast past the half) until the bearing fails and trips the motor, the overhaul, the
+  alignment, the balancing, the bolts; the round every 720 running hours and its record.
+- **Battery energy storage** – a 1 MWh pack on the main switchboard through its converter: the pack's
+  voltage, current, joule heat and state of charge inside its window; the modes the power management
+  uses it in – peak shaving (the sets held at their base, the peak from the pack, charged back in the
+  quiet), spinning reserve (the sets may run harder, a heavy consumer counts it) and the blackout
+  ride-through (the converter forms the grid and carries the board while a set starts); the six
+  modules' temperatures with their cooling and the conduction through the rack, the battery management's
+  alarm and disconnection, a faulty cell heating itself to a thermal runaway when the cooling is lost,
+  the off-gas (hydrogen, carbon monoxide) against the space's ventilation, the water mist that keeps the
+  neighbours from following, the explosion when the fan stops; the EMSA guidance paraphrased and cited.
+- **Heavy weather** – the sea (significant height, period, length and direction, from the weather
+  setting or set by the instructor), the angle and period of encounter from the ship's speed and
+  heading, the natural roll period from the beam and GM; the dangerous conditions of IMO
+  MSC.1/Circ.1228 (synchronous and parametric rolling, surf-riding, successive high-wave attack)
+  from its formulas; the roll as a damped oscillator forced by the wave slope with the parametric
+  amplitude, pitch and heave, the stern's motion against the propeller's immersion and the engine
+  racing; what the motions do below – the oil moving away from the main engine and generator sump
+  suctions with the roll, the swing of the boiler's level reading, the sea chests; the engineer's
+  advice to the bridge and the master's turn; the circular paraphrased and cited.
+- **Burner management and the furnace** – the boiler's programmed sequence against 46 CFR
+  62.35-20: the interlocks, a pre-purge of five air changes and at least 15 s at a proven airflow,
+  the igniter proven before any fuel, a trial for ignition of ten seconds, the trips (low-low water,
+  airflow, fuel, flame) with the valves shut and a lock-out reset by hand, a post-purge equal to the
+  pre-purge after a normal stop and by hand after a safety trip; the furnace: the oil left by a
+  failed trial, by a passing fuel valve or by a bypassed scanner, its evaporation on the refractory,
+  the vapour against the airflow and the explosive limit, ignition by the spark, the flame or a hot
+  wall, a vented deflagration through the uptake – a puff or the casing blown, the boiler out of
+  service; the repairs; the regulation paraphrased and cited.
+- **Short circuit on the 440 V system** – the fault current from every source: each generator's
+  sub-transient, transient and sustained current (field forcing) with its time constants and the
+  decaying asymmetry, the running motors, the shore transformer; the fault through the cable of a
+  consumer, at the load terminals of its breaker, on the busbars or in a generator's own terminals,
+  the bus voltage during it; the breakers integrated in millisecond sub-steps – the motor breakers'
+  instantaneous, the generator breakers' long-time, short-time and instantaneous elements, the
+  latched trip decisions, opening times, the welded breaker; the selectivity verdict for the cases of
+  46 CFR 111.51 (the fault at the load terminals of the device, cleared by the nearest device alone)
+  and 111.12-11 (the instantaneous element above the most any one set can give); the arc energy and
+  the damage classes (terminal box, starter cubicle, switchboard), the generators' two-second
+  withstand, the contactors dropping out, the faulted circuit dead to earth on the megger until its
+  repair; the regulation paraphrased and cited.
+- **Deck steam line** – warming a cold line through: the steam admitted through the valve at its
+  opening, the line's steam as an ideal gas at its saturation temperature, condensing on the cold
+  wall as h A (T_sat − T_wall)/h_fg and in the cargo heating coils, the wall of eight tonnes warming
+  by what condenses on it and losing through its insulation; the condensate through the manual drains
+  (orifices under the line pressure, by gravity when cold) and the drip leg trap, otherwise lying in
+  the line; the steam velocity, the full-bore slug picked up above the pick-up speed and stopped at
+  the first bend with the Joukowsky pressure ρ c v – the flange blown above its limit, a steam leak
+  until the gasket is renewed; the warm-up load and the drains' blow-off charged to the boiler; the
+  blocked trap, the lost insulation and the sagging pocket; the coils fed at the saturation
+  temperature of the line; the engineering article on water hammer paraphrased and cited.
 - **Fluid systems** – pump curves intersected with quadratic system curves, ε-NTU heat exchangers,
   PI controllers with anti-wind-up, Walther (ASTM D341) viscosity–temperature relation for fuels.
 - **Steam** – drum mass and energy balance with saturation properties, burner sequence, economiser
@@ -763,12 +993,16 @@ docs/                     instructor guide (generated), comparison with the engi
 
 ```bash
 npm test                    # complete headless verification (Node 18+), see below
+npm run test:parallel       # the same checks spread over the processor cores; writes the class test report from its results
 npm run ics                 # regenerate initial conditions after changing a model
 npm run faults              # audit: effect of every malfunction at sea
 node tools/shoptest.mjs     # main engine performance and heat balance along the propeller curve
 node tools/reference.mjs    # main engine and auxiliary systems against the engine maker's published data
 node tools/cyloil.mjs       # cylinder oil feed rate, oil grades, drain oil analysis
 node tools/guided.mjs       # guided procedures: every step met when the scripted watch-keeper has done the work
+node tools/guideplays.mjs   # the same for the procedures of the newer systems, and that no procedure is left out
+node tools/paths.mjs        # every state field read by exercises, guided procedures and alarms exists in the plant
+node tools/counts.mjs       # every figure quoted in the documents against the program; no identifier used twice
 node tools/bundle.mjs --check  # standalone file: modules join without cycles, every import is exported, script parses
 npm run dnv                 # functional test programme of the certification file, writes the test report
 npm run docs                # regenerate instructor guide and certification documents
@@ -781,13 +1015,18 @@ full sea speed using only normal operator commands, so they are always consisten
 `npm test` runs, without a browser:
 
 - a cross-check of every tag, valve, motor and alarm used by the pages against the plant model,
+- every state field read by an exercise, a guided procedure, an alarm or a library condition looked up in
+  the running plant; every identifier used once only; every figure quoted in these documents (exercises,
+  alarms, malfunctions, jobs, pages, tests) counted in the program,
+- all 75 guided procedures carried out from the first step to the last with the commands of the pages
+  only, each step met, no condition broken and nothing refused on the way,
 - a cold start from dead ship to full away using operator commands only, checked at every stage,
 - large transients: crash astern, black-out recovery, synchronising (good, reverse power, out of
   phase), load step with automatic start of the stand-by set,
 - the malfunctions that only show in a particular plant state,
 - insulation monitoring and tester, protection relay settings and tests, 24 V DC supply, alarm
   channel test, inert gas alarm tests,
-- all 70 exercises twice: with an idle trainee (must fail) and with a scripted expert (must pass),
+- all 93 exercises twice: with an idle trainee (must fail) and with a scripted expert (must pass),
 - manual synchronising and local control of the main engine,
 - design requirements: steering gear 35°–30° in 28 s on one pump, emergency generator on load within
   45 s, twelve consecutive main engine starts from the receivers, receivers charged within one hour,
@@ -916,6 +1155,115 @@ full sea speed using only normal operator commands, so they are always consisten
   ventilation, sealing oil, glycol, pump, control and detector failures, the leaking gas valve and
   the misfiring cylinder cut out, the valve train leak test, the nitrogen bank, the emergency
   shutdown, specified dual fuel; states saved by earlier releases,
+- the LNG bunkering: the loading limit by density and the Code's closing-time limit, the checklist
+  gates and the verification, the purge and leak test, the cool-down and the thermal shock, the
+  transfer with and without the vapour return, the communication loss, the leak alarmed at 20 % and
+  shut down at 40 % LEL with the reset, the overflow control, the parted coupling, the tanker's
+  shutdown, the stuck valve, the drain, purge and delivery note, the jobs; states saved by earlier
+  releases,
+- the torsional vibrations: the natural frequency and the resonances, the limits for the shaft and
+  the band above the continuous limit, the stress in and outside the range, the passages down and up
+  with their times, a dwell in the range (slow passage, fatigue, damper temperature), the degraded
+  and the seized damper, a cylinder cut out near the 3rd-order critical, the axial damper and the
+  torsiograph, the jobs; states saved by earlier releases,
+- the crankshaft alignment: the beam solver against closed forms, the new engine on a straight line of
+  bearings, a low bearing's signature and its unloading, the hull, thermal, foundation and shaft line
+  influences, the gauge records, the worn bearing found and renewed under the permit, a shell wearing
+  at sea with the deviation alarm, the jobs; states saved by earlier releases,
+- the crankcase explosion: the vented deflagration against the closed form and the sizing rule, the
+  primary explosion of a hot bearing with the detector out, the hot crankcase and the air coming back,
+  the secondary explosion through opened doors, a valve that does not re-seat, a damaged arrester and
+  the blocked area, the fire and the fire party, the drill done right with the jobs under the permit;
+  states saved by earlier releases,
+- the enclosed space entry: the rusting tank closed and ventilated, the bump test and the dead cell,
+  the test at three levels against the criteria, the permit's items and signature, the entry with the
+  attendant and the detector, the fan trip with the alarms and the collapse, the rescue with and
+  without breathing apparatus, the pump room leak and its fan, the cargo tank gas-freed, the
+  crankcase after an explosion, the engine room after a CO₂ release, the jobs; states saved by
+  earlier releases,
+- the engine room flooding: the ingress law and the level-volume mapping, a burst sea water line
+  against the pumps and the isolation, the sinkage, trim and free-surface loss, the flooding ignored
+  (the motors, the engine, the generators), the watertight door and the steering gear room, the hull
+  damage shored, the stern tube seal, the actions refused, the repair jobs; states saved by earlier
+  releases,
+- the deck steam line: the warm-through done right and done wrong, the Joukowsky relation, the
+  running condensate against the trap, the blocked trap, the lost insulation and the sagging pocket,
+  the cargo heating behind the line, the jobs; states saved by earlier releases,
+- the short circuit: the fault currents and their decay, the cable and the bus voltage, the
+  asymmetry, selectivity right and wrong, a consumer fault cleared by its breaker alone or by the
+  generator breakers, the welded breaker and the backup, a generator fault, a bus fault, the arc
+  and the damage, the withstand, the insulation of the faulted circuit, the repairs; states saved
+  by earlier releases,
+- the burner management: the sequence against the regulation, a failed trial and the purge by
+  hand, the igniter, the scanner bypass, the passing valve into a hot and into a cooled furnace,
+  the explosion and the damage, the way out, the repairs; states saved by earlier releases,
+- heavy weather: the circular's formulas and conditions, the roll at resonance and off it,
+  parametric rolling, the bilge keels lost, the propeller's emergence and racing eased by speed,
+  the low sump's pressure in the roll, the boiler's level swing, the generator sumps, the advice to
+  the bridge and the master's turn; states saved by earlier releases,
+- the battery energy storage: peak shaving through a thruster start, the reserve against the
+  load-dependent start, the blackout ride-through and the empty pack, the joule heat and the cooling
+  lost, a cell fault held by the cooling and the management, the runaway, the off-gas and the fan,
+  the suppression and the propagation, the explosion with the fan stopped, the repairs; states saved
+  by earlier releases,
+- condition monitoring by vibration: the sound plant in zones A and B, each defect's signature in
+  the spectrum, the bearing defect growing with the running hours and stopping with the machine,
+  the failure and the stand-by, the overhaul and the reading after it, the round, its alarm and its
+  record; states saved by earlier releases,
+- fuel quality: the ratings of blends at 10/50/90 %, the spot test's hour and record, the delivery
+  and the heel, the sludge forming in the tanks and in the settling tank's blend, the purifier,
+  filter and pumps at sea, the clean tank diluting the blend, the wax and the starved transfer, the
+  heating that clears it, the distillate below its CFPP, the change-over thrown over against the
+  one in steps; states saved by earlier releases,
+- scrubber wash water: the titration curve and the plume limit, the PAH flow table, open loop at
+  full load against the criteria, one pump against two, half speed, the nitrate sample, the estuary,
+  the fouled PAH monitor and the 15-minute allowance, the drifting pH electrode, the port's
+  prohibition in open and closed loop, the bleed-off and its treatment, the filter gone and zero
+  discharge, the residue landed in port, the recorder's gap and repair; states saved by earlier
+  releases,
+- the oil discharge monitor: the interlock and the start sequence, the rate from ppm, flow and
+  speed, the water down at the pump's rate, the ten-minute records, the interface and the stop at
+  30 l/nm, the total at 1/30 000, loss of sample, the speed input, the power failure with the total
+  retained, the override, the conditions of the regulation and the unlawful discharge, the Oil
+  Record Book entry; states saved by earlier releases,
+- the loading computer and the exchange: the balance of the curves, the laden and ballast
+  conditions, the what-if of the steps, one side emptied alone, the free surface of slack tanks,
+  the forward draught and the propeller, sloshing in a sea, the fore peak exchanged sequentially,
+  the wing tank pumped through three volumes, the record, the conditions and the echo sounder;
+  states saved by earlier releases,
+- crude oil washing: each missing check refusing the start, the machines' throughput and the
+  stripping, the top wash and the residue, the slop tank as the source, the pool without stripping
+  and the bottom wash it spoils, the generator trip and the interlock, the restart and the resumed
+  wash, the analyser against the portable instrument, the worn stripping, the stuck machine, the
+  dips and the record; states saved by earlier releases,
+- the cargo tank atmosphere: the envelope and the dilution line, the purge by displacement against
+  dilution with the three levels and the main's pressure, the three instruments and the explosimeter
+  without oxygen, the fans refused on a tank open to the main, the washed tank gas-freed and the
+  entry model agreeing, the unpurged tank passing through the flammable range, the ullage port
+  during a transfer, the recorder, the plant space's oxygen; states saved by earlier releases,
+- the fire detection system: the galley smoke alarm and the two-minute general alarm, acknowledge,
+  silence and the reset refused in smoke, the open circuit, the wire-to-wire fault and the earth
+  fault, the disconnection for hot work with the patrol and the timer, the test in TEST mode and the
+  overdue tests, the dirty detector, the battery and the dead panel, the purifier room fire seen by
+  the panel and passed to the fire model, the general alarm by hand; states saved by earlier releases,
+- the cylinder condition: the units and their rates, the wear with the hours and the trend, the dry
+  liner raising the rate, the drain oil per unit, the inspection refused running and without the
+  turning gear, the calliper's zero error, the grades, the ring breaking, the overhaul and the liner
+  renewal, the running-in alarm and the scuffing of a unit loaded too early, the unit run in on the
+  programme, the feed not raised, the blocked quill, the overdue inspections; states saved by earlier
+  releases,
+- the engine power limitation: the limiter holding the power at the limit, the release refused to an
+  engineer, without the PIN and for a reason outside the safety of the ship, the release by the
+  master with the record and the recorder, the reserve used, the reset and the notification alarm,
+  the override without use of the reserve, the limiter malfunction and its indication, the torque
+  meter, the Beaufort table; states saved by earlier releases,
+- the shore connection: each step refused out of turn, the energising after the loop is proven, the
+  HV breaker, the load check, the synchronised transfer without a break, the overload trip and the
+  loss, the restoration and the reconnection, the transfer back with a generator synchronised in the
+  window, the emergency stop, the pilot plug fault, the shore frequency, the failing cable, the dock
+  state adopted; states saved by earlier releases,
+- the six initial conditions: finite numbers throughout, no time stamp left behind from before the
+  clock was set to zero, the same plant whatever the clock starts at,
 - the starting air receivers: the isentropic expansion and the heat transfer as functions; one
   start against the isentropic expansion; twelve starts and the pressure coming back with
   the mass unchanged; charging and the pressure falling after the stop; water carried over
@@ -1089,7 +1437,7 @@ full sea speed using only normal operator commands, so they are always consisten
   control, the water balance in temperate and tropical air, receiver drains, the control air
   drier, every malfunction with its repair, loss of cooling water, shut filling valves, states
   saved by earlier releases, twelve hours without the trainee,
-- the 75 functional tests of the certification test programme.
+- the 97 functional tests of the certification test programme.
 - Not in `npm test`: `node tools/soak.mjs sea 24 7` runs a day of the plant with random operation
   and malfunctions (about ten minutes), checks every number of the state after each action and
   the snapshot round trip every hour; the two seeds used before a release are 7 at sea and 11 in port.

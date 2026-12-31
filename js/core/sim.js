@@ -50,6 +50,28 @@ import { initHullProt, stepHullProt, upgradeHullProt } from '../models/hullprot.
 import { initGasDet, stepGasDet, upgradeGasDet } from '../models/gasdet.js';
 import { initDock, stepDock, upgradeDock } from '../models/dock.js';
 import { initGasFuel, stepGasFuel, upgradeGasFuel } from '../models/gasfuel.js';
+import { initLngBunker, stepLngBunker, upgradeLngBunker } from '../models/lngbunker.js';
+import { initTorsion, stepTorsion, upgradeTorsion } from '../models/torsion.js';
+import { initCrank, stepCrank, upgradeCrank } from '../models/crank.js';
+import { initCrankcase, stepCrankcase, upgradeCrankcase } from '../models/crankcase.js';
+import { initEse, stepEse, upgradeEse } from '../models/ese.js';
+import { initFlooding, stepFlooding, upgradeFlooding } from '../models/flooding.js';
+import { initSteamLine, stepSteamLine, upgradeSteamLine } from '../models/steamline.js';
+import { initShortCircuit, stepShortCircuit, upgradeShortCircuit } from '../models/shortcircuit.js';
+import { initBurner, upgradeBurner } from '../models/burner.js';
+import { initSeakeeping, stepSeakeeping, upgradeSeakeeping } from '../models/seakeeping.js';
+import { initBess, stepBess, upgradeBess } from '../models/bess.js';
+import { initVibration, stepVibration, upgradeVibration } from '../models/vibration.js';
+import { initFuelQ, stepFuelQ, upgradeFuelQ } from '../models/fuelq.js';
+import { initEgcWash, stepEgcWash, upgradeEgcWash } from '../models/egcwash.js';
+import { initOdme, stepOdme, upgradeOdme } from '../models/odme.js';
+import { initStrength, stepStrength, upgradeStrength } from '../models/strength.js';
+import { initCow, stepCow, upgradeCow } from '../models/cow.js';
+import { initTankAtm, stepTankAtm, upgradeTankAtm } from '../models/tankatm.js';
+import { fireDetAction, initFireDet, stepFireDet, upgradeFireDet, zoneSwitch } from '../models/firedet.js';
+import { initCylCond, stepCylCond, upgradeCylCond } from '../models/cylcond.js';
+import { initEpl, stepEpl, upgradeEpl } from '../models/epl.js';
+import { initHvsc, stepHvsc, upgradeHvsc } from '../models/hvsc.js';
 import { initThruster, stepThruster, upgradeThruster, thrusterBlock } from '../models/thruster.js';
 import { initWaterMist, stepWaterMist, upgradeWaterMist } from '../models/watermist.js';
 import { initInsul, stepInsul } from '../models/insul.js';
@@ -60,6 +82,7 @@ import { initHvac, stepHvac } from '../models/hvac.js';
 import { initDomestic, stepDomestic } from '../models/domestic.js';
 import { initProvision, stepProvision, upgradeProvision } from '../models/provision.js';
 import { initOrb, stepOrb } from '../models/orb.js';
+import { fastLayout } from './util.js';
 
 export const VERSION = 3;
 export const DT = 0.05;
@@ -74,14 +97,14 @@ const PAIRS = [
 export function coldState() {
   const s = {
     ver: VERSION, t: 0, clock: 8 * 3600, seed: 12345,
-    env: { tSea: 22, tAir: 28, rh: 60, tER: 30, pAmb: 1.013, weather: 0, ice: 0, deckLoad: 0.2, inPort: 1, accHeat: 0.5, depth: 40 },
+    env: { tSea: 22, tAir: 28, rh: 60, tER: 30, pAmb: 1.013, weather: 0, ice: 0, deckLoad: 0.2, inPort: 1, accHeat: 0.5, depth: 40, hs: -1, tw: -1, seaFrom: -1 },
     f: {}, v: {}, m: {}, ctl: {}, sb: {}, log: [], scn: null, name: 'Cold ship',
   };
   for (const id in MOTORS) s.m[id] = newMotor();
   s.al = initAlarms(); initWatch(s);
   s.me = initME(); s.mec = initMEC(); s.ship = initShip(); s.el = initEL(); s.el.edg.auto = 0; initEmGen(s); initMotorStart(s);
   initSteam(s); initAux(s); initOws(s); initWaste(s); initCooling(s); initLube(s); initFuel(s); initAir(s); initPTO(s); initHull(s); initEmission(s); initInertGas(s); initCargoHyd(s); initFoam(s); initThruster(s); initWaterMist(s); initInsul(s); initHvac(s); initDomestic(s); initProvision(s); initVoyage(s); initMaint(s); initChem(s); initOrb(s);
-  initDgAux(s); initDgFuel(s); initMop(s); initEcs(s); initHullProt(s); initGasDet(s); initDock(s); initGasFuel(s);
+  initDgAux(s); initDgFuel(s); initMop(s); initEcs(s); initHullProt(s); initGasDet(s); initDock(s); initGasFuel(s); initLngBunker(s); initTorsion(s); initCrank(s); initCrankcase(s); initEse(s); initFlooding(s); initSteamLine(s); initShortCircuit(s); initBurner(s); initSeakeeping(s); initBess(s); initVibration(s); initFuelQ(s); initEgcWash(s); initOdme(s); initStrength(s); initCow(s); initTankAtm(s); initFireDet(s); initCylCond(s); initEpl(s); initHvsc(s);
   s.hps = newHps();
   initShaft(s);
   initFiremain(s);
@@ -91,7 +114,7 @@ export function coldState() {
 
 export class Sim {
   constructor() {
-    this.s = coldState();
+    this.s = coldState(); fastLayout(this.s.v);
     this.speed = 1; this.frozen = false; this.hooks = []; this.onLog = null;
     this.actor = '';                 // who gives the commands being executed (watch team station), for the event log
     this.log = this.log.bind(this);
@@ -100,6 +123,8 @@ export class Sim {
   // ---------------- time stepping ----------------
   step() {
     const s = this.s, dt = DT;
+    // processes that take minutes or hours are worked out every fifth step (0.25 s), each in its own turn
+    const turn = Math.round(s.t / dt) % 5, dt5 = 5 * dt;
     if (s.sched && s.sched.length) {                       // malfunctions armed by the instructor for a later time
       for (const e of s.sched) if (s.t >= e.t) this.fault(e.id, e.sev);
       s.sched = s.sched.filter((e) => s.t < e.t);
@@ -107,9 +132,29 @@ export class Sim {
     stepWatch(s, dt);
     stepAlarms(s, dt, this.log);
     stepEcs(s, dt, this.log);
+    stepLngBunker(s, dt, this.log);
     stepGasFuel(s, dt, this.log);
+    stepTorsion(s, dt, this.log);
+    stepCrank(s, dt, this.log);
+    stepCrankcase(s, dt, this.log);
+    stepEse(s, dt, this.log);
+    stepFlooding(s, dt, this.log);
+    stepSteamLine(s, dt, this.log);
     stepMEC(s, dt);
     stepEL(s, dt, this.log);
+    stepShortCircuit(s, dt, this.log);
+    stepBess(s, dt, this.log);
+    if (turn === 0) stepVibration(s, dt5, this.log);
+    stepFuelQ(s, dt, this.log);
+    stepEgcWash(s, dt, this.log);
+    stepOdme(s, dt, this.log);
+    if (turn === 1) stepStrength(s, dt5, this.log);
+    stepCow(s, dt, this.log);
+    if (turn === 2) stepTankAtm(s, dt5, this.log);
+    if (turn === 3) stepFireDet(s, dt5, this.log);
+    if (turn === 4) stepCylCond(s, dt5, this.log);
+    stepEpl(s, dt, this.log);
+    stepHvsc(s, dt, this.log);
     stepDgAux(s, dt, this.log);
     stepDgFuel(s, dt, this.log);
     stepMop(s, dt, this.log);
@@ -141,6 +186,7 @@ export class Sim {
     stepThruster(s, dt, this.log);
     stepME(s, dt, this.log);
     stepStartAir(s, dt, this.log);
+    stepSeakeeping(s, dt, this.log);
     stepShip(s, dt);
     stepVoyage(s, dt, this.log);
     stepMaint(s, dt, this.log);
@@ -267,7 +313,8 @@ export class Sim {
   }
   /** Fire control station: evac, damp, flap, dhand, bc, iso:<zone>, cabinet, pv1, pv2, manual, reset. */
   fire(op) {
-    const r = fireCmd(this.s, op), x = this.s.fire;
+    let r = fireCmd(this.s, op); const x = this.s.fire, k = op.startsWith('iso:') ? +op.slice(4) : -1;
+    if (!r && k >= 0) r = zoneSwitch(this.s, k, x.iso[k], this.log); else if (!r && op === 'reset') r = fireDetAction(this.s, 'reset', null, this.log);   // the panel (firedet.js)
     const name = op.startsWith('iso:') ? `detection zone "${ZONES[+op.slice(4)] || '?'}" ${x.iso[+op.slice(4)] ? 'isolated' : 'back in service'}`
       : { evac: 'general alarm, engine room to be left, muster and head count', damp: `fire dampers ${x.damp ? 'shut' : 'opened'}`, flap: `funnel flaps and skylight ${x.flap ? 'shut' : 'opened'}`,
         dhand: 'a man sent to close the stuck fire damper by hand', bc: `boundary cooling ${x.bc ? 'started' : 'stopped'}`, cabinet: `CO2 release cabinet ${x.cab ? 'opened' : 'shut'}`,
@@ -313,7 +360,7 @@ export class Sim {
   tgen(op) { const r = tgCmd(this.s, op); this.log(`ACTION Turbo generator: ${op.toUpperCase()}${r ? ' -> ' + r : ''}`, 'action'); return r; }
   /** Bunker station: connect, disconnect, rate (m3/h), grade. */
   bunker(op, val) { const r = bunkerCmd(this.s, op, val); this.log(`ACTION Bunker station: ${op.toUpperCase()}${val !== undefined ? ' ' + val : ''}${r ? ' -> ' + r : ''}`, 'action'); return r; }
-  burnerReset() { burnerReset(this.s); this.log('ACTION Boiler burner lock-out reset', 'action'); }
+  burnerReset() { const why = burnerReset(this.s); this.log(why ? `ACTION Boiler burner lock-out reset refused - ${why}` : 'ACTION Boiler burner lock-out reset', 'action'); return why; }
   fault(id, sev) {
     if (sev) this.s.f[id] = sev; else delete this.s.f[id];
     this.log(`INSTR  Fault ${id} ${sev ? 'ON ' + Math.round(sev * 100) + ' %' : 'OFF'}`, 'instr');
@@ -348,7 +395,7 @@ export class Sim {
     upgradeDgFuel(s);
     upgradeMop(s);
     upgradeEcs(s);
-    upgradeHullProt(s); upgradeGasDet(s); upgradeDock(s); upgradeGasFuel(s);
+    upgradeHullProt(s); upgradeGasDet(s); upgradeDock(s); upgradeGasFuel(s); upgradeLngBunker(s); upgradeTorsion(s); upgradeCrank(s); upgradeCrankcase(s); upgradeEse(s); upgradeFlooding(s); upgradeSteamLine(s); upgradeShortCircuit(s); upgradeBurner(s); upgradeSeakeeping(s); upgradeBess(s); upgradeVibration(s); upgradeFuelQ(s); upgradeEgcWash(s); upgradeOdme(s); upgradeStrength(s); upgradeCow(s); upgradeTankAtm(s); upgradeFireDet(s); upgradeCylCond(s); upgradeEpl(s); upgradeHvsc(s);
     if (!s.watch) initWatch(s);
     if (s.al.test === undefined) { s.al.test = ''; s.al.testT = 0; s.al.tests = 0; }
     upgradeEL(s.el); upgradeMEC(s.mec);
@@ -394,6 +441,6 @@ export class Sim {
     if (s.lo.frf === undefined) upgradeLube(s.lo, s.v);             // states saved before the cylinder oil feed rate control
     if (s.env.rh === undefined) s.env.rh = 60;                      // states saved before air humidity was modelled
     if (s.v.blrBlow === undefined) { s.v.blrBlow = 0; s.v.hwDrain = 0; }
-    this.s = s; this.acc = 0;
+    this.s = s; fastLayout(s.v); this.acc = 0;
   }
 }

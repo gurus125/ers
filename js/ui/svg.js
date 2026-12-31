@@ -7,7 +7,7 @@ const NS = 'http://www.w3.org/2000/svg';
 export class Mimic {
   /** host: container element; ui: application services {sim, motorPopup, ctlPopup, numPopup} */
   constructor(host, ui, w = 1600, h = 900) {
-    this.ui = ui; this.sim = ui.sim; this.upd = [];
+    this.ui = ui; this.sim = ui.sim; this.upd = []; this.w = w; this.boxes = []; this.fitted = false;
     this.svg = document.createElementNS(NS, 'svg');
     this.svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
     this.svg.setAttribute('class', 'mimic');
@@ -23,7 +23,41 @@ export class Mimic {
     return e;
   }
   on(fn) { this.upd.push(fn); }
-  update(s) { for (const f of this.upd) f(s); }
+  update(s) { for (const f of this.upd) f(s); if (!this.fitted && this.svg.isConnected) this.fitAll(); }
+
+  // ---------- text kept inside its box ----------
+  /** The right edge a text may reach: its innermost box, or the page. */
+  limit(x, y) {
+    let r = this.w - 8, w = Infinity;
+    for (const b of this.boxes) if (x >= b.x && x < b.x + b.w && y > b.y && y <= b.y + b.h && b.w < w) { w = b.w; r = b.x + b.w - 6; }
+    return r;
+  }
+  /** A line a little too long is narrowed to fit, a much longer one is cut with "…" and shown whole when pointed at. */
+  fit(t) {
+    if (t.getAttribute('text-anchor') !== 'start' || t.parentNode !== this.layer) return;
+    const x = +t.getAttribute('x'), y = +t.getAttribute('y'), full = t.firstChild ? t.firstChild.data : '';
+    t.removeAttribute('textLength'); t.removeAttribute('lengthAdjust');
+    if (full.length < 40) return;                                                         // names and short labels stay as they are drawn
+    const avail = this.limit(x, y) - x, len = t.getComputedTextLength();
+    if (len <= avail || avail < 40) return;
+    if (avail / len < 0.88) {
+      const n = Math.max(4, Math.floor((full.length * avail) / len / 0.92) - 1), tip = document.createElementNS(NS, 'title');
+      t.firstChild.data = full.slice(0, n).trimEnd() + '…'; tip.textContent = full; t.appendChild(tip);
+      if (t.getComputedTextLength() <= avail) return;
+    }
+    t.setAttribute('textLength', avail.toFixed(0)); t.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+  }
+  /** Once the page is on the screen: every fixed line fitted, a box title moved up where the first row of the box needs the room. */
+  fitAll() {
+    this.fitted = true;
+    const all = [...this.svg.querySelectorAll('text')];
+    for (const t of all) this.fit(t);
+    const rc = (t) => t.getBoundingClientRect();
+    for (const b of this.boxes) {
+      if (!b.label) continue; const a = rc(b.label), h = a.height * 0.2;
+      if (all.some((t) => { if (t === b.label || !t.textContent.trim()) return false; const c = rc(t); return Math.min(a.right, c.right) > Math.max(a.left, c.left) && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > h; })) b.label.setAttribute('y', b.y + 12);
+    }
+  }
 
   // ---------- static graphics ----------
   text(x, y, str, o = {}) {
@@ -32,10 +66,17 @@ export class Mimic {
     t.textContent = str;
     return t;
   }
-  title(str, sub) { this.text(24, 40, str, { cls: 'title' }); if (sub) this.text(24, 62, sub, { cls: 'sub' }); }
+  title(str, sub) {
+    this.text(24, 40, str, { cls: 'title' }); if (!sub) return;
+    const max = Math.floor((this.w - 40) / 6.0);                                          // characters on a line of 12 px
+    if (sub.length <= max) { this.text(24, 62, sub, { cls: 'sub' }); return; }
+    let k = Math.max(sub.lastIndexOf(' \u00b7 ', max), sub.lastIndexOf(', ', max)); k = k > max * 0.5 ? k + (sub[k] === ',' ? 1 : 0) : sub.lastIndexOf(' ', max);
+    this.text(24, 57, sub.slice(0, k), { cls: 'sub' }); this.text(24, 71, sub.slice(k).replace(/^[ \u00b7]+/, ''), { cls: 'sub' });
+  }
   box(x, y, w, h, label, o = {}) {
     const r = this.el('rect', { x, y, width: w, height: h, rx: o.rx ?? 6, class: 'eq ' + (o.cls || '') });
-    if (label) this.text(x + w / 2, o.labelY ?? y + 18, label, { cls: 'eqlabel', anchor: 'middle' });
+    const l = label ? this.text(x + w / 2, o.labelY ?? y + 18, label, { cls: 'eqlabel', anchor: 'middle' }) : null;
+    if (this.layer === this.svg) this.boxes.push({ x, y, w, h, label: l });
     return r;
   }
   /** Pipe along points [[x,y],...]. kind selects the medium colour; flow(s) -> truthy animates. */
@@ -77,8 +118,22 @@ export class Mimic {
   /** Free dynamic text. */
   dyn(x, y, fn, o = {}) {
     const t = this.text(x, y, '', o); let last = null;
-    this.on((s) => { const v = fn(s); if (v !== last) { t.textContent = v; last = v; } });
+    this.on((s) => { const v = fn(s); if (v !== last) { t.textContent = v; last = v; if (this.fitted) this.fit(t); } });
     return t;
+  }
+  /** Free dynamic text broken over up to o.lines lines inside its box (between the parts first, then between words). */
+  para(x, y, fn, o = {}) {
+    const n = o.lines || 2, lh = o.lh || 13, T = Array.from({ length: n }, (_, i) => this.text(x, y + i * lh, '', { cls: o.cls || 'note' })); let last = null;
+    this.on((s) => {
+      const v = fn(s); if (v === last) return; last = v;
+      const cap = Math.floor((this.limit(x, y) - x) / 5.75); let rest = String(v);
+      T.forEach((t, i) => {
+        let k = rest.length;
+        if (k > cap && i < n - 1) { const a = rest.lastIndexOf(' \u00b7 ', cap), b = rest.lastIndexOf(' ', cap); k = a > cap * 0.55 ? a : b > 0 ? b : cap; }
+        t.textContent = rest.slice(0, k); rest = rest.slice(k).replace(/^[ \u00b7]+/, ''); if (this.fitted) this.fit(t);
+      });
+    });
+    return T;
   }
   lamp(x, y, o) {
     const g = this.el('g', { transform: `translate(${x} ${y})` });

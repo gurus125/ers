@@ -23,7 +23,7 @@
 //  Main bearings. Eight bearings a few degrees apart, published 75-85 C normal, alarm 95; the bearing that runs hot
 //  (malfunction of dgaux.js) warms first, minutes before its oil mist.
 //  Published: the bands and set points named; sizes, times and the rest typical or the simulator's own.
-import { clamp, lag, sat01 } from '../core/util.js';
+import { clamp, lag, sat01, nth } from '../core/util.js';
 import { MOTORS, newMotor } from '../core/plant.js';
 import { DGE } from './electrical.js';
 
@@ -76,7 +76,7 @@ export function stepDgFuel(s, dt, log = () => {}) {
   // clean leak fuel tank: the leak-off of the running engines, transfer back to the service tank
   let leak = 0;
   for (let i = 0; i < 3; i++) {
-    const g = el.gen[i], x = y.g[i], a = s.dga ? s.dga.g[i] : null, k = i + 1, sev = (id) => f[id + k] || 0;
+    const g = el.gen[i], x = y.g[i], a = s.dga ? s.dga.g[i] : null, k = i + 1, sev = (id) => f[nth(id, k)] || 0;
     const n = clamp(g.n, 0, 1.3), running = n > 0.3;
     const eLoad = clamp(Math.max(g.p, 0) / DGE.etaGen / DGE.pR, 0, 1.25);
     // ---- fuel: duplex filter, pressure after it, what the injection pumps get ----

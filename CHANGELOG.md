@@ -7,6 +7,668 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.82.0 – 2026-12-31
+
+High-voltage shore connection: the cable and its loop, the energising, the synchronised transfer, the
+capacity and the loss of the supply.
+
+- **High-voltage shore connection** (`js/models/hvsc.js`). The berth's 6.6 kV supply and the ship's
+  cable: plugged in with the earthing switch closed, the equipotential bond, the earthing switch
+  opened, the pilot loop proven – the shore energises 20 s after the request and drops the supply
+  whenever the loop opens; the HV breaker and the transformer making 440 V available at the main
+  switchboard; the transfer to the shore with the board synchronised, the shore breaker closed in a
+  short parallel running, the load passed over at 60 kW/s and the generators opened – refused when
+  the ship's load exceeds 90 % of the capacity; the transfer back with a generator synchronised in the
+  window and the shore unloaded; the shore protection tripping on an overload and the blackout it
+  leaves, the standby generator restoring the board; the emergency stop; the cable's insulation and
+  its earth fault; the shore frequency; the kWh taken and the log. The electrical model holds the
+  board stiff in the parallel window and takes the shore capacity for its overload trip; a state or
+  procedure that closed the plain shore breaker is adopted as a live connection.
+- New page *High-voltage shore connection: cable, loop, transfer* (104 pages); 6 alarms (670);
+  4 malfunctions (682); 2 jobs (582).
+- Exercise 93 *Shore power at the berth* (100 min); guided procedure *Connecting to shore power* (75);
+  check-list 102.
+- Functional test B-74 (97 tests). `tools/hvsc.mjs` in `npm test`; an end-to-end check of the page.
+
+- **Corrected.** The automatic synchroniser followed the board down when an overload pulled its
+  frequency low, and left the waiting generator turning just under the 95 % speed at which it is ready:
+  that set could then never be closed again. The trimming now stops at 57.6 Hz and a set found lower is
+  brought back (regression check in `tools/hvsc.mjs`). Exercise 84 asked for the service tank to clear
+  within the hour, which the consumption does not allow; it now asks for the settling tank.
+- **Pages.** Long subtitles run over two lines instead of leaving the page; a line too long for its box
+  is wrapped, narrowed a little, or cut and shown whole when pointed at; a box title moves up where the
+  first row needs the room. The browser checks now fail on any text that runs out of its box.
+- **Speed.** One second of plant costs about 40 % less computing at sea (120 instead of 74 times real
+  time on the development machine). Look-ups by name, the alarm records and the valve table were made
+  cheaper with results equal to the last bit; the processes that take minutes or hours – vibration
+  survey, loading computer, tank atmosphere, fire detection, cylinder wear – are now worked out every
+  fifth step (0.25 s), each in its own turn, and their slow alarms once a second.
+- **Corrected.** The repair of a broken detection loop was reported done and left the wire broken: an older
+  job with the same identifier had taken its place. In the heavy weather exercise the objective "no
+  slow-down or shut-down from the LO pressure" read a field that does not exist and could not be failed.
+  Thirteen exercises carried a competence number outside the class C and D table and were missing from the
+  cross-reference. The figures for jobs (582) and for malfunctions removed by a job (622 of 682) had
+  drifted from the program. Two new checks find such errors: `tools/paths.mjs` looks up every state field
+  that the exercises, guided procedures and alarms read; `tools/counts.mjs` compares every figure quoted in
+  the documents with the program and refuses an identifier used twice.
+- **Guided procedures.** `tools/guideplays.mjs` carries out the 33 procedures that no check had carried out
+  so far, from the first step to the last with the commands of the pages; between it and `tools/guided.mjs`
+  none of the 75 is left out. It found one step that could not be met in the first second of a session (the
+  bump test of the gas meters); corrected.
+- **Corrected.** The loading computer of a saved condition waited for the time at which it had last run
+  before the clock was set back to zero, in the sea condition three and a half hours: until then it
+  showed the old loading. The new `tools/ics.mjs` checks every initial condition for finite numbers and
+  for time stamps left behind.
+- **Corrected: the fire control station.** Since 1.79 the addressable panel wrote over the station's switches:
+  ISOLATE and RESET on the page *Engine room fire* did nothing. They now disconnect and reset the detectors of
+  their zone in the panel (the end-to-end check looks at the panel behind the button). The detector beside a
+  fire answers within 20 s even when the smoke has not yet filled the space. The dirty detector in the
+  workshop comes back after every reset until it is cleaned.
+- **Corrected: the general alarm.** The two minutes run from the first fire signal that nobody has acknowledged.
+  Every further detector of a growing fire had started them again, so the general alarm came late, the later the
+  faster the fire grew.
+- **Panel dimmer.** It goes down to 20 %, as the compliance matrix says; it had stopped at 35 %. The description
+  of the interface no longer lists a telegraph bell and breaker sounds that this release does not have.
+- **Corrected: expectations left behind.** Since 1.80 the iron in the drain oil and the wear rate of the units
+  are watched, so cold corrosion and worn lubricators no longer pass without an alarm: functional test B-09,
+  the cylinder oil check, a check-list and the text of a malfunction said otherwise. The check that no job
+  gets a permit at sea speed now names the jobs that are rightly done under way. The first step of the guided
+  procedure *Steam on deck* was shown as lost as soon as the steam valve was cracked open.
+- `npm run test:parallel` (`tools/test-all.mjs`) runs the checks of `npm test` spread over the processor
+  cores, the four longest in parts (`SHARD=i/n`), and writes the class test programme and the test report
+  from the results of that same run (`tools/dnv.mjs --part`, `--merge`).
+
+States saved by earlier releases get the model with the cable off; the dry-dock state on its shore
+breaker is adopted as a live connection. The US EPA assessment is paraphrased and cited in
+`docs/reference-data.md`; the IEC/ISO/IEEE 80005-1 practice is modelled with the simulator's own
+figures.
+
+## 1.81.0 – 2026-12-28
+
+Engine power limitation for the EEXI: the limit, the power reserve, the override, the record.
+
+- **Engine power limitation** (`js/models/epl.js`). The overridable limit on the main engine's power
+  (70 % of MCR, the simulator's own) held by a fuel index limiter in the engine control system; the
+  shaft power and torque from the torque meter beside the engine's own power; the load diagram with
+  MCR, the limited power, the propeller curve and the reserve; the release only by the master or the
+  officer of the watch with the PIN and one of the reasons for the safety of the ship, freed in 15 s;
+  the recorder of the unlimited running every minute; the reserve used; the record page with position,
+  time, reason, Beaufort number and wave height, the limited and the maximum power, signed; the reset
+  as soon as the risk is past, the notification of the Administration/RO and the port without delay
+  (alarmed after an hour), the RO's confirmation; an override without use of the reserve to the
+  logbooks; the indication and alarm when the power exceeds the limit with the limit in force (a
+  limiter malfunction) and the defect report; the torque meter's error.
+- New page *Engine power limitation (EEXI): limit, override, record* (103 pages); 5 alarms (664);
+  2 malfunctions (678); 2 jobs (582).
+- Exercise 92 *The power reserve in a gale* (100 min); guided procedure *Releasing the engine power
+  limit for the safety of the ship and reinstating it* (74); check-list 101.
+- Functional test B-73 (96 tests). `tools/epl.mjs` in `npm test`; an end-to-end check of the page.
+
+The ship is delivered without the limit: the instructor fits it on the page, and exercise 92 and the guided
+procedure fit it themselves, so that every other exercise keeps its service power. MEPC.335(76) is paraphrased and cited in
+`docs/reference-data.md`; the limit, the limiter's dynamics and the PIN are the simulator's own.
+
+## 1.80.0 – 2026-12-28
+
+Cylinder condition: liner wear and its rate, the rings, the inspection, the overhaul and the running-in.
+
+- **Cylinder condition** (`js/models/cylcond.js`). The liner wear of each unit at the top ring's turning
+  point and its rate from the cylinder lubrication model (residual base number, oil film, cat fines,
+  water) and the rings' condition, the hours to the wear limit, the rings losing their condition with
+  the hours until one breaks into blow-by, the deposits; the scavenge port inspection with the engine
+  stopped on the turning gear – the calliper's zero checked on the setting ring (a zero error reads
+  every unit 0.3 mm low), the grades of rings, liner surface and deposits; the drain oil's iron and
+  base number per unit; the piston overhaul (new rings, liner calibrated) and the liner renewal as
+  maintenance jobs, each followed by the running-in programme over a day from a quarter load to full
+  with the feed raised – a unit loaded above it wears three times faster and scuffs after two hours;
+  the wear trend against the hours at a training scale.
+- New page *Cylinder condition: liner wear, rings, inspection, running-in* (102 pages); 5 alarms
+  (659); 2 malfunctions (676) – the calliper's zero error, a blocked cylinder oil quill; 8 jobs (580) –
+  six liner renewals, the quill, the calliper.
+- Exercise 91 *Cylinder condition at the port call* (120 min); guided procedure *Running in a cylinder
+  unit after the piston overhaul* (73); check-list 100.
+- Functional test B-72 (95 tests). `tools/cylcond.mjs` in `npm test`; an end-to-end check of the page.
+
+States saved by earlier releases get the units with their wear. The makers' service guidance is not
+reproduced; the figures are typical or the simulator's own, as `docs/reference-data.md` says.
+
+## 1.79.0 – 2026-12-28
+
+Fire detection and fire alarm system: the addressable panel, the signals, the faults, the tests, the
+disconnections.
+
+- **Fire detection and fire alarm system** (`js/models/firedet.js`). Thirty-six smoke, heat and flame
+  detectors and manual call points in six sections; the control panel with its fire and fault signals,
+  acknowledge, silence and reset (refused while a detector still sees smoke), the general alarm two
+  minutes after an unacknowledged fire signal or raised by hand; the section faults a loop survives
+  (an open circuit fed from both ends, an earth fault) and the wire-to-wire fault that cuts detectors
+  out; the panel fed from the main or emergency switchboard with its battery, the change-over, the
+  battery low and the dead panel; the disconnection of detectors for hot work for 1, 2 or 4 hours
+  restored by the timer, with the fire patrol; the test of a detector in TEST mode and the register of
+  overdue tests; the nuisance sources – cooking smoke at the galley lobby, welding in the workshop, a
+  jammed dryer, a pump room mist – and the dirty detector that grows over-sensitive; the event log.
+  The engine room fire model takes its detection zones from the panel.
+- New page *Fire detection and alarm system: panel, sections, tests* (101 pages); 7 alarms (654);
+  11 malfunctions (674); 5 jobs (572).
+- Exercise 90 *The fire detection system on a night at sea* (90 min); guided procedure *Disconnecting
+  the workshop detectors for hot work and testing a detector* (72); check-list 99.
+- Functional test B-71 (94 tests). `tools/firedet.mjs` in `npm test`; an end-to-end check of the page.
+
+States saved by earlier releases get the panel in normal surveillance. FSS Code chapter 9 (MSC.311(88))
+is paraphrased and cited in `docs/reference-data.md`; the thresholds, the sources, the battery and the
+timer are the simulator's own.
+
+## 1.78.0 – 2026-12-28
+
+Cargo tank atmosphere: inerting, purging and gas-freeing, the flammability diagram, the instruments.
+
+- **Cargo tank atmosphere** (`js/models/tankatm.js`). Each cargo tank's ullage space as two zones – the
+  gas entering at the top and the atmosphere it pushes down – with the inert gas from the main through
+  the tank's valve and the outlet by the purge pipe (displacement) or the riser (dilution), the purge
+  flow driven by the main's pressure and taken from its balance, the portable fans with air, the vapour
+  the cargo or the residue's light ends give off (a washed and rinsed tank can be gas-freed, an unwashed
+  one not), the flammable envelope on the oxygen–hydrocarbon diagram with the dilution line from the
+  bottom reading to air, the oxygen meter, the tankscope and the explosimeter read at three levels
+  (the explosimeter reading low without oxygen or in an over-rich atmosphere), the fans refused on a
+  tank still open to the main, the ullage ports and the transfer, the recorder of the main's oxygen and
+  pressure, the plant space's oxygen sensors. The enclosed space entry model's cargo tank is COT 2P
+  with this atmosphere and its fan.
+- New page *Cargo tank atmosphere: purging, gas-freeing, flammability* (100 pages) with the diagram;
+  6 alarms (647); 6 malfunctions (663) – a fan failed, the tankscope reading low, the oxygen meter
+  reading high, the purge pipe blocked, the recorder failed, inert gas leaking into the plant space;
+  6 jobs (567).
+- Exercise 89 *Gas-freeing COT 2P for a survey after the purge* (300 min, with the time acceleration);
+  guided procedure *Purging a washed tank with inert gas and gas-freeing it* (71); check-list 98.
+- Functional test B-70 (93 tests). `tools/tankatm.mjs` in `npm test`; an end-to-end check of the page.
+
+States saved by earlier releases get the model with the tanks inerted. FSS Code chapter 15
+(MSC.367(93)) and MSC/Circ.387 are paraphrased and cited in `docs/reference-data.md`; the 2 % purge
+criterion and the instruments' behaviour are industry practice from memory; the two-zone model, the
+envelope's shape and the vapour source are the simulator's own.
+
+## 1.77.0 – 2026-12-28
+
+Crude oil washing: the machines and the programme, the stripping and the pool, the inert gas
+condition and its interlock, the checks, the dips and the record.
+
+- **Crude oil washing** (`js/models/cow.js`). Two machines per cargo tank fed by a cargo pump on
+  washing duty from a source tank lowered a metre or from the slop tank holding only crude; the
+  throughput at the supply pressure, the top and bottom programmes with their cycles, the residue
+  after discharge coming off to the floor the shadow areas leave; the crude landing on the bottom
+  and stripped to the slop tank at up to 1.25 times the bottom machines' rate, the pool that grows
+  without stripping and spoils the bottom wash; the checks the start depends on – the tank
+  discharged, the pump running, the steam heater isolated, the machines' rotation verified, the
+  hydrant blanks fitted, the oxygen 8 % or less at a metre below deck and at the centre with a
+  positive pressure – and the interlock that stops the machines a minute after the analyser loses
+  the condition (the generator trip, the deck delivery); the portable instrument against the
+  analyser; the hand dips forward, centre and aft; the operations manual record; the water rinse.
+  The cargo discharge now takes the tanks selected, so an emptied tank can be washed while the
+  others supply the crude.
+- New page *Crude oil washing: machines, stripping, inert gas condition* (99 pages); 6 alarms (641);
+  4 malfunctions (657) – a machine not rotating, the stripping worn, the washing pump worn, the tank
+  analyser reading low; 4 jobs (561).
+- Exercise 88 *Crude oil washing of COT 2P during the discharge* (90 min); guided procedure *The
+  checks before crude oil washing a tank* (70); check-list 97.
+- Functional test B-69 (92 tests). `tools/cow.mjs` in `npm test`; an end-to-end check of the page.
+
+States saved by earlier releases get the residue in every tank and every tank on the discharge. The
+rules are paraphrased and cited in `docs/reference-data.md`; the machines, the residue, the pool and
+the stratification are the simulator's own.
+
+## 1.76.0 – 2026-12-28
+
+The loading computer and the ballast water exchange: the still-water curves, the free surface, the
+draughts, the what-if of each step, the three methods to the D-1 standard, the conditions and the
+record.
+
+- **Loading computer and ballast water exchange** (`js/models/strength.js`). The still-water shear
+  force and bending moment along the hull from the lightship, cargo, ballast and bunkers against a
+  buoyancy distribution balanced in weight and moment; the permissible values of the loading manual
+  (the simulator's own) and the share used; GM with the free-surface correction of slack tanks (it
+  feeds the hull's heel); the draughts against the minimum forward draught and the propeller
+  immersion; the what-if of a step (tanks and level) before the valves move; the exchange's
+  accounting – the share of new water from the ballast model, the volumes pumped through a full
+  tank into the overflow – and the D-1 status (95 %, or three volumes); the conditions (200 miles,
+  200 m, the weather, sloshing in slack tanks, the echo sounder); the method and the record.
+- New page *Loading computer & ballast water exchange* (98 pages); 6 alarms (635); 1 malfunction
+  (653) – the echo sounder; 1 job (557).
+- Exercise 87 *Ballast water exchange at sea by the sequential method* (240 min); guided procedure
+  *Planning a ballast exchange on the loading computer* (69); check-list 96.
+- Functional test B-68 (91 tests). `tools/strength.mjs` in `npm test`; an end-to-end check of the page.
+  The hull's GM now carries the free surface of slack tanks.
+
+States saved by earlier releases get the computer with its curves. The guidelines are paraphrased
+and cited in `docs/reference-data.md`; the distributions, the permissible values, the free surface
+and the limits are the simulator's own.
+
+## 1.75.0 – 2026-12-28
+
+Slop tank decanting through the oil discharge monitoring and control system: the interface, the rate
+and the total, the interlock and the automatic stop, the recorder and the Oil Record Book.
+
+- **Slop tank decanting and the ODME** (`js/models/odme.js`). The slop tank after crude oil washing
+  with its settled water and oil layer, decanted from the bottom at 100, 200 or 300 m³/h while the
+  interface comes down; the oil content of the effluent (the dispersed oil settling out over hours,
+  the oil layer entrained near the suction); the monitor: the start sequence (flushing, zero check),
+  the starting interlock on the overboard valve, the rate in litres per nautical mile from oil
+  content, flow and speed and the total against 1/30 000 of the previous cargo, the automatic stop at
+  30 l/nm, on the total and on a failure (sample, flow, speed, power – fail-safe, the total retained),
+  the manual override, the recorder at start, stop, ten minutes, alarms and every 10 l/nm; the
+  conditions of regulation 34 (50 miles, en route, special areas) with the unlawful discharge counted;
+  the Oil Record Book entry.
+- New page *Slop tank decanting & the oil discharge monitor* (97 pages); 6 alarms (629); 5
+  malfunctions (652) – loss of sample, the meter reading low, the speed input, the flow meter, the
+  power; 4 jobs (556).
+- Exercise 86 *Decanting the slop tank after crude oil washing* (60 min); guided procedure *Starting
+  the oil discharge monitor* (68); check-list 95.
+- Functional test B-67 (90 tests). `tools/odme.mjs` in `npm test`; an end-to-end check of the page.
+
+States saved by earlier releases get the slop tank settled and the monitor off. The regulation is
+paraphrased and the resolution cited in `docs/reference-data.md`; the tank, its settling, the
+entrainment, the pump and the distances are the simulator's own.
+
+## 1.74.0 – 2026-12-28
+
+Scrubber wash water against the IMO 2015 guidelines: the criteria as the plant's own readings, the
+allowances, the recorder, the closed loop's bleed-off and the residue.
+
+- **Scrubber wash water** (`js/models/egcwash.js`). The discharge pH from the acid load on the sea
+  water's alkalinity and the overboard limit the plume criterion gives the technical manual; the PAH
+  limit normalised by the wash water per MWh (the flow table); the turbidity as a 15-minute rolling
+  difference over the inlet; the 15-minutes-in-12-hours allowances and the exceedance alarms; the
+  nitrate normalised to 45 t/MWh and the sample for the survey; the recorder every five minutes
+  (UTC, mode, ratio, pH, PAH, turbidity, flow, distance) with its data gap; the closed loop's
+  bleed-off (now about 1.5 m³/h at full load) through the treatment unit – the effluent monitored,
+  the residue to its tank, zero discharge retaining it – and the residue landed ashore in port into
+  the EGC log; the port that prohibits open-loop discharge.
+- New page *Scrubber wash water: criteria, recorder, residue* (96 pages); 8 alarms (623); 5
+  malfunctions (647) – the estuary, the pH electrode, the PAH monitor, the recorder, the treatment
+  filter; 4 jobs (552).
+- Exercise 85 *Approaching a port that prohibits open-loop discharge* (60 min); guided procedure *In
+  port after a closed-loop passage* (67); check-list 94.
+- Functional test B-66 (89 tests). `tools/egcwash.mjs` in `npm test`; an end-to-end check of the page.
+
+States saved by earlier releases get the model with no records. The resolution is paraphrased and
+cited in `docs/reference-data.md`; the acid load, the titration curve, the plume ratio, the unit and
+the port's rule are the simulator's own.
+
+## 1.73.0 – 2026-12-28
+
+Fuel quality: the stems in the tanks, their compatibility, the spot test, the sludge, the cold flow
+properties and the change-over at 2 °C/min.
+
+- **Fuel quality** (`js/models/fuelq.js`). Every heavy-fuel tank carries the share of the delivered
+  stem, its sediment and its wax; the blend's aged-sediment potential and the spot rating (1 to 5);
+  the ASTM D4740 spot test on board between any two samples at 90:10, 50:50 or 10:90 with its hour
+  and its record; the delivery into a bunker tank at its own temperature and cat fines; the sludge
+  forming over hours wherever the blend is, half taken by the purifier into its sludge space, the
+  rest clogging the auto filter and sticking the fuel pumps; wax within 10 °C of the pour point (the
+  transfer pump starves, the coils foul, heating clears it); the distillate below its CFPP; the
+  change-over: the excess over 2 °C/min at the engine integrates to a shock index and fuel pumps
+  stick; in steps at half power nothing does.
+- New page *Fuel quality: compatibility, spot test, cold flow, change-over* (95 pages); 8 alarms
+  (615); 5 malfunctions (642) – the next delivery paraffinic, high pour point, cat fines, unstable,
+  the distillate's CFPP; 2 jobs (548).
+- Exercises 83 *A paraffinic delivery* (95 min, the spot test's hour inside it) and 84 *Sludge in the
+  fuel system at sea* (60 min);
+  guided procedure *The change-over HFO to MDO before the emission control area* (66); check-list 93.
+- Functional test B-65 (88 tests). `tools/fuelq.mjs` in `npm test`; an end-to-end check of the page.
+  The fuel system's transfer, overflow and separator carry the stem and its sediment.
+
+States saved by earlier releases get clean tanks of the fuel on board. The Joint Industry Guidance
+is paraphrased and cited in `docs/reference-data.md`; the stems, the blend's potential, the rates and
+the shock index are the simulator's own.
+
+## 1.72.0 – 2026-12-28
+
+Condition monitoring by vibration: the round with the handheld meter, the zones, the spectrum that
+names the defect, the trend, and the bearing that fails when nothing is done.
+
+- **Condition monitoring by vibration** (`js/models/vibration.js`). Twelve pumps, fans and motors with
+  a baseline each; the overall velocity on the bearing housings against the evaluation zones A to D of
+  ISO 20816-3 (paraphrased; the commonly quoted boundaries 1.4 / 2.8 / 4.5 mm/s); the spectrum at the
+  orders – unbalance at 1x, misalignment at 2x, looseness in the harmonics, a rolling bearing at its
+  own frequency with its harmonic and the high-frequency floor – with the diagnosis line; the trend of
+  the last twelve readings; defects (instructor) that grow with the running hours at the instructor's
+  rate – the bearing's twice as fast past the half – until the bearing fails and trips the motor and the
+  stand-by takes over; the bearing hours against a life of the machine's own; the overhaul restarts
+  them; the alignment, the balancing, the bolts; the round every 720 running hours and its record.
+- New page *Condition monitoring: vibration round, spectrum* (94 pages); 4 alarms (607) – zone C,
+  zone D, a bearing failure, the round overdue; 4 malfunctions (637); 4 jobs (546).
+- Exercise 82 *The vibration round finds a bearing* (60 min); guided procedure *The vibration round*
+  (65); check-list 92.
+- Functional test B-64 (87 tests). `tools/vibration.mjs` in `npm test`; an end-to-end check of the page.
+  The overhaul job of No.1 SW pump also rectifies its bearing defect.
+
+States saved by earlier releases get the twelve machines with no reading and the round due in a
+few hundred hours. The standard is paraphrased and cited in `docs/reference-data.md`; the machines,
+baselines, signatures, growth rates, the bearing's life and the round are the simulator's own.
+
+## 1.71.0 – 2026-12-28
+
+A battery energy storage system on the main switchboard: what the power management does with it, the
+cells' heat, and a thermal runaway in the battery space.
+
+- **Battery energy storage** (`js/models/bess.js`). A 1 MWh pack through its converter: the voltage,
+  current, joule heat and state of charge inside its window; the modes – peak shaving (the sets held
+  at their base, the peak from the pack, charged back in the quiet), spinning reserve (the sets may run
+  to 95 % before the next start, a heavy consumer counts it) and the blackout ride-through (the
+  converter forms the grid and carries the board for a quarter of an hour while the power management
+  starts a set – no blackout). The six modules' temperatures with the cooling unit and the rack, the
+  management's alarm at 45 °C and disconnection at 55 °C, the ESD; a faulty cell (instructor) heating
+  itself – held by the cooling, running away at 150 °C when it is lost – the off-gas's hydrogen and
+  carbon monoxide against the space's ventilation, the water mist that keeps the neighbours from
+  following, the explosion when the fan stops during a runaway.
+- New page *Battery energy storage: peak shaving, reserve, runaway* (93 pages); 9 alarms (603); 4
+  malfunctions (633) – the cell fault, the cooling unit, the fan, the management; 5 jobs (542).
+- Exercise 81 *A battery module warming up at manoeuvring* (60 min); guided procedure *The battery into
+  peak-shaving service* (64); check-list 91.
+- Functional test B-63 (86 tests). `tools/bess.mjs` in `npm test`; an end-to-end check of the page.
+  The electrical model's load split, bus capacity, heavy-consumer release and blackout start take the
+  battery into account.
+
+States saved by earlier releases get the battery charged and on stand-by, off the board. The EMSA
+guidance is paraphrased and cited in `docs/reference-data.md`; the pack, the converter, the cooling,
+the cell fault, the runaway, the space and the limits are the simulator's own.
+
+## 1.70.0 – 2026-12-28
+
+Heavy weather: the ship's motions, the dangerous conditions of the IMO guidance, propeller racing,
+and what the motions do in the engine room.
+
+- **Heavy weather** (`js/models/seakeeping.js`). The sea from the weather setting or set by the
+  instructor (height, period, direction); the angle and period of encounter from the speed and the
+  heading, the natural roll period from the beam and GM; the four dangerous conditions of IMO
+  MSC.1/Circ.1228 computed from its formulas – synchronous and parametric rolling, surf-riding,
+  successive high-wave attack; the roll as a damped oscillator forced by the wave slope, with the
+  parametric amplitude in long seas on the bow or stern; pitch and heave, the stern's motion against
+  the propeller's immersion and the racing it causes, eased by speed in a head sea; below, the oil
+  moving away from the main engine and generator sump suctions with the roll (a full sump rides a
+  30° roll, a low one loses its pressure at 20°), the swing of the boiler's level reading, the sea
+  chests; the engineer's advice to the bridge answered by the master's turn away from the sea.
+- New page *Heavy weather: motions, racing, the engine room* (92 pages) with the periods, the
+  condition lamps, the motions, the sumps and the boiler, the advice button, the instructor's sea and
+  the encounter-period diagram; 6 alarms (594); 1 malfunction (629) – the bilge keels lost.
+- Exercise 80 *Heavy weather on the beam* (75 min); guided procedure *Heavy weather coming* (63);
+  check-list 90.
+- Functional test B-62 (85 tests). `tools/seakeeping.mjs` in `npm test`; an end-to-end check of
+  the page. The propeller in waves (`ship.js`) now takes its motions from the model.
+- The saved conditions at sea, in port and at stand-by now have the deck steam line open and warmed
+  through, as it stands with the cargo heating in use (the heating exercises depend on it).
+- Corrections: the torsional-vibration play reduces speed below the barred range before cutting the
+  unit out; the deflection gauge calibration is listed among the jobs that need no engine stop.
+
+States saved by earlier releases get the model with a calm sea. The circular is paraphrased and
+cited in `docs/reference-data.md`; the responses, the damping, the sump and level couplings and the
+bridge's answer are the simulator's own.
+
+## 1.69.0 – 2026-12-28
+
+The boiler's burner management in detail, and what unburnt fuel does in the furnace.
+
+- **Burner management** (`js/models/burner.js`), replacing the simple sequence: the interlocks; a
+  pre-purge of five air changes and at least 15 s counted only while the airflow is proven; the
+  igniter energised and proven before any fuel; a trial for ignition of ten seconds at low fire;
+  the flame lost, the trial failed, low-low water, the fan or the fuel tripping the valves at once
+  and locking out with the reason; the post-purge equal to the pre-purge after a normal stop, and
+  after a safety trip no automatic airflow – a purge by hand before the reset (46 CFR 62.35-20).
+- **The furnace**: the oil left by a failed trial, a passing fuel valve or a bypassed scanner, its
+  evaporation on the refractory, the vapour against the airflow and the explosive limit; ignition by
+  the spark, the flame or a hot wall; a vented deflagration through the uptake – a puff with the
+  peep-holes blown, or the casing and burner front gone and the boiler out of service for two days,
+  burning oil at the front for the fire model.
+- New page *Burner management: purge, ignition, the furnace* (91 pages) with the sequence, the
+  interlocks, RESET and PURGE BY HAND, the furnace and its record; 6 alarms (588); 4 malfunctions
+  (628) – the igniter, the scanner bypass, the passing valve, the tampered purge timer; 7 jobs (537).
+- Exercise 79 *Unburnt fuel in a standing boiler furnace* (60 min); guided procedure *Unburnt fuel
+  in the boiler furnace* (62); check-list 89.
+- Functional test B-61 (84 tests). `tools/burner.mjs` in `npm test`; an end-to-end check of the
+  page. The deflagration of `crankcase.js` takes the furnace's volume as an option.
+
+States saved by earlier releases get the model with a clean furnace; the boiler goes on firing. The
+regulation is paraphrased and cited in `docs/reference-data.md`; the furnace, the refractory, the
+evaporation, the limits and the damage are the simulator's own.
+
+## 1.68.0 – 2026-12-28
+
+A short circuit on the 440 V system: the fault currents, the breakers and their selectivity, the
+arc, the damage, the repairs.
+
+- **Short circuit** (`js/models/shortcircuit.js`). The fault current from every source – each
+  generator's sub-transient, transient and sustained current with its time constants and the
+  decaying asymmetry, the running motors, the shore transformer; the fault through a consumer's
+  cable, at the load terminals of its breaker, on the busbars or in a generator's own terminals; the
+  bus voltage during it. The breakers integrated in millisecond sub-steps: the motor breakers'
+  instantaneous, the generator breakers' long-time, short-time and instantaneous elements with
+  latched trip decisions and opening times, a welded breaker backed up by the short-time elements.
+  The selectivity verdict for the cases of 46 CFR 111.51 (the fault at the load terminals of the
+  device, cleared by the nearest device alone) and 111.12-11 (the instantaneous element above the
+  most any one paralleled set can give, about ten times rated): set right, a starter fault is a
+  flicker and a generator fault is cleared by that set's own breaker in 40 ms; set at four times
+  rated, or off, the same faults black the ship out. The arc energy and the damage – terminal box,
+  starter cubicle, switchboard; the generators' two-second withstand; the contactors dropping out;
+  the faulted circuit dead to earth on the megger until its repair.
+- New page *Short circuit: fault currents, selectivity* (90 pages) with the prospective currents,
+  the settings and the verdicts, the time-current curves and the fault record; 6 alarms (582); 10
+  malfunctions (624) – the flashovers at terminal boxes, at breaker terminals, on the busbars and in
+  a generator, the welded breaker; 6 jobs (530).
+- Exercise 78 *Short circuit in a starter at manoeuvring* (60 min); guided procedure *After a short
+  circuit* (61); check-list 88.
+- Functional test B-60 (83 tests). `tools/shortcircuit.mjs` in `npm test`; an end-to-end check of
+  the page.
+
+States saved by earlier releases get the model with the instantaneous elements set right and no
+fault. The regulation is paraphrased and cited in `docs/reference-data.md`; the reactances, time
+constants, cables, opening times, arc voltage and damage classes are the simulator's own.
+
+## 1.67.0 – 2026-12-28
+
+The deck steam line: warming a cold line through, the condensate, the drains and the trap, water
+hammer.
+
+- **Deck steam line** (`js/models/steamline.js`). The steam admitted through the valve at its
+  opening; the line's steam at its saturation temperature, condensing on the cold wall and in the
+  cargo heating coils; the wall of eight tonnes warming by what condenses on it; the condensate
+  through the manual drains and the drip leg trap, otherwise lying in the line; the steam velocity,
+  the full-bore slug picked up and stopped at the first bend with the Joukowsky pressure ρ c v – the
+  flange blown above its limit and a steam leak until the gasket is renewed. Cracked with the drains
+  open, about half a kilogram a second condenses and the wall is warm in ten minutes; opened wide on
+  a cold wall, six kilograms a second condense, a slug lies in seconds and the hammer is hundreds of
+  bar. The blocked trap, the lost insulation and the sagging pocket; the coils fed at the saturation
+  temperature of the line.
+- New page *Deck steam line: warming through, water hammer* (89 pages); 4 alarms (576); 3
+  malfunctions (614); 4 jobs (524) – the flange, the trap, the insulation, the supports.
+- Exercise 77 *Steam on deck for the cargo heating* (75 min); guided procedure *Steam on deck* (60);
+  check-list 87.
+- Functional test B-59 (82 tests). `tools/steamline.mjs` in `npm test`; an end-to-end check of the
+  page.
+
+States saved by earlier releases get the model with the line shut and cold. The engineering article
+on water hammer is paraphrased and cited in `docs/reference-data.md`; the line, the valve, the
+coefficients, the drains, the trap, the slug and the flange's limit are the simulator's own.
+
+## 1.66.0 – 2026-12-28
+
+Engine room flooding and damage control: the ingress, the pumps on the bilge, the equipment lost
+under water, the stability, the isolation and the repairs.
+
+- **Engine room flooding** (`js/models/flooding.js`). The ingress through a burst sea water line, a
+  hull damage or a destroyed stern tube seal by the head of the sea above the opening or above the
+  water inside; the level from the flood volume through the floor areas and permeabilities of the
+  levels; the pumps on the bilge – the emergency bilge suction through a main sea water pump, the two
+  ballast pumps with their bilge suction and overboard valve, the emergency fire pump outside the
+  space – each only while its motor is dry: the motors go under 1.4 m above the floor plates, the
+  main engine is shut down at its crankcase doors, the generators trip at their flat and the main bus
+  dies; the flood mass sinks the ship and trims her by the stern, the free surface of the flooded
+  level takes metacentric height away; the watertight door to the steering gear room passes water
+  over its sill and the steering is lost. Damage control: the isolation of the burst line (two
+  minutes, refused once the valves are under water), shoring and a collision mat on the hull damage,
+  the emergency seal with the shaft stopped; the repairs under the permit once the space is dry.
+- New page *Engine room flooding and damage control* (88 pages); 7 alarms (572); 4 malfunctions
+  (611) – the burst line, the hull damage, the destroyed seal, the jammed door; 3 jobs (520).
+- Exercise 76 *Engine room flooding at sea* (90 min); guided procedure *Engine room flooding* (59);
+  check-list 86.
+- Functional test B-58 (81 tests). `tools/flooding.mjs` in `npm test`; an end-to-end check of the
+  page.
+
+States saved by earlier releases get the model dry with the bilge valves shut. The flag
+administration's instructions on bilge pumping are paraphrased and cited in `docs/reference-data.md`,
+the convention's bilge main formula paraphrased; the engine room's geometry, the openings, the pump
+capacities, the metacentric heights and the times are the simulator's own.
+
+## 1.65.0 – 2026-12-28
+
+Enclosed space entry: the atmosphere of the spaces, the gas meters and the bump test, the permit,
+the attendant, the entry and the rescue.
+
+- **Enclosed space entry** (`js/models/ese.js`). Seven spaces: two ballast tanks and the chain
+  locker that use their oxygen up by rusting when closed – faster once the ventilation stops – the
+  cargo pump room with a leaking gland and sour cargo (vapour and H₂S collecting at the bottom), a
+  cargo tank gas-freed from inert gas, the main engine crankcase after an explosion and the engine
+  room after a CO₂ release; ventilation by fan and hatch. Two portable gas meters with the bump test
+  against a test gas; the test at top, middle and bottom against the recommendations' criteria,
+  good for thirty minutes. The entry permit of the recommendations' appendix with its thirteen
+  items (the plant verifies the ventilation, the segregation, the test, the attendant, the officer
+  of the watch, the communication, the rescue gear and the lighting; the rest attested), signed for
+  at most eight hours. The entry with a personal detector; the ventilation-lost and detector alarms;
+  a person left in a bad atmosphere collapses, a rescuer without breathing apparatus collapses too,
+  the rescue team with it brings them out; the two-monthly entry and rescue drill.
+- New page *Enclosed space entry: meters, permit, rescue* (87 pages); 5 alarms (565); 6
+  malfunctions (607) – a dead oxygen cell, a poisoned LEL sensor, the fan tripping, a pump room leak,
+  sour cargo, a corroded tank; 2 jobs (517) – the meter calibration and the drill.
+- Exercise 75 *Enclosed space entry: No.1 water ballast tank inspected after ten days closed*
+  (120 min); guided procedure *Enclosed space entry* (58); check-list 85.
+- Functional test B-57 (80 tests). `tools/ese.mjs` in `npm test`; an end-to-end check of the page.
+
+States saved by earlier releases get the model with the rusting tank, no permit and the drill
+overdue. The IMO revised recommendations are paraphrased and cited by paragraph in
+`docs/reference-data.md`; the spaces, the fans, the rusting rate, the leaks, the limits used and the
+times are the simulator's own.
+
+## 1.64.0 – 2026-12-28
+
+Crankcase explosion: the relief valves as a vented deflagration, the secondary explosion and the
+drill.
+
+- **Crankcase explosion** (`js/models/crankcase.js`). The oil mist of a hot bearing (losys.js) ignites
+  at the hot spot when the detector is out of order or its slow-down ignored; the primary explosion is
+  solved as a vented deflagration – the burning mist heats the crankcase gas, the twelve relief valves
+  (free area at the rule of 115 cm² per m³) open and vent, choked above a pressure ratio of 1.89, the
+  structure takes heat: a peak of a few tenths of a bar with the valves as fitted, several bar with
+  their area blocked and the doors blown off, the unvented reference (γ−1)E/V, the under-pressure
+  after it. The hot spot cools over the half hour; air comes back through the leaks, in minutes
+  through a valve that failed to re-seat, in seconds through opened doors – air on the hot spot is the
+  secondary explosion, with open doors its flame on the people. A fire at the valves or the doors is
+  put out by the fire party, the water mist on the main engine section, or burns out.
+- New page *Crankcase: oil mist, relief valves, explosion drill* (86 pages) with the mist per
+  compartment, the valves against the rule, the pressure curve, the state after the explosion and the
+  drill buttons; 4 alarms (560); 3 malfunctions (601) – a valve that does not re-seat, a damaged flame
+  arrester, the blocked area; 2 jobs (515) – the inspection after an explosion and the relief valve
+  overhaul; the crankcase jobs now need the crankcase cool after an explosion.
+- Exercise 74 *Crankcase explosion at sea with the oil mist detector out of order* (90 min); guided
+  procedure *Crankcase explosion: the shut-down, the half hour of waiting, the inspection* (57);
+  check-list 84.
+- Functional test B-56 (79 tests). `tools/crankcase.mjs` in `npm test` (the deflagration against the
+  closed form); an end-to-end check of the page.
+
+States saved by earlier releases get the model with no explosion. The class note on the type testing
+of the valves is paraphrased and cited in `docs/reference-data.md`; the volume, the valves, the flame
+speed, the energy, the cooling and the consequences are the simulator's own.
+
+## 1.63.0 – 2026-12-28
+
+Crankshaft alignment: the crank web deflections from the crankshaft as a beam on its bearings, the
+main bearing clearances, the worn shell, and the records against the baseline.
+
+- **Crankshaft alignment** (`js/models/crank.js`). The crankshaft as an Euler–Bernoulli beam on its
+  seven main bearings and the thrust bearing, the throws softer than the journals, the weights of
+  shaft, running gear and flywheel; the shells' heights from wear, the foundation, the hull's hog and
+  sag and the thermal bow of the bedplate prescribe the beam, and a bearing whose reaction would pull
+  the shaft down is released – the journal floats above its worn shell, the neighbours carry its
+  load. The dial gauge between the webs at five crank positions in 1/100 mm: the vertical deflection
+  (top minus the mean of the near-bottom readings) as a curve against the limits and the baseline
+  from the works, the horizontal deflection; the top clearances; the records with the condition of
+  engine and ship (warm or cold, loaded or ballast, afloat or in dock). A worn shell runs hotter at
+  sea: the deviation of one bearing from the others. Faults: a shell wearing (seven), the holding-down
+  bolts slack, the intermediate shaft bearing settled, a defective gauge.
+- New page *Crankshaft alignment: deflections, main bearings* (85 pages); 4 alarms (556); 10
+  malfunctions (598); 12 jobs (513) – deflections, clearances, the renewal of each bearing, the
+  foundation, the shaft line, the gauge; the crankcase inspection records the clearances.
+- Exercise 73 *Crankshaft deflections and main bearing clearances in port* (120 min); guided
+  procedure *Crankshaft deflections* (56); check-list 83.
+- Functional test B-55 (78 tests). `tools/crank.mjs` in `npm test` (the beam solver against closed
+  forms); an end-to-end check of the page.
+
+States saved by earlier releases get the model with new shells and no record. The class guidance
+and the surveyors' article on the method are paraphrased and cited in `docs/reference-data.md`; the
+beam, the weights, the limits, the clearances, the wear rates and the influences are the simulator's
+own.
+
+## 1.62.0 – 2026-12-28
+
+Torsional vibrations of the shaft line: the barred speed range as physics, its passage, the damper
+and the fatigue of the shaft.
+
+- **Torsional vibrations** (`js/models/torsion.js`). The one-node system of engine and propeller at
+  5.6 Hz: the 6th order resonates at 56 rpm, the plant's barred range 52–60; the vibratory torque
+  from the excitation of the 6th and 3rd orders with the dynamic magnification and the damping of
+  propeller and damper; the stress in the intermediate shaft against the continuous and transient
+  limits of IACS UR M68 for this shaft – in the range between the two (passage only), at sea speed
+  well within. Each passage is logged with its time; over 60 s is a slow passage with its alarm and
+  the shaft's fatigue budget is used by Miner's rule. The viscous damper's condition and
+  temperature: silicone oil degraded lifts the range above the transient limit and runs hot, a
+  seized damper several times. A cylinder cut out raises the 3rd order to a second critical near
+  112 rpm: the alarm to keep below 100 rpm. The axial damper and the torsiograph with their
+  malfunctions.
+- New page *Torsional vibrations: barred speed range, damper* (84 pages) with the stress curve, the
+  limits and the live point; 8 alarms (552); 4 malfunctions (588); 4 jobs (501).
+- Exercise 72 *Passing the barred speed range* (60 min); guided procedure *Passing the barred speed
+  range: the quick passage down and up* (55); check-list 82.
+- Functional test B-54 (77 tests). `tools/torsion.mjs` in `npm test`; an end-to-end check of the
+  page.
+
+States saved by earlier releases get the model with no passage logged. The engine maker's layout
+facts, the unified requirement's limits and the class note on passing times are paraphrased and
+cited in `docs/reference-data.md`; the inertias, damping, excitation and the shaft are the
+simulator's own.
+
+## 1.61.0 – 2026-12-28
+
+LNG bunkering: a road tanker at the bunkering station in port, with the bunker safety checklist,
+the Code's loading limit, the transfer and its shutdowns, and the delivery note.
+
+- **LNG bunkering** (`js/models/lngbunker.js`). The checklist in four parts – before the
+  operation, before the transfer, repeated during, after – with items the plant verifies (radio
+  tested, safety zone, the agreement, the weather, the detector, shutdown and link tests, the hose
+  inspected, the limit within the loading limit, the line purged and tested, the communication, the
+  rate, the pressure, no gas) and items the persons in charge attest; part A signed before the
+  hose, part B before the transfer. The agreement on rate, volume, filling limit and maximum
+  pressure; the loading limit by density, about 90 % for liquid at −150 °C. The line purged with
+  nitrogen and leak-tested (2 + 2 min), cooled down at the small rate (a quarter of an hour; liquid
+  at the full rate into a warm line damages the hose), the transfer at the agreed rate with the
+  tank liquid mixed with the colder liquid delivered and the vapour space compressed by the liquid
+  entering unless the vapour return equalises the tank with the tanker. The stops and shutdowns:
+  communication lost or the pressure above the agreed maximum stop the transfer; gas at the
+  station above 40 % LEL, the tank at 98 %, the parted coupling, the tanker's signal over the
+  ship-shore link or the emergency stop shut it down with the remote valve closing in its time
+  (the Code's limit shown); a stuck remote valve leaves the manual valve. The drain and purge
+  after, the hose off only gas-free, and the bunker delivery note with volume, mass and
+  temperature signed by both.
+- The tank's vapour-space pressure (`gasfuel.js`) is now a state of its own: it settles to the
+  liquid's saturation pressure with a fast evaporation and a slow condensation, so loading colder
+  liquid and the vapour return show as they do on board; the liquid density follows the
+  temperature.
+- New page *LNG bunkering: truck to ship* (83 pages); 12 alarms (544); 11 malfunctions (584);
+  7 jobs (497).
+- Exercise 71 *LNG bunkering by road tanker* (120 min); guided procedure *LNG bunkering by road
+  tanker: from the checklist to the delivery note* (54); check-list 81.
+- Functional test B-53 (76 tests). `tools/lngbunker.mjs` in `npm test`; an end-to-end check of the
+  page.
+
+States saved by earlier releases get the bunkering station idle with its checklist blank. IGF Code
+clauses are paraphrased and cited by number in `docs/reference-data.md`; the tanker, the timing and
+the checklist wording are the simulator's own.
+
 ## 1.60.0 – 2026-12-28
 
 Gas-fuelled main engine: the main engine as a dual-fuel engine of the ME-GI type, with the LNG

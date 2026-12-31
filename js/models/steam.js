@@ -7,7 +7,8 @@
 import { actuate } from './ctlair.js';
 import { clamp, lag, pid, newCtl, sat01 } from '../core/util.js';
 import { pSat, tSat, hfg, CP_W, CP_GAS } from '../core/props.js';
-import { newCmb, stepCombustion } from './boiler.js';
+import { newCmb, stepCombustion, BLR, fuelOf } from './boiler.js';
+import { stepBurner, burnerTrip, burnerAction } from './burner.js';
 import { newEconomiser, stepEconomiser } from './economiser.js';
 import { FW, drumLevel, feedFlow, feedPumps, npshAvail, npshReq, newFeed, stepGlass } from './feedwater.js';
 
@@ -25,7 +26,7 @@ export function initSteam(s) {
   Object.assign(s.v, { stmMain: 0, stmVent: 1, hwMake: 1, blrFeedV: 1, blrBlow: 0, hwDrain: 0, egeIso: 1 });
 }
 
-export function burnerReset(s) { const b = s.stm.brn; b.trip = ''; if (b.state === 'lockout') b.state = 'off'; }
+export function burnerReset(s) { if (s.bm) return burnerAction(s, 'reset'); const b = s.stm.brn; b.trip = ''; if (b.state === 'lockout') b.state = 'off'; return ''; }
 
 export function stepSteam(s, dt, log = () => {}) {
   const st = s.stm, b = st.brn, f = s.f, m = s.m, v = s.v, env = s.env;
@@ -34,52 +35,21 @@ export function stepSteam(s, dt, log = () => {}) {
   if (T < 100) st.p = 0;
   st.pHdr = lag(st.pHdr, v.stmMain ? st.p : 0, 4, dt);
 
-  // ---------------- burner management ----------------
+  // ---------------- burner management (burner.js) ----------------
   const lvlLL = st.lvl < FW.llTrip;                                    // level switch of its own, not the transmitter
   const fuelOk = s.fo.blrOk && m.bfp.on;
-  const lock = (why) => { b.state = 'lockout'; b.trip = why; b.load = 0; m.bfp.cmd = 0; };
-  if (b.state !== 'off' && b.state !== 'lockout') {
-    if (lvlLL) lock('Water level low-low');
-    else if (!m.bfd.on && b.t > 3) lock('Combustion air fan failure');
-    else if (st.p > 8.4) lock('Steam pressure high-high');
-  }
   const want = b.sw && (b.auto ? (b.state === 'fire' ? st.p < STM.pCutOut : st.p < STM.pCutIn) : true);
-  switch (b.state) {
-    case 'off':
-      b.load = 0;
-      if (want && !b.trip) { b.state = 'purge'; b.t = 0; m.bfd.cmd = 1; m.bfp.cmd = 1; }
-      else if (!b.sw) { m.bfd.cmd = 0; m.bfp.cmd = 0; }
-      break;
-    case 'purge':
-      b.t += dt; if (!b.sw) { b.state = 'off'; break; }
-      if (b.t > 25) { b.state = 'ign'; b.t = 0; }
-      break;
-    case 'ign':
-      b.t += dt; b.load = 0.2;
-      if (b.t > 5) {
-        if (fuelOk && !f.blr_flame) { b.state = 'fire'; b.t = 0; s.ctl.blrP.i = 0.3; }
-        else lock('Flame failure - ignition');
-      }
-      break;
-    case 'fire': {
-      b.t += dt;
-      if (!fuelOk || f.blr_flame) { lock('Flame failure'); break; }
-      if (!want) { b.state = 'post'; b.t = 0; b.load = 0; break; }
-      const u = b.auto ? pid(s.ctl.blrP, st.p, dt, { kp: 0.8, ti: 40, rev: false }) : b.manLoad;
-      // the servomotor moves the fuel valve, and with it the air damper, from low to high fire in half a minute
-      b.load += clamp(clamp(u, 0.25, 1) - b.load, -dt / STM.tServo, dt / STM.tServo);
-      break;
-    }
-    case 'post':
-      b.t += dt; b.load = 0;
-      if (b.t > 12) { b.state = 'off'; if (!b.sw || b.auto) { /* fan stops, stays in stand-by */ m.bfd.cmd = 0; } }
-      break;
-    default: b.load = 0;
-  }
+  const airFull = 1.0 * (313 / (273 + s.env.tER));
+  const bm = stepBurner(s, dt, { want, fuelOk, fanOn: m.bfd.on, lvlLL, pHH: st.p > 8.4, air: st.cmb.air, airFull, out: st.cmbOut || '', mFuelFull: BLR.qFuel / fuelOf(s.fo.blrSel).lhv }, log);
+  if (b.state === 'fire' && !want && b.auto) { /* handled in the model */ }
+  const u = b.state === 'fire' ? (b.auto ? pid(s.ctl.blrP, st.p, dt, { kp: 0.8, ti: 40, rev: false }) : b.manLoad) : 0;
+  // the servomotor moves the fuel valve, and with it the air damper, from low to high fire in half a minute
+  if (b.state === 'fire') b.load += clamp(clamp(u, 0.25, 1) - b.load, -dt / STM.tServo, dt / STM.tServo);
   // combustion: fuel and air, flue gas, heat to the water (boiler.js)
-  const firing = b.state === 'fire' || b.state === 'ign';
+  const firing = bm.firing;
   const cb = stepCombustion(s, dt, firing, b.load);
-  if (firing && cb.out) lock(cb.out);
+  st.cmbOut = firing ? cb.out : '';
+  if (firing && cb.out && !f.bms_scanner) burnerTrip(s, cb.out, log);
   const cw = s.chem ? s.chem.blr : { scale: 0, carry: 0 };           // water side: scale on the heating surfaces, foaming
   const qB = cb.q;
 
@@ -116,7 +86,7 @@ export function stepSteam(s, dt, log = () => {}) {
   const gFlash = clamp((-st.dTdt * st.cDrum) / h, 0, msTot + gCond);    // steam from the heat stored in the water while the pressure falls
   const gen = st.p > 0.02 ? Math.max(msTot - gFlash - FW.sigma * gCond, 0) + FW.wFlash * gFlash : 0;
   st.mb = lag(st.mb, FW.tauB * gen, FW.tauB, dt);
-  st.lvl = drumLevel(st.mw, st.mb, T, st.p)
+  st.lvl = drumLevel(st.mw, st.mb, T, st.p) + (s.sk ? s.sk.lvlSwing : 0)   // the reading swings with the roll (seakeeping.js)
     + 9 * cw.carry * sat01(msTot / 0.3) * Math.sin(s.t * 0.9) * Math.sin(s.t * 0.23);   // foaming water: the level cannot be read steadily
   st.level = clamp(lag(st.level, st.lvl + FW.txDrift * (f.blr_lvl_tx || 0), FW.tauTx, dt), 0, 100);   // remote indication
   stepGlass(st, f, dt);

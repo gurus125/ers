@@ -30,7 +30,7 @@
 //  of hps.js); with both interface units failed the bridge control is lost and the control room takes the engine
 //  at the same order; the operating panels need one network and a healthy panel PC; the local panel needs only a
 //  live engine control unit.
-import { sat01 } from '../core/util.js';
+import { sat01, nth } from '../core/util.js';
 
 export const ECS = {
   z: 6,
@@ -61,13 +61,14 @@ export function upgradeEcs(s) { if (!s.ecs) initEcs(s); }
 /** Auxiliary control unit i available (a plant without the system: yes). */
 export const acuOk = (s, i) => !s.ecs || !!s.ecs.acu[i].ok;
 
+const PS_AC = ['ecs_ps1ac', 'ecs_ps2ac'], PS_BATT = ['ecs_ps1batt', 'ecs_ps2batt'];
 export function stepEcs(s, dt, log) {
   const e = s.ecs, f = s.f, mec = s.mec, me = s.me, m = s.m;
   // ---- power supplies A and B: AC input through a UPS with batteries; both outputs feed every controller ----
   for (let i = 0; i < 2; i++) {
     const p = e.ps[i], k = i + 1, src = i === 0 ? s.el.bus.live : s.el.esb.live;
-    p.ac = src && p.sw && !f['ecs_ps' + k + 'ac'] ? 1 : 0;
-    p.batt = f['ecs_ps' + k + 'batt'] ? 0 : 1;
+    p.ac = src && p.sw && !f[PS_AC[i]] ? 1 : 0;
+    p.batt = f[PS_BATT[i]] ? 0 : 1;
     if (p.ac) { p.soc = Math.min(1, p.soc + dt / (ECS.chargeMin * 60)); p.onBatt = 0; p.out = 1; p.v = ECS.vFloat; p.tBatt = 0; }
     else if (p.batt && p.soc > 0) { p.soc = Math.max(0, p.soc - dt / (ECS.battMin * 60)); p.onBatt = 1; p.out = 1; p.v = ECS.vEnd + (ECS.vBatt - ECS.vEnd) * sat01(p.soc / 0.25); p.tBatt += dt; }
     else { p.onBatt = 0; p.out = 0; p.v = 0; }
@@ -80,13 +81,13 @@ export function stepEcs(s, dt, log) {
   e.dead = up ? 0 : 1;
   // ---- the controllers ----
   for (let i = 0; i < 2; i++) {
-    e.ecu[i].ok = up && !f['ecs_ecu' + (i + 1)] ? 1 : 0;
-    e.eicu[i].ok = up && !f['ecs_eicu' + (i + 1)] ? 1 : 0;
-    e.net[i].ok = up && !f['ecs_net' + (i + 1)] ? 1 : 0;
-    e.mop[i].ok = up && !f['ecs_mop' + (i + 1)] ? 1 : 0;
+    e.ecu[i].ok = up && !f[nth('ecs_ecu', i + 1)] ? 1 : 0;
+    e.eicu[i].ok = up && !f[nth('ecs_eicu', i + 1)] ? 1 : 0;
+    e.net[i].ok = up && !f[nth('ecs_net', i + 1)] ? 1 : 0;
+    e.mop[i].ok = up && !f[nth('ecs_mop', i + 1)] ? 1 : 0;
   }
-  for (let i = 0; i < ECS.z; i++) e.ccu[i].ok = up && !f['ecs_ccu' + (i + 1)] ? 1 : 0;
-  for (let i = 0; i < 4; i++) e.acu[i].ok = up && !f['ecs_acu' + (i + 1)] ? 1 : 0;
+  for (let i = 0; i < ECS.z; i++) e.ccu[i].ok = up && !f[nth('ecs_ccu', i + 1)] ? 1 : 0;
+  for (let i = 0; i < 4; i++) e.acu[i].ok = up && !f[nth('ecs_acu', i + 1)] ? 1 : 0;
   // the engine control unit in control: the hot stand-by takes over without interruption
   if (!e.ecu[e.act].ok && e.ecu[1 - e.act].ok) { e.act = 1 - e.act; log(`ME control system: engine control unit ${AB[1 - e.act]} failed - unit ${AB[e.act]} in control without interruption`, 'alarm'); }
   if (e.act !== e.pAct) { e.nCo++; e.pAct = e.act; }
@@ -95,7 +96,7 @@ export function stepEcs(s, dt, log) {
   e.alive = alive;
   // a failed cylinder control unit: its cylinder is cut out by the system, back in operation when the unit is replaced
   for (let i = 0; i < ECS.z; i++) {
-    const c = e.ccu[i], fail = up && !!f['ecs_ccu' + (i + 1)];
+    const c = e.ccu[i], fail = up && !!f[nth('ecs_ccu', i + 1)];
     if (fail) { if (!me.cyl[i].cut) { me.cyl[i].cut = 1; c.cut = 1; log(`ME control system: cylinder control unit ${i + 1} failed - cylinder ${i + 1} cut out`, 'alarm'); } }
     else if (c.cut && c.ok) { me.cyl[i].cut = 0; c.cut = 0; c.warm = ECS.warm; log(`ME control system: cylinder ${i + 1} back in operation`, 'info'); }
     if (c.warm > 0) c.warm = Math.max(0, c.warm - dt);                                            // the exhaust deviation alarm leaves it alone while it warms up

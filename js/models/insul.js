@@ -16,6 +16,7 @@
 //  switchboard, earth fault monitoring of both poles.
 import { clamp, lag } from '../core/util.js';
 import { MOTORS, FEEDERS, LIGHTING } from '../core/plant.js';
+import { faultedCircuit } from './shortcircuit.js';
 
 export const INS = {
   alarm: 0.5,                    // MOhm, alarm setting of the 450 V and 220 V insulation monitors
@@ -68,6 +69,7 @@ export function circuitTemp(s, id) {
 export function circuitR(s, id) {
   const C = CIRCUITS[id];
   const healthy = C.r40 * Math.pow(0.5, (circuitTemp(s, id) - 40) / 10);
+  if (faultedCircuit(s) === id) return 0.001;                                                     // burnt out by a short circuit (shortcircuit.js)
   const sev = s.f['ef_' + id] || 0;
   if (!sev) return healthy;
   const rf = 4 * (1 - sev) ** 3 + 0.001;

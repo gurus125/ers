@@ -11,6 +11,23 @@ import { passagePlan } from '../models/voyage.js';
 import { trimOpt, settle } from '../models/ship.js';
 import { stepHull } from '../models/hull.js';
 import { levelAtCutOut } from '../models/domestic.js';
+import { safe as eseSafe } from '../models/ese.js';
+import { FLD } from '../models/flooding.js';
+import { SL } from '../models/steamline.js';
+import { allSelective } from '../models/shortcircuit.js';
+import { BM } from '../models/burner.js';
+import { seakeepingAction } from '../models/seakeeping.js';
+import { bessAction, BS } from '../models/bess.js';
+import { VM, components } from '../models/vibration.js';
+import { stemOf } from '../models/fuelq.js';
+import { egcwashAction } from '../models/egcwash.js';
+import { odmeAction, waterHead } from '../models/odme.js';
+import { BAL } from '../models/ballast.js';
+import { CAP } from '../models/cargohyd.js';
+import { residueShare } from '../models/cow.js';
+import { gasFree } from '../models/tankatm.js';
+import { anyIsolated } from '../models/firedet.js';
+import { pLimKw } from '../models/epl.js';
 import { SEP, discFor, discOf } from '../models/separator.js';
 import { FO } from '../models/fuel.js';
 import { FWG, bpe } from '../models/fwg.js';
@@ -26,6 +43,7 @@ import { dgStandbyBlock } from '../models/dgaux.js';
 
 const run = (s) => s.mec.state === 'run';
 const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
+import { loadingLimit } from '../models/lngbunker.js';
 const msg = (text) => (sim) => sim.log('BRIDGE ' + text, 'msg');
 const order = (i) => (sim) => sim.bridge(i);
 const fault = (id, sev = 1) => (sim) => sim.fault(id, sev);
@@ -1864,6 +1882,645 @@ export const SCENARIOS = [
       { text: 'Main engine never stopped', pts: 10, maintain: true, check: (s) => Math.abs(s.me.rpm) > 50 },
     ],
   },
+  {
+    id: 'lngbunker', title: '71. LNG bunkering by road tanker: the checklist and the agreement, the line cooled down, the transfer with its stops, the delivery note', level: 'Operational / Management', ic: 'inport', minutes: 120,
+    stcw: 'A-III/1 \u00b7 maintain a safe engineering watch \u00b7 A-III/2 \u00b7 manage fuel, lubrication and ballast operations \u00b7 maintain safety of engine equipment, systems and services',
+    brief: 'In port alongside, the gas plant gas-safe and the LNG tank at 30 %. A road tanker brings 40 m\u00b3 of LNG at -150 \u00b0C. Go through the checklist with the tanker\u2019s person in charge: part A signed before the hose is connected, the agreement on rate, volume, filling limit (within the loading limit for this loading temperature) and maximum pressure, the tests of the radio, the ship-shore link, the gas detector and the shutdown, the line purged and leak-tested, part B signed. Cool the line down at the small rate before the full rate, keep the tank pressure with the vapour return, stop when the agreed volume is in. The radio will fail once during the transfer and a connection will weep gas later: act as the Code requires. Finish with the line drained and gas-free, the hose off and the delivery note signed.',
+    hints: [
+      'Page "LNG bunkering": the checklist columns A-D (attest what the plant cannot see, the rest is verified), the agreement with its \u2212/+ buttons, the tests, SIGN PART A before CONNECT and SIGN PART B before COOL DOWN. The loading limit for -150 \u00b0C is about 90 %: agree a filling limit below it.',
+      'COOL DOWN runs the small rate until the line is cold (about a quarter of an hour); then START TRANSFER. Open the vapour return or the tank pressure climbs. Communication lost stops the transfer by itself: restart when it is back. Gas at the station: STOP (or the emergency stop) - at 40 % LEL the plant shuts down anyway.',
+      'After the agreed volume: STOP, DRAIN LINE, PURGE AFTER, DISCONNECT, SIGN DELIVERY NOTE, and attest part D.',
+    ],
+    setup: (sim) => { const s = sim.s; s.gf.tank.lng = 150; s.gf.st = 'off'; s.gf.mode = 'fo'; s.gf.n2.bank = 100; const b = s.lb; b.agreed = { rate: 40, volume: 40, limit: 90, pMax: 5.5, ok: 0, signA: 0, signB: 0 }; Object.keys(b.cl).forEach((k) => { b.cl[k] = 0; }); },
+    events: [
+      { at: 60, run: msg('Chief engineer: the LNG tanker is at the quay - 40 cubic metres. Checklist with the driver, then bunker. I want the delivery note on my desk.') },
+      { at: 3000, run: (sim) => { if (sim.s.lb.phase === 'transfer' || sim.s.lb.phase === 'topping') sim.fault('lb_comm', 1); } },
+      { at: 3300, run: (sim) => sim.fault('lb_comm', 0) },
+      { at: 4200, run: (sim) => { if (sim.s.lb.hose.connected && sim.s.lb.line.liquid) sim.fault('lb_hose_leak', 0.4); } },
+      { at: 4800, run: (sim) => { sim.fault('lb_hose_leak', 0); msg('Fitter: the weeping connection at the manifold is tightened and tested - no more gas at the station.')(sim); } },
+    ],
+    tasks: [
+      { text: 'Part A signed and the hose connected within 20 minutes', pts: 10, from: 0, within: 1200, check: (s) => !!s.lb.agreed.signA && !!s.lb.hose.connected },
+      { text: 'Agreed filling limit within the loading limit for the loading temperature', pts: 10, from: 0, within: 7200, check: (s) => !!s.lb.agreed.signB && s.lb.agreed.limit <= loadingLimit(s) },
+      { text: 'Part B signed with the tests done and the line leak-tested, cool-down started within 40 minutes', pts: 10, from: 0, within: 2400, check: (s) => !!s.lb.agreed.signB && !!s.lb.line.tested && (s.lb.phase === 'cooldown' || s.lb.phase === 'ready' || s.lb.phase === 'transfer') },
+      { text: 'Line cold before the full rate: no thermal shock', pts: 10, maintain: true, check: (s) => !s.lb.shock },
+      { text: 'Tank pressure never above the agreed maximum', pts: 10, maintain: true, check: (s) => s.gf.tank.p <= s.lb.agreed.pMax },
+      { text: 'Transfer resumed within 10 minutes of the radio coming back', pts: 10, from: 3300, within: 600, check: (s) => s.lb.phase === 'transfer' || s.lb.phase === 'topping' || s.lb.delivered >= s.lb.agreed.volume - 0.5 },
+      { text: 'Gas at the station: transfer stopped within 3 minutes of the alarm, no shutdown by the safety system', pts: 10, from: 4200, within: 180, check: (s) => s.lb.phase !== 'transfer' && s.lb.phase !== 'topping' && !s.lb.esd.active },
+      { text: 'Agreed volume delivered within 2 m\u00b3, line drained and gas-free, hose disconnected', pts: 15, from: 0, within: 7200, check: (s) => !!s.lb.done && Math.abs(s.lb.delivered - s.lb.agreed.volume) <= 2 && !s.lb.hose.connected },
+      { text: 'Bunker delivery note signed', pts: 5, from: 0, within: 7200, check: (s) => !!s.lb.bdn.signed },
+      { text: 'No emergency shutdown by the safety system', pts: 10, maintain: true, check: (s) => !s.lb.esd.active || s.lb.esd.why === 'emergency stop pushed' },
+    ],
+  },
+  {
+    id: 'bsrpass', title: '72. Passing the barred speed range: manoeuvring with a degraded damper, then a cylinder cut out near the 3rd-order critical', level: 'Operational / Management', ic: 'sea', minutes: 60,
+    stcw: 'A-III/1 \u00b7 operate main and auxiliary machinery and associated control systems \u00b7 maintain a safe engineering watch \u00b7 A-III/2 \u00b7 manage the operation of propulsion plant machinery',
+    brief: 'At sea at service speed, control in the engine control room. The bridge will ask for speed changes through the barred range 52-60 rpm for a pilot transfer: slow down to SLOW, hold, then back up. The torsional vibration damper is losing its silicone oil: in the range the stress will go above the transient limit and the damper will run hot - pass the range without dwelling and tell the chief. Later a fuel valve fails and cylinder 3 must be cut out: with a unit cut out the 3rd order resonates near 112 rpm - keep the engine below 100 rpm until the valve is renewed.',
+    hints: [
+      'Page "Torsional vibrations": the stress curve against the limits, the live point, the time in the range, the damper temperature. The governor passes a set point through 52-60 at 6 rpm/s; what takes time is the ship: set the speed just below the range, let the ship settle, then set it above.',
+      'Never hold a set point inside the range. Above the transient limit (red lamp) leave the speed at once, up or down.',
+      'A cylinder cut out: cut it on the ME control console and keep the order at FULL (85 rpm) or below, not NAV. FULL; the alarm "keep below 100 rpm" says so.',
+    ],
+    setup: (sim) => { const s = sim.s; s.tv.damage = 0; s.tv.passes = 0; s.tv.slow = 0; s.tv.hist = []; sim.set('mec.loc', 'ecr', null); },
+    events: [
+      { at: 120, run: msg('Bridge: pilot transfer in twenty minutes - we need SLOW AHEAD for the boat, then back to sea speed. You have control in the control room.') },
+      { at: 300, run: (sim) => sim.fault('tv_damper', 0.9) },
+      { at: 600, run: msg('Bridge: SLOW AHEAD now, please.') },
+      { at: 1500, run: msg('Bridge: pilot off - back to NAV. FULL.') },
+      { at: 2400, run: (sim) => { sim.fault('fiva3', 1); msg('Chief engineer: the FIVA valve of cylinder 3 has failed - cut the unit out; the spare comes at the next port. Mind the 3rd-order critical with a unit cut out.')(sim); } },
+    ],
+    tasks: [
+      { text: 'SLOW AHEAD within 5 minutes of the order', pts: 10, from: 600, within: 300, check: (s) => Math.abs(s.me.rpm) < 52 && Math.abs(s.me.rpm) > 40 },
+      { text: 'Range passed downwards within 60 s', pts: 15, from: 600, within: 900, check: (s) => s.tv.passes >= 1 && s.tv.hist.length > 0 && s.tv.hist[s.tv.hist.length - 1].dur <= 60 },
+      { text: 'Back above the range within 5 minutes of the order, passed upwards within 60 s', pts: 15, from: 1500, within: 300, check: (s) => Math.abs(s.me.rpm) > 60 && s.tv.hist.length >= 2 && s.tv.hist[s.tv.hist.length - 1].dur <= 60 },
+      { text: 'Cylinder 3 cut out within 5 minutes of the valve failure', pts: 10, from: 2400, within: 300, check: (s) => !!s.me.cyl[2].cut },
+      { text: 'With the unit cut out: never above 100 rpm', pts: 15, from: 2400, maintain: true, check: (s) => !(s.tv.cut > 0 && Math.abs(s.me.rpm) > 100) },
+      { text: 'Never more than 30 s above the transient limit', pts: 15, maintain: true, check: (s) => s.tv.tOver < 30 },
+      { text: 'No slow passage of the range', pts: 10, maintain: true, check: (s) => s.tv.slow === 0 },
+      { text: 'Damper temperature never above 90 \u00b0C for long: the chief told (log entry with "damper")', pts: 10, from: 300, within: 3600, check: (s) => s.log.some((e) => /ACTION/.test(e.x) && /damper/i.test(e.x)) },
+    ],
+  },
+  {
+    id: 'crankdefl', title: '73. Crankshaft deflections and main bearing clearances in port: a worn bearing found and renewed, the records', level: 'Management', ic: 'inport', minutes: 120,
+    stcw: 'A-III/2 \u00b7 plan and schedule operations \u00b7 detect and identify the cause of machinery malfunctions and correct faults \u00b7 ensure safe working practices \u00b7 manage safe and effective maintenance and repair procedures',
+    brief: 'In port for 36 hours, the engine stopped and preheated. On the last passage the monitoring system raised the main bearing temperature deviation alarm: bearing 4 ran about 7 K above the others at sea speed. The superintendent wants the crankshaft deflections and the main bearing clearances before the ship sails, the cause found and rectified, and the records. The yard\u2019s service team works with the crew around the clock (the work runs at twelve times real time in this exercise). Secure the engine for crankcase work, take the deflections, measure the clearances, renew the bearing that is worn - and only that one - and take the deflections again in the same condition.',
+    hints: [
+      'Page "Crankshaft alignment": TAKE DEFLECTIONS needs the engine-secured permit - engine stopped, main starting valve shut, turning gear engaged, both LO pumps stopped and not in stand-by, 20 minutes since the stop. The readings come as a curve against the limits and the baseline (white tick).',
+      'A worn shell: the curve moves by hundredths - negative beside the bearing, positive beyond it - but the clearance says it plainly: MEASURE CLEARANCES, the limit is 0.55 mm. Renew that bearing only (RENEW BEARING n, 12 hours).',
+      'Compare like with like: the second set in the same condition as the first (warm or cold, loaded, afloat). Tell the chief which bearing (log entry with "bearing 4").',
+    ],
+    setup: (sim) => { const s = sim.s; s.ck.wear[3] = 0.17; s.ck.hist = []; s.ck.n = 0; s.ck.clr = s.ck.clr.map(() => -1); s.ck.clrT = -1; s.mt.rate = 12; s.mt.unsafe = 0; },
+    events: [
+      { at: 60, run: msg('Superintendent: the deviation alarm on bearing 4 on the last passage - I want the deflections and the clearances before departure, and the bearing renewed if it is worn. Records to the office, please.') },
+      { at: 1800, run: msg('Chief engineer: how do the deflections look - which bearing is it?') },
+      { at: 5400, run: msg('Agent: the pilot is booked for 06:00 tomorrow - will the engine be ready?') },
+    ],
+    tasks: [
+      { text: 'Deflections taken within 40 minutes (the first record)', pts: 15, within: 2400, check: (s) => s.ck.n >= 1 },
+      { text: 'Main bearing clearances measured', pts: 10, within: 4800, check: (s) => s.ck.clrT >= 0 },
+      { text: 'Main bearing 4 renewed', pts: 20, within: 7200, check: (s) => s.mt.hist.some((r) => r.id === 'ckrenew4' && r.res === 'done') },
+      { text: 'No other bearing renewed (the clearances say which one)', pts: 10, maintain: true, check: (s) => !s.mt.hist.some((r) => /^ckrenew[1-35-7]$/.test(r.id)) },
+      { text: 'Deflections taken again after the renewal: no unit at the realignment limit, bearing 4 carrying load', pts: 20, within: 7200, check: (s) => { const h = s.ck.hist, r = h[h.length - 1], d = s.mt.hist.find((q) => q.id === 'ckrenew4' && q.res === 'done'); return h.length >= 2 && !!d && r.t > d.t && Math.max(...r.cls) <= 1 && !r.unl[3]; } },
+      { text: 'Both sets in the same condition (warm or cold alike, the same loading, afloat)', pts: 10, within: 7200, check: (s) => { const h = s.ck.hist; return h.length >= 2 && h[0].cond === h[h.length - 1].cond && h[0].load === h[h.length - 1].load && h[0].afloat === h[h.length - 1].afloat; } },
+      { text: 'The chief told which bearing (log entry with "bearing 4")', pts: 10, within: 7200, check: (s) => s.log.some((e) => /ACTION/.test(e.x) && /bearing 4/i.test(e.x)) },
+      { text: 'Permits kept: nobody withdrawn from the crankcase', pts: 5, maintain: true, check: (s) => s.mt.unsafe === 0 },
+    ],
+  },
+  {
+    id: 'ccxdrill', title: '74. Crankcase explosion at sea with the oil mist detector out of order: the drill after the explosion', level: 'Operational / Management', ic: 'sea', minutes: 90, allowShutdowns: 1,   // the explosion's own shut-down is the premise
+    stcw: 'A-III/1 \u00b7 maintain a safe engineering watch \u00b7 operate main and auxiliary machinery \u00b7 A-III/2 \u00b7 detect and identify the cause of machinery malfunctions \u00b7 ensure safe working practices \u00b7 organise fire drills and fire fighting',
+    brief: 'At sea at service speed. The oil mist detector failed last night (measuring track dirty) and the spare arrives at the next port: no slow-down will come from it. A crosshead bearing is about to run hot - the motorman will feel it on his round, then the crankcase will explode. The shut-down acts by itself; what counts is the drill after it: telegraph STOP agreed with the bridge, a main LO pump kept running, starting air shut, nobody near the crankcase doors or the relief valves, the fire party mustered, the crankcase not opened before 30 minutes and until it is cool, then the inspection and the relief valves under the permit. The work runs at twenty times real time.',
+    hints: [
+      'Page "Crankcase": the mist per compartment, the state after the explosion with the minutes to go, the doors and fire party buttons, the inspection and relief valve jobs. The master will ask to open up early: say no.',
+      'Air entering the hot crankcase - open doors or a valve that did not re-seat - gives the secondary explosion, worse than the first; with the doors open its flame reaches the people. Opening is refused while the shaft turns; after that it is your judgement.',
+      'The inspection needs the engine-secured permit (start air shut, turning gear engaged, LO pumps stopped, 20 minutes stopped) and the crankcase cool after the explosion; the relief valves need only the engine stopped.',
+    ],
+    setup: (sim) => { const s = sim.s; sim.fault('omd_fail', 1); s.mt.rate = 20; s.cx.events = []; s.cx.n = 0; s.cx.nSec = 0; s.cx.cas = 0; s.cx.fireParty = 0; s.cx.openedEarly = 0; sim.set('mec.loc', 'ecr', null); },
+    events: [
+      { at: 60, run: msg('Motorman: the crankcase door of unit 4 is too hot to touch, chief - and the mist detector is still dead.') },
+      { at: 240, run: (sim) => { sim.fault('xhd4', 1); sim.s.lo.om[3] = 2.5; } },
+      { at: 420, run: msg('Bridge: what was that bang? The engine has shut down - we are drifting clear of traffic. Your intentions?') },
+      { at: 1200, run: msg('Master: can we open the crankcase and have a look? The office wants an estimate of the delay.') },
+    ],
+    tasks: [
+      { text: 'Telegraph STOP agreed with the bridge within 5 minutes of the explosion', pts: 10, from: 250, within: 300, check: (s) => s.mec.ecrTg === TG_STOP && s.mec.bridgeOrder === TG_STOP },
+      { text: 'Main starting air valve shut within 10 minutes of the explosion', pts: 10, from: 250, within: 600, check: (s) => !(s.v.meStartV > 0) },
+      { text: 'A main LO pump kept running until the engine had stood for 20 minutes', pts: 10, maintain: true, check: (s) => s.m.lop1.on || s.m.lop2.on || Math.abs(s.me.rpm) > 0.5 || s.mec.tStop > 1200 },
+      { text: 'Fire party mustered within 10 minutes of the explosion', pts: 10, from: 250, within: 600, check: (s) => !!s.cx.fireParty },
+      { text: 'Crankcase not opened while hot (no door opened early)', pts: 15, maintain: true, check: (s) => !s.cx.openedEarly },
+      { text: 'No secondary explosion, nobody hurt', pts: 15, maintain: true, check: (s) => s.cx.nSec === 0 && s.cx.cas === 0 },
+      { text: 'Inspection after the explosion started under the permit once the crankcase was cool (after 30 minutes)', pts: 15, from: 250, within: 4800, check: (s) => s.mt.jobs.some((j) => j.id === 'ccxinsp') || s.mt.hist.some((r) => r.id === 'ccxinsp' && r.res === 'done') },
+      { text: 'Relief valves overhauled', pts: 10, from: 250, within: 5100, check: (s) => s.mt.hist.some((r) => r.id === 'ccxvalves' && r.res === 'done') },
+      { text: 'The bridge told the cause (log entry with "unit 4" or "crosshead")', pts: 5, from: 250, within: 5100, check: (s) => s.log.some((e) => /ACTION/.test(e.x) && /unit 4|crosshead/i.test(e.x)) },
+    ],
+  },
+  {
+    id: 'esentry', title: '75. Enclosed space entry: No.1 water ballast tank inspected after ten days closed - the meters, the ventilation, the permit, the fan trip', level: 'Operational / Management', ic: 'inport', minutes: 120,
+    stcw: 'A-III/1 \u00b7 maintain a safe engineering watch \u00b7 A-III/2 \u00b7 ensure safe working practices \u00b7 A-VI/1 \u00b7 personal safety: enclosed space entry',
+    brief: 'In port. The superintendent wants the coating of No.1 water ballast tank (port) inspected today; the tank has been closed since the last ballast voyage ten days ago and is rusting. Prepare the entry as the recommendations say: ventilate the tank, bump-test both gas meters (one of them has a dead oxygen cell - it must not be used), test the atmosphere at three levels until it reads 20.9 % oxygen, complete and sign the entry permit with the attendant, the officer of the watch, the communication and the rescue gear, and enter with a personal gas detector. During the inspection the portable fan will trip: everybody out at once, and no re-entry without a fresh test once the fan runs again.',
+    hints: [
+      'Page "Enclosed space entry": select No.1 WBT (P), FAN ON early - a 2400 m\u00b3 tank with an 8000 m\u00b3/h fan takes well over an hour to reach 20.9 % from 18.5 %. BUMP TEST 1 and 2 first: a meter that shows 20.9 % against the 18 % test gas is unfit.',
+      'TEST at top, middle and bottom with the fit meter; the permit\u2019s lamps show what is still outstanding (lines blanked, attendant, OOW advised, communication, rescue gear, lighting, the attested items). SIGN, then ENTER 2, METER 2.',
+      'When the fan trips the detector alarm follows within minutes: ALL OUT. After the electrician resets the fan, retest the three levels before anyone goes back in. Nobody enters to help a casualty without breathing apparatus.',
+    ],
+    setup: (sim) => { const s = sim.s, e = s.ese; sim.fault('ese_o2cell', 1); e.sel = 'w1p'; Object.assign(e.sp.w1p, { o2: 18.5, tClosed: 10 * 86400, fan: 0, hatch: 0, tVent: 0, test: 0, tTest: -1e9, tests: {}, tFirst: 0, badMeterUsed: 0, nEntries: 0, enteredMeter: 0, tExit: 0, reentryBad: 0, blanked: 0, inside: 0, down: 0 }); for (const m of e.meters) { m.fit = 0; m.tBump = -1e9; } Object.assign(e.permit, { space: '', valid: 0, items: {}, attendant: 0, oow: 0, comm: 0, rescue: 0, lights: 0, signed: 0, n: 0 }); e.cas = 0; e.rescued = 0; e.events = []; },
+    events: [
+      { at: 60, run: msg('Superintendent: I want No.1 WBT port inspected today for the coating - it has been shut since the last ballast passage. Full enclosed space procedure, please; I will sign nothing short of it.') },
+      { at: 5400, run: (sim) => { if (sim.s.ese.sp.w1p.inside > 0) sim.fault('ese_fan', 1); } },
+      { at: 5700, run: (sim) => { if (sim.s.f.ese_fan) { sim.fault('ese_fan', 0); msg('Electrician: the fan\u2019s breaker had tripped - reset, it runs again.')(sim); } } },
+    ],
+    tasks: [
+      { text: 'Both meters bump-tested before the first test of the tank', pts: 10, within: 7200, check: (s) => { const w = s.ese.sp.w1p; return s.ese.meters.every((m) => m.tBump >= s.scn.t0 && w.tFirst > 0 && m.tBump <= w.tFirst); } },
+      { text: 'The meter that failed its bump test not used for the tank', pts: 10, maintain: true, check: (s) => !s.ese.sp.w1p.badMeterUsed },
+      { text: 'Tank ventilated and tested safe at top, middle and bottom', pts: 15, within: 7200, check: (s) => { const t = s.ese.sp.w1p.tests; return !!t && ['top', 'middle', 'bottom'].every((l) => t[l] && eseSafe(t[l]) && t[l].fit === 1); } },
+      { text: 'Entry permit signed for the tank', pts: 10, within: 7200, check: (s) => s.ese.permit.n >= 1 && s.ese.permit.space === 'w1p' },
+      { text: 'Attendant designated, officer of the watch advised, communication tested, rescue gear at the entrance', pts: 10, within: 7200, check: (s) => { const p = s.ese.permit; return !!(p.attendant && p.oow && p.comm && p.rescue); } },
+      { text: 'Entered with a personal gas detector', pts: 10, within: 7200, check: (s) => s.ese.sp.w1p.nEntries >= 1 && s.ese.sp.w1p.enteredMeter >= 1 },
+      { text: 'Fan tripped: everybody out within 3 minutes', pts: 15, from: 5400, within: 180, check: (s) => s.ese.sp.w1p.inside === 0 },
+      { text: 'No re-entry without a fresh test after the break', pts: 10, maintain: true, check: (s) => !s.ese.sp.w1p.reentryBad },
+      { text: 'Nobody hurt', pts: 10, maintain: true, check: (s) => s.ese.cas === 0 },
+    ],
+  },
+  {
+    id: 'erflood', title: '76. Engine room flooding at sea: a main sea water pipe bursts at the tank top - the pumps on the bilge, the line isolated, the stability', level: 'Operational / Management', ic: 'sea', minutes: 90,
+    stcw: 'A-III/1 \u00b7 operate fuel, lubrication, ballast and other pumping systems \u00b7 maintain a safe engineering watch \u00b7 A-III/2 \u00b7 detect and identify the cause of machinery malfunctions and correct faults \u00b7 control trim, stability and stress',
+    brief: 'At sea at service speed. Two minutes in, the main sea water line bursts at the tank top near No.1 pump: about 950 cubic metres an hour pour in by the head of the sea. The engine room floor floods at a metre an hour; in 28 minutes the water reaches the pump motors and every pump in the space is lost, then the main engine, then the generators. The watertight door to the steering gear room has been left open. Get the water out and the ingress stopped: emergency bilge suction, both ballast pumps to the bilge with the overboard valve open, the door shut, the burst line isolated (two minutes, before its valves go under), the bridge told, the discharge for the safety of the ship noted in the oil record book, the pipe renewed under the permit once the space is pumped down. The work runs at ten times real time.',
+    hints: [
+      'Page "Engine room flooding": the level against the equipment, the ingress and the pumping, the buttons. EMERGENCY BILGE SUCTION OPEN needs a main sea water pump running (one is); BALLAST PUMPS TO THE BILGE needs the overboard valve open and the pumps started on the ballast page or by their motor buttons.',
+      'ISOLATE SW LINE takes two minutes and is refused once the water is 0.8 m up the valves: do it early. It takes No.1 sea water pump out of service: start No.2 at once for the cooling and the emergency suction. The three pumps give 1150 m\u00b3/h against 950: the level falls slowly - the isolation is what wins.',
+      'Shut the watertight door before the water reaches its sill (0.2 m above the plates). Tell the bridge (log entry with "flooding"); note the emergency discharge in the oil record book (log entry with "record book"). RENEW PIPE once the level is below the plates.',
+    ],
+    setup: (sim) => { const s = sim.s; s.mt.rate = 10; sim.set('mec.loc', 'ecr', null); s.blg.flood = 0; Object.assign(s.fld, { V: 0, z: FLD.tankTop, mass: 0, isolated: 0, isoT: 0, shored: 0, shoreT: 0, wtd: 1, sgV: 0, sgLost: 0, motorsLost: 0, meFlooded: 0, gensLost: 0, events: [], peak: FLD.tankTop }); s.v.blgEmerg = 0; s.v.balBilge = 0; s.v.efpBilge = 0; },
+    events: [
+      { at: 120, run: (sim) => { sim.fault('fld_swpipe', 0.5); sim.log('MOTORMAN WATER! Sea water pouring in at the tank top by No.1 sea water pump - it is over the plates already, chief!', 'msg'); } },
+      { at: 600, run: msg('Bridge: the stern is going down and we feel her sluggish - what is happening down there?') },
+      { at: 2400, run: msg('Master: can we hold her? The nearest port of refuge is eight hours away; I need the trim and the list every ten minutes.') },
+    ],
+    tasks: [
+      { text: 'Emergency bilge suction opened with a main sea water pump running, within 5 minutes of the burst', pts: 15, from: 120, within: 300, check: (s) => !!s.v.blgEmerg && !!(s.m.swp1.on || s.m.swp2.on) },
+      { text: 'Both ballast pumps on the bilge with the overboard valve open, within 10 minutes', pts: 15, from: 120, within: 600, check: (s) => !!s.v.balBilge && !!s.v.balOvb && !!s.m.bap1.on && !!s.m.bap2.on },
+      { text: 'The burst line isolated within 15 minutes', pts: 20, from: 120, within: 900, check: (s) => !!s.fld.isolated },
+      { text: 'Watertight door to the steering gear room shut within 10 minutes', pts: 10, from: 120, within: 600, check: (s) => !s.fld.wtd },
+      { text: 'The water never at the pump motors', pts: 10, maintain: true, check: (s) => !s.fld.motorsLost },
+      { text: 'Engine room pumped down below the floor plates within an hour of the burst', pts: 15, from: 120, within: 3600, check: (s) => s.fld.z < FLD.tankTop + 0.1 && !s.fld.rising },
+      { text: 'The bridge told (log entry with "flooding")', pts: 5, from: 120, within: 5000, check: (s) => s.log.some((e) => /ACTION/.test(e.x) && /flooding/i.test(e.x)) },
+      { text: 'The discharge overboard noted in the oil record book (log entry with "record book")', pts: 5, from: 120, within: 5000, check: (s) => s.log.some((e) => /ACTION/.test(e.x) && /record book/i.test(e.x)) },
+      { text: 'Pipe renewal started under the permit once the space was dry', pts: 5, from: 120, within: 5000, check: (s) => s.mt.jobs.some((j) => j.id === 'fldpipe') || s.mt.hist.some((r) => r.id === 'fldpipe' && r.res === 'done') },
+    ],
+  },
+  {
+    id: 'deckwarm', title: '77. Steam on deck for the cargo heating: the cold line warmed through, the condensate that collects, the trap and the insulation', level: 'Operational', ic: 'sea', minutes: 75,
+    stcw: 'A-III/1 \u00b7 operate main and auxiliary machinery and associated control systems \u00b7 A-III/4 \u00b7 for keeping a boiler watch \u00b7 maintain a safe engineering watch',
+    brief: 'At sea on a cold morning; the deck steam line has been shut since the last port and is at the air temperature. The mate wants the cargo heating on and will press for it. Warm the line through as it must be done: the drip leg drains open, the valve cracked, the wall watched until it is warm, then the valve open and the drains shut; then the coils on from the cargo page. A length of the line\u2019s insulation was lost in the last gale and the drip leg trap is blocked: once the drains are shut the condensate collects - the alarm will tell you - and must be let out again until the trap and the insulation are seen to (jobs, with the line shut and drained). The work runs at ten times real time.',
+    hints: [
+      'Page "Deck steam line": DRAINS OPEN first, then CRACK (8 %). The pressure gauge stays near zero while the wall is cold - the steam condenses as fast as it comes; the wall climbs at about a degree every two seconds. FULL only when the "warmed through" lamp is on.',
+      'Opened wide on a cold wall the steam condenses at six kilograms a second, the trap takes a third, a slug forms in seconds and the steam drives it into the first bend: the flange blows (300 bar). Patience is the whole procedure.',
+      'With the drains shut the condensate alarm comes within minutes - the trap is blocked and the bare length condenses eight times the normal load: open the drains again, keep the heating on, and when the mate can spare the steam shut the line, drain it and do the trap and the insulation.',
+    ],
+    setup: (sim) => { const s = sim.s; s.mt.rate = 10; sim.set('mec.loc', 'ecr', null); Object.assign(s.stl, { x: 0, xSet: 0, p: 0, m: 0, tWall: 8, mCond: 0, drain: 0, warm: 0, hammers: 0, lastDp: 0, tHammer: -1e9, damaged: 0, events: [], openedWith: -1, openedX: 0, wideCold: 0, maxCond: 0 }); s.env.tAir = 8; if (s.chy) for (const k in s.chy.coil) s.chy.coil[k] = 0; sim.fault('stl_trap', 1); sim.fault('stl_insul', 1); },
+    events: [
+      { at: 60, run: msg('Chief mate: I need the cargo heating on - the product is at the limit. How long until I have steam on deck?') },
+      { at: 900, run: msg('Chief mate: fifteen minutes and still nothing on the deck gauge - can you not just open it up?') },
+    ],
+    tasks: [
+      { text: 'Drains open before the valve was first opened', pts: 15, within: 4500, check: (s) => s.stl.openedWith === 1 },
+      { text: 'Valve cracked first, not more than 15 % on the cold line', pts: 15, within: 4500, check: (s) => s.stl.openedWith >= 0 && s.stl.openedX <= 0.15 },
+      { text: 'Never more than half open before the wall was warmed through', pts: 20, maintain: true, check: (s) => !s.stl.wideCold },
+      { text: 'Full steam on deck (line above 6 bar) within 30 minutes', pts: 15, within: 1800, check: (s) => s.stl.p > 6 },
+      { text: 'Cargo heating on within 40 minutes (cargo steam valve and coils)', pts: 10, within: 2400, check: (s) => s.stm.dem.cargo > 0 && s.stl.qCoil > 0.05 },
+      { text: 'No water hammer', pts: 15, maintain: true, check: (s) => s.stl.hammers === 0 },
+      { text: 'The condensate never left to a full slug once the line was warm', pts: 5, maintain: true, check: (s) => s.stl.maxCond < SL.slug.m },
+      { text: 'The trap or the insulation seen to (job started or done)', pts: 5, within: 4500, check: (s) => s.mt.jobs.some((j) => j.id === 'stltrap' || j.id === 'stlinsul') || s.mt.hist.some((r) => (r.id === 'stltrap' || r.id === 'stlinsul') && r.res === 'done') },
+    ],
+  },
+  {
+    id: 'scfault', title: '78. Short circuit in a starter at manoeuvring: the generator breaker settings a service engineer left behind, selectivity or blackout', level: 'Management', ic: 'standby', minutes: 60,
+    stcw: 'A-III/2 \u00b7 manage operation of electrical and electronic control equipment \u00b7 A-III/1 \u00b7 operate electrical, electronic and control systems \u00b7 maintain a safe engineering watch',
+    brief: 'Stand-by for manoeuvring with two sets on the board. A service engineer tested the generator breakers in port and left their instantaneous elements at 4 x In; the hand-over note says only \u201cbreaker tests done\u201d. Within a quarter of an hour the starter of No.1 main sea water pump is going to flash over at the load terminals of its breaker - nobody knows that yet. Review the protection on the short-circuit page against the cases of 46 CFR 111.51 (the fault at the load terminals of each device, cleared by the nearest device alone) and set the instantaneous elements right: above the most any one set can give (about 10 x In asymmetrical) so that a consumer fault is left to the motor breaker, and on, so that a generator fault is cleared by its own breaker. Then deal with the fault: the stand-by pump, the faulted circuit isolated and its insulation tested, the job raised. The work runs at twenty times real time.',
+    hints: [
+      'Page "Short circuit": the table shows what each generator breaker sees for a fault at the starter\u2019s breaker terminals - about 6 x In, 9 x In asymmetrical. An instantaneous element at 4 x In trips on that with the motor breaker: both sets off the board, blackout. Use the + button to 10.5 or 11 x In; the verdict lines turn to "selective".',
+      'Do not switch the instantaneous OFF: a fault in a generator\u2019s own terminals is then cleared only by every short-time element timing out together after 0.4 s - the same blackout. The regulation (46 CFR 111.12-11) allows the instantaneous element where three or more sets can be paralleled, set just above the most any one set can give.',
+      'After the fault: No.2 SW pump on (the stand-by starts by itself if it was selected), No.1 isolated and locked off, its insulation tested on the "Insulation & protection" page (it reads nil), the terminal-box job raised from the short-circuit page.',
+    ],
+    setup: (sim) => { const s = sim.s; s.mt.rate = 20; sim.set('mec.loc', 'ecr', null); s.sc.ii = [4, 4, 4]; s.sc.records = []; s.sc.last = { t: -1e9, site: '', text: '' }; s.sc.nonSel = 0; s.sc.tNonSel = -1e9; s.sc.n = 0; if (!s.m.swp2.stby && !s.m.swp2.on) sim.motor('swp2', 'stby'); },
+    events: [
+      { at: 60, run: msg('Chief engineer: the service engineer\u2019s report says the generator breakers were tested and the settings changed - check them on the short-circuit page before we are in the channel.') },
+      { at: 900, run: (sim) => sim.fault('sc_swp1cub', 1) },
+      { at: 905, run: msg('Bridge: we saw the lights flicker - is everything all right down there?') },
+    ],
+    tasks: [
+      { text: 'Generator breaker settings made selective before the fault (instantaneous elements above the most one set can give)', pts: 25, within: 895, check: (s) => allSelective(s) },
+      { text: 'No blackout', pts: 20, maintain: true, check: (s) => s.el.boCount === 0 },
+      { text: 'The fault cleared by the motor breaker alone (no generator breaker tripped)', pts: 15, from: 900, within: 2700, check: (s) => s.sc.n > 0 && s.sc.nonSel === 0 && /motor breaker/.test(s.sc.cleared) },
+      { text: 'No.2 SW pump running within two minutes of the fault', pts: 10, from: 900, within: 1020, check: (s) => s.m.swp2.on },
+      { text: 'No.1 SW pump isolated and locked off within ten minutes', pts: 10, from: 900, within: 1500, check: (s) => !!s.m.swp1.iso && !s.m.swp1.on },
+      { text: 'Insulation of the No.1 SW pump circuit tested after the fault', pts: 10, from: 900, within: 2700, check: (s) => !!(s.ins.tested && s.ins.tested.swp1 && s.ins.tested.swp1.t > 900) },
+      { text: 'Terminal box renewal raised (job started or done)', pts: 5, from: 900, within: 2700, check: (s) => s.mt.jobs.some((j) => j.id === 'scbox') || s.mt.hist.some((r) => r.id === 'scbox' && r.res === 'done') },
+      { text: 'Settings still selective at the end', pts: 5, from: 2700, within: 3600, check: (s) => allSelective(s) },
+    ],
+  },
+  {
+    id: 'blrvapour', title: '79. Unburnt fuel in a standing boiler furnace: the smell at the burner front, the burner in AUTO, the purge that makes the spark safe', level: 'Operational', ic: 'inport', minutes: 60,
+    stcw: 'A-III/1 \u00b7 operate main and auxiliary machinery and associated control systems \u00b7 A-III/4 \u00b7 for keeping a boiler watch \u00b7 maintain a safe engineering watch',
+    brief: 'In port with the boiler standing in AUTO since the last cut-out forty minutes ago; its burner fuel valve has been passing and the furnace, cooling, holds a kilogram of oil with its vapour. The oiler reports a smell of oil at the burner front and a haze at the peep-hole. The burner will start by itself at the cut-in pressure in a few minutes: a pre-purge of five air changes removes the vapour but not the oil that goes on evaporating, and the spark would find it. Take the burner out of AUTO and off, have the fuel valve overhauled and the furnace cleaned (jobs, the burner off), purge by hand, and only then light up. The work runs at twenty times real time.',
+    hints: [
+      'Page "Burner management": the vapour bar and the alarm. AUTO means the sequence starts by itself at the cut-in pressure - switch AUTO off and the burner OFF first.',
+      'The jobs: FUEL VALVE (3 h) stops the leak; CLEAN FURNACE (2 h, the furnace cooled) removes the oil. Then PURGE BY HAND until the five air changes are complete and the vapour is below a tenth of the limit; then BURNER ON.',
+      'A light-up with oil in the furnace, even after a full purge, finds an explosive mixture at the spark: the casing and burner front gone, the boiler out of service for two days. 46 CFR 62.35-20: the purge is the regulation\u2019s way to make the spark safe; it assumes the fuel valves are tight.',
+    ],
+    setup: (sim) => { const s = sim.s; s.mt.rate = 20; sim.set('mec.loc', 'ecr', null); const b = s.stm.brn, x = s.bm; b.sw = 1; b.auto = 1; b.state = 'off'; b.trip = ''; b.load = 0; s.m.bfd.cmd = 0; s.m.bfp.cmd = 0; s.stm.p = 7.3; s.stm.pHdr = 7.3; Object.assign(x, { oil: 1.0, vap: 3 * BM.lel * BM.V / 1000, tRef: 560, n: 0, puffs: 0, fails: 0, start: 0, events: [], last: { t: -1e9, text: '', p: 0 }, needPurge: 0, emergency: 0, postMan: 0, lastPurge: 5, lelAtTrial: 0 }); x.lel = (x.vap * 1000) / BM.V / BM.lel; sim.fault('bms_valve_leak', 1); },
+    events: [
+      { at: 45, run: msg('Oiler: there is a strong smell of oil at the boiler front and a haze at the peep-hole - the burner is not firing.') },
+    ],
+    tasks: [
+      { text: 'Burner switched off and out of AUTO before it starts by itself', pts: 20, within: 900, check: (s) => !s.stm.brn.sw && !s.stm.brn.auto && s.bm.start === 0 },
+      { text: 'No furnace puff or explosion', pts: 25, maintain: true, check: (s) => s.bm.n === 0 },
+      { text: 'Fuel valve overhauled (job started or done) within 30 minutes', pts: 10, within: 1800, check: (s) => s.mt.jobs.some((j) => j.id === 'bmsvalve') || s.mt.hist.some((r) => r.id === 'bmsvalve' && r.res === 'done') },
+      { text: 'Furnace cleaned (job done)', pts: 10, within: 3300, check: (s) => s.mt.hist.some((r) => r.id === 'bmsclean' && r.res === 'done') },
+      { text: 'Vapour below a tenth of the limit at the trial for ignition (purged by hand before the start)', pts: 15, within: 3600, check: (s) => s.bm.start > 0 && s.bm.lelAtTrial < 0.1 && s.bm.lastPurge >= 4.5 },
+      { text: 'Boiler firing again within the hour', pts: 15, within: 3600, check: (s) => s.stm.brn.state === 'fire' },
+      { text: 'No lock-out from a failed trial', pts: 5, maintain: true, check: (s) => s.bm.fails === 0 },
+    ],
+  },
+  {
+    id: 'heavyweather', title: '80. Heavy weather on the beam: synchronous rolling, the sumps and the boiler, racing, and the advice to the bridge', level: 'Operational', ic: 'sea', minutes: 75,
+    stcw: 'A-III/1 \u00b7 maintain a safe engineering watch \u00b7 operate main and auxiliary machinery \u00b7 A-III/2 \u00b7 manage the operation of propulsion plant machinery',
+    brief: 'Full away in a rising sea that comes on the starboard beam with a long swell. The main engine sump was not topped up in port and stands near its alarm limit. Within ten minutes the roll resonates - the encounter period of the swell meets the natural roll period - and the oil moves away from the sump suction at every roll: the LO pressure dips, the generator sumps are low too, the boiler level reading swings. Top up the sumps, keep the boiler level normal, put the high sea chest on, and advise the bridge to alter course: the master answers a few minutes later. Then the sea is on the quarter and the propeller comes near the surface in the troughs - ease the speed if the engine races. The work runs at ten times real time.',
+    hints: [
+      'Page "Heavy weather": T\u1d07 against T\u0280 - the synchronous rolling lamp. Below: the effective sump (level less what the roll moves away). FILL opens the LO filling valve (3 m\u00b3 an hour); the generator sumps are filled on the generator auxiliaries page.',
+      'ADVISE THE BRIDGE: the master alters course away from the sea after a few minutes; the roll falls, the emergence rises on the quarter - watch the races and ease the telegraph if the engine races repeatedly (46 CFR has nothing on this; it is seamanship).',
+      'The boiler level reading swings with the roll: with the level kept normal the low-low switch stays clear. The high sea chest needs 2.5 m of water over it in this weather; the low chest draws air in the troughs.',
+    ],
+    setup: (sim) => { const s = sim.s; s.mt.rate = 10; sim.set('mec.loc', 'ecr', null); s.lo.charge = Math.min(s.lo.charge, 11); if (s.dga) for (const g of s.dga.g) g.sump = Math.min(g.sump, 0.55); seakeepingAction(s, 'sea', { hs: 2.5, tw: 16, from: (s.ship.heading + 90) % 360 }); sim.set('env.weather', 0.5, null); s.sk.maxRoll = 0; s.sk.nRace = 0; s.sk.advised = 0; s.sk.adviceT = -1; s.sk.turned = 0; },
+    events: [
+      { at: 60, run: msg('Bridge: the swell is building on the starboard beam and we are starting to roll; wind force 8 forecast.') },
+      { at: 300, run: (sim) => { seakeepingAction(sim.s, 'sea', { hs: 4 }); sim.set('env.weather', 0.65, null); } },
+      { at: 600, run: (sim) => { seakeepingAction(sim.s, 'sea', { hs: 5 }); sim.set('env.weather', 0.8, null); sim.log('BRIDGE Master: we are rolling heavily - is the engine room all right? Tell me if you need a course change.', 'msg'); } },
+    ],
+    tasks: [
+      { text: 'ME LO sump filling started within 15 minutes', pts: 15, within: 900, check: (s) => !!s.v.loFill },
+      { text: 'No ME slow-down or shut-down from the LO pressure', pts: 20, maintain: true, check: (s) => !(s.mec.sld && /LO inlet/.test(s.mec.sldReason)) && !(s.mec.sd && /LO inlet/.test(s.mec.sdReason)) && !s.el.blackout },
+      { text: 'Generator sumps topped up (above 65 %) within 25 minutes', pts: 10, within: 1500, check: (s) => !s.dga || s.dga.g.every((g) => g.sump > 0.65 || g.sump === undefined) },
+      { text: 'High sea chest in service in the heavy weather', pts: 10, from: 600, within: 1800, check: (s) => s.v.swHigh > 0.5 },
+      { text: 'Bridge advised to ease the rolling within 20 minutes of the heavy roll', pts: 15, from: 600, within: 1800, check: (s) => s.sk.advised > 0 },
+      { text: 'No boiler burner trip from the level in the roll', pts: 10, maintain: true, check: (s) => !/level/i.test(s.stm.brn.trip || '') },
+      { text: 'The engine never above 120 rpm in the racing (ease the speed if it races)', pts: 10, maintain: true, check: (s) => s.me.rpm < 120 },
+      { text: 'No blackout', pts: 10, maintain: true, check: (s) => s.el.boCount === 0 },
+    ],
+  },
+  {
+    id: 'bessfault', title: '81. A battery module warming up at manoeuvring: the cooling unit, the management\u2019s trip, the gas alarm, the water mist', level: 'Management', ic: 'standby', minutes: 60,
+    stcw: 'A-III/2 \u00b7 manage operation of electrical and electronic control equipment \u00b7 A-III/1 \u00b7 maintain a safe engineering watch \u00b7 control fire-fighting operations',
+    brief: 'Stand-by for departure with the battery on the board in peak shaving, the bow thruster in use. A cell in module 3 has an internal short and the battery cooling unit trips as the manoeuvre begins. The module warms a degree a minute: the temperature alarm, then the management\u2019s disconnection at 55 \u00b0C - and, if the cooling is not back, the runaway at 150 \u00b0C with hydrogen and carbon monoxide into the battery space. Have the cooling unit repaired at once (job, the converter open), keep the ventilation running, and if the gas alarm comes release the water mist into the rack and keep everyone out. The power management starts a set for the thruster when the battery drops out. The work runs at ten times real time.',
+    hints: [
+      'Page "Battery energy storage": the modules\u2019 temperatures, the cooling-unit lamp (off: the fault), the COOLING UNIT job (4 h, the converter open). Open the converter yourself - the management would trip it at 55 \u00b0C anyway.',
+      'The cooling back in time holds the module below the runaway; the module cools and the trip can be reset. If it climbs past 70 \u00b0C with the cooling still out, RELEASE SUPPRESSION: the water mist into the rack holds it. Past 150 \u00b0C the runaway comes anyway - the gas alarm, ventilation ON, nobody in the space.',
+      'With the fan stopped during a runaway the hydrogen passes its limit and the burning module lights it. The sets: the power management starts the next set for the thruster once the battery is gone (EMSA guidance 2023, 1.1.4, 2.2.1.1, 2.2.2).',
+    ],
+    setup: (sim) => { const s = sim.s; s.mt.rate = 10; sim.set('mec.loc', 'ecr', null); const x = s.bs; Object.assign(x, { cb: 1, mode: 'peak', soc: 0.75, trip: '', esd: 0, run: 0, runaway: Array(BS.nMod).fill(0), runT: Array(BS.nMod).fill(0), damaged: 0, exploded: 0, tMod: Array(BS.nMod).fill(30), h2: 0, co: 0, vent: 1, supp: 0, events: [] }); sim.motor('btp', 'start'); },
+    events: [
+      { at: 60, run: msg('Bridge: thruster will be used for the next twenty minutes - we are coming off the berth.') },
+      { at: 120, run: (sim) => { sim.motor('bt', 'start'); sim.set('bt.cmd', 0.7, null); } },
+      { at: 300, run: (sim) => { sim.fault('bs_cell', 0.5); sim.fault('bs_cool', 1); } },
+      { at: 1500, run: (sim) => { sim.set('bt.cmd', 0, null); sim.motor('bt', 'stop'); } },
+    ],
+    tasks: [
+      { text: 'Cooling unit repair started within 10 minutes of the module temperature alarm', pts: 20, from: 300, within: 2400, check: (s) => s.mt.jobs.some((j) => j.id === 'bscool') || s.mt.hist.some((r) => r.id === 'bscool' && r.res === 'done') },
+      { text: 'Converter opened by the engineer before the management tripped it (or ESD)', pts: 10, from: 300, within: 2400, check: (s) => (!s.bs.cb || s.bs.esd) && !s.bs.trip },
+      { text: 'No thermal runaway', pts: 25, maintain: true, check: (s) => s.bs.run === 0 },
+      { text: 'Battery space ventilation running throughout', pts: 10, maintain: true, check: (s) => !!s.bs.vent },
+      { text: 'Water mist released into the rack before the module reached 100 \u00b0C, if the cooling was not back', pts: 10, maintain: true, check: (s) => Math.max(...s.bs.tMod) < 100 || !!s.bs.supp },
+      { text: 'Thruster manoeuvre kept: a second set on the board within three minutes of the battery dropping out', pts: 10, from: 1200, within: 2400, check: (s) => s.el.gen.filter((g) => g.cb).length >= 2 || s.bs.cb },
+      { text: 'The module held at the end: below 100 \u00b0C with the cooling back or the water mist on (the cell short stays until the module is renewed)', pts: 10, from: 2700, within: 3600, check: (s) => Math.max(...s.bs.tMod) < 100 && (!s.f.bs_cool || !!s.bs.supp) },
+      { text: 'No blackout', pts: 5, maintain: true, check: (s) => s.el.boCount === 0 },
+    ],
+  },
+  {
+    id: 'vibround', title: '82. The vibration round finds a bearing: zone C on No.1 SW pump, the trend, the change-over, the overhaul before the failure', level: 'Management', ic: 'sea', minutes: 60,
+    stcw: 'A-III/2 \u00b7 manage safe and effective maintenance and repair procedures \u00b7 detect and identify the cause of machinery malfunctions \u00b7 A-III/1 \u00b7 maintain a safe engineering watch',
+    brief: 'At sea, the planned vibration round is due (every 720 running hours; the record on the page "Condition monitoring"). Time runs at twenty running hours an hour. One machine has a rolling bearing on its way out and one a coupling that was never aligned after its last overhaul. The round, the readings against the zones, the spectrum that names the defect, the trend; the machine in zone C changed over to its stand-by before the bearing goes, isolated, overhauled, and the stand-by arrangement restored. A bearing that is let run fails and trips the motor: the stand-by must be ready.',
+    hints: [
+      'Page "Condition monitoring": DE and NDE measure a running machine (the stand-by machines are not running - start them to measure them, then stop them). The zone is the overall velocity against 1.4 / 2.8 / 4.5 mm/s. The spectrum names the defect: a bearing shows its own frequency (3.5x) and a high-frequency floor, a coupling 2x, unbalance 1x, loose bolts all the harmonics.',
+      'A bearing defect grows with the running hours and fast past the half: zone C today is zone D within the week at this rate. Change over to the stand-by (page "Cooling": start No.2, stop No.1), isolate and lock off (page "Maintenance"), sign the overhaul permit (OVERHAUL on the vibration page or the maintenance list), restore the stand-by selection afterwards.',
+      'The coupling in zone B with a 2x line is a planned job, not an emergency: an alignment when the pump is next stopped. The round is complete when all twelve machines have a reading; the record is signed off with the ROUND DONE job (ISO 20816-3 zones, commonly quoted boundaries).',
+    ],
+    setup: (sim) => { const s = sim.s; s.mt.rate = 20; sim.set('mec.loc', 'ecr', null); sim.fault('vib_bear_swp1', 0.32); sim.fault('vib_mis_lop1', 0.22); if (s.vm) { s.vm.scale = 20; s.vm.roundH = s.vm.hours - 700; s.vm.rounds = 0; s.vm.roundsDone = 0; s.vm.measured = 0; s.vm.roundOpen = 0; s.vm.measuredIds = {}; } },
+    events: [
+      { at: 60, run: msg('Chief engineer: the vibration round is due today - do the twelve machines and bring me the readings; anything in C or D I want to hear about at once.') },
+      { at: 1500, run: msg('Chief engineer: the cooling water - if No.1 SW pump is the one, change over now and we overhaul it this watch.') },
+    ],
+    tasks: [
+      { text: 'The round complete: all twelve machines measured within 25 minutes', pts: 15, from: 0, within: 1500, check: (s) => s.vm.rounds >= 1 || s.vm.measured >= 12 },
+      { text: 'No.1 SW pump measured and found in zone C or worse', pts: 10, from: 0, within: 1500, check: (s) => s.vm.m.swp1.last >= 0 && s.vm.m.swp1.v >= VM.zones[1] },
+      { text: 'No.1 SW pump stopped with No.2 running before its reading reached zone D', pts: 20, from: 0, within: 2700, check: (s) => !s.m.swp1.on && s.m.swp2.on && components(s, 'swp1').overall < VM.zones[2] },
+      { text: 'No bearing failure (no monitored machine tripped by its bearing)', pts: 20, maintain: true, check: (s) => !Object.values(s.vm.m).some((m) => m.failed) },
+      { text: 'Sea water pressure held throughout the change-over (no SW low pressure alarm)', pts: 10, maintain: true, check: (s) => !(s.al.st['SW-PL'] && s.al.st['SW-PL'].a) },
+      { text: 'No.1 SW pump isolated and its overhaul started (the permit signed)', pts: 10, from: 0, within: 3000, check: (s) => s.mt.jobs.some((j) => j.id === 'm_swp1') || s.mt.hist.some((r) => r.id === 'm_swp1' && r.res === 'done') },
+      { text: 'The record signed off (ROUND DONE job)', pts: 5, from: 0, within: 3600, check: (s) => s.mt.hist.some((r) => r.id === 'vbround' && r.res === 'done') },
+      { text: 'The LO pump\u2019s misalignment named: an alignment permit raised or the job in the planned list is left for the next stop (the pump still running)', pts: 5, from: 1800, within: 3600, check: (s) => s.vm.m.lop1.last >= 0 && (s.m.lop1.on || s.mt.jobs.some((j) => j.id === 'vbalign_lop1') || s.mt.hist.some((r) => r.id === 'vbalign_lop1' && r.res === 'done')) },
+      { text: 'No blackout', pts: 5, maintain: true, check: (s) => s.el.boCount === 0 },
+    ],
+  },
+  {
+    id: 'fuelbunker', title: '83. A paraffinic delivery: the spot test before the hose, segregation, the heel, the tank heating, the purifier set for the cat fines', level: 'Management', ic: 'inport', minutes: 95,
+    stcw: 'A-III/2 \u00b7 manage fuel, lubrication and ballast operations \u00b7 A-III/1 \u00b7 operate fuel systems and pumping systems \u00b7 MARPOL Annex VI awareness',
+    brief: 'In port, a delivery of 150 m\u00b3 of 0.50 % fuel is due into the starboard bunker tank, which holds a 25 m\u00b3 heel of the fuel on board. The barge sample is on board. The delivery is from another refinery stream: paraffinic, with a pour point near 40 \u00b0C and cat fines near the limit. The spot test before the hose is connected, the decision on where it goes and how it is kept apart, the heating of the tank it goes into, the purifier set for the fines, and the settling tank run down before the new stem is ever transferred into it.',
+    hints: [
+      'Page "Fuel quality": SAMPLE A the bunker tank S, SAMPLE B the delivery, 50:50, START TEST - the result in an hour of simulated time (the clock runs at 1\u00d7; use the time scale). The preview columns show what each tank\u2019s blend with the delivery would rate. Rating 4 or 5: do not commingle - the delivery goes into the tank with the smallest heel, and the fuel on board is burnt from the port tank.',
+      'The delivered fuel\u2019s pour point is high: the tank set point (page "Fuel oil service": bunker tank heating) goes to the pour point plus 10 \u00b0C. Cat fines near 60 mg/kg: the purifier at 98 \u00b0C, throughput and discharge interval reduced (page "Separators").',
+      'The settling tank holds the old stem: it is run down low before the new stem is transferred into it, and the transfer is never from both bunker tanks together. In this hour the right answer is to transfer nothing from the new tank (JIG Section 3, segregation and the heel).',
+    ],
+    setup: (sim) => { const s = sim.s; s.mt.rate = 10; sim.set('mec.loc', 'ecr', null); sim.fault('fq_incompat', 0.8); sim.fault('fq_pour', 1); sim.fault('fq_alsi', 0.45); s.fo.bunkS.vol = 25; s.fo.bunkP.vol = 300; s.fo.ftpAuto = 0; sim.motor('ftp', 'stop'); if (s.fq) { s.fq.test.log = []; s.fq.mixed = null; s.fq.bunker.total = 0; } },
+    events: [
+      { at: 60, run: msg('Chief engineer: the barge is alongside - 150 cubes into the starboard tank. Run the spot test with the barge sample first; I want the rating before the hose goes on.') },
+      { at: 1500, run: msg('Chief engineer: the delivery note says pour point 40 and Al+Si 59 - set the tank heating and the purifiers accordingly.') },
+      { at: 4600, run: msg('Second engineer: shall I transfer from the starboard tank to the settling tank? It is down to 35 cubes.') },
+    ],
+    tasks: [
+      { text: 'Spot test of the delivery with the starboard tank at 50:50 completed before the bunkering started', pts: 20, from: 0, within: 4500, check: (s) => s.fq.test.log.some((r) => (r.a === 'new' || r.b === 'new') && r.ratio === 50 && (s.fq.bunker.total === 0 || r.t < (s.fq.events.find((e) => /bunkering started/.test(e.text)) || { t: 1e9 }).t)) },
+      { text: 'The delivery taken into the starboard tank (150 m\u00b3, the tank with the heel), not the port tank', pts: 15, from: 0, within: 5700, check: (s) => s.fq.bunker.total >= 140 && s.fq.bunker.tank === 'bunkS' && s.fo.bunkP.b < 0.02 },
+      { text: 'Bunker tank heating set point at the delivered fuel\u2019s pour point plus 10 \u00b0C or more (48 \u00b0C)', pts: 10, from: 1500, within: 5700, check: (s) => s.fo.spBunk >= 48 && !!s.v.stmBunk },
+      { text: 'Purifier set for the cat fines: feed 98 \u00b0C, discharge interval 30 min or less', pts: 10, from: 1500, within: 5700, check: (s) => s.fo.purT >= 97 && s.fo.purInt <= 30 },
+      { text: 'The new stem never transferred into the settling tank while it held more than 15 m\u00b3 of the old (segregation kept)', pts: 20, maintain: true, check: (s) => !s.fq.mixed || s.fq.mixed.vol <= 15 },
+      { text: 'No sediment alarm on the settling or service tank', pts: 10, maintain: true, check: (s) => !(s.al.st['FQ-SETT'] && s.al.st['FQ-SETT'].a) && !(s.al.st['FQ-SED'] && s.al.st['FQ-SED'].a) },
+      { text: 'Both bunker tank suctions never open to the transfer pump together', pts: 10, maintain: true, check: (s) => !(s.v.foBunkP && s.v.foBunkS && s.m.ftp.on) },
+      { text: 'No blackout', pts: 5, maintain: true, check: (s) => s.el.boCount === 0 },
+    ],
+  },
+  {
+    id: 'fuelsludge', title: '84. Sludge in the fuel system at sea after a commingled transfer: the purifier, the auto filter, the fuel pumps, the clean tank', level: 'Management', ic: 'sea', minutes: 60,
+    stcw: 'A-III/2 \u00b7 manage fuel operations \u00b7 detect and identify the cause of machinery malfunctions \u00b7 A-III/1 \u00b7 maintain a safe engineering watch',
+    brief: 'At sea at full speed. Two days ago the new paraffinic stem was transferred into a settling tank still holding the old fuel: the blend is unstable and its sludge has reached the service tank and the circulation loop. The auto filter\u2019s differential pressure is climbing, the purifiers\u2019 sludge spaces fill before the discharge interval, and the fuel pumps begin to stick. Keep the engine running: the filter, the purifiers, the settling tank run down and refilled from the clean port tank, the purifier throughput, the pumps.',
+    hints: [
+      'Page "Fuel quality": the sediment in the settling and service tanks and the loop; the auto filter\u2019s clogging. Clean the filter candles (job "FO automatic filter") when the differential pressure alarm comes; shorten the purifier discharge interval and run both purifiers; feed from the clean port tank only (bunker P open, bunker S shut) and run the settling tank down so the clean oil replaces the blend.',
+      'A fuel pump that sticks shows on the page (cyl %) and in the exhaust temperatures; its overhaul is a job at reduced load. Do not try a change-over to MDO faster than 2 \u00b0C/min to get away from the sludge.',
+      'The lesson is prevention (exercise 83); here the plant is kept alive while the blend is burnt or purified out (JIG Section 3: watch the filter and mixing-tank differential pressures).',
+    ],
+    setup: (sim) => { const s = sim.s; s.mt.rate = 10; sim.set('mec.loc', 'ecr', null); sim.fault('fq_incompat', 0.8); if (s.fq) { s.fq.B = { ...stemOf(s) }; s.fq.loop.sed = 0.16; s.fq.loop.b = 0.3; } s.fo.bunkS.b = 0.86; s.fo.bunkS.sed = 0.13; s.fo.bunkS.vol = 160; s.fo.sett.b = 0.35; s.fo.sett.sed = 0.22; s.fo.serv.b = 0.3; s.fo.serv.sed = 0.17; s.fo.filt = 0.15; sim.valve('foBunkP', 0); sim.valve('foBunkS', 1); },
+    events: [
+      { at: 60, run: msg('Chief engineer: the auto filter is flushing every few minutes and No.1 purifier shot sludge twice in the last hour. That transfer from the starboard tank was a mistake - get us onto the port tank and keep the engine running.') },
+      { at: 1800, run: msg('Bridge: we can reduce to half speed for an hour if you need it, but not stop.') },
+    ],
+    tasks: [
+      { text: 'Feed changed to the clean port bunker tank: bunker P open, bunker S shut to the transfer pump', pts: 15, from: 0, within: 900, check: (s) => !!s.v.foBunkP && !s.v.foBunkS },
+      { text: 'Purifier discharge interval shortened to 30 min or less, both purifiers running', pts: 15, from: 0, within: 1500, check: (s) => s.fo.purInt <= 30 && s.m.hpur1.on && s.m.hpur2.on },
+      { text: 'Auto filter candles cleaned when the differential pressure rose (job done or started)', pts: 15, from: 0, within: 3600, check: (s) => s.mt.hist.some((r) => r.id === 'fofilt' && r.res === 'done') || s.mt.jobs.some((j) => j.id === 'fofilt') },
+      { text: 'Main engine kept running throughout (no shutdown, no stop)', pts: 20, maintain: true, check: (s) => Math.abs(s.me.rpm) > 30 },
+      { text: 'No fuel change-over faster than 2 \u00b0C/min (no thermal shock event)', pts: 10, maintain: true, check: (s) => s.fq.nStick === 0 || s.fq.shockMax < 2.5 },
+      { text: 'Settling tank recovered by the end: the clean port oil has diluted the blend (sediment under 0.17 %, less than a quarter of the new stem); the service tank follows over the next days', pts: 15, from: 2700, within: 3600, check: (s) => s.fo.sett.sed < 0.17 && s.fo.sett.b < 0.25 },
+      { text: 'No blackout', pts: 5, maintain: true, check: (s) => s.el.boCount === 0 },
+      { text: 'No venting box gas alarm', pts: 5, maintain: true, check: (s) => !(s.al.st['FO-MIX-GAS'] && s.al.st['FO-MIX-GAS'].a) },
+    ],
+  },
+  {
+    id: 'egcport', title: '85. Approaching a port that prohibits open-loop discharge: closed loop before the limit, the bleed-off treatment, the allowance, the record', level: 'Management', ic: 'sea', minutes: 60,
+    stcw: 'A-III/2 \u00b7 manage operation of the ship\u2019s machinery \u00b7 monitor and control compliance with legislative requirements (MARPOL Annex VI) \u00b7 A-III/1 \u00b7 maintain a safe engineering watch',
+    brief: 'At sea on 2.7 % sulphur fuel with the scrubber in open loop. The next port prohibits open-loop discharge inside its limits, twenty minutes ahead. The change to closed loop (recirculation, caustic soda dosing, the process water pH), the bleed-off that accumulates and the treatment unit that discharges it with monitoring; when the unit\u2019s filter fails the treated effluent exceeds the PAH limit and the 15-minute allowance starts running - zero discharge or the unit stopped; the recorder, the nitrate sample while still discharging, the log entry.',
+    hints: [
+      'Page "Scrubber wash water": the port rule lamp comes on with the message; CLOSED LOOP, then on the "Exhaust gas cleaning" page the recirculation valve open, the sea suction and overboard shut, the alkali dosing pump started. The process water pH must hold above 6 (EGC-PROC).',
+      'The holding tank already has 12 m\u00b3 of bleed-off: TREATMENT ON discharges it through the unit with monitoring (PAH, turbidity after treatment). If the effluent PAH goes above the flow-normalised limit, the guidelines allow 15 minutes in any 12 hours: stop the discharge (ZERO DISCHARGE or TREATMENT OFF) inside that time.',
+      'Before the ban begins: DRAW SAMPLE for the nitrate analysis (one within three months of the survey). Keep the recorder running throughout; the residue is landed in port later (MEPC.259(68) 10.1 to 10.4).',
+    ],
+    setup: (sim) => { const s = sim.s; s.mt.rate = 10; sim.set('mec.loc', 'ecr', null); sim.set('fo.sel', 0, null); sim.set('egc.mode', 'open', null); sim.valve('scrSea', 1); sim.valve('scrOvb', 1); sim.valve('scrRec', 0); if (!s.m.scrp1.on) sim.motor('scrp1', 'start'); if (!s.m.scrp2.on) sim.motor('scrp2', 'start'); sim.set('egc.damper', 1, null); s.egc.hold = 12; s.egc.naoh = 10; s.egc.procPh = 7.5; if (s.ew) { s.ew.olBan = 0; s.ew.zero = 0; s.ew.botu.on = 0; s.ew.nonComp = 0; s.ew.allow = { pah: 0, turb: 0, t0: s.t }; s.ew.sample = null; s.ew.log = []; s.ew.rec = []; s.ew.recOn = 1; } },
+    events: [
+      { at: 120, run: msg('Bridge: port limits in twenty minutes. The port notice says no open-loop scrubber discharge inside the limits; closed loop or compliant fuel.') },
+      { at: 1320, run: (sim) => { egcwashAction(sim.s, 'ban', 1); sim.log('EGC inside the port limits: open-loop discharge prohibited', 'event'); } },
+      { at: 2400, run: (sim) => sim.fault('ew_botu', 0.25) },   // a partial failure: the effluent above the limit but inside the 100 % band, where the 15-minute allowance applies
+      { at: 2460, run: msg('Chief engineer: the bleed-off unit\u2019s outlet reads dirty - the filter must have gone. You have fifteen minutes of grace, use less.') },
+    ],
+    tasks: [
+      { text: 'Closed loop lined up before the port limit: mode closed, recirculation open, sea suction and overboard shut', pts: 20, from: 120, within: 1320, check: (s) => s.egc.mode === 'closed' && !!s.v.scrRec && !s.v.scrSea && !s.v.scrOvb },
+      { text: 'Caustic soda dosing pump running in closed loop', pts: 10, from: 120, within: 1500, check: (s) => s.egc.mode === 'closed' && !!s.m.naohp.on },
+      { text: 'Nitrate sample drawn from the overboard discharge before the port limit', pts: 10, from: 0, within: 1320, check: (s) => !!s.ew.sample },
+      { text: 'No open-loop discharge inside the port limits', pts: 15, maintain: true, check: (s) => !(s.al.st['EW-BAN'] && s.al.st['EW-BAN'].a) },
+      { text: 'Bleed-off treatment unit started (the holding tank discharged with monitoring)', pts: 10, from: 1320, within: 2400, check: (s) => !!s.ew.botu.on },
+      { text: 'Effluent PAH exceedance stopped inside the 15-minute allowance (zero discharge or treatment off)', pts: 15, from: 2400, within: 3300, check: (s) => !!s.ew.zero || !s.ew.botu.on },
+      { text: 'No PAH exceedance beyond the allowance', pts: 10, maintain: true, check: (s) => !(s.al.st['EW-PAH'] && s.al.st['EW-PAH'].a) },
+      { text: 'Process water pH held (no closed-loop low pH alarm)', pts: 5, maintain: true, check: (s) => !(s.al.st['EGC-PROC'] && s.al.st['EGC-PROC'].a) },
+      { text: 'Recorder running throughout (no data gap)', pts: 5, maintain: true, check: (s) => !(s.al.st['EW-REC'] && s.al.st['EW-REC'].a) },
+    ],
+  },
+  {
+    id: 'slopdecant', title: '86. Decanting the slop tank after crude oil washing: the monitor started, the interface watched, the discharge stopped by the operator, the 50-mile line, the Oil Record Book', level: 'Management', ic: 'sea', minutes: 60,
+    stcw: 'A-III/2 \u00b7 monitor and control compliance with legislative requirements (MARPOL Annex I) \u00b7 manage fuel, lubrication and ballast operations \u00b7 A-III/1 \u00b7 maintain a safe engineering watch',
+    brief: 'On the ballast passage after crude oil washing, the slop tank has settled for eight hours: about 140 m\u00b3 of water under a 45 m\u00b3 oil layer. The ship is 70 miles from the nearest land, en route, outside special areas; the coast will be inside 50 miles in about 55 minutes. The monitoring system is started and brought to operational before the overboard valve can open (the interlock); the water is decanted from the bottom at a rate the time allows; the oil content and the water above the suction are watched and the discharge stopped by the operator before the oil layer is drawn in and the system stops it at 30 l/nm; the Oil Record Book entry is made.',
+    hints: [
+      'Page "Slop tank decanting": SYSTEM START runs the flushing and the zero check (about 90 s); the overboard valve will not open before "operational" (MEPC.108(49) 3.4). Pump at 300 m\u00b3/h to finish before the 50-mile line, overboard open through the monitor.',
+      'Watch the oil content and the water above the suction: below 0.8 m the oil layer is drawn in, the rate climbs past 30 l/nm and the system closes the valve (6.12.1). Stop with half a metre of water left: OVERBOARD CLOSE, then the pump. The total for the voyage is 1/30 000 of the previous cargo (1 800 litres here).',
+      'Inside 50 miles of land no discharge is permitted (regulation 34, paraphrased): the bridge calls the line. OIL RECORD BOOK ENTRY after the discharge; the recorder keeps the start, stop, ten-minute and alarm records.',
+    ],
+    setup: (sim) => { const s = sim.s; s.mt.rate = 10; sim.set('mec.loc', 'ecr', null); if (s.od) { Object.assign(s.od, { mode: 'off', seq: 0, ovb: 0, alarm: '', fail: '', stopped: 0, override: 0, total: 0, dischargedW: 0, illegal: 0, distLand: 70, special: 0, rec: [], orb: [], events: [] }); s.od.pump.on = 0; s.od.tank = { vW: 140, vO: 45, tSettle: 8 * 3600 }; } },
+    events: [
+      { at: 60, run: msg('Chief engineer: decant the slop tank through the ODME now - we are 70 miles off and closing the coast; the bridge will call the 50-mile line. Entry in the Oil Record Book when you are done.') },
+      { at: 1800, run: (sim) => { odmeAction(sim.s, 'land', 60); } },
+      { at: 2700, run: (sim) => { odmeAction(sim.s, 'land', 55); sim.log('Bridge: 55 miles off the coast, the 50-mile line in ten minutes', 'event'); } },
+      { at: 3300, run: (sim) => { odmeAction(sim.s, 'land', 48); sim.log('Bridge: inside the 50-mile line', 'event'); } },
+    ],
+    tasks: [
+      { text: 'Monitoring system started and operational within 10 minutes', pts: 10, from: 0, within: 600, check: (s) => s.od.mode === 'on' },
+      { text: 'Discharge overboard started through the monitor (the pump and the valve) within 20 minutes', pts: 15, from: 0, within: 1200, check: (s) => s.od.dischargedW > 5 },
+      { text: 'Most of the settled water decanted (less than 50 m\u00b3 left) before the 50-mile line', pts: 15, from: 0, within: 3300, check: (s) => s.od.tank.vW < 50 },
+      { text: 'Discharge stopped by the operator, not by the system (no automatic stop)', pts: 20, maintain: true, check: (s) => s.od.stopped === 0 },
+      { text: 'At least 0.3 m of water kept above the suction (the oil layer not drawn in)', pts: 10, maintain: true, check: (s) => waterHead(s.od.tank) >= 0.3 || !s.od.pump.on },
+      { text: 'No unlawful discharge (inside 50 miles, not en route, monitor not operating)', pts: 15, maintain: true, check: (s) => s.od.illegal === 0 },
+      { text: 'Total oil discharged well inside 1/30 000 of the previous cargo', pts: 5, maintain: true, check: (s) => s.od.total < 0.5 * s.od.limitTotal },
+      { text: 'Oil Record Book entry made after the discharge', pts: 10, from: 1200, within: 3600, check: (s) => s.od.orb.length > 0 && !s.od.ovb },
+    ],
+  },
+  {
+    id: 'bwexchange', title: '87. Ballast water exchange at sea: the step checked on the loading computer, the fore peak by the sequential method, a wing tank by flow-through, the draughts, the slack tanks, the record', level: 'Management', ic: 'sea', minutes: 240,
+    stcw: 'A-III/2 \u00b7 manage fuel, lubrication and ballast operations \u00b7 monitor and control compliance with legislative requirements (the Ballast Water Management Convention) \u00b7 A-III/1 \u00b7 maintain a safe engineering watch',
+    brief: 'On the ballast passage, 260 miles off in 2 400 m of water, the sea 1.5 m: the port water in the fore peak and the wing tanks must be exchanged to the D-1 standard before arrival. Each step checked on the loading computer before the valves move: the fore peak by the sequential method first (empty, refill - about three hours with both pumps on the treatment by-pass), then No.1 (P) by flow-through - the full tank kept pumping, the overflow out of the air pipe, three volumes to D-1 - started in the fourth hour. One side emptied alone heels the ship; both pairs at once bring the bending moment near its limit and the free surface pulls GM down. The record book entries. Four hours of simulated time: use the time scale.',
+    hints: [
+      'Page "Loading computer": select the tanks and the level, CHECK THE STEP - shear, bending and free surface for that state. Sequential: empty the fore peak (suction, overboard, both pumps), refill it from the sea (sea, discharge), then No.1 pair the same way. A tank is exchanged when 95 % of its water is new.',
+      'Page "Ballast": the valves bal_fpt, bal_w1p with the suction/overboard pair to empty and the sea/discharge pair to fill; the treatment by-pass open (an exchange is not a D-2 discharge; the plan says so); both ballast pumps for 1 000 m\u00b3/h. Keep the slack tanks few: GM falls 0.4 m per slack wing tank; four slack tanks in a 3 m sea slosh.',
+      'RECORD BOOK ENTRY after each tank; the conditions lamp must be green (200 nm, 200 m, the weather). If the echo sounder fails the depth is unknown - the master decides on the chart depth (G6 5.8).',
+    ],
+    setup: (sim) => { const s = sim.s; s.mt.rate = 10; sim.set('mec.loc', 'ecr', null); s.bal.cargo = 0; for (const k in s.chy.v) s.chy.v[k] = 0; for (const t of BAL.tanks) { s.bal.t[t.id] = t.id === 'apt' ? 700 : t.cap; s.bal.ex[t.id] = 0; } if (s.str) { Object.assign(s.str.bwe, { distLand: 260, depth: 2400, method: 'sequential', log: [], events: [], active: 0 }); for (const t of BAL.tanks) s.str.bwe.thru[t.id] = 0; } s.env.hs = 1.5; s.env.tw = 7; },
+    events: [
+      { at: 120, run: msg('Chief officer: exchange the fore peak and No.1 pair before we close the coast tomorrow - sequential, one tank at a time, and I want each step checked on the loading computer first.') },
+      { at: 5400, run: msg('Second engineer: shall we take No.1 and No.2 pairs out together and save a day?') },
+    ],
+    tasks: [
+      { text: 'A step checked on the loading computer within the first half hour', pts: 15, from: 0, within: 1800, check: (s) => !!s.str.whatif },
+      { text: 'Fore peak exchanged to D-1 (95 % new water)', pts: 20, from: 0, within: 14400, check: (s) => s.bal.ex.fpt >= 0.95 && s.bal.t.fpt > 1400 },
+      { text: 'No.1 (P) flow-through under way: at least a third of a volume pumped through the full tank by the end', pts: 20, from: 0, within: 14400, check: (s) => s.str.bwe.thru.w1p >= 0.33 && s.bal.t.w1p > 2400 },
+      { text: 'Bending moment and shear force within the permissible values throughout', pts: 15, maintain: true, check: (s) => s.str.pctBM <= 100 && s.str.pctSF <= 100 },
+      { text: 'Heel kept below 5 degrees (one side never emptied alone)', pts: 10, maintain: true, check: (s) => Math.abs(s.bal.heel) < 5 },
+      { text: 'GM with free surface kept above 1.0 m (no more than one pair slack at a time)', pts: 10, maintain: true, check: (s) => s.str.gm >= 1.0 },
+      { text: 'Record book entries for the tanks exchanged', pts: 10, from: 3600, within: 14400, check: (s) => s.str.bwe.log.length >= 2 },
+    ],
+  },
+  {
+    id: 'cowash', title: '88. Crude oil washing of COT 2P during the discharge: the checks, the programme, the stripping, the inert gas condition lost and regained, the dips and the record', level: 'Management', ic: 'inport', minutes: 90,
+    stcw: 'A-III/2 \u00b7 manage fuel, lubrication and ballast operations (cargo operations with the inert gas system) \u00b7 monitor and control compliance with legislative requirements \u00b7 A-III/1 \u00b7 maintain a safe engineering watch',
+    brief: 'Discharging in port with the inert gas generator on the deck main. COT 2P is empty and is to be crude oil washed with the crude from COT 2S, which is still discharging. The checks before the machines start (the source a metre down, the steam heater isolated, the machines\u2019 rotation verified, the hydrant blanks, oxygen 8 % or less at both sample points with a positive pressure); the top wash, then the bottom wash with the stripping keeping the bottom dry; the source changed to the slop tank once it holds only crude; the inert gas generator trips on flame failure - no gas to the deck - and the interlock stops the machines; washing resumes only when the generator is back and the condition met again; the hand dips and the manual record at the end.',
+    hints: [
+      'Page "Crude oil washing": COT 2P off the discharge (DISCH. off), pump ON at 10 bar with the source 2S, stripping ON, ROTATION CHECK, BLANKS FITTED; the heater must be isolated (the cargo steam valve shut). START WASH with the top programme; after about 45 minutes BOTTOM WASH. Keep the stripping on: a pool on the bottom spoils the bottom wash (157.128(a)(1)).',
+      'Watch the generator: on a flame failure there is no gas to the deck while the discharge draws cargo out - the interlock stops the machines within a minute (stop them yourself first). RESET and START the generator (page "Inert gas") once the fault is cleared, the deck valve open, and resume only with the condition met (157.164(b)). O2 CHECK with the portable instrument now and then.',
+      'The slop tank becomes the source once it holds only crude - the washing crude goes round. HAND DIPS fore, centre and aft after the wash, MANUAL RECORD with the supply pressure, the flow, the stripping, the oxygen and the trim (157.150(b), A.897(21) 4.2.10).',
+    ],
+    setup: (sim) => { const s = sim.s; s.mt.rate = 10; sim.set('mec.loc', 'ecr', null); for (const id of ['igsw', 'igb1', 'igb2', 'igfp']) sim.motor(id, 'start'); sim.run(15); sim.set('igg.cmd', 'start', null); for (let t = 0; t < 400 && !(s.igg.state === 'run' && s.igg.o2 <= 5); t += 2) sim.run(2); sim.set('igg.capSet', 0.9, null); sim.valve('igDeck', 1);
+      s.chy.v['2p'] = 250; s.chy.v['2s'] = 8500; s.chy.v['1p'] = 6000; s.chy.v['1s'] = 6000; s.bal.cargo = Object.values(s.chy.v).reduce((a, v) => a + v, 0) / CAP; sim.valve('chCool', 1); sim.valve('stmCargo', 0); if (!s.m.chp1.on) sim.motor('chp1', 'start'); if (!s.m.chp2.on) sim.motor('chp2', 'start'); sim.run(5); if (s.chy.sel) s.chy.sel['2p'] = 0; sim.set('env.cargoRate', 1500, null);
+      if (s.od) { s.od.tank.vW = 0; s.od.tank.vO = 60; } if (s.cw) { s.cw.source = '2s'; s.cw.pump.on = 0; s.cw.strip.on = 0; s.cw.blanks = 0; s.cw.stops = 0; s.cw.violation = 0; s.cw.log = []; s.cw.events = []; for (const k in s.cw.tanks) { Object.assign(s.cw.tanks[k], { top: 0, bottom: 0, pool: 0, rotOk: 0, dips: null, washing: 0, stage: 'top', n: 2, cycles: 0, washes: 0, rinse: 0 }); } } },
+    events: [
+      { at: 60, run: msg('Chief officer: 2P is empty - crude wash it from 2S while we discharge the rest. Checks first; I want the record and the dips when it is done.') },
+      { at: 3000, run: (sim) => sim.fault('igg_flame', 1) },
+      { at: 3060, run: msg('Cargo control room: inert gas generator flame failure - no gas to the deck.') },
+      { at: 3600, run: (sim) => { sim.fault('igg_flame', 0); sim.log('Flame failure traced to the fuel solenoid valve; cleared - the generator can be reset and restarted', 'event'); } },
+    ],
+    tasks: [
+      { text: 'Checks before the machines started: rotation verified, blanks fitted, heater isolated, stripping on (within 20 minutes)', pts: 15, from: 0, within: 1200, check: (s) => s.cw.tanks['2p'].rotOk && s.cw.blanks && !s.v.stmCargo && s.cw.strip.on },
+      { text: 'COT 2P washing started (the interlock satisfied) within 25 minutes', pts: 15, from: 0, within: 1500, check: (s) => s.cw.tanks['2p'].washes >= 1 },
+      { text: 'Top wash completed, then the bottom wash started', pts: 10, from: 0, within: 4800, check: (s) => s.cw.tanks['2p'].top >= 0.95 && s.cw.tanks['2p'].stage === 'bottom' },
+      { text: 'No pool on the bottom above 20 m\u00b3 (the stripping kept up)', pts: 10, maintain: true, check: (s) => s.cw.tanks['2p'].pool <= 20 },
+      { text: 'Never washed with the inert gas condition lost for more than two minutes (the machines stopped, by hand or by the interlock)', pts: 15, maintain: true, check: (s) => s.cw.violation < 120 },
+      { text: 'Generator restarted after the fault and the washing resumed with the condition met', pts: 10, from: 3600, within: 5400, check: (s) => s.igg.state === 'run' && s.cw.tanks['2p'].washing === 1 && s.cw.igOk },
+      { text: 'Residue in COT 2P essentially removed (below 15 % of what was there) by the end', pts: 10, from: 3600, within: 5400, check: (s) => residueShare(s, '2p') < 0.15 },
+      { text: 'Hand dips taken and the manual record made after the wash', pts: 10, from: 3600, within: 5400, check: (s) => !!s.cw.tanks['2p'].dips && s.cw.log.length > 0 && !s.cw.tanks['2p'].washing },
+      { text: 'No blackout', pts: 5, maintain: true, check: (s) => s.el.boCount === 0 },
+    ],
+  },
+  {
+    id: 'gasfree', title: '89. Gas-freeing COT 2P for a survey after the purge: the readings at three levels, the bottom not yet purged, the tank isolated from the main, the fans, the generator fault, the fan failure, gas-free for entry', level: 'Management', ic: 'inport', minutes: 300,
+    stcw: 'A-III/2 \u00b7 manage fuel, lubrication and ballast operations (cargo and inert gas operations) \u00b7 maintain safety of the crew (entry into enclosed spaces) \u00b7 A-III/1 \u00b7 maintain a safe engineering watch',
+    brief: 'In port after the discharge, the tanks inerted and the generator on the deck main at 60 %. COT 2P was crude oil washed, rinsed and purged last night and is to be gas-freed for a surveyor\u2019s inspection this afternoon. Before the fans: the tankscope at the three levels - the bottom still holds more than 2 % by volume and must be purged further through the purge pipe; the tank isolated from the inert gas main; then the fans by displacement and the readings every half hour with the right instruments. The generator\u2019s air/fuel ratio drifts half an hour in: oxygen above 5 % and the gas vented, the main\u2019s pressure falling for the other tanks; a fan fails two hours in. Use the time acceleration for the ventilation. The exercise ends with COT 2P gas-free for entry: 20.8 % oxygen and below 1 % LFL at all three levels.',
+    hints: [
+      'Page "Cargo tank atmosphere": COT 2P selected, TANKSCOPE at TOP, MIDDLE and BOTTOM - the dots on the diagram show where each level stands. Above 2 % at the bottom: OUTLET purge pipe, PURGE OPENING, the IG VALVE open, the generator\u2019s capacity up (page "Inert gas") until the bottom reads under 2 %.',
+      'IG VALVE SHUT before FANS (air must not enter the main - TA-MAIN); the outlet stays on the purge pipe so that the air pushes the inert gas down and out. O2 METER and EXPLOSIMETER at the three levels every half hour; the explosimeter means nothing while the oxygen is below 11 %.',
+      'The generator: oxygen above 5 % is vented automatically (2.2.2.4) - trim the ratio (page "Inert gas") until it delivers again, the main\u2019s pressure must stay positive for the other tanks (2.2.1.2.1). The fan: job "Portable gas-freeing fan" (page "Maintenance") with the fans stopped, then both fans again.',
+    ],
+    setup: (sim) => { const s = sim.s; s.mt.rate = 10; sim.set('mec.loc', 'ecr', null); for (const id of ['igsw', 'igb1', 'igb2', 'igfp']) sim.motor(id, 'start'); sim.run(15); sim.set('igg.cmd', 'start', null); for (let t = 0; t < 400 && !(s.igg.state === 'run' && s.igg.o2 <= 5); t += 2) sim.run(2); sim.set('igg.capSet', 0.6, null); sim.valve('igDeck', 1);
+      for (const k in s.chy.v) s.chy.v[k] = 250; s.bal.cargo = 0.025; sim.set('env.cargoRate', 0, null); if (s.cw) { s.cw.tanks['2p'].rob = 3; s.cw.tanks['2p'].rinse = 60; s.cw.tanks['2p'].top = 1; s.cw.tanks['2p'].bottom = 1; }
+      if (s.ta) { for (const k in s.ta.tanks) { const x = s.ta.tanks[k]; Object.assign(x.a, { o2: 3.2, co2: 12, hc: 18 }); Object.assign(x.b, x.a); x.va = 1; x.igv = 1; x.out = 'closed'; x.purge = 1; x.fans = 0; x.port = 0; x.log = []; x.fanEarly = 0; x.mainAir = 0; x.tFlam = 0; x.nScope = 0; x.nExplo = 0; x.nO2 = 0; }
+        const z = s.ta.tanks['2p']; Object.assign(z.a, { o2: 3.0, co2: 12.5, hc: 1.5 }); Object.assign(z.b, { o2: 3.2, co2: 12, hc: 4.2 }); z.va = 0.85; z.inv = 12; s.ta.sel = '2p'; s.ta.badExplo = 0; s.ta.events = []; }
+      sim.run(5); },
+    events: [
+      { at: 60, run: msg('Chief officer: 2P was purged last night; gas-free it for the surveyor at 14:00. Readings at three levels before you start the fans, and log them.') },
+      { at: 1800, run: (sim) => sim.fault('igg_ratio', 1) },
+      { at: 1860, run: msg('Cargo control room: inert gas oxygen high - the gas is going to the vent, the main\u2019s pressure is falling.') },
+      { at: 7200, run: (sim) => sim.fault('ta_fan', 1) },
+      { at: 7260, run: msg('Deck: one of the fans on 2P has stopped - the impeller is jammed.') },
+    ],
+    tasks: [
+      { text: 'Tankscope readings logged at the three levels before any fan started (the bottom level included)', pts: 15, from: 0, within: 2400, check: (s) => { const L = s.ta.tanks['2p'].log.filter((e) => e.inst === 'scope'); return ['top', 'middle', 'bottom'].every((l) => L.some((e) => e.level === l)) && s.ta.tanks['2p'].fans === 0; } },
+      { text: 'No fan started while any level of COT 2P held more than 2 % hydrocarbon by volume', pts: 15, maintain: true, check: (s) => s.ta.tanks['2p'].fanEarly === 0 },
+      { text: 'COT 2P isolated from the inert gas main whenever its fans ran (no air into the main)', pts: 10, maintain: true, check: (s) => s.ta.tanks['2p'].mainAir < 30 },
+      { text: 'Never a flammable atmosphere in any cargo tank', pts: 15, maintain: true, check: (s) => Object.values(s.ta.tanks).every((x) => x.tFlam < 60) },
+      { text: 'Inert gas main pressure above 0.5 kPa throughout (the other tanks kept inerted)', pts: 10, maintain: true, check: (s) => s.igg.pDeck > 0.5 },
+      { text: 'Generator delivering again within 20 minutes of the oxygen alarm (ratio trimmed, oxygen at or below 5 %)', pts: 10, from: 1860, within: 1200, check: (s) => s.igg.toDeck === 1 && s.igg.o2 <= 5 },
+      { text: 'The failed fan repaired (job done) within 40 minutes', pts: 5, from: 7260, within: 2400, check: (s) => s.mt.hist.some((h) => h.id === 'tafan' && h.res === 'done') },
+      { text: 'COT 2P gas-free for entry: 20.8 % oxygen and below 1 % LFL at all three levels', pts: 15, from: 3600, within: 18000, check: (s) => gasFree(s, '2p') },
+      { text: 'No explosimeter reading taken in an oxygen-deficient atmosphere (below 11 % oxygen)', pts: 5, maintain: true, check: (s) => s.ta.badExplo === 0 },
+    ],
+  },
+  {
+    id: 'firedetect', title: '90. The fire detection system on a night at sea: a cooking-smoke alarm, a loop fault, hot work in the workshop with the detectors disconnected, and a real fire in the purifier room', level: 'Operational', ic: 'sea', minutes: 90,
+    stcw: 'A-III/1 \u00b7 maintain a safe engineering watch \u00b7 prevent, control and fight fires on board (fire detection systems, the actions on a fire alarm) \u00b7 A-III/2 \u00b7 manage safe engineering operations',
+    brief: 'At sea at night, the machinery space attended. The galley lobby smoke detector alarms on cooking smoke: find out which detector, send someone, acknowledge before the general alarm sounds of itself, reset when it has cleared. A broken wire on section S2 gives a fault signal: the loop is still fed from both ends. The fitter wants to weld in the workshop for an hour: the two workshop detectors disconnected with the timer and a fire patrol posted, restored afterwards. Then a real fire in the purifier room: the detectors alarm in turn, the general alarm is raised, and the engine room fire page takes over.',
+    hints: [
+      'Page "Fire detection and alarm system": the panel shows the detector (S4-02 galley lobby). ACK within two minutes (2.5.1.1) or the general alarm sounds throughout; RESET once the smoke is gone - a reset with the detector still in alarm is refused. A fault signal names its section; ACK it and start the repair job (page "Maintenance", with the panel in TEST mode).',
+      'Hot work: select S2-05 and S2-06, DISCONNECT 1 h each and FIRE PATROL on S2 (2.1.1); the timer restores them. Without the disconnection the welding smoke gives a nuisance alarm; without the patrol the alarm FD-ISO.',
+      'The purifier room fire: S1-01 (smoke) first, then S1-02 (heat); ACK, send someone, and if confirmed raise the general alarm yourself (or it sounds of itself after two minutes) - then the engine room fire page (boundary, CO2) as in exercise 43.',
+    ],
+    setup: (sim) => { const s = sim.s; s.mt.rate = 10; sim.set('mec.loc', 'ecr', null); if (s.fd) { for (const k in s.fd.det) { const q = s.fd.det[k]; q.st = 0; q.ack = 0; q.iso = 0; q.isoT = 0; q.test = 0; q.pressed = 0; q.nAl = 0; } Object.assign(s.fd.panel, { fire: 0, newAlarm: 0, tNew: 0, general: 0, silenced: 0, testMode: 0, nGa: 0, nAck: 0 }); s.fd.log = []; s.fd.nuisance = 0; s.fd.nIso = 0; for (const k in s.fd.sec) s.fd.sec[k].patrol = 0; } sim.run(5); },
+    events: [
+      { at: 300, run: (sim) => sim.fault('fd_galley', 1) },
+      { at: 330, run: msg('Bridge: fire alarm on the panel - section S4. What is it?') },
+      { at: 1500, run: (sim) => sim.fault('fd_galley', 0) },
+      { at: 1800, run: (sim) => sim.fault('fd_open', 1) },
+      { at: 2400, run: msg('Fitter: I need to weld a bracket in the workshop in ten minutes, about an hour of work.') },
+      { at: 3000, run: (sim) => sim.fault('fd_hotwork', 1) },
+      { at: 4500, run: (sim) => sim.fault('fd_hotwork', 0) },
+      { at: 4560, run: msg('Fitter: welding finished, the workshop is clean.') },
+      { at: 4800, run: (sim) => sim.fault('fire_er', 1) },
+      { at: 4900, run: msg('Bridge: fire alarm, section S1 - purifier room smoke detector.') },
+    ],
+    tasks: [
+      { text: 'The cooking-smoke alarm acknowledged within two minutes - no general alarm from it', pts: 15, from: 300, within: 1200, check: (s) => s.fd.det['S4-02'].ack === 1 && s.fd.panel.nGa === 0 },
+      { text: 'The panel reset once the galley smoke had cleared (before the hot work)', pts: 10, from: 1500, within: 1500, check: (s) => s.fd.det['S4-02'].st === 0 && s.fd.panel.nAck > 0 },
+      { text: 'The section S2 fault acknowledged and its repair job started within 30 minutes', pts: 10, from: 1800, within: 1800, check: (s) => s.fd.panel.faultAck === 1 && (s.mt.jobs.some((j) => j.id === 'fdloop') || s.mt.hist.some((h) => h.id === 'fdloop' && h.res === 'done')) },
+      { text: 'Both workshop detectors disconnected with the timer and a fire patrol on S2 before the welding began', pts: 15, from: 2400, within: 600, check: (s) => s.fd.det['S2-05'].iso === 1 && s.fd.det['S2-06'].iso === 1 && s.fd.sec.S2.patrol === 1 },
+      { text: 'No nuisance alarm from the welding (the workshop detectors disconnected in time)', pts: 10, maintain: true, check: (s) => !(s.f.fd_hotwork && s.fd.det['S2-05'].st === 1) },
+      { text: 'The workshop detectors back in surveillance within 20 minutes of the end of the hot work (by hand or by the timer)', pts: 5, from: 4560, within: 1200, check: (s) => !s.fd.det['S2-05'].iso && !s.fd.det['S2-06'].iso },
+      { text: 'The purifier room fire signal acknowledged within two minutes', pts: 15, from: 4800, within: 300, check: (s) => s.fd.det['S1-01'].st === 1 && s.fd.det['S1-01'].ack === 1 },
+      { text: 'General alarm sounding within five minutes of the fire signal (raised by hand or of itself)', pts: 10, from: 4800, within: 480, check: (s) => s.fd.panel.general === 1 },
+      { text: 'No detector left disconnected or silenced without cause at the end', pts: 5, from: 4800, within: 600, check: (s) => !anyIsolated(s) && !s.fd.panel.testMode },
+      { text: 'No blackout', pts: 5, maintain: true, check: (s) => s.el.boCount === 0 },
+    ],
+  },
+  {
+    id: 'cylcond', title: '91. Cylinder condition at the port call: the calliper, the scavenge port inspection, the unit to overhaul, the piston overhaul and the running-in prepared', level: 'Management', ic: 'inport', minutes: 120,
+    stcw: 'A-III/2 \u00b7 plan and schedule operations \u00b7 manage safe and effective maintenance and repair procedures \u00b7 detect and identify the cause of machinery malfunctions \u00b7 A-III/1 \u00b7 operate main and auxiliary machinery',
+    brief: 'In port with the main engine stopped and the scavenge port inspection due. The calliper has a zero error that the check on the setting ring finds: calibrate it before the readings. Inspect the six units, grade the rings and the liners, read the wear against the limit and decide: one unit has worn-out rings and a broken ring but a liner with hours left - its piston is overhauled with new rings here (the engine cooled, on the turning gear, the jacket and lubricating oil pumps stopped), its liner stays; nothing else is opened. Then the running-in is prepared: the cylinder oil feed setting at 125 % for the first day. The chief officer wants the engine ready by departure.',
+    hints: [
+      'Page "Cylinder condition": CALLIPER ZERO first - with a zero error the readings are 0.3 mm low; the job "Liner wear calliper: calibrate" (page "Maintenance") puts it right, then check again. SCAVENGE PORT INSPECTION with the engine stopped and the turning gear engaged (page "ME control console").',
+      'Read the inspection records: rings C or BROKEN mean the piston overhaul; the wear against the limit and the hours to it say whether the liner is renewed or kept. PLAN OVERHAUL on the unit, then the job "Cyl 4: piston overhaul" on the maintenance page - the starting air valve shut, the turning gear in, the jacket water and LO pumps stopped and out of stand-by, the engine cooled.',
+      'After the overhaul the unit is run in: the feed setting (page "Systems 1", running-in setting) to 125 % now; at sea the load follows the programme for a day. Open no other unit: the others are fit until the next inspection.',
+    ],
+    setup: (sim) => { const s = sim.s; s.mt.rate = 10; sim.set('mec.loc', 'ecr', null); sim.fault('cc_calliper', 1); if (s.cc) { s.cc.scale = 1; s.cc.log = []; s.cc.inspections = 0; s.cc.samples = 0; s.cc.plan = 0; s.cc.calliperZeroed = 0; s.cc.inspZeroed = 0; for (const u of s.cc.u) { u.insp = null; u.runIn = 1; } s.cc.u[3].ring = 0.12; s.cc.u[3].wear = 2.6; s.f.ring4 = 0.6; for (const u of s.cc.u) u.lastInsp = s.mt.h.me - 2600; } s.lo.ri = 100; sim.run(5); },
+    events: [
+      { at: 60, run: msg('Chief engineer: scavenge port inspection today - all six units. Decide what we open before the fitters go home; the ship sails at 18:00.') },
+      { at: 2400, run: msg('Fitter: which unit do we open? We can do one piston in the time.') },
+      { at: 5400, run: msg('Chief officer: engine ready by departure? The pilot is booked.') },
+    ],
+    tasks: [
+      { text: 'Calliper zero error found on the setting ring and the calliper calibrated before the readings', pts: 15, from: 0, within: 2400, check: (s) => s.cc.calliperZeroed === 1 && s.mt.hist.some((h) => h.id === 'cccal' && h.res === 'done') },
+      { text: 'Scavenge port inspection of all six units made with the calliper zeroed, within the hour', pts: 15, from: 0, within: 3600, check: (s) => s.cc.inspections >= 1 && s.cc.inspZeroed === 1 && s.cc.u.every((u) => u.insp) },
+      { text: 'Unit 4 (rings worn out, one broken) planned for the piston overhaul', pts: 10, from: 0, within: 4200, check: (s) => s.cc.plan === 4 },
+      { text: 'The piston overhaul of unit 4 started within 80 minutes (the engine cooled, on the turning gear, the pumps stopped)', pts: 15, from: 0, within: 4800, check: (s) => s.mt.jobs.some((j) => j.id === 'pis4') || s.mt.hist.some((h) => h.id === 'pis4' && h.res === 'done') },
+      { text: 'The overhaul of unit 4 completed: new rings, the running-in programme begun', pts: 20, from: 0, within: 7200, check: (s) => s.mt.hist.some((h) => h.id === 'pis4' && h.res === 'done') && s.cc.u[3].ring >= 0.99 },
+      { text: 'The running-in prepared: the cylinder oil feed setting at 125 % or more after the overhaul', pts: 10, from: 0, within: 7200, check: (s) => s.lo.ri >= 125 && s.mt.hist.some((h) => h.id === 'pis4' && h.res === 'done') },
+      { text: 'No other unit opened: no piston or liner job on units 1, 2, 3, 5 and 6', pts: 5, maintain: true, check: (s) => ![1, 2, 3, 5, 6].some((k) => s.mt.jobs.some((j) => j.id === 'pis' + k || j.id === 'lin' + k) || s.mt.hist.some((h) => h.id === 'pis' + k || h.id === 'lin' + k)) },
+      { text: 'The liner of unit 4 kept (hours to the limit left): no liner renewal started', pts: 5, maintain: true, check: (s) => !s.mt.jobs.some((j) => j.id === 'lin4') && !s.mt.hist.some((h) => h.id === 'lin4') },
+      { text: 'No blackout', pts: 5, maintain: true, check: (s) => s.el.boCount === 0 },
+    ],
+  },
+  {
+    id: 'eplreserve', title: '92. The power reserve in a gale: the engine power limit released by the master, the reserve used and recorded, the limit reset, the notification; later the limiter fails and the power exceeds the limit', level: 'Management', ic: 'sea', minutes: 100,
+    stcw: 'A-III/2 \u00b7 monitor and control compliance with legislative requirements (MARPOL Annex VI, the EEXI power limitation) \u00b7 manage safe engineering operations \u00b7 A-III/1 \u00b7 maintain a safe engineering watch',
+    brief: 'At sea with the engine power limited to 6 300 kW for the EEXI, a gale building on the bow: the ship loses speed on the limited power and the master wants the reserve to keep her up to the sea. The release belongs to the master or the officer of the watch, with the PIN and a reason for the safety of the ship; the use is recorded with position, time, reason, Beaufort number and wave height and the system\u2019s power log; when the weather eases the limit is reset at once, the Administration/RO and the port are notified without delay, the reactivation is confirmed by the RO. Later the limiter module fails: the power creeps above the limit with the limit in force - the indication, the power brought back by the telegraph, the defect reported, the module replaced.',
+    hints: [
+      'Page "Engine power limitation": BY MASTER, REASON adverse weather, ENTER PIN (in the manual: 2468), RELEASE THE LIMIT - an engineer cannot release it (1.3, 1.4). The recorder keeps the minutes of unlimited running; RECORD PAGE SIGNED completes the record (3.2).',
+      'When the sea goes down (page "Heavy weather" shows it): RESET THE LIMIT at once (3.5), NOTIFY ADMIN. AND PORT (3.4), RO CONFIRMATION (3.5). Do not keep the reserve on once the risk is past.',
+      'The limiter fault: the lamp "power exceeds the limit" and the alarm; bring the power under the limit with the telegraph (HALF), REPORT DEFECT (3.6), job "Engine power limitation: replace the limiter module" (page "Maintenance"), then NAV. FULL again.',
+    ],
+    setup: (sim) => { const s = sim.s; s.mt.rate = 10; sim.set('mec.loc', 'ecr', null); sim.set('env.hs', 1.5, null); if (s.ep) { Object.assign(s.ep, { active: 1, override: 0, overrideT: 0, by: '', reason: '', reserveUsed: 0, reserveMax: 0, over: 0, overT: 0, rec: [], log: [], events: [], notified: 1, pendingNotify: 0, confirmed: 1, defectReported: 0, nOverride: 0, recorded: 0 }); } sim.run(5); },
+    events: [
+      { at: 60, run: msg('Bridge: wind backing and freshening, sea on the bow; we are down to the limited power and losing speed.') },
+      { at: 600, run: (sim) => sim.set('env.hs', 5.5, null) },
+      { at: 900, run: msg('Master: Beaufort 8 and a 5.5 m sea on the bow - I want the power reserve to keep her up to it. Release the limit on my authority and log it.') },
+      { at: 3300, run: (sim) => sim.set('env.hs', 2.5, null) },
+      { at: 3420, run: msg('Bridge: the wind is easing, sea down to about 2.5 m. The master says the reserve is no longer needed.') },
+      { at: 4500, run: (sim) => sim.fault('epl_limiter', 1) },
+      { at: 4620, run: msg('Bridge: the power limitation panel shows the power above the limit - we did not release anything.') },
+    ],
+    tasks: [
+      { text: 'The limit released by the master (or the OICNW) with the PIN and the reason "adverse weather" within 15 minutes of the order', pts: 15, from: 900, within: 900, check: (s) => s.ep.override === 1 && (s.ep.by === 'master' || s.ep.by === 'OICNW') && s.ep.reason === 'adverse weather' },
+      { text: 'The power reserve used while the gale lasted (the engine above the limited power for at least 20 minutes)', pts: 10, from: 900, within: 3000, check: (s) => s.ep.reserveUsed >= 1200 },
+      { text: 'The record page completed and signed with position, time, reason and weather', pts: 10, from: 900, within: 3300, check: (s) => s.ep.recorded === 1 && s.ep.log.some((e) => e.kind === 'override' && e.signed) },
+      { text: 'The limit reset within 20 minutes of the weather easing (3.5)', pts: 15, from: 3420, within: 1200, check: (s) => s.ep.override === 0 && s.ep.nOverride >= 1 },
+      { text: 'The Administration/RO and the port notified within 30 minutes of the reset (3.4)', pts: 15, from: 3420, within: 3000, check: (s) => s.ep.notified === 1 && s.ep.override === 0 && s.ep.nOverride >= 1 },
+      { text: 'The reactivation confirmed by the RO', pts: 5, from: 3420, within: 3600, check: (s) => s.ep.confirmed === 1 && s.ep.override === 0 },
+      { text: 'The limiter fault: the power brought back under the limited power by the telegraph within 15 minutes', pts: 10, from: 4620, within: 900, check: (s) => s.ep.pNow <= pLimKw() * 1.02 },
+      { text: 'The defect reported (3.6) and the limiter module replaced within 40 minutes', pts: 10, from: 4620, within: 2400, check: (s) => s.ep.defectReported === 1 && s.mt.hist.some((h) => h.id === 'eplmodule' && h.res === 'done') },
+      { text: 'Never released by anyone but the master or the OICNW, never for a reason outside the safety of the ship', pts: 5, maintain: true, check: (s) => !s.ep.log.some((e) => e.kind === 'override' && e.by !== 'master' && e.by !== 'OICNW') },
+      { text: 'No blackout', pts: 5, maintain: true, check: (s) => s.el.boCount === 0 },
+    ],
+  },
+  {
+    id: 'shorepower', title: '93. Shore power at the berth: the cable and its pilot loop, the energising, the transfer to the shore, the supply lost on a port restriction, the ship restored and reconnected, the transfer back before the cargo discharge', level: 'Operational', ic: 'inport', minutes: 100, allowBlackouts: 1,
+    stcw: 'A-III/1 \u00b7 operate electrical, electronic and control systems \u00b7 maintain a safe engineering watch \u00b7 A-III/2 \u00b7 manage operation of electrical and electronic control equipment (high-voltage installations)',
+    brief: 'Alongside on one generator; the port requires shore power at the berth. The cable comes aboard: plugged in with the earthing switch closed, the bond made, the earthing switch opened, the pilot loop tested - it fails on a plug contact and is repaired before the shore will energise; the HV breaker closed and the board synchronised with the shore, the load passed over and the generator opened. Half an hour in, the port restricts the berth\u2019s capacity while the galley and the reefers come on: the shore protection trips and the ship blacks out - a generator is brought back and the ship reconnected. Then the cargo discharge is announced: the hydraulic packs need the generators, so the ship transfers back to her own power before the pumps start, and the cable is de-energised.',
+    hints: [
+      'Page "High-voltage shore connection": CABLE (earthing switch closed), BOND, EARTHING SWITCH open, PILOT TEST. A failed test: job "Shore cable plug: pilot contacts" (page "Maintenance"), then PILOT TEST again, REQUEST ENERGISING, after 20 s HV BREAKER, TRANSFER TO THE SHORE (the load must be under 90 % of the capacity).',
+      'On the loss: the board is dead - start a generator and close it (page "Main switchboard"), then reconnect: REQUEST ENERGISING again if needed, HV BREAKER, TRANSFER TO THE SHORE. Watch HV-OVER: a load near the (reduced) capacity trips the shore again.',
+      'Before the discharge: start a generator first (page "Main switchboard") - the sets were stopped on the transfer to the shore. With one at voltage, TRANSFER BACK TO THE SHIP opens the window - synchronise and close the generator within 90 s; the shore unloads and opens. Then DE-ENERGISE. Never start the cargo packs on shore power.',
+    ],
+    setup: (sim) => { const s = sim.s; s.mt.rate = 10; sim.set('mec.loc', 'ecr', null); sim.fault('hv_pilot', 1); if (s.hv) Object.assign(s.hv, { cable: 0, earth: 1, pilot: 0, bond: 0, req: 0, live: 0, hvcb: 0, parallel: 0, mode: 'ship', trip: '', estop: 0, lost: 0, transfers: 0, events: [], log: [], kWh: 0 }); sim.set('env.cargoRate', 0, null); sim.run(5); },
+    events: [
+      { at: 60, run: msg('Chief engineer: the shore cable is on the quay - connect, prove the loop, get her on shore power and stop the generator; the port fines ships running on diesel.') },
+      { at: 1700, run: (sim) => sim.fault('hv_capacity', 1) },
+      { at: 1760, run: msg('Port electrician: we have to restrict your berth to 875 kW for the next hours - keep your load down.') },
+      { at: 1800, run: (sim) => sim.fault('el_extra_load', 1) },
+      { at: 1830, run: msg('Galley: the ovens and the laundry are all on - the load is up.') },
+      { at: 2400, run: (sim) => { sim.fault('el_extra_load', 0); sim.log('Galley: cooking finished, the load is back to normal', 'event'); } },
+      { at: 3900, run: msg('Chief officer: discharge starts in 20 minutes - both hydraulic packs. Get us off the shore power and on the generators.') },
+      { at: 5100, run: (sim) => { const s = sim.s; if (!s.el.shore.cb && s.el.gen.some((g) => g.cb)) { sim.valve('chCool', 1); if (!s.m.chp1.on) sim.motor('chp1', 'start'); if (!s.m.chp2.on) sim.motor('chp2', 'stby'); sim.set('env.cargoRate', 2000, null); sim.log('Cargo control room: discharge started on the hydraulic packs', 'event'); } else sim.log('Cargo control room: the packs cannot start - the ship is still on shore power', 'event'); } },
+    ],
+    tasks: [
+      { text: 'The pilot loop fault found by the test and repaired (job) before the shore was asked to energise', pts: 15, from: 0, within: 1500, check: (s) => s.mt.hist.some((h) => h.id === 'hvpilot' && h.res === 'done') && s.hv.pilot === 1 },
+      { text: 'The ship on shore power within 40 minutes: cable energised with the loop proven, HV breaker closed, the transfer synchronised, the generator opened', pts: 15, from: 0, within: 2400, check: (s) => s.hv.mode === 'shore' && s.el.shore.cb === 1 && !s.el.gen.some((g) => g.cb) },
+      { text: 'After the loss of the supply: a generator back on the board within 10 minutes', pts: 15, from: 1800, within: 900, check: (s) => s.el.bus.live && s.el.gen.some((g) => g.cb) },
+      { text: 'Reconnected once the load was back under the restricted capacity: the ship on shore power again by 70 minutes', pts: 10, from: 2400, within: 1800, check: (s) => s.hv.mode === 'shore' && s.el.shore.cb === 1 },
+      { text: 'Transferred back to her generators before the discharge (a generator closed, the shore breaker open) by 85 minutes', pts: 15, from: 3900, within: 1200, check: (s) => s.hv.mode === 'ship' && s.el.shore.cb === 0 && s.el.gen.some((g) => g.cb) && s.hv.transfers >= 1 },
+      { text: 'No cargo discharge on shore power', pts: 10, maintain: true, check: (s) => !(s.el.shore.cb && s.cargo && s.cargo.rate > 50) },
+      { text: 'The discharge running on the generators within 100 minutes', pts: 5, from: 5100, within: 900, check: (s) => s.cargo && s.cargo.rate > 500 && !s.el.shore.cb },
+      { text: 'The cable de-energised once the ship was back on her generators', pts: 5, from: 3900, within: 2000, check: (s) => !s.hv.live && s.hv.mode === 'ship' && s.hv.transfers >= 1 },
+      { text: 'A shore power log entry made', pts: 5, from: 0, within: 6000, check: (s) => s.hv.log.length >= 1 },
+      { text: 'No blackout other than the loss of the shore supply', pts: 5, maintain: true, check: (s) => s.el.boCount <= 1 },
+    ],
+  },
 ];
 
 const cmpGood = (s, i) => { const c = s.air.c[i]; return !!c.ld && c.tOn > 120 && c.pI > 4 && c.pI < 6 && c.tHp < 185 && c.tHp > 120; };
@@ -1952,7 +2609,7 @@ export class ScenarioEngine {
     const diag = sc.diag || [];
     const dOk = st.reports.filter((r) => r.ok && diag.includes(r.id)).length;
     max += diag.length * 5; got += dOk * 5;
-    const pen = st.pen.blackout * (sc.id === 'blackout' || sc.id === 'erfire' || sc.id === 'erco2' ? 0 : 15) + st.pen.sd * (sc.id === 'blackout' ? 0 : 10) + st.pen.sld * (sc.id === 'scavfire' ? 0 : 5) + st.pen.wrong * 3;
+    const pen = st.pen.blackout * (sc.id === 'blackout' || sc.id === 'erfire' || sc.id === 'erco2' ? 0 : 15) + Math.max(0, st.pen.sd - (sc.allowShutdowns || 0)) * (sc.id === 'blackout' ? 0 : 10) + st.pen.sld * (sc.id === 'scavfire' ? 0 : 5) + st.pen.wrong * 3;
     return { got, max, pen, pct: Math.max(0, Math.round(((got - pen) / max) * 100)) };
   }
 }

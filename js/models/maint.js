@@ -8,12 +8,21 @@ import { rechargeCo2 } from './erfire.js';
 import { POINT } from './gasdet.js';
 import { HP } from './hullprot.js';
 import { dockDry } from './dock.js';
+import { takeDeflections, measureClearances, renewBearing, crankInspection } from './crank.js';
+import { afterInspection, valvesOverhauled, CX } from './crankcase.js';
+import { metersCalibrated, drillDone } from './ese.js';
+import { pipeRenewed, hullRepaired, sealRenewed, floodedBelow, FLD } from './flooding.js';
+import { flangeRenewed } from './steamline.js';
+import { boxRenewed, cubicleRenewed, switchboardRepaired, statorRewound } from './shortcircuit.js';
+import { furnaceCleaned, furnaceRenewed, refractoryRepaired } from './burner.js';
+import { moduleRenewed, roomRebuilt } from './bess.js';
 import { cleanFilter } from './ervent.js';
 import { cleanStrainer } from './bilge.js';
 import { MOTORS } from '../core/plant.js';
 import { FAULT_BY_ID } from '../core/faults.js';
 
 import { JW, massAtLevel as jwMass } from './jacket.js';
+import { overhaulDone, linerRenewed } from './cylcond.js';
 /** Work that opened the jacket water system: refilled to the normal level, with air left in the covers. */
 const jwOpened = (air) => (s) => { const h = s.ht; h.air = Math.max(h.air, air); h.m = jwMass(Math.max(h.exp, 0.6), h.tIn, h.tOut, h.gas + h.air + h.vap); };
 const N = (id) => MOTORS[id].name;
@@ -26,6 +35,7 @@ const meStopped = (s) => Math.abs(s.me.rpm) < 0.5 && s.mec.state === 'stop';
 const ME_STOP = ['Main engine stopped', meStopped];
 const ME_SAFE = [ME_STOP, shut('meStartV', 'Main starting air valve'), ['Turning gear engaged', (s) => !!s.mec.tgEngaged]];
 const COOL = ['Engine stopped for at least 20 minutes (crankcase cooled down before the doors are opened)', (s) => meStopped(s) && s.mec.tStop > 1200];
+const CCX_COOL = ['No crankcase explosion in the last half hour: the hot spot cooled, the crankcase vented', (s) => !s.cx || s.cx.state !== 'after' || (s.cx.tHot < CX.hot.tIgn && s.cx.tSince > 1800)];
 const FO_OFF = idle('Fuel oil circulating pumps stopped, not in stand-by (no pressure at the engine)', 'fcp1', 'fcp2');
 const JW_OFF = idle('Jacket cooling water pumps stopped, not in stand-by', 'jwp1', 'jwp2', 'php');
 const LO_OFF = idle('Main LO pumps stopped, not in stand-by', 'lop1', 'lop2');
@@ -51,13 +61,14 @@ for (let k = 1; k <= 6; k++) {
   J('fiva' + k, 'Main engine', `Cyl ${k}: renew the FIVA valve of the cylinder unit`, 2, [...ME_SAFE, FO_OFF], ['fiva' + k], { done: (s) => { if (s.mop) s.mop.tim[k - 1] = 0; } });
   J('fpu' + k, 'Main engine', `Cyl ${k}: overhaul the fuel pump`, 4, [...ME_SAFE, FO_OFF], ['fpw' + k], { int: 16000, key: 'me' });
   J('exv' + k, 'Main engine', `Cyl ${k}: change the exhaust valve`, 4, [...ME_SAFE, JW_OFF], ['exv' + k], { int: 16000, key: 'me', done: jwOpened(0.05) });
-  J('pis' + k, 'Main engine', `Cyl ${k}: piston overhaul, new rings, liner calibration`, 10, [...ME_SAFE, JW_OFF, LO_OFF, COOL], ['ring' + k, 'liner' + k, 'pcool' + k], { int: 16000, key: 'me', done: jwOpened(0.1) });
+  J('pis' + k, 'Main engine', `Cyl ${k}: piston overhaul, new rings, liner calibration`, 10, [...ME_SAFE, JW_OFF, LO_OFF, COOL], ['ring' + k, 'liner' + k, 'pcool' + k], { int: 16000, key: 'me', done: (s) => { jwOpened(0.1)(s); overhaulDone(s, k - 1); } });
+  J('lin' + k, 'Main engine', `Cyl ${k}: renew the cylinder liner (and the rings), calibrate`, 24, [...ME_SAFE, JW_OFF, LO_OFF, COOL], ['liner' + k, 'ring' + k], { done: (s) => { jwOpened(0.1)(s); linerRenewed(s, k - 1); } });
 }
 for (let k = 1; k <= 6; k++) J('sav' + k, 'Main engine', `Cyl ${k}: change the starting valve`, 1, ME_SAFE, ['sav_stuck' + k, 'sav_leak' + k]);
 J('slowv', 'Main engine', 'Slow turning valve: overhaul valve and actuator', 1, ME_SAFE, ['me_slow_valve']);
 J('sadisc', 'Main engine', 'Starting air branch pipe: renew the blown bursting disc', 0.5, ME_SAFE, [], { done: (s) => { s.sa.burst = 0; } });
 J('melock', 'Main engine', 'Cylinder unit after a hydraulic lock: lift the cover, check piston, rod and crosshead', 12, [...ME_SAFE, JW_OFF, LO_OFF], [], { done: (s) => { const sa = s.sa; if (sa.dmg) sa.water[sa.dmg - 1] = 0; sa.dmg = 0; jwOpened(0.1)(s); } });
-J('crank', 'Main engine', 'Crankcase inspection: main, crankpin and crosshead bearings, clearances', 6, [...ME_SAFE, LO_OFF, COOL], ['brg1', 'brg2', 'brg3', 'brg4', 'brg5', 'brg6', 'brg7', 'xhd1', 'xhd2', 'xhd3', 'xhd4', 'xhd5', 'xhd6', 'me_brg_wear', 'me_friction'], { int: 4000, key: 'me', done: (s) => { s.lo.ccx = 0; } });
+J('crank', 'Main engine', 'Crankcase inspection: main, crankpin and crosshead bearings, clearances', 6, [...ME_SAFE, LO_OFF, COOL, CCX_COOL], ['brg1', 'brg2', 'brg3', 'brg4', 'brg5', 'brg6', 'brg7', 'xhd1', 'xhd2', 'xhd3', 'xhd4', 'xhd5', 'xhd6', 'me_brg_wear', 'me_friction'], { int: 4000, key: 'me', done: (s, log) => { s.lo.ccx = 0; if (s.ck) crankInspection(s, log); if (s.cx) afterInspection(s); } });
 J('thrust', 'Main engine', 'Thrust bearing: inspect the pads, check the clearance', 4, [...ME_SAFE, LO_OFF, COOL], ['thrust_brg'], { int: 8000, key: 'me' });
 J('vit', 'Main engine', 'Fuel pump timing: check the lead and adjust', 3, [...ME_SAFE], ['vit_late']);
 J('cyllub', 'Main engine', 'Cylinder lubricator: overhaul', 1.5, [ME_STOP], ['cyl_lub_fail', 'cyl_lub_low'], { int: 8000, key: 'me' });
@@ -228,6 +239,115 @@ J('gfpilot2', 'Main engine', 'Gas: renew the fuel injection valves of cylinder 2
 J('gfcontrol', 'Main engine', 'Gas: renew the gas plant control unit', 1, [GAS_OFF], ['gf_control']);
 J('gftankp', 'Main engine', 'Gas: renew the LNG tank pressure transmitter', 1, [], ['gf_tank_p_sensor']);
 J('gfn2', 'Main engine', 'Gas: renew the nitrogen bottles of the purging bank', 1, [], ['gf_n2_leak'], { done: (s) => { if (s.gf) s.gf.n2.bank = 100; } });
+// ---- LNG bunkering (lngbunker.js)
+const NO_BUNKER = ['No bunker hose connected', (s) => !s.lb || !s.lb.hose.connected];
+J('lbhose', 'Auxiliaries', 'Bunkering: renew the bunker hose', 1, [NO_BUNKER], ['lb_hose_leak'], { done: (s) => { if (s.lb) { s.lb.shock = 0; s.lb.hose.ok = 1; } } });
+J('lbcoupling', 'Auxiliaries', 'Bunkering: renew the break-away coupling', 1, [NO_BUNKER], ['lb_breakaway']);
+J('lbesdv', 'Auxiliaries', 'Bunkering: overhaul the remote shutdown valve', 2, [NO_BUNKER], ['lb_esdv_stuck']);
+J('lbgasdet', 'Auxiliaries', 'Bunkering: calibrate the station gas detector', 0.5, [], ['lb_gasdet'], { int: 2000, key: 'me' });
+J('lbssl', 'Auxiliaries', 'Bunkering: renew the ship-shore link cable', 0.5, [], ['lb_ssl']);
+J('lbradio', 'Auxiliaries', 'Bunkering: renew the bunkering radio', 0.5, [], ['lb_comm']);
+J('lbvapour', 'Auxiliaries', 'Bunkering: clear the vapour return line', 1, [NO_BUNKER], ['lb_vapour_block']);
+// ---- torsional vibrations (torsion.js)
+J('tvdamper', 'Main engine', 'Torsional vibration damper: oil sample and renewal', 4, [ME_STOP], ['tv_damper', 'tv_damper_seized'], { int: 8000, key: 'me', done: (s) => { if (s.tv) s.tv.damper.cond = 1; } });
+J('tvaxial', 'Main engine', 'Axial vibration damper: overhaul', 6, [...ME_SAFE], ['tv_axial']);
+J('tvtors', 'Main engine', 'Torsiograph: calibrate', 1, [], ['tv_tors'], { int: 4000, key: 'me' });
+J('tvshaft', 'Main engine', 'Intermediate shaft: crack detection at the fillets after slow passages', 4, [ME_STOP], [], { done: (s) => { if (s.tv) s.tv.damage = 0; } });
+// crankshaft alignment (crank.js): the crankcase opened under the engine-secured permit, the oil pumps stopped, the crankcase cooled
+J('ckdefl', 'Main engine', 'Crankshaft deflections: dial gauge between the webs, five positions per unit, draughts and engine condition recorded', 2, [...ME_SAFE, LO_OFF, COOL, CCX_COOL], [], { int: 4000, key: 'me', done: (s, log) => { if (s.ck) takeDeflections(s, log); } });
+J('ckclear', 'Main engine', 'Main bearings: top clearances of all seven with the feeler gauge', 1.5, [...ME_SAFE, LO_OFF, COOL, CCX_COOL], [], { int: 4000, key: 'me', done: (s, log) => { if (s.ck) measureClearances(s, log); } });
+for (let k = 1; k <= 7; k++) J('ckrenew' + k, 'Main engine', `Main bearing ${k}: renew the shells, check the journal, clearance as fitted`, 12, [...ME_SAFE, LO_OFF, COOL, CCX_COOL], ['brg' + k, 'ckwear' + k], { done: (s) => { if (s.ck) renewBearing(s, k); } });
+J('ckchocks', 'Main engine', 'Engine foundation: holding-down bolts and chocks checked, re-tightened to the torque', 8, [ME_STOP], ['ck_chocks'], { int: 8000, key: 'me' });
+J('ckshaft', 'Main engine', 'Shaft line alignment: bearing reactions by jack-up, gap and sag at the flange, the intermediate bearing corrected', 8, [ME_STOP], ['ck_shaftline']);
+J('ckgauge', 'Main engine', 'Crankshaft deflection gauge: renew / calibrate', 0.5, [], ['ck_gauge']);
+// the crankcase after an explosion (crankcase.js)
+J('ccxinsp', 'Main engine', 'After a crankcase explosion: crankcase opened cold, all bearings and the running gear inspected, damaged parts and the doors renewed, the oil charge renewed', 12, [...ME_SAFE, LO_OFF, COOL, CCX_COOL], ['xhd1', 'xhd2', 'xhd3', 'xhd4', 'xhd5', 'xhd6', 'brg1', 'brg2', 'brg3', 'brg4', 'brg5', 'brg6', 'brg7'], { done: (s, log) => { if (s.cx) afterInspection(s); if (s.ck) crankInspection(s, log); } });
+J('ccxvalves', 'Main engine', 'Crankcase relief valves: overhaul, flame arresters cleaned, lift at 0.2 bar checked, free area verified against the rule', 4, [ME_STOP], ['ccx_valve_stuck', 'ccx_arrester', 'ccx_blocked'], { int: 8000, key: 'me', done: (s) => { if (s.cx) valvesOverhauled(s); } });
+// the high-voltage shore connection (hvsc.js)
+J('hvpilot', 'Electrical', 'Shore cable plug: pilot contacts cleaned and the continuity restored', 1, [['Cable not live', (s) => !s.hv || !s.hv.live]], ['hv_pilot']);
+J('hvcable', 'Electrical', 'Shore cable renewed and insulation tested', 4, [['Cable disconnected', (s) => !s.hv || !s.hv.cable]], ['hv_cable']);
+// the engine power limitation (epl.js)
+J('eplmodule', 'Main engine', 'Engine power limitation: replace the limiter module in the engine control system, test the lock', 1, [], ['epl_limiter']);
+J('epltorque', 'Main engine', 'Shaft torque meter: calibrate the strain gauge channel against the engine power', 1, [], ['epl_torque']);
+// the cylinder condition (cylcond.js)
+J('ccquill', 'Main engine', 'Cyl 4: clean the cylinder oil quill and check the flow', 1, [ME_STOP], ['cc_quill']);
+J('cccal', 'Main engine', 'Liner wear calliper: calibrate on the setting ring', 0.3, [], ['cc_calliper'], { done: (s) => { if (s.cc) s.cc.calliperZeroed = 1; } });
+// the fire detection and fire alarm system (firedet.js)
+J('fdclean', 'Fire', 'Smoke detector cleaned / renewed (cabin 12, workshop)', 0.5, [], ['fd_dirty', 'fd_false']);
+J('fdloop', 'Fire', 'Fire detection section S2: loop cable repaired', 2, [['Panel in TEST mode', (s) => !s.fd || !!s.fd.panel.testMode]], ['fd_open', 'fd_short', 'fd_loop']);
+J('fdearth', 'Fire', 'Fire detection section S3: earth fault traced and repaired', 1.5, [], ['fd_earth']);
+J('fdcharger', 'Fire', 'Fire detection panel: battery charger renewed', 1, [], ['fd_charger']);
+J('fdsounder', 'Fire', 'Bridge indicating unit: sounder circuit repaired', 0.5, [], ['fd_sounder']);
+// the cargo tank atmosphere (tankatm.js)
+J('tafan', 'Cargo', 'Portable gas-freeing fan: impeller and drive repaired', 1, [['Fans stopped on every tank', (s) => !s.ta || Object.values(s.ta.tanks).every((x) => !x.fans)]], ['ta_fan']);
+J('tascope', 'Cargo', 'Tankscope: sample line renewed, calibrated with span gas', 0.5, [], ['ta_scope']);
+J('tao2cal', 'Cargo', 'Portable oxygen meter: cell renewed, calibrated on air', 0.5, [], ['ta_o2cell']);
+J('tavent', 'Cargo', 'Purge pipe cleared of sediment (tank gas-freed)', 3, [['Tank gas-free', (s) => !s.ta || Object.values(s.ta.tanks).some((x) => x.stage === 'gas-free')]], ['ta_vent']);
+J('tarec', 'Cargo', 'Inert gas recorder repaired', 1, [], ['ta_rec']);
+J('igroom', 'Cargo', 'Inert gas plant: leaking flange gasket renewed', 2, [['Generator stopped', (s) => s.igg.state !== 'run']], ['igg_roomleak']);
+// crude oil washing (cow.js)
+J('cwmachine', 'Cargo', 'Tank washing machine: overhaul the drive and the nozzle gearing', 3, [['No tank being washed', (s) => !s.cw || !s.cw.tankNow || !s.cw.tanks[s.cw.tankNow].washing]], ['cw_machine']);
+J('cwstrip', 'Cargo', 'Stripping eductor nozzle / pump renewed', 2, [['Stripping stopped', (s) => !s.cw || !s.cw.strip.on]], ['cw_strip']);
+J('cwpump', 'Cargo', 'Cargo pump on washing duty: wear rings renewed', 6, [['Washing pump stopped', (s) => !s.cw || !s.cw.pump.on]], ['cw_pressure']);
+J('cwo2cal', 'Cargo', 'Inert gas oxygen analyser calibrated with span gas', 0.5, [], ['cw_o2']);
+// the loading computer and the ballast exchange (strength.js)
+J('bwesounder', 'Auxiliaries', 'Echo sounder transducer connection repaired', 1, [], ['bwe_sounder'], { done: (s) => { if (s.str) s.str.bwe.sounder = 1; } });
+// the oil discharge monitor (odme.js)
+J('odprobe', 'Cargo', 'ODME: clear the sampling probe and line, flush', 1, [['Decanting pump stopped', (s) => !s.od || !s.od.pump.on]], ['od_sample']);
+J('odmeter', 'Cargo', 'ODME: clean the oil content meter cell, check against the reference sample', 1.5, [['Monitoring system stopped', (s) => !s.od || s.od.mode === 'off']], ['od_meter']);
+J('odflow', 'Cargo', 'ODME: flow meter renewed', 2, [['Decanting pump stopped', (s) => !s.od || !s.od.pump.on]], ['od_flow']);
+J('odspeed', 'Cargo', 'ODME: speed log input repaired', 1, [], ['od_speed']);
+// scrubber wash water (egcwash.js)
+J('ewph', 'Emissions', 'Wash water pH electrode: calibrate against buffers, renew the electrode', 0.5, [], ['ew_ph_sensor']);
+J('ewpah', 'Emissions', 'PAH monitor: clean the optical cell, verify against the reference', 1, [], ['ew_pah_monitor']);
+J('ewrec', 'Emissions', 'EGC data recorder: repair, the retained data secured (18 months)', 2, [], ['ew_recorder'], { done: (s) => { if (s.ew) { s.ew.gap = 0; s.ew.gapNoted = 0; } } });
+J('ewbotu', 'Emissions', 'Bleed-off treatment unit: change the filter element', 1.5, [['Treatment unit stopped', (s) => !s.ew || !s.ew.botu.on]], ['ew_botu']);
+// fuel quality (fuelq.js): the tank cleaned of sludge and wax, the coils cleared
+J('fqclean', 'Fuel', 'HFO bunker tank S: cleaned of sludge and wax (tank empty, gas-freed)', 12, [['Bunker tank S empty (below 5 m³)', (s) => s.fo.bunkS.vol < 5]], [], { done: (s) => { const tk = s.fo.bunkS; tk.b = 0; tk.sed = 0.04; tk.wax = 0; tk.vol = 0; } });
+J('fqcoils', 'Fuel', 'HFO settling tank: heating coils cleared of wax, tank bottom sludge removed', 6, [['Settling tank below 10 m³ and heating shut', (s) => s.fo.sett.vol < 10 && !s.v.stmSett]], [], { done: (s) => { const tk = s.fo.sett; tk.wax = 0; tk.sed = 0.04; } });
+// condition monitoring by vibration (vibration.js): the specific repairs; the bearing goes with the machine's overhaul
+J('vbalign_lop1', 'Pumps, fans and motors', 'No.1 main LO pump: coupling realigned (dial gauges, shims under the motor feet)', 3, [locked('lop1')], ['vib_mis_lop1']);
+J('vbbal_erf1', 'Pumps, fans and motors', 'No.1 engine room fan: impeller cleaned and balanced in place', 4, [locked('erf1')], ['vib_unb_erf1']);
+J('vbtight_bap1', 'Pumps, fans and motors', 'No.1 ballast pump: holding-down bolts tightened, the soft foot shimmed', 2, [locked('bap1')], ['vib_loose_bap1']);
+J('vbround', 'Pumps, fans and motors', 'Vibration round: every monitored machine measured, the readings in the record', 1, [['Every monitored machine measured since the last record', (s) => !!s.vm && s.vm.rounds > (s.vm.roundsDone || 0)]], [], { int: 720, key: 'cal', done: (s) => { if (s.vm) s.vm.roundsDone = s.vm.rounds; } });
+// the battery energy storage system (bess.js)
+const BS_OFF = ['Battery converter open and the space ventilated and cool', (s) => !s.bs || (!s.bs.cb && s.bs.h2 < 0.2 && s.bs.co < 25 && Math.max(...s.bs.tMod) < 50)];
+J('bsmodule', 'Electrical', 'Battery module renewed after a thermal runaway, the rack cleaned, the BMS reset', 24, [BS_OFF], ['bs_cell'], { done: (s) => moduleRenewed(s) });
+J('bscool', 'Electrical', 'Battery cooling unit repaired', 4, [BS_OFF], ['bs_cool']);
+J('bsroom', 'Electrical', 'Battery space rebuilt after the explosion: structure, fan, detection, the pack renewed', 48, [['Battery space cold and gas-free', (s) => !s.bs || (s.bs.h2 < 0.2 && Math.max(...s.bs.tMod) < 50)]], ['bs_cell', 'bs_vent'], { done: (s) => roomRebuilt(s) });
+J('bsvent', 'Electrical', 'Battery space ventilation fan renewed', 2, [], ['bs_vent']);
+J('bsbms', 'Electrical', 'Battery management system renewed and the cells re-balanced', 4, [BS_OFF], ['bs_bms']);
+// the burner management and the furnace (burner.js)
+const BRN_OFF = ['Boiler burner switched off, fuel pump stopped', (s) => !s.stm.brn.sw && !s.m.bfp.on];
+const BRN_COOL = ['Furnace cooled below 150 \u00b0C', (s) => !s.bm || s.bm.tRef < 423];
+J('bmsvalve', 'Steam', 'Boiler burner fuel valve overhauled (seat lapped, spindle packed)', 3, [BRN_OFF], ['bms_valve_leak']);
+J('bmsclean', 'Steam', 'Boiler furnace opened, unburnt oil removed, refractory inspected', 2, [BRN_OFF, BRN_COOL], [], { done: (s) => furnaceCleaned(s) });
+J('bmsigniter', 'Steam', 'Boiler igniter electrodes cleaned and gapped, spark tested', 1, [BRN_OFF], ['bms_igniter']);
+J('bmsscanner', 'Steam', 'Boiler flame scanner renewed and the bypass removed', 1, [BRN_OFF], ['bms_scanner']);
+J('bmstimer', 'Steam', 'Boiler pre-purge timer restored to five air changes and sealed', 0.5, [BRN_OFF], ['bms_purge_short']);
+J('bmsrefractory', 'Steam', 'Boiler refractory repaired and peep-holes refitted after a furnace puff', 8, [BRN_OFF, BRN_COOL], [], { done: (s) => refractoryRepaired(s) });
+J('bmsfurnace', 'Steam', 'Boiler furnace casing and burner front renewed after the explosion, refractory rebuilt', 48, [BRN_OFF, BRN_COOL], [], { done: (s) => furnaceRenewed(s) });
+// a short circuit on the 440 V system (shortcircuit.js)
+const SC_ISO = ['Faulted circuit stopped, isolated and locked off', (s) => { const id = s.sc && s.sc.damagedId; if (!id) return true; return s.m[id] ? !s.m[id].on && !!s.m[id].iso : s.el.fb[id] === 0; }];
+const SC_DEAD = ['Main switchboard dead: every generator breaker open, shore connection off', (s) => !s.el.bus.live && !s.el.gen.some((g) => g.cb) && !s.el.shore.cb];
+J('scbox', 'Electrical', 'Short circuit: motor terminal box and cable end renewed, insulation tested', 6, [SC_ISO, ['Damage limited to the terminal box', (s) => !s.sc || s.sc.damage !== 'cubicle']], [], { done: (s) => boxRenewed(s) });
+J('sccubicle', 'Electrical', 'Short circuit: starter cubicle, breaker and cable renewed, insulation tested', 16, [SC_ISO], ['sc_stuck'], { done: (s) => cubicleRenewed(s) });
+J('scmsb', 'Electrical', 'Short circuit: main switchboard busbars, insulators and the damaged cubicles renewed', 48, [SC_DEAD], [], { done: (s) => switchboardRepaired(s) });
+for (let k = 0; k < 3; k++) J('scgen' + (k + 1), 'Electrical', `DG${k + 1}: stator rewound after the short circuit, insulation tested`, 48, [genOff(k)], [], { done: (s) => statorRewound(s, k) });
+// the deck steam line (steamline.js)
+const STL_OFF = ['Deck steam line valve shut and the line drained', (s) => !s.stl || (s.stl.x < 0.01 && s.stl.p < 0.2)];
+J('stlflange', 'Steam', 'Deck steam line: blown flange joint - gasket renewed, bolts tightened in sequence', 3, [STL_OFF], ['stm_leak'], { done: (s) => flangeRenewed(s) });
+J('stltrap', 'Steam', 'Deck steam line: drip leg trap overhauled', 1, [STL_OFF], ['stl_trap'], { int: 4380, key: 'cal' });
+J('stlinsul', 'Steam', 'Deck steam line: insulation renewed', 4, [STL_OFF], ['stl_insul']);
+J('stlsag', 'Steam', 'Deck steam line: supports adjusted, the sag taken out', 6, [STL_OFF], ['stl_sag']);
+// flooding of the engine room (flooding.js)
+const DRY = ['Engine room pumped down below the floor plates', (s) => floodedBelow(s, FLD.tankTop + 0.1)];
+J('fldpipe', 'Auxiliaries', 'Burst main sea water pipe: the line isolated and drained, the pipe renewed', 6, [DRY, ['Burst line isolated', (s) => !s.fld || !!s.fld.isolated || !(s.f.fld_swpipe > 0)]], ['fld_swpipe'], { done: (s) => pipeRenewed(s) });
+J('fldhull', 'Auxiliaries', 'Hull damage: cement box over the shored damage', 8, [DRY], ['fld_hull'], { done: (s) => hullRepaired(s) });
+J('fldstern', 'Auxiliaries', 'Stern tube aft seal renewed (bonded seal rings), the emergency seal released', 12, [...ME_SAFE, DRY], ['fld_stern'], { done: (s) => sealRenewed(s) });
+// enclosed space entry (ese.js)
+J('esecal', 'Safety', 'Portable gas meters: calibration with span gases by the service, sensors renewed', 1, [], ['ese_o2cell', 'ese_lelcell'], { int: 4380, key: 'cal', done: (s) => metersCalibrated(s) });
+J('esedrill', 'Safety', 'Enclosed space entry and rescue drill: rescue equipment, breathing apparatus, resuscitator, communication', 2, [], [], { int: 1460, key: 'cal', done: (s) => drillDone(s) });
 const EDG_OFF = ['Emergency generator stopped, automatic start off', (s) => s.el.edg.phase === 'stop' && !s.el.edg.auto];
 J('edg', 'Electrical', 'Emergency generator: overhaul the starter motor', 1.5, [EDG_OFF], ['edg_fail']);
 J('edgbatt', 'Electrical', 'Emergency generator: renew the starting batteries', 1, [EDG_OFF], ['edg_batt'], { done: (s) => { s.el.edg.soc = 1; } });
@@ -364,7 +484,6 @@ J('pv', 'Cargo', 'Cargo tank pressure / vacuum valve: overhaul', 1.5, [], ['igg_
 J('fddamper', 'Fire', 'Engine room fire damper: free the spindle, grease, test the closing', 2, [['No fire in the engine room', (s) => !s.fire.er]], ['fire_damper']);
 J('co2pilot', 'Fire', 'CO2 system: renew the pilot cylinders, test the release lines with air', 2, [['CO2 release cabinet shut', (s) => !s.fire.cab]], ['co2_pilot']);
 J('co2weigh', 'Fire', 'CO2 system: weigh the bottles (level check), recharge ashore what is short or discharged', 8, [PORT, ['No fire in the engine room', (s) => !s.fire.er]], ['co2_short'], { done: (s) => rechargeCo2(s) });
-J('fdloop', 'Fire', 'Fire detection: find and repair the open loop', 3, [], ['fd_loop']);
 J('fddet', 'Fire', 'Fire detection: clean or renew the dirty detector, test the zone', 1, [], ['fd_false']);
 J('wmsv', 'Fire', 'Local water mist: free and overhaul the pilot valve of the generator engine 1 section valve, test it', 1, [locked('wmp'), locked('wmjp')], ['wm_sv1']);
 J('wmps', 'Fire', 'Local water mist: renew the pressure switch of the main pump, test the start', 0.5, [locked('wmp')], ['wm_pstart']);
@@ -397,7 +516,7 @@ J('efpstr', 'Fire', 'Emergency fire pump: clean the sea suction strainer', 1, [l
 J('efpprime', 'Fire', 'Emergency fire pump: overhaul the priming unit', 2, [locked('efp')], ['efp_prime']);
 
 // one overhaul job for every electric drive: covers its overload trip, earth fault and wear
-const WEAR = { swp1: ['swp1_wear'], lop1: ['lop1_wear'], fsp1: ['fsp_wear'], egc1: ['egc_wear'] }, HALF = { jwp1: 'jwp_wear', jwp2: 'jwp_wear', fcp1: 'fcp_wear', fcp2: 'fcp_wear' };
+const WEAR = { swp1: ['swp1_wear', 'vib_bear_swp1'], lop1: ['lop1_wear'], fsp1: ['fsp_wear'], egc1: ['egc_wear'] }, HALF = { jwp1: 'jwp_wear', jwp2: 'jwp_wear', fcp1: 'fcp_wear', fcp2: 'fcp_wear' };
 for (const id in MOTORS) {
   const kW = MOTORS[id].kW;
   J('m_' + id, 'Pumps, fans and motors', `${N(id)}: overhaul (bearings, seals, coupling), insulation test`, kW > 80 ? 8 : kW > 20 ? 6 : 4, [locked(id)],
@@ -477,7 +596,7 @@ function finish(s, j, log) {
     if (!mt.half[j.half]) { clear(j.half, 0.5); if (s.f[j.half]) mt.half[j.half] = j.id; }
     else if (mt.half[j.half] !== j.id) { clear(j.half, 1); delete mt.half[j.half]; }
   }
-  if (j.done) j.done(s);
+  if (j.done) j.done(s, log);
   if (j.int) mt.last[j.id] = Math.round(mt.h[j.key]);
   mt.done++;
   record(s, { id: j.id, res: 'done', found });

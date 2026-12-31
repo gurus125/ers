@@ -43,6 +43,12 @@ for (const f of readdirSync(dir)) {
     if (!ok) err(`unknown state path s.${m[1]}`);
   }
 }
+console.log('alarm groups');                                          // the group decides on which pages the alarm is counted
+const GROUPS = ['ME', 'COOL', 'FUEL', 'AUX', 'AIR', 'ELEC', 'STEAM', 'REF', 'AC', 'DW', 'FIRE'];
+for (const a of ALARMS) if (!GROUPS.includes(a.grp)) err(`alarm ${a.tag}: unknown group ${a.grp}`);
+const pagesSrc = readFileSync(new URL('../js/ui/pages.js', import.meta.url), 'utf8');
+for (const m of pagesSrc.matchAll(/^\s*P\('(\w+)'.*?\[([^\]]*)\]\),?\s*$/gm)) for (const g of m[2].matchAll(/'(\w+)'/g)) if (!GROUPS.includes(g[1])) err(`page ${m[1]}: unknown alarm group ${g[1]}`);
+for (const g of GROUPS) if (!new RegExp(`'${g}'[^\\n]*\\]\\)`).test(pagesSrc)) err(`alarm group ${g} is counted on no page`);
 console.log('scenarios');
 for (const sc of SCENARIOS) for (const d of sc.diag || []) if (!FAULT_BY_ID[d]) err(`${sc.id}: unknown diag fault ${d}`);
 const src = readFileSync(new URL('../js/core/scenarios.js', import.meta.url), 'utf8');

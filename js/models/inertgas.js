@@ -169,7 +169,8 @@ export function stepInertGas(s, dt) {
   if (g.pDeck > G.pvLift) pv = -(g.pDeck - G.pvLift) * 4000;
   else if (g.pDeck < G.pvVac) pv = (G.pvVac - g.pDeck) * 4000;
   g.pv = pv;
-  g.pDeck += ((101.3 * (g.qDeck - c.rate - leak + pv)) / vUll / 3600) * dt;
+  const qVent = s.ta ? s.ta.qVent : 0;                                       // the tanks being purged through their outlets (tankatm.js)
+  g.pDeck += ((101.3 * (g.qDeck - c.rate - leak + pv - qVent)) / vUll / 3600) * dt;
   g.o2Tk = clamp(g.o2Tk + ((g.qDeck * (g.o2 - g.o2Tk) + Math.max(pv, 0) * (21 - g.o2Tk)) / vUll / 3600) * dt, 0, 21);
 
   // ======================= consumption, motor loads =======================

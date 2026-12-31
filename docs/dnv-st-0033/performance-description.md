@@ -1,6 +1,6 @@
 # Performance Description and STCW Cross-Reference
 
-*Engine Room Simulator 1.60.0 (2026-12-28) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.82.0 (2026-12-31) · MT TRAINING STAR · two-stroke diesel product tanker*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.3]. It states what the simulator can be used for, within which limits,
@@ -18,10 +18,10 @@ and which STCW competences its exercises address.
 
 ## 2. Capabilities
 
-- Complete plant operation from dead ship to full sea speed and back, with 90 motor starters, 532 alarm points and 82 operating pages.
+- Complete plant operation from dead ship to full sea speed and back, with 90 motor starters, 670 alarm points and 104 operating pages.
 - Deterministic, first-principles models (mass, energy and momentum balances; see the software description) computed with a fixed time step of 0.05 s; time factor 1× to 60×, freeze.
-- 573 malfunctions, with severity where physically meaningful, activated at once, at a set time or from the exercise programme.
-- 70 exercises with briefing, objectives, automatic scoring and debriefing report; 6 initial conditions; snapshots.
+- 682 malfunctions, with severity where physically meaningful, activated at once, at a set time or from the exercise programme.
+- 93 exercises with briefing, objectives, automatic scoring and debriefing report; 6 initial conditions; snapshots.
 - Recording of every exercise with replay at ¼× to 30×, restart from any replay position, recordings saved to a file.
 - Exercise editor: instructors define further exercises (events, objectives, scoring) from a library of 175 plant conditions; they are scored, recorded and reported like the built-in ones.
 - Classroom network: monitoring and control of all stations by the instructor, text communication, collection of results.
@@ -119,20 +119,43 @@ and which STCW competences its exercises address.
 | 68. Cargo vapour in a ballast tank: the gas detection alarm, the deck, and the unit shut down by its own cabinet | Operational / Management | 60 min |  | ● |  | ○ |  |
 | 69. Undocking day: the electrode renewed, blanks off, the dock flooded, the own sea water back, shore power off, out of the dock | Operational / Management | 120 min | ● |  |  | ○ |  |
 | 70. Gas fuel at sea: the change-over to dual fuel, a leak into the double wall, the gas stopped by hand and restored after the repair | Operational / Management | 90 min | ● |  |  | ○ |  |
+| 71. LNG bunkering by road tanker: the checklist and the agreement, the line cooled down, the transfer with its stops, the delivery note | Operational / Management | 120 min |  | ● |  | ○ |  |
+| 72. Passing the barred speed range: manoeuvring with a degraded damper, then a cylinder cut out near the 3rd-order critical | Operational / Management | 60 min | ● |  |  | ○ |  |
+| 73. Crankshaft deflections and main bearing clearances in port: a worn bearing found and renewed, the records | Management | 120 min | ● |  |  | ○ |  |
+| 74. Crankcase explosion at sea with the oil mist detector out of order: the drill after the explosion | Operational / Management | 90 min | ● | ○ |  |  |  |
+| 75. Enclosed space entry: No.1 water ballast tank inspected after ten days closed - the meters, the ventilation, the permit, the fan trip | Operational / Management | 120 min | ○ | ● |  |  |  |
+| 76. Engine room flooding at sea: a main sea water pipe bursts at the tank top - the pumps on the bilge, the line isolated, the stability | Operational / Management | 90 min | ○ | ● |  |  |  |
+| 77. Steam on deck for the cargo heating: the cold line warmed through, the condensate that collects, the trap and the insulation | Operational | 75 min | ○ |  |  |  | ● |
+| 78. Short circuit in a starter at manoeuvring: the generator breaker settings a service engineer left behind, selectivity or blackout | Management | 60 min | ○ | ● |  |  |  |
+| 79. Unburnt fuel in a standing boiler furnace: the smell at the burner front, the burner in AUTO, the purge that makes the spark safe | Operational | 60 min |  | ○ |  |  | ● |
+| 80. Heavy weather on the beam: synchronous rolling, the sumps and the boiler, racing, and the advice to the bridge | Operational | 75 min | ● | ○ |  |  |  |
+| 81. A battery module warming up at manoeuvring: the cooling unit, the management’s trip, the gas alarm, the water mist | Management | 60 min | ○ | ● |  |  |  |
+| 82. The vibration round finds a bearing: zone C on No.1 SW pump, the trend, the change-over, the overhaul before the failure | Management | 60 min | ● |  |  | ○ |  |
+| 83. A paraffinic delivery: the spot test before the hose, segregation, the heel, the tank heating, the purifier set for the cat fines | Management | 95 min | ○ | ○ |  | ● |  |
+| 84. Sludge in the fuel system at sea after a commingled transfer: the purifier, the auto filter, the fuel pumps, the clean tank | Management | 60 min | ○ | ○ |  | ● |  |
+| 85. Approaching a port that prohibits open-loop discharge: closed loop before the limit, the bleed-off treatment, the allowance, the record | Management | 60 min | ● | ○ |  |  |  |
+| 86. Decanting the slop tank after crude oil washing: the monitor started, the interface watched, the discharge stopped by the operator, the 50-mile line, the Oil Record Book | Management | 60 min |  | ● |  | ○ |  |
+| 87. Ballast water exchange at sea: the step checked on the loading computer, the fore peak by the sequential method, a wing tank by flow-through, the draughts, the slack tanks, the record | Management | 240 min |  | ○ |  | ● |  |
+| 88. Crude oil washing of COT 2P during the discharge: the checks, the programme, the stripping, the inert gas condition lost and regained, the dips and the record | Management | 90 min | ○ | ● |  |  |  |
+| 89. Gas-freeing COT 2P for a survey after the purge: the readings at three levels, the bottom not yet purged, the tank isolated from the main, the fans, the generator fault, the fan failure, gas-free for entry | Management | 300 min | ○ | ● |  |  |  |
+| 90. The fire detection system on a night at sea: a cooking-smoke alarm, a loop fault, hot work in the workshop with the detectors disconnected, and a real fire in the purifier room | Operational | 90 min | ○ |  | ● |  |  |
+| 91. Cylinder condition at the port call: the calliper, the scavenge port inspection, the unit to overhaul, the piston overhaul and the running-in prepared | Management | 120 min | ● |  |  |  |  |
+| 92. The power reserve in a gale: the engine power limit released by the master, the reserve used and recorded, the limit reset, the notification; later the limiter fails and the power exceeds the limit | Management | 100 min | ● |  | ○ |  |  |
+| 93. Shore power at the berth: the cable and its pilot loop, the energising, the transfer to the shore, the supply lost on a port restriction, the ship restored and reconnected, the transfer back before the cargo discharge | Operational | 100 min | ○ |  | ● |  |  |
 
 ● main competence of the exercise · ○ also exercised
 
 ### Exercises per competence
 
-**Table A-III/1.4 Operate main and auxiliary machinery and associated control systems.** 61 exercises: 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 48, 49, 50, 51, 53, 54, 55, 56, 57, 59, 60, 61, 62, 63, 64, 65, 66, 67, 69, 70.
+**Table A-III/1.4 Operate main and auxiliary machinery and associated control systems.** 80 exercises: 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 48, 49, 50, 51, 53, 54, 55, 56, 57, 59, 60, 61, 62, 63, 64, 65, 66, 67, 69, 70, 72, 73, 74, 75, 76, 77, 78, 80, 81, 82, 83, 84, 85, 88, 89, 90, 91, 92, 93.
 
-**Table A-III/1.5 Operate fuel, lubrication, ballast and other pumping systems and associated control systems.** 45 exercises: 2, 3, 5, 6, 10, 13, 14, 15, 17, 18, 21, 22, 24, 25, 26, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 50, 51, 52, 53, 54, 58, 59, 60, 62, 64, 68.
+**Table A-III/1.5 Operate fuel, lubrication, ballast and other pumping systems and associated control systems.** 60 exercises: 2, 3, 5, 6, 10, 13, 14, 15, 17, 18, 21, 22, 24, 25, 26, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 50, 51, 52, 53, 54, 58, 59, 60, 62, 64, 68, 71, 74, 75, 76, 78, 79, 80, 81, 83, 84, 85, 86, 87, 88, 89.
 
-**Table A-III/1.6 Operate electrical, electronic and control systems.** 18 exercises: 1, 7, 8, 11, 16, 18, 19, 27, 48, 49, 55, 56, 57, 59, 61, 63, 64, 67.
+**Table A-III/1.6 Operate electrical, electronic and control systems.** 21 exercises: 1, 7, 8, 11, 16, 18, 19, 27, 48, 49, 55, 56, 57, 59, 61, 63, 64, 67, 90, 92, 93.
 
-**Table A-III/2.4 Manage fuel, lubrication and ballast operations.** 12 exercises: 5, 14, 15, 21, 26, 58, 63, 64, 66, 68, 69, 70.
+**Table A-III/2.4 Manage fuel, lubrication and ballast operations.** 20 exercises: 5, 14, 15, 21, 26, 58, 63, 64, 66, 68, 69, 70, 71, 72, 73, 82, 83, 84, 86, 87.
 
-**Table A-III/4.2 For keeping a boiler watch: maintain the correct water levels and steam pressures.** 5 exercises: 2, 12, 23, 52, 62.
+**Table A-III/4.2 For keeping a boiler watch: maintain the correct water levels and steam pressures.** 7 exercises: 2, 12, 23, 52, 62, 77, 79.
 
 ### Knowledge, understanding and proficiency covered
 
@@ -227,5 +250,28 @@ and are not part of the class C / D claim.
 | 68. Cargo vapour in a ballast tank: the gas detection alarm, the deck, and the unit shut down by its own cabinet | Full away at sea | 7 | 100 | – |
 | 69. Undocking day: the electrode renewed, blanks off, the dock flooded, the own sea water back, shore power off, out of the dock | In dry dock - shore power, hull work in progress | 9 | 100 | – |
 | 70. Gas fuel at sea: the change-over to dual fuel, a leak into the double wall, the gas stopped by hand and restored after the repair | Full away at sea | 8 | 100 | – |
+| 71. LNG bunkering by road tanker: the checklist and the agreement, the line cooled down, the transfer with its stops, the delivery note | In port - plant warm | 10 | 100 | – |
+| 72. Passing the barred speed range: manoeuvring with a degraded damper, then a cylinder cut out near the 3rd-order critical | Full away at sea | 8 | 100 | – |
+| 73. Crankshaft deflections and main bearing clearances in port: a worn bearing found and renewed, the records | In port - plant warm | 8 | 100 | – |
+| 74. Crankcase explosion at sea with the oil mist detector out of order: the drill after the explosion | Full away at sea | 9 | 100 | – |
+| 75. Enclosed space entry: No.1 water ballast tank inspected after ten days closed - the meters, the ventilation, the permit, the fan trip | In port - plant warm | 9 | 100 | – |
+| 76. Engine room flooding at sea: a main sea water pipe bursts at the tank top - the pumps on the bilge, the line isolated, the stability | Full away at sea | 9 | 100 | – |
+| 77. Steam on deck for the cargo heating: the cold line warmed through, the condensate that collects, the trap and the insulation | Full away at sea | 8 | 100 | – |
+| 78. Short circuit in a starter at manoeuvring: the generator breaker settings a service engineer left behind, selectivity or blackout | Stand-by for departure | 8 | 100 | – |
+| 79. Unburnt fuel in a standing boiler furnace: the smell at the burner front, the burner in AUTO, the purge that makes the spark safe | In port - plant warm | 7 | 100 | – |
+| 80. Heavy weather on the beam: synchronous rolling, the sumps and the boiler, racing, and the advice to the bridge | Full away at sea | 8 | 100 | – |
+| 81. A battery module warming up at manoeuvring: the cooling unit, the management’s trip, the gas alarm, the water mist | Stand-by for departure | 8 | 100 | – |
+| 82. The vibration round finds a bearing: zone C on No.1 SW pump, the trend, the change-over, the overhaul before the failure | Full away at sea | 9 | 100 | – |
+| 83. A paraffinic delivery: the spot test before the hose, segregation, the heel, the tank heating, the purifier set for the cat fines | In port - plant warm | 8 | 100 | – |
+| 84. Sludge in the fuel system at sea after a commingled transfer: the purifier, the auto filter, the fuel pumps, the clean tank | Full away at sea | 8 | 100 | – |
+| 85. Approaching a port that prohibits open-loop discharge: closed loop before the limit, the bleed-off treatment, the allowance, the record | Full away at sea | 9 | 100 | – |
+| 86. Decanting the slop tank after crude oil washing: the monitor started, the interface watched, the discharge stopped by the operator, the 50-mile line, the Oil Record Book | Full away at sea | 8 | 100 | – |
+| 87. Ballast water exchange at sea: the step checked on the loading computer, the fore peak by the sequential method, a wing tank by flow-through, the draughts, the slack tanks, the record | Full away at sea | 7 | 100 | – |
+| 88. Crude oil washing of COT 2P during the discharge: the checks, the programme, the stripping, the inert gas condition lost and regained, the dips and the record | In port - plant warm | 9 | 100 | – |
+| 89. Gas-freeing COT 2P for a survey after the purge: the readings at three levels, the bottom not yet purged, the tank isolated from the main, the fans, the generator fault, the fan failure, gas-free for entry | In port - plant warm | 9 | 100 | – |
+| 90. The fire detection system on a night at sea: a cooking-smoke alarm, a loop fault, hot work in the workshop with the detectors disconnected, and a real fire in the purifier room | Full away at sea | 10 | 100 | – |
+| 91. Cylinder condition at the port call: the calliper, the scavenge port inspection, the unit to overhaul, the piston overhaul and the running-in prepared | In port - plant warm | 9 | 100 | – |
+| 92. The power reserve in a gale: the engine power limit released by the master, the reserve used and recorded, the limit reset, the notification; later the limiter fails and the power exceeds the limit | Full away at sea | 10 | 100 | – |
+| 93. Shore power at the berth: the cable and its pilot loop, the energising, the transfer to the shore, the supply lost on a port restriction, the ship restored and reconnected, the transfer back before the cargo discharge | In port - plant warm | 10 | 100 | – |
 
 The pass mark is 70 %. Briefings, objectives and guidance of every exercise are printed in the instructor guide.

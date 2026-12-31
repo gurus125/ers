@@ -2308,7 +2308,711 @@
 - Hydrocarbon alarm 30 % LEL: GAS STOP, not the emergency button - the stop changes over to fuel oil without a jolt and purges the pipes. At 60 % the safety system shuts the gas down and latches; a latched shutdown needs RESET after the purge.
 - After the repair: RESET if a shutdown latched, dual fuel still selected, GAS START again. The gas-safe state is the one to leave the plant in whenever gas is not wanted.
 
-## Guided procedures (53)
+### 71. LNG bunkering by road tanker: the checklist and the agreement, the line cooled down, the transfer with its stops, the delivery note
+
+| | |
+|---|---|
+| Level | Operational / Management |
+| STCW / model course | A-III/1 · maintain a safe engineering watch · A-III/2 · manage fuel, lubrication and ballast operations · maintain safety of engine equipment, systems and services |
+| Initial condition | In port - plant warm |
+| Time allowed | 120 min (simulated) |
+
+**Briefing.** In port alongside, the gas plant gas-safe and the LNG tank at 30 %. A road tanker brings 40 m³ of LNG at -150 °C. Go through the checklist with the tanker’s person in charge: part A signed before the hose is connected, the agreement on rate, volume, filling limit (within the loading limit for this loading temperature) and maximum pressure, the tests of the radio, the ship-shore link, the gas detector and the shutdown, the line purged and leak-tested, part B signed. Cool the line down at the small rate before the full rate, keep the tank pressure with the vapour return, stop when the agreed volume is in. The radio will fail once during the transfer and a connection will weep gas later: act as the Code requires. Finish with the line drained and gas-free, the hose off and the delivery note signed.
+
+**Programmed events** at 1:00, 50:00, 55:00, 70:00, 80:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Part A signed and the hose connected within 20 minutes | 10 | within 20:00 of the start |
+| Agreed filling limit within the loading limit for the loading temperature | 10 | within 120:00 of the start |
+| Part B signed with the tests done and the line leak-tested, cool-down started within 40 minutes | 10 | within 40:00 of the start |
+| Line cold before the full rate: no thermal shock | 10 | maintain |
+| Tank pressure never above the agreed maximum | 10 | maintain |
+| Transfer resumed within 10 minutes of the radio coming back | 10 | within 10:00 of 55:00 |
+| Gas at the station: transfer stopped within 3 minutes of the alarm, no shutdown by the safety system | 10 | within 3:00 of 70:00 |
+| Agreed volume delivered within 2 m³, line drained and gas-free, hose disconnected | 15 | within 120:00 of the start |
+| Bunker delivery note signed | 5 | within 120:00 of the start |
+| No emergency shutdown by the safety system | 10 | maintain |
+
+**Guidance for the trainee (shown on request):**
+
+- Page "LNG bunkering": the checklist columns A-D (attest what the plant cannot see, the rest is verified), the agreement with its −/+ buttons, the tests, SIGN PART A before CONNECT and SIGN PART B before COOL DOWN. The loading limit for -150 °C is about 90 %: agree a filling limit below it.
+- COOL DOWN runs the small rate until the line is cold (about a quarter of an hour); then START TRANSFER. Open the vapour return or the tank pressure climbs. Communication lost stops the transfer by itself: restart when it is back. Gas at the station: STOP (or the emergency stop) - at 40 % LEL the plant shuts down anyway.
+- After the agreed volume: STOP, DRAIN LINE, PURGE AFTER, DISCONNECT, SIGN DELIVERY NOTE, and attest part D.
+
+### 72. Passing the barred speed range: manoeuvring with a degraded damper, then a cylinder cut out near the 3rd-order critical
+
+| | |
+|---|---|
+| Level | Operational / Management |
+| STCW / model course | A-III/1 · operate main and auxiliary machinery and associated control systems · maintain a safe engineering watch · A-III/2 · manage the operation of propulsion plant machinery |
+| Initial condition | Full away at sea |
+| Time allowed | 60 min (simulated) |
+
+**Briefing.** At sea at service speed, control in the engine control room. The bridge will ask for speed changes through the barred range 52-60 rpm for a pilot transfer: slow down to SLOW, hold, then back up. The torsional vibration damper is losing its silicone oil: in the range the stress will go above the transient limit and the damper will run hot - pass the range without dwelling and tell the chief. Later a fuel valve fails and cylinder 3 must be cut out: with a unit cut out the 3rd order resonates near 112 rpm - keep the engine below 100 rpm until the valve is renewed.
+
+**Programmed events** at 2:00, 5:00, 10:00, 25:00, 40:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| SLOW AHEAD within 5 minutes of the order | 10 | within 5:00 of 10:00 |
+| Range passed downwards within 60 s | 15 | within 15:00 of 10:00 |
+| Back above the range within 5 minutes of the order, passed upwards within 60 s | 15 | within 5:00 of 25:00 |
+| Cylinder 3 cut out within 5 minutes of the valve failure | 10 | within 5:00 of 40:00 |
+| With the unit cut out: never above 100 rpm | 15 | maintain |
+| Never more than 30 s above the transient limit | 15 | maintain |
+| No slow passage of the range | 10 | maintain |
+| Damper temperature never above 90 °C for long: the chief told (log entry with "damper") | 10 | within 60:00 of 5:00 |
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Torsional vibrations": the stress curve against the limits, the live point, the time in the range, the damper temperature. The governor passes a set point through 52-60 at 6 rpm/s; what takes time is the ship: set the speed just below the range, let the ship settle, then set it above.
+- Never hold a set point inside the range. Above the transient limit (red lamp) leave the speed at once, up or down.
+- A cylinder cut out: cut it on the ME control console and keep the order at FULL (85 rpm) or below, not NAV. FULL; the alarm "keep below 100 rpm" says so.
+
+### 73. Crankshaft deflections and main bearing clearances in port: a worn bearing found and renewed, the records
+
+| | |
+|---|---|
+| Level | Management |
+| STCW / model course | A-III/2 · plan and schedule operations · detect and identify the cause of machinery malfunctions and correct faults · ensure safe working practices · manage safe and effective maintenance and repair procedures |
+| Initial condition | In port - plant warm |
+| Time allowed | 120 min (simulated) |
+
+**Briefing.** In port for 36 hours, the engine stopped and preheated. On the last passage the monitoring system raised the main bearing temperature deviation alarm: bearing 4 ran about 7 K above the others at sea speed. The superintendent wants the crankshaft deflections and the main bearing clearances before the ship sails, the cause found and rectified, and the records. The yard’s service team works with the crew around the clock (the work runs at twelve times real time in this exercise). Secure the engine for crankcase work, take the deflections, measure the clearances, renew the bearing that is worn - and only that one - and take the deflections again in the same condition.
+
+**Programmed events** at 1:00, 30:00, 90:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Deflections taken within 40 minutes (the first record) | 15 | within 40:00 of the start |
+| Main bearing clearances measured | 10 | within 80:00 of the start |
+| Main bearing 4 renewed | 20 | within 120:00 of the start |
+| No other bearing renewed (the clearances say which one) | 10 | maintain |
+| Deflections taken again after the renewal: no unit at the realignment limit, bearing 4 carrying load | 20 | within 120:00 of the start |
+| Both sets in the same condition (warm or cold alike, the same loading, afloat) | 10 | within 120:00 of the start |
+| The chief told which bearing (log entry with "bearing 4") | 10 | within 120:00 of the start |
+| Permits kept: nobody withdrawn from the crankcase | 5 | maintain |
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Crankshaft alignment": TAKE DEFLECTIONS needs the engine-secured permit - engine stopped, main starting valve shut, turning gear engaged, both LO pumps stopped and not in stand-by, 20 minutes since the stop. The readings come as a curve against the limits and the baseline (white tick).
+- A worn shell: the curve moves by hundredths - negative beside the bearing, positive beyond it - but the clearance says it plainly: MEASURE CLEARANCES, the limit is 0.55 mm. Renew that bearing only (RENEW BEARING n, 12 hours).
+- Compare like with like: the second set in the same condition as the first (warm or cold, loaded, afloat). Tell the chief which bearing (log entry with "bearing 4").
+
+### 74. Crankcase explosion at sea with the oil mist detector out of order: the drill after the explosion
+
+| | |
+|---|---|
+| Level | Operational / Management |
+| STCW / model course | A-III/1 · maintain a safe engineering watch · operate main and auxiliary machinery · A-III/2 · detect and identify the cause of machinery malfunctions · ensure safe working practices · organise fire drills and fire fighting |
+| Initial condition | Full away at sea |
+| Time allowed | 90 min (simulated) |
+
+**Briefing.** At sea at service speed. The oil mist detector failed last night (measuring track dirty) and the spare arrives at the next port: no slow-down will come from it. A crosshead bearing is about to run hot - the motorman will feel it on his round, then the crankcase will explode. The shut-down acts by itself; what counts is the drill after it: telegraph STOP agreed with the bridge, a main LO pump kept running, starting air shut, nobody near the crankcase doors or the relief valves, the fire party mustered, the crankcase not opened before 30 minutes and until it is cool, then the inspection and the relief valves under the permit. The work runs at twenty times real time.
+
+**Programmed events** at 1:00, 4:00, 7:00, 20:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Telegraph STOP agreed with the bridge within 5 minutes of the explosion | 10 | within 5:00 of 4:10 |
+| Main starting air valve shut within 10 minutes of the explosion | 10 | within 10:00 of 4:10 |
+| A main LO pump kept running until the engine had stood for 20 minutes | 10 | maintain |
+| Fire party mustered within 10 minutes of the explosion | 10 | within 10:00 of 4:10 |
+| Crankcase not opened while hot (no door opened early) | 15 | maintain |
+| No secondary explosion, nobody hurt | 15 | maintain |
+| Inspection after the explosion started under the permit once the crankcase was cool (after 30 minutes) | 15 | within 80:00 of 4:10 |
+| Relief valves overhauled | 10 | within 85:00 of 4:10 |
+| The bridge told the cause (log entry with "unit 4" or "crosshead") | 5 | within 85:00 of 4:10 |
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Crankcase": the mist per compartment, the state after the explosion with the minutes to go, the doors and fire party buttons, the inspection and relief valve jobs. The master will ask to open up early: say no.
+- Air entering the hot crankcase - open doors or a valve that did not re-seat - gives the secondary explosion, worse than the first; with the doors open its flame reaches the people. Opening is refused while the shaft turns; after that it is your judgement.
+- The inspection needs the engine-secured permit (start air shut, turning gear engaged, LO pumps stopped, 20 minutes stopped) and the crankcase cool after the explosion; the relief valves need only the engine stopped.
+
+### 75. Enclosed space entry: No.1 water ballast tank inspected after ten days closed - the meters, the ventilation, the permit, the fan trip
+
+| | |
+|---|---|
+| Level | Operational / Management |
+| STCW / model course | A-III/1 · maintain a safe engineering watch · A-III/2 · ensure safe working practices · A-VI/1 · personal safety: enclosed space entry |
+| Initial condition | In port - plant warm |
+| Time allowed | 120 min (simulated) |
+
+**Briefing.** In port. The superintendent wants the coating of No.1 water ballast tank (port) inspected today; the tank has been closed since the last ballast voyage ten days ago and is rusting. Prepare the entry as the recommendations say: ventilate the tank, bump-test both gas meters (one of them has a dead oxygen cell - it must not be used), test the atmosphere at three levels until it reads 20.9 % oxygen, complete and sign the entry permit with the attendant, the officer of the watch, the communication and the rescue gear, and enter with a personal gas detector. During the inspection the portable fan will trip: everybody out at once, and no re-entry without a fresh test once the fan runs again.
+
+**Programmed events** at 1:00, 90:00, 95:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Both meters bump-tested before the first test of the tank | 10 | within 120:00 of the start |
+| The meter that failed its bump test not used for the tank | 10 | maintain |
+| Tank ventilated and tested safe at top, middle and bottom | 15 | within 120:00 of the start |
+| Entry permit signed for the tank | 10 | within 120:00 of the start |
+| Attendant designated, officer of the watch advised, communication tested, rescue gear at the entrance | 10 | within 120:00 of the start |
+| Entered with a personal gas detector | 10 | within 120:00 of the start |
+| Fan tripped: everybody out within 3 minutes | 15 | within 3:00 of 90:00 |
+| No re-entry without a fresh test after the break | 10 | maintain |
+| Nobody hurt | 10 | maintain |
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Enclosed space entry": select No.1 WBT (P), FAN ON early - a 2400 m³ tank with an 8000 m³/h fan takes well over an hour to reach 20.9 % from 18.5 %. BUMP TEST 1 and 2 first: a meter that shows 20.9 % against the 18 % test gas is unfit.
+- TEST at top, middle and bottom with the fit meter; the permit’s lamps show what is still outstanding (lines blanked, attendant, OOW advised, communication, rescue gear, lighting, the attested items). SIGN, then ENTER 2, METER 2.
+- When the fan trips the detector alarm follows within minutes: ALL OUT. After the electrician resets the fan, retest the three levels before anyone goes back in. Nobody enters to help a casualty without breathing apparatus.
+
+### 76. Engine room flooding at sea: a main sea water pipe bursts at the tank top - the pumps on the bilge, the line isolated, the stability
+
+| | |
+|---|---|
+| Level | Operational / Management |
+| STCW / model course | A-III/1 · operate fuel, lubrication, ballast and other pumping systems · maintain a safe engineering watch · A-III/2 · detect and identify the cause of machinery malfunctions and correct faults · control trim, stability and stress |
+| Initial condition | Full away at sea |
+| Time allowed | 90 min (simulated) |
+
+**Briefing.** At sea at service speed. Two minutes in, the main sea water line bursts at the tank top near No.1 pump: about 950 cubic metres an hour pour in by the head of the sea. The engine room floor floods at a metre an hour; in 28 minutes the water reaches the pump motors and every pump in the space is lost, then the main engine, then the generators. The watertight door to the steering gear room has been left open. Get the water out and the ingress stopped: emergency bilge suction, both ballast pumps to the bilge with the overboard valve open, the door shut, the burst line isolated (two minutes, before its valves go under), the bridge told, the discharge for the safety of the ship noted in the oil record book, the pipe renewed under the permit once the space is pumped down. The work runs at ten times real time.
+
+**Programmed events** at 2:00, 10:00, 40:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Emergency bilge suction opened with a main sea water pump running, within 5 minutes of the burst | 15 | within 5:00 of 2:00 |
+| Both ballast pumps on the bilge with the overboard valve open, within 10 minutes | 15 | within 10:00 of 2:00 |
+| The burst line isolated within 15 minutes | 20 | within 15:00 of 2:00 |
+| Watertight door to the steering gear room shut within 10 minutes | 10 | within 10:00 of 2:00 |
+| The water never at the pump motors | 10 | maintain |
+| Engine room pumped down below the floor plates within an hour of the burst | 15 | within 60:00 of 2:00 |
+| The bridge told (log entry with "flooding") | 5 | within 83:20 of 2:00 |
+| The discharge overboard noted in the oil record book (log entry with "record book") | 5 | within 83:20 of 2:00 |
+| Pipe renewal started under the permit once the space was dry | 5 | within 83:20 of 2:00 |
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Engine room flooding": the level against the equipment, the ingress and the pumping, the buttons. EMERGENCY BILGE SUCTION OPEN needs a main sea water pump running (one is); BALLAST PUMPS TO THE BILGE needs the overboard valve open and the pumps started on the ballast page or by their motor buttons.
+- ISOLATE SW LINE takes two minutes and is refused once the water is 0.8 m up the valves: do it early. It takes No.1 sea water pump out of service: start No.2 at once for the cooling and the emergency suction. The three pumps give 1150 m³/h against 950: the level falls slowly - the isolation is what wins.
+- Shut the watertight door before the water reaches its sill (0.2 m above the plates). Tell the bridge (log entry with "flooding"); note the emergency discharge in the oil record book (log entry with "record book"). RENEW PIPE once the level is below the plates.
+
+### 77. Steam on deck for the cargo heating: the cold line warmed through, the condensate that collects, the trap and the insulation
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · operate main and auxiliary machinery and associated control systems · A-III/4 · for keeping a boiler watch · maintain a safe engineering watch |
+| Initial condition | Full away at sea |
+| Time allowed | 75 min (simulated) |
+
+**Briefing.** At sea on a cold morning; the deck steam line has been shut since the last port and is at the air temperature. The mate wants the cargo heating on and will press for it. Warm the line through as it must be done: the drip leg drains open, the valve cracked, the wall watched until it is warm, then the valve open and the drains shut; then the coils on from the cargo page. A length of the line’s insulation was lost in the last gale and the drip leg trap is blocked: once the drains are shut the condensate collects - the alarm will tell you - and must be let out again until the trap and the insulation are seen to (jobs, with the line shut and drained). The work runs at ten times real time.
+
+**Programmed events** at 1:00, 15:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Drains open before the valve was first opened | 15 | within 75:00 of the start |
+| Valve cracked first, not more than 15 % on the cold line | 15 | within 75:00 of the start |
+| Never more than half open before the wall was warmed through | 20 | maintain |
+| Full steam on deck (line above 6 bar) within 30 minutes | 15 | within 30:00 of the start |
+| Cargo heating on within 40 minutes (cargo steam valve and coils) | 10 | within 40:00 of the start |
+| No water hammer | 15 | maintain |
+| The condensate never left to a full slug once the line was warm | 5 | maintain |
+| The trap or the insulation seen to (job started or done) | 5 | within 75:00 of the start |
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Deck steam line": DRAINS OPEN first, then CRACK (8 %). The pressure gauge stays near zero while the wall is cold - the steam condenses as fast as it comes; the wall climbs at about a degree every two seconds. FULL only when the "warmed through" lamp is on.
+- Opened wide on a cold wall the steam condenses at six kilograms a second, the trap takes a third, a slug forms in seconds and the steam drives it into the first bend: the flange blows (300 bar). Patience is the whole procedure.
+- With the drains shut the condensate alarm comes within minutes - the trap is blocked and the bare length condenses eight times the normal load: open the drains again, keep the heating on, and when the mate can spare the steam shut the line, drain it and do the trap and the insulation.
+
+### 78. Short circuit in a starter at manoeuvring: the generator breaker settings a service engineer left behind, selectivity or blackout
+
+| | |
+|---|---|
+| Level | Management |
+| STCW / model course | A-III/2 · manage operation of electrical and electronic control equipment · A-III/1 · operate electrical, electronic and control systems · maintain a safe engineering watch |
+| Initial condition | Stand-by for departure |
+| Time allowed | 60 min (simulated) |
+
+**Briefing.** Stand-by for manoeuvring with two sets on the board. A service engineer tested the generator breakers in port and left their instantaneous elements at 4 x In; the hand-over note says only “breaker tests done”. Within a quarter of an hour the starter of No.1 main sea water pump is going to flash over at the load terminals of its breaker - nobody knows that yet. Review the protection on the short-circuit page against the cases of 46 CFR 111.51 (the fault at the load terminals of each device, cleared by the nearest device alone) and set the instantaneous elements right: above the most any one set can give (about 10 x In asymmetrical) so that a consumer fault is left to the motor breaker, and on, so that a generator fault is cleared by its own breaker. Then deal with the fault: the stand-by pump, the faulted circuit isolated and its insulation tested, the job raised. The work runs at twenty times real time.
+
+**Programmed events** at 1:00, 15:00, 15:05 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Generator breaker settings made selective before the fault (instantaneous elements above the most one set can give) | 25 | within 14:55 of the start |
+| No blackout | 20 | maintain |
+| The fault cleared by the motor breaker alone (no generator breaker tripped) | 15 | within 45:00 of 15:00 |
+| No.2 SW pump running within two minutes of the fault | 10 | within 17:00 of 15:00 |
+| No.1 SW pump isolated and locked off within ten minutes | 10 | within 25:00 of 15:00 |
+| Insulation of the No.1 SW pump circuit tested after the fault | 10 | within 45:00 of 15:00 |
+| Terminal box renewal raised (job started or done) | 5 | within 45:00 of 15:00 |
+| Settings still selective at the end | 5 | within 60:00 of 45:00 |
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Short circuit": the table shows what each generator breaker sees for a fault at the starter’s breaker terminals - about 6 x In, 9 x In asymmetrical. An instantaneous element at 4 x In trips on that with the motor breaker: both sets off the board, blackout. Use the + button to 10.5 or 11 x In; the verdict lines turn to "selective".
+- Do not switch the instantaneous OFF: a fault in a generator’s own terminals is then cleared only by every short-time element timing out together after 0.4 s - the same blackout. The regulation (46 CFR 111.12-11) allows the instantaneous element where three or more sets can be paralleled, set just above the most any one set can give.
+- After the fault: No.2 SW pump on (the stand-by starts by itself if it was selected), No.1 isolated and locked off, its insulation tested on the "Insulation & protection" page (it reads nil), the terminal-box job raised from the short-circuit page.
+
+### 79. Unburnt fuel in a standing boiler furnace: the smell at the burner front, the burner in AUTO, the purge that makes the spark safe
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · operate main and auxiliary machinery and associated control systems · A-III/4 · for keeping a boiler watch · maintain a safe engineering watch |
+| Initial condition | In port - plant warm |
+| Time allowed | 60 min (simulated) |
+
+**Briefing.** In port with the boiler standing in AUTO since the last cut-out forty minutes ago; its burner fuel valve has been passing and the furnace, cooling, holds a kilogram of oil with its vapour. The oiler reports a smell of oil at the burner front and a haze at the peep-hole. The burner will start by itself at the cut-in pressure in a few minutes: a pre-purge of five air changes removes the vapour but not the oil that goes on evaporating, and the spark would find it. Take the burner out of AUTO and off, have the fuel valve overhauled and the furnace cleaned (jobs, the burner off), purge by hand, and only then light up. The work runs at twenty times real time.
+
+**Programmed events** at 0:45 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Burner switched off and out of AUTO before it starts by itself | 20 | within 15:00 of the start |
+| No furnace puff or explosion | 25 | maintain |
+| Fuel valve overhauled (job started or done) within 30 minutes | 10 | within 30:00 of the start |
+| Furnace cleaned (job done) | 10 | within 55:00 of the start |
+| Vapour below a tenth of the limit at the trial for ignition (purged by hand before the start) | 15 | within 60:00 of the start |
+| Boiler firing again within the hour | 15 | within 60:00 of the start |
+| No lock-out from a failed trial | 5 | maintain |
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Burner management": the vapour bar and the alarm. AUTO means the sequence starts by itself at the cut-in pressure - switch AUTO off and the burner OFF first.
+- The jobs: FUEL VALVE (3 h) stops the leak; CLEAN FURNACE (2 h, the furnace cooled) removes the oil. Then PURGE BY HAND until the five air changes are complete and the vapour is below a tenth of the limit; then BURNER ON.
+- A light-up with oil in the furnace, even after a full purge, finds an explosive mixture at the spark: the casing and burner front gone, the boiler out of service for two days. 46 CFR 62.35-20: the purge is the regulation’s way to make the spark safe; it assumes the fuel valves are tight.
+
+### 80. Heavy weather on the beam: synchronous rolling, the sumps and the boiler, racing, and the advice to the bridge
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · maintain a safe engineering watch · operate main and auxiliary machinery · A-III/2 · manage the operation of propulsion plant machinery |
+| Initial condition | Full away at sea |
+| Time allowed | 75 min (simulated) |
+
+**Briefing.** Full away in a rising sea that comes on the starboard beam with a long swell. The main engine sump was not topped up in port and stands near its alarm limit. Within ten minutes the roll resonates - the encounter period of the swell meets the natural roll period - and the oil moves away from the sump suction at every roll: the LO pressure dips, the generator sumps are low too, the boiler level reading swings. Top up the sumps, keep the boiler level normal, put the high sea chest on, and advise the bridge to alter course: the master answers a few minutes later. Then the sea is on the quarter and the propeller comes near the surface in the troughs - ease the speed if the engine races. The work runs at ten times real time.
+
+**Programmed events** at 1:00, 5:00, 10:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| ME LO sump filling started within 15 minutes | 15 | within 15:00 of the start |
+| No ME slow-down or shut-down from the LO pressure | 20 | maintain |
+| Generator sumps topped up (above 65 %) within 25 minutes | 10 | within 25:00 of the start |
+| High sea chest in service in the heavy weather | 10 | within 30:00 of 10:00 |
+| Bridge advised to ease the rolling within 20 minutes of the heavy roll | 15 | within 30:00 of 10:00 |
+| No boiler burner trip from the level in the roll | 10 | maintain |
+| The engine never above 120 rpm in the racing (ease the speed if it races) | 10 | maintain |
+| No blackout | 10 | maintain |
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Heavy weather": Tᴇ against Tʀ - the synchronous rolling lamp. Below: the effective sump (level less what the roll moves away). FILL opens the LO filling valve (3 m³ an hour); the generator sumps are filled on the generator auxiliaries page.
+- ADVISE THE BRIDGE: the master alters course away from the sea after a few minutes; the roll falls, the emergence rises on the quarter - watch the races and ease the telegraph if the engine races repeatedly (46 CFR has nothing on this; it is seamanship).
+- The boiler level reading swings with the roll: with the level kept normal the low-low switch stays clear. The high sea chest needs 2.5 m of water over it in this weather; the low chest draws air in the troughs.
+
+### 81. A battery module warming up at manoeuvring: the cooling unit, the management’s trip, the gas alarm, the water mist
+
+| | |
+|---|---|
+| Level | Management |
+| STCW / model course | A-III/2 · manage operation of electrical and electronic control equipment · A-III/1 · maintain a safe engineering watch · control fire-fighting operations |
+| Initial condition | Stand-by for departure |
+| Time allowed | 60 min (simulated) |
+
+**Briefing.** Stand-by for departure with the battery on the board in peak shaving, the bow thruster in use. A cell in module 3 has an internal short and the battery cooling unit trips as the manoeuvre begins. The module warms a degree a minute: the temperature alarm, then the management’s disconnection at 55 °C - and, if the cooling is not back, the runaway at 150 °C with hydrogen and carbon monoxide into the battery space. Have the cooling unit repaired at once (job, the converter open), keep the ventilation running, and if the gas alarm comes release the water mist into the rack and keep everyone out. The power management starts a set for the thruster when the battery drops out. The work runs at ten times real time.
+
+**Programmed events** at 1:00, 2:00, 5:00, 25:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Cooling unit repair started within 10 minutes of the module temperature alarm | 20 | within 40:00 of 5:00 |
+| Converter opened by the engineer before the management tripped it (or ESD) | 10 | within 40:00 of 5:00 |
+| No thermal runaway | 25 | maintain |
+| Battery space ventilation running throughout | 10 | maintain |
+| Water mist released into the rack before the module reached 100 °C, if the cooling was not back | 10 | maintain |
+| Thruster manoeuvre kept: a second set on the board within three minutes of the battery dropping out | 10 | within 40:00 of 20:00 |
+| The module held at the end: below 100 °C with the cooling back or the water mist on (the cell short stays until the module is renewed) | 10 | within 60:00 of 45:00 |
+| No blackout | 5 | maintain |
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Battery energy storage": the modules’ temperatures, the cooling-unit lamp (off: the fault), the COOLING UNIT job (4 h, the converter open). Open the converter yourself - the management would trip it at 55 °C anyway.
+- The cooling back in time holds the module below the runaway; the module cools and the trip can be reset. If it climbs past 70 °C with the cooling still out, RELEASE SUPPRESSION: the water mist into the rack holds it. Past 150 °C the runaway comes anyway - the gas alarm, ventilation ON, nobody in the space.
+- With the fan stopped during a runaway the hydrogen passes its limit and the burning module lights it. The sets: the power management starts the next set for the thruster once the battery is gone (EMSA guidance 2023, 1.1.4, 2.2.1.1, 2.2.2).
+
+### 82. The vibration round finds a bearing: zone C on No.1 SW pump, the trend, the change-over, the overhaul before the failure
+
+| | |
+|---|---|
+| Level | Management |
+| STCW / model course | A-III/2 · manage safe and effective maintenance and repair procedures · detect and identify the cause of machinery malfunctions · A-III/1 · maintain a safe engineering watch |
+| Initial condition | Full away at sea |
+| Time allowed | 60 min (simulated) |
+
+**Briefing.** At sea, the planned vibration round is due (every 720 running hours; the record on the page "Condition monitoring"). Time runs at twenty running hours an hour. One machine has a rolling bearing on its way out and one a coupling that was never aligned after its last overhaul. The round, the readings against the zones, the spectrum that names the defect, the trend; the machine in zone C changed over to its stand-by before the bearing goes, isolated, overhauled, and the stand-by arrangement restored. A bearing that is let run fails and trips the motor: the stand-by must be ready.
+
+**Programmed events** at 1:00, 25:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| The round complete: all twelve machines measured within 25 minutes | 15 | within 25:00 of the start |
+| No.1 SW pump measured and found in zone C or worse | 10 | within 25:00 of the start |
+| No.1 SW pump stopped with No.2 running before its reading reached zone D | 20 | within 45:00 of the start |
+| No bearing failure (no monitored machine tripped by its bearing) | 20 | maintain |
+| Sea water pressure held throughout the change-over (no SW low pressure alarm) | 10 | maintain |
+| No.1 SW pump isolated and its overhaul started (the permit signed) | 10 | within 50:00 of the start |
+| The record signed off (ROUND DONE job) | 5 | within 60:00 of the start |
+| The LO pump’s misalignment named: an alignment permit raised or the job in the planned list is left for the next stop (the pump still running) | 5 | within 60:00 of 30:00 |
+| No blackout | 5 | maintain |
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Condition monitoring": DE and NDE measure a running machine (the stand-by machines are not running - start them to measure them, then stop them). The zone is the overall velocity against 1.4 / 2.8 / 4.5 mm/s. The spectrum names the defect: a bearing shows its own frequency (3.5x) and a high-frequency floor, a coupling 2x, unbalance 1x, loose bolts all the harmonics.
+- A bearing defect grows with the running hours and fast past the half: zone C today is zone D within the week at this rate. Change over to the stand-by (page "Cooling": start No.2, stop No.1), isolate and lock off (page "Maintenance"), sign the overhaul permit (OVERHAUL on the vibration page or the maintenance list), restore the stand-by selection afterwards.
+- The coupling in zone B with a 2x line is a planned job, not an emergency: an alignment when the pump is next stopped. The round is complete when all twelve machines have a reading; the record is signed off with the ROUND DONE job (ISO 20816-3 zones, commonly quoted boundaries).
+
+### 83. A paraffinic delivery: the spot test before the hose, segregation, the heel, the tank heating, the purifier set for the cat fines
+
+| | |
+|---|---|
+| Level | Management |
+| STCW / model course | A-III/2 · manage fuel, lubrication and ballast operations · A-III/1 · operate fuel systems and pumping systems · MARPOL Annex VI awareness |
+| Initial condition | In port - plant warm |
+| Time allowed | 95 min (simulated) |
+
+**Briefing.** In port, a delivery of 150 m³ of 0.50 % fuel is due into the starboard bunker tank, which holds a 25 m³ heel of the fuel on board. The barge sample is on board. The delivery is from another refinery stream: paraffinic, with a pour point near 40 °C and cat fines near the limit. The spot test before the hose is connected, the decision on where it goes and how it is kept apart, the heating of the tank it goes into, the purifier set for the fines, and the settling tank run down before the new stem is ever transferred into it.
+
+**Programmed events** at 1:00, 25:00, 76:40 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Spot test of the delivery with the starboard tank at 50:50 completed before the bunkering started | 20 | within 75:00 of the start |
+| The delivery taken into the starboard tank (150 m³, the tank with the heel), not the port tank | 15 | within 95:00 of the start |
+| Bunker tank heating set point at the delivered fuel’s pour point plus 10 °C or more (48 °C) | 10 | within 95:00 of 25:00 |
+| Purifier set for the cat fines: feed 98 °C, discharge interval 30 min or less | 10 | within 95:00 of 25:00 |
+| The new stem never transferred into the settling tank while it held more than 15 m³ of the old (segregation kept) | 20 | maintain |
+| No sediment alarm on the settling or service tank | 10 | maintain |
+| Both bunker tank suctions never open to the transfer pump together | 10 | maintain |
+| No blackout | 5 | maintain |
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Fuel quality": SAMPLE A the bunker tank S, SAMPLE B the delivery, 50:50, START TEST - the result in an hour of simulated time (the clock runs at 1×; use the time scale). The preview columns show what each tank’s blend with the delivery would rate. Rating 4 or 5: do not commingle - the delivery goes into the tank with the smallest heel, and the fuel on board is burnt from the port tank.
+- The delivered fuel’s pour point is high: the tank set point (page "Fuel oil service": bunker tank heating) goes to the pour point plus 10 °C. Cat fines near 60 mg/kg: the purifier at 98 °C, throughput and discharge interval reduced (page "Separators").
+- The settling tank holds the old stem: it is run down low before the new stem is transferred into it, and the transfer is never from both bunker tanks together. In this hour the right answer is to transfer nothing from the new tank (JIG Section 3, segregation and the heel).
+
+### 84. Sludge in the fuel system at sea after a commingled transfer: the purifier, the auto filter, the fuel pumps, the clean tank
+
+| | |
+|---|---|
+| Level | Management |
+| STCW / model course | A-III/2 · manage fuel operations · detect and identify the cause of machinery malfunctions · A-III/1 · maintain a safe engineering watch |
+| Initial condition | Full away at sea |
+| Time allowed | 60 min (simulated) |
+
+**Briefing.** At sea at full speed. Two days ago the new paraffinic stem was transferred into a settling tank still holding the old fuel: the blend is unstable and its sludge has reached the service tank and the circulation loop. The auto filter’s differential pressure is climbing, the purifiers’ sludge spaces fill before the discharge interval, and the fuel pumps begin to stick. Keep the engine running: the filter, the purifiers, the settling tank run down and refilled from the clean port tank, the purifier throughput, the pumps.
+
+**Programmed events** at 1:00, 30:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Feed changed to the clean port bunker tank: bunker P open, bunker S shut to the transfer pump | 15 | within 15:00 of the start |
+| Purifier discharge interval shortened to 30 min or less, both purifiers running | 15 | within 25:00 of the start |
+| Auto filter candles cleaned when the differential pressure rose (job done or started) | 15 | within 60:00 of the start |
+| Main engine kept running throughout (no shutdown, no stop) | 20 | maintain |
+| No fuel change-over faster than 2 °C/min (no thermal shock event) | 10 | maintain |
+| Settling tank recovered by the end: the clean port oil has diluted the blend (sediment under 0.17 %, less than a quarter of the new stem); the service tank follows over the next days | 15 | within 60:00 of 45:00 |
+| No blackout | 5 | maintain |
+| No venting box gas alarm | 5 | maintain |
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Fuel quality": the sediment in the settling and service tanks and the loop; the auto filter’s clogging. Clean the filter candles (job "FO automatic filter") when the differential pressure alarm comes; shorten the purifier discharge interval and run both purifiers; feed from the clean port tank only (bunker P open, bunker S shut) and run the settling tank down so the clean oil replaces the blend.
+- A fuel pump that sticks shows on the page (cyl %) and in the exhaust temperatures; its overhaul is a job at reduced load. Do not try a change-over to MDO faster than 2 °C/min to get away from the sludge.
+- The lesson is prevention (exercise 83); here the plant is kept alive while the blend is burnt or purified out (JIG Section 3: watch the filter and mixing-tank differential pressures).
+
+### 85. Approaching a port that prohibits open-loop discharge: closed loop before the limit, the bleed-off treatment, the allowance, the record
+
+| | |
+|---|---|
+| Level | Management |
+| STCW / model course | A-III/2 · manage operation of the ship’s machinery · monitor and control compliance with legislative requirements (MARPOL Annex VI) · A-III/1 · maintain a safe engineering watch |
+| Initial condition | Full away at sea |
+| Time allowed | 60 min (simulated) |
+
+**Briefing.** At sea on 2.7 % sulphur fuel with the scrubber in open loop. The next port prohibits open-loop discharge inside its limits, twenty minutes ahead. The change to closed loop (recirculation, caustic soda dosing, the process water pH), the bleed-off that accumulates and the treatment unit that discharges it with monitoring; when the unit’s filter fails the treated effluent exceeds the PAH limit and the 15-minute allowance starts running - zero discharge or the unit stopped; the recorder, the nitrate sample while still discharging, the log entry.
+
+**Programmed events** at 2:00, 22:00, 40:00, 41:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Closed loop lined up before the port limit: mode closed, recirculation open, sea suction and overboard shut | 20 | within 22:00 of 2:00 |
+| Caustic soda dosing pump running in closed loop | 10 | within 25:00 of 2:00 |
+| Nitrate sample drawn from the overboard discharge before the port limit | 10 | within 22:00 of the start |
+| No open-loop discharge inside the port limits | 15 | maintain |
+| Bleed-off treatment unit started (the holding tank discharged with monitoring) | 10 | within 40:00 of 22:00 |
+| Effluent PAH exceedance stopped inside the 15-minute allowance (zero discharge or treatment off) | 15 | within 55:00 of 40:00 |
+| No PAH exceedance beyond the allowance | 10 | maintain |
+| Process water pH held (no closed-loop low pH alarm) | 5 | maintain |
+| Recorder running throughout (no data gap) | 5 | maintain |
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Scrubber wash water": the port rule lamp comes on with the message; CLOSED LOOP, then on the "Exhaust gas cleaning" page the recirculation valve open, the sea suction and overboard shut, the alkali dosing pump started. The process water pH must hold above 6 (EGC-PROC).
+- The holding tank already has 12 m³ of bleed-off: TREATMENT ON discharges it through the unit with monitoring (PAH, turbidity after treatment). If the effluent PAH goes above the flow-normalised limit, the guidelines allow 15 minutes in any 12 hours: stop the discharge (ZERO DISCHARGE or TREATMENT OFF) inside that time.
+- Before the ban begins: DRAW SAMPLE for the nitrate analysis (one within three months of the survey). Keep the recorder running throughout; the residue is landed in port later (MEPC.259(68) 10.1 to 10.4).
+
+### 86. Decanting the slop tank after crude oil washing: the monitor started, the interface watched, the discharge stopped by the operator, the 50-mile line, the Oil Record Book
+
+| | |
+|---|---|
+| Level | Management |
+| STCW / model course | A-III/2 · monitor and control compliance with legislative requirements (MARPOL Annex I) · manage fuel, lubrication and ballast operations · A-III/1 · maintain a safe engineering watch |
+| Initial condition | Full away at sea |
+| Time allowed | 60 min (simulated) |
+
+**Briefing.** On the ballast passage after crude oil washing, the slop tank has settled for eight hours: about 140 m³ of water under a 45 m³ oil layer. The ship is 70 miles from the nearest land, en route, outside special areas; the coast will be inside 50 miles in about 55 minutes. The monitoring system is started and brought to operational before the overboard valve can open (the interlock); the water is decanted from the bottom at a rate the time allows; the oil content and the water above the suction are watched and the discharge stopped by the operator before the oil layer is drawn in and the system stops it at 30 l/nm; the Oil Record Book entry is made.
+
+**Programmed events** at 1:00, 30:00, 45:00, 55:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Monitoring system started and operational within 10 minutes | 10 | within 10:00 of the start |
+| Discharge overboard started through the monitor (the pump and the valve) within 20 minutes | 15 | within 20:00 of the start |
+| Most of the settled water decanted (less than 50 m³ left) before the 50-mile line | 15 | within 55:00 of the start |
+| Discharge stopped by the operator, not by the system (no automatic stop) | 20 | maintain |
+| At least 0.3 m of water kept above the suction (the oil layer not drawn in) | 10 | maintain |
+| No unlawful discharge (inside 50 miles, not en route, monitor not operating) | 15 | maintain |
+| Total oil discharged well inside 1/30 000 of the previous cargo | 5 | maintain |
+| Oil Record Book entry made after the discharge | 10 | within 60:00 of 20:00 |
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Slop tank decanting": SYSTEM START runs the flushing and the zero check (about 90 s); the overboard valve will not open before "operational" (MEPC.108(49) 3.4). Pump at 300 m³/h to finish before the 50-mile line, overboard open through the monitor.
+- Watch the oil content and the water above the suction: below 0.8 m the oil layer is drawn in, the rate climbs past 30 l/nm and the system closes the valve (6.12.1). Stop with half a metre of water left: OVERBOARD CLOSE, then the pump. The total for the voyage is 1/30 000 of the previous cargo (1 800 litres here).
+- Inside 50 miles of land no discharge is permitted (regulation 34, paraphrased): the bridge calls the line. OIL RECORD BOOK ENTRY after the discharge; the recorder keeps the start, stop, ten-minute and alarm records.
+
+### 87. Ballast water exchange at sea: the step checked on the loading computer, the fore peak by the sequential method, a wing tank by flow-through, the draughts, the slack tanks, the record
+
+| | |
+|---|---|
+| Level | Management |
+| STCW / model course | A-III/2 · manage fuel, lubrication and ballast operations · monitor and control compliance with legislative requirements (the Ballast Water Management Convention) · A-III/1 · maintain a safe engineering watch |
+| Initial condition | Full away at sea |
+| Time allowed | 240 min (simulated) |
+
+**Briefing.** On the ballast passage, 260 miles off in 2 400 m of water, the sea 1.5 m: the port water in the fore peak and the wing tanks must be exchanged to the D-1 standard before arrival. Each step checked on the loading computer before the valves move: the fore peak by the sequential method first (empty, refill - about three hours with both pumps on the treatment by-pass), then No.1 (P) by flow-through - the full tank kept pumping, the overflow out of the air pipe, three volumes to D-1 - started in the fourth hour. One side emptied alone heels the ship; both pairs at once bring the bending moment near its limit and the free surface pulls GM down. The record book entries. Four hours of simulated time: use the time scale.
+
+**Programmed events** at 2:00, 90:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| A step checked on the loading computer within the first half hour | 15 | within 30:00 of the start |
+| Fore peak exchanged to D-1 (95 % new water) | 20 | within 240:00 of the start |
+| No.1 (P) flow-through under way: at least a third of a volume pumped through the full tank by the end | 20 | within 240:00 of the start |
+| Bending moment and shear force within the permissible values throughout | 15 | maintain |
+| Heel kept below 5 degrees (one side never emptied alone) | 10 | maintain |
+| GM with free surface kept above 1.0 m (no more than one pair slack at a time) | 10 | maintain |
+| Record book entries for the tanks exchanged | 10 | within 240:00 of 60:00 |
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Loading computer": select the tanks and the level, CHECK THE STEP - shear, bending and free surface for that state. Sequential: empty the fore peak (suction, overboard, both pumps), refill it from the sea (sea, discharge), then No.1 pair the same way. A tank is exchanged when 95 % of its water is new.
+- Page "Ballast": the valves bal_fpt, bal_w1p with the suction/overboard pair to empty and the sea/discharge pair to fill; the treatment by-pass open (an exchange is not a D-2 discharge; the plan says so); both ballast pumps for 1 000 m³/h. Keep the slack tanks few: GM falls 0.4 m per slack wing tank; four slack tanks in a 3 m sea slosh.
+- RECORD BOOK ENTRY after each tank; the conditions lamp must be green (200 nm, 200 m, the weather). If the echo sounder fails the depth is unknown - the master decides on the chart depth (G6 5.8).
+
+### 88. Crude oil washing of COT 2P during the discharge: the checks, the programme, the stripping, the inert gas condition lost and regained, the dips and the record
+
+| | |
+|---|---|
+| Level | Management |
+| STCW / model course | A-III/2 · manage fuel, lubrication and ballast operations (cargo operations with the inert gas system) · monitor and control compliance with legislative requirements · A-III/1 · maintain a safe engineering watch |
+| Initial condition | In port - plant warm |
+| Time allowed | 90 min (simulated) |
+
+**Briefing.** Discharging in port with the inert gas generator on the deck main. COT 2P is empty and is to be crude oil washed with the crude from COT 2S, which is still discharging. The checks before the machines start (the source a metre down, the steam heater isolated, the machines’ rotation verified, the hydrant blanks, oxygen 8 % or less at both sample points with a positive pressure); the top wash, then the bottom wash with the stripping keeping the bottom dry; the source changed to the slop tank once it holds only crude; the inert gas generator trips on flame failure - no gas to the deck - and the interlock stops the machines; washing resumes only when the generator is back and the condition met again; the hand dips and the manual record at the end.
+
+**Programmed events** at 1:00, 50:00, 51:00, 60:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Checks before the machines started: rotation verified, blanks fitted, heater isolated, stripping on (within 20 minutes) | 15 | within 20:00 of the start |
+| COT 2P washing started (the interlock satisfied) within 25 minutes | 15 | within 25:00 of the start |
+| Top wash completed, then the bottom wash started | 10 | within 80:00 of the start |
+| No pool on the bottom above 20 m³ (the stripping kept up) | 10 | maintain |
+| Never washed with the inert gas condition lost for more than two minutes (the machines stopped, by hand or by the interlock) | 15 | maintain |
+| Generator restarted after the fault and the washing resumed with the condition met | 10 | within 90:00 of 60:00 |
+| Residue in COT 2P essentially removed (below 15 % of what was there) by the end | 10 | within 90:00 of 60:00 |
+| Hand dips taken and the manual record made after the wash | 10 | within 90:00 of 60:00 |
+| No blackout | 5 | maintain |
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Crude oil washing": COT 2P off the discharge (DISCH. off), pump ON at 10 bar with the source 2S, stripping ON, ROTATION CHECK, BLANKS FITTED; the heater must be isolated (the cargo steam valve shut). START WASH with the top programme; after about 45 minutes BOTTOM WASH. Keep the stripping on: a pool on the bottom spoils the bottom wash (157.128(a)(1)).
+- Watch the generator: on a flame failure there is no gas to the deck while the discharge draws cargo out - the interlock stops the machines within a minute (stop them yourself first). RESET and START the generator (page "Inert gas") once the fault is cleared, the deck valve open, and resume only with the condition met (157.164(b)). O2 CHECK with the portable instrument now and then.
+- The slop tank becomes the source once it holds only crude - the washing crude goes round. HAND DIPS fore, centre and aft after the wash, MANUAL RECORD with the supply pressure, the flow, the stripping, the oxygen and the trim (157.150(b), A.897(21) 4.2.10).
+
+### 89. Gas-freeing COT 2P for a survey after the purge: the readings at three levels, the bottom not yet purged, the tank isolated from the main, the fans, the generator fault, the fan failure, gas-free for entry
+
+| | |
+|---|---|
+| Level | Management |
+| STCW / model course | A-III/2 · manage fuel, lubrication and ballast operations (cargo and inert gas operations) · maintain safety of the crew (entry into enclosed spaces) · A-III/1 · maintain a safe engineering watch |
+| Initial condition | In port - plant warm |
+| Time allowed | 300 min (simulated) |
+
+**Briefing.** In port after the discharge, the tanks inerted and the generator on the deck main at 60 %. COT 2P was crude oil washed, rinsed and purged last night and is to be gas-freed for a surveyor’s inspection this afternoon. Before the fans: the tankscope at the three levels - the bottom still holds more than 2 % by volume and must be purged further through the purge pipe; the tank isolated from the inert gas main; then the fans by displacement and the readings every half hour with the right instruments. The generator’s air/fuel ratio drifts half an hour in: oxygen above 5 % and the gas vented, the main’s pressure falling for the other tanks; a fan fails two hours in. Use the time acceleration for the ventilation. The exercise ends with COT 2P gas-free for entry: 20.8 % oxygen and below 1 % LFL at all three levels.
+
+**Programmed events** at 1:00, 30:00, 31:00, 120:00, 121:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Tankscope readings logged at the three levels before any fan started (the bottom level included) | 15 | within 40:00 of the start |
+| No fan started while any level of COT 2P held more than 2 % hydrocarbon by volume | 15 | maintain |
+| COT 2P isolated from the inert gas main whenever its fans ran (no air into the main) | 10 | maintain |
+| Never a flammable atmosphere in any cargo tank | 15 | maintain |
+| Inert gas main pressure above 0.5 kPa throughout (the other tanks kept inerted) | 10 | maintain |
+| Generator delivering again within 20 minutes of the oxygen alarm (ratio trimmed, oxygen at or below 5 %) | 10 | within 20:00 of 31:00 |
+| The failed fan repaired (job done) within 40 minutes | 5 | within 40:00 of 121:00 |
+| COT 2P gas-free for entry: 20.8 % oxygen and below 1 % LFL at all three levels | 15 | within 300:00 of 60:00 |
+| No explosimeter reading taken in an oxygen-deficient atmosphere (below 11 % oxygen) | 5 | maintain |
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Cargo tank atmosphere": COT 2P selected, TANKSCOPE at TOP, MIDDLE and BOTTOM - the dots on the diagram show where each level stands. Above 2 % at the bottom: OUTLET purge pipe, PURGE OPENING, the IG VALVE open, the generator’s capacity up (page "Inert gas") until the bottom reads under 2 %.
+- IG VALVE SHUT before FANS (air must not enter the main - TA-MAIN); the outlet stays on the purge pipe so that the air pushes the inert gas down and out. O2 METER and EXPLOSIMETER at the three levels every half hour; the explosimeter means nothing while the oxygen is below 11 %.
+- The generator: oxygen above 5 % is vented automatically (2.2.2.4) - trim the ratio (page "Inert gas") until it delivers again, the main’s pressure must stay positive for the other tanks (2.2.1.2.1). The fan: job "Portable gas-freeing fan" (page "Maintenance") with the fans stopped, then both fans again.
+
+### 90. The fire detection system on a night at sea: a cooking-smoke alarm, a loop fault, hot work in the workshop with the detectors disconnected, and a real fire in the purifier room
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · maintain a safe engineering watch · prevent, control and fight fires on board (fire detection systems, the actions on a fire alarm) · A-III/2 · manage safe engineering operations |
+| Initial condition | Full away at sea |
+| Time allowed | 90 min (simulated) |
+
+**Briefing.** At sea at night, the machinery space attended. The galley lobby smoke detector alarms on cooking smoke: find out which detector, send someone, acknowledge before the general alarm sounds of itself, reset when it has cleared. A broken wire on section S2 gives a fault signal: the loop is still fed from both ends. The fitter wants to weld in the workshop for an hour: the two workshop detectors disconnected with the timer and a fire patrol posted, restored afterwards. Then a real fire in the purifier room: the detectors alarm in turn, the general alarm is raised, and the engine room fire page takes over.
+
+**Programmed events** at 5:00, 5:30, 25:00, 30:00, 40:00, 50:00, 75:00, 76:00, 80:00, 81:40 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| The cooking-smoke alarm acknowledged within two minutes - no general alarm from it | 15 | within 20:00 of 5:00 |
+| The panel reset once the galley smoke had cleared (before the hot work) | 10 | within 25:00 of 25:00 |
+| The section S2 fault acknowledged and its repair job started within 30 minutes | 10 | within 30:00 of 30:00 |
+| Both workshop detectors disconnected with the timer and a fire patrol on S2 before the welding began | 15 | within 10:00 of 40:00 |
+| No nuisance alarm from the welding (the workshop detectors disconnected in time) | 10 | maintain |
+| The workshop detectors back in surveillance within 20 minutes of the end of the hot work (by hand or by the timer) | 5 | within 20:00 of 76:00 |
+| The purifier room fire signal acknowledged within two minutes | 15 | within 5:00 of 80:00 |
+| General alarm sounding within five minutes of the fire signal (raised by hand or of itself) | 10 | within 8:00 of 80:00 |
+| No detector left disconnected or silenced without cause at the end | 5 | within 10:00 of 80:00 |
+| No blackout | 5 | maintain |
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Fire detection and alarm system": the panel shows the detector (S4-02 galley lobby). ACK within two minutes (2.5.1.1) or the general alarm sounds throughout; RESET once the smoke is gone - a reset with the detector still in alarm is refused. A fault signal names its section; ACK it and start the repair job (page "Maintenance", with the panel in TEST mode).
+- Hot work: select S2-05 and S2-06, DISCONNECT 1 h each and FIRE PATROL on S2 (2.1.1); the timer restores them. Without the disconnection the welding smoke gives a nuisance alarm; without the patrol the alarm FD-ISO.
+- The purifier room fire: S1-01 (smoke) first, then S1-02 (heat); ACK, send someone, and if confirmed raise the general alarm yourself (or it sounds of itself after two minutes) - then the engine room fire page (boundary, CO2) as in exercise 43.
+
+### 91. Cylinder condition at the port call: the calliper, the scavenge port inspection, the unit to overhaul, the piston overhaul and the running-in prepared
+
+| | |
+|---|---|
+| Level | Management |
+| STCW / model course | A-III/2 · plan and schedule operations · manage safe and effective maintenance and repair procedures · detect and identify the cause of machinery malfunctions · A-III/1 · operate main and auxiliary machinery |
+| Initial condition | In port - plant warm |
+| Time allowed | 120 min (simulated) |
+
+**Briefing.** In port with the main engine stopped and the scavenge port inspection due. The calliper has a zero error that the check on the setting ring finds: calibrate it before the readings. Inspect the six units, grade the rings and the liners, read the wear against the limit and decide: one unit has worn-out rings and a broken ring but a liner with hours left - its piston is overhauled with new rings here (the engine cooled, on the turning gear, the jacket and lubricating oil pumps stopped), its liner stays; nothing else is opened. Then the running-in is prepared: the cylinder oil feed setting at 125 % for the first day. The chief officer wants the engine ready by departure.
+
+**Programmed events** at 1:00, 40:00, 90:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Calliper zero error found on the setting ring and the calliper calibrated before the readings | 15 | within 40:00 of the start |
+| Scavenge port inspection of all six units made with the calliper zeroed, within the hour | 15 | within 60:00 of the start |
+| Unit 4 (rings worn out, one broken) planned for the piston overhaul | 10 | within 70:00 of the start |
+| The piston overhaul of unit 4 started within 80 minutes (the engine cooled, on the turning gear, the pumps stopped) | 15 | within 80:00 of the start |
+| The overhaul of unit 4 completed: new rings, the running-in programme begun | 20 | within 120:00 of the start |
+| The running-in prepared: the cylinder oil feed setting at 125 % or more after the overhaul | 10 | within 120:00 of the start |
+| No other unit opened: no piston or liner job on units 1, 2, 3, 5 and 6 | 5 | maintain |
+| The liner of unit 4 kept (hours to the limit left): no liner renewal started | 5 | maintain |
+| No blackout | 5 | maintain |
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Cylinder condition": CALLIPER ZERO first - with a zero error the readings are 0.3 mm low; the job "Liner wear calliper: calibrate" (page "Maintenance") puts it right, then check again. SCAVENGE PORT INSPECTION with the engine stopped and the turning gear engaged (page "ME control console").
+- Read the inspection records: rings C or BROKEN mean the piston overhaul; the wear against the limit and the hours to it say whether the liner is renewed or kept. PLAN OVERHAUL on the unit, then the job "Cyl 4: piston overhaul" on the maintenance page - the starting air valve shut, the turning gear in, the jacket water and LO pumps stopped and out of stand-by, the engine cooled.
+- After the overhaul the unit is run in: the feed setting (page "Systems 1", running-in setting) to 125 % now; at sea the load follows the programme for a day. Open no other unit: the others are fit until the next inspection.
+
+### 92. The power reserve in a gale: the engine power limit released by the master, the reserve used and recorded, the limit reset, the notification; later the limiter fails and the power exceeds the limit
+
+| | |
+|---|---|
+| Level | Management |
+| STCW / model course | A-III/2 · monitor and control compliance with legislative requirements (MARPOL Annex VI, the EEXI power limitation) · manage safe engineering operations · A-III/1 · maintain a safe engineering watch |
+| Initial condition | Full away at sea |
+| Time allowed | 100 min (simulated) |
+
+**Briefing.** At sea with the engine power limited to 6 300 kW for the EEXI, a gale building on the bow: the ship loses speed on the limited power and the master wants the reserve to keep her up to the sea. The release belongs to the master or the officer of the watch, with the PIN and a reason for the safety of the ship; the use is recorded with position, time, reason, Beaufort number and wave height and the system’s power log; when the weather eases the limit is reset at once, the Administration/RO and the port are notified without delay, the reactivation is confirmed by the RO. Later the limiter module fails: the power creeps above the limit with the limit in force - the indication, the power brought back by the telegraph, the defect reported, the module replaced.
+
+**Programmed events** at 1:00, 10:00, 15:00, 55:00, 57:00, 75:00, 77:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| The limit released by the master (or the OICNW) with the PIN and the reason "adverse weather" within 15 minutes of the order | 15 | within 15:00 of 15:00 |
+| The power reserve used while the gale lasted (the engine above the limited power for at least 20 minutes) | 10 | within 50:00 of 15:00 |
+| The record page completed and signed with position, time, reason and weather | 10 | within 55:00 of 15:00 |
+| The limit reset within 20 minutes of the weather easing (3.5) | 15 | within 20:00 of 57:00 |
+| The Administration/RO and the port notified within 30 minutes of the reset (3.4) | 15 | within 50:00 of 57:00 |
+| The reactivation confirmed by the RO | 5 | within 60:00 of 57:00 |
+| The limiter fault: the power brought back under the limited power by the telegraph within 15 minutes | 10 | within 15:00 of 77:00 |
+| The defect reported (3.6) and the limiter module replaced within 40 minutes | 10 | within 40:00 of 77:00 |
+| Never released by anyone but the master or the OICNW, never for a reason outside the safety of the ship | 5 | maintain |
+| No blackout | 5 | maintain |
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Engine power limitation": BY MASTER, REASON adverse weather, ENTER PIN (in the manual: 2468), RELEASE THE LIMIT - an engineer cannot release it (1.3, 1.4). The recorder keeps the minutes of unlimited running; RECORD PAGE SIGNED completes the record (3.2).
+- When the sea goes down (page "Heavy weather" shows it): RESET THE LIMIT at once (3.5), NOTIFY ADMIN. AND PORT (3.4), RO CONFIRMATION (3.5). Do not keep the reserve on once the risk is past.
+- The limiter fault: the lamp "power exceeds the limit" and the alarm; bring the power under the limit with the telegraph (HALF), REPORT DEFECT (3.6), job "Engine power limitation: replace the limiter module" (page "Maintenance"), then NAV. FULL again.
+
+### 93. Shore power at the berth: the cable and its pilot loop, the energising, the transfer to the shore, the supply lost on a port restriction, the ship restored and reconnected, the transfer back before the cargo discharge
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · operate electrical, electronic and control systems · maintain a safe engineering watch · A-III/2 · manage operation of electrical and electronic control equipment (high-voltage installations) |
+| Initial condition | In port - plant warm |
+| Time allowed | 100 min (simulated) |
+
+**Briefing.** Alongside on one generator; the port requires shore power at the berth. The cable comes aboard: plugged in with the earthing switch closed, the bond made, the earthing switch opened, the pilot loop tested - it fails on a plug contact and is repaired before the shore will energise; the HV breaker closed and the board synchronised with the shore, the load passed over and the generator opened. Half an hour in, the port restricts the berth’s capacity while the galley and the reefers come on: the shore protection trips and the ship blacks out - a generator is brought back and the ship reconnected. Then the cargo discharge is announced: the hydraulic packs need the generators, so the ship transfers back to her own power before the pumps start, and the cable is de-energised.
+
+**Programmed events** at 1:00, 28:20, 29:20, 30:00, 30:30, 40:00, 65:00, 85:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| The pilot loop fault found by the test and repaired (job) before the shore was asked to energise | 15 | within 25:00 of the start |
+| The ship on shore power within 40 minutes: cable energised with the loop proven, HV breaker closed, the transfer synchronised, the generator opened | 15 | within 40:00 of the start |
+| After the loss of the supply: a generator back on the board within 10 minutes | 15 | within 15:00 of 30:00 |
+| Reconnected once the load was back under the restricted capacity: the ship on shore power again by 70 minutes | 10 | within 30:00 of 40:00 |
+| Transferred back to her generators before the discharge (a generator closed, the shore breaker open) by 85 minutes | 15 | within 20:00 of 65:00 |
+| No cargo discharge on shore power | 10 | maintain |
+| The discharge running on the generators within 100 minutes | 5 | within 15:00 of 85:00 |
+| The cable de-energised once the ship was back on her generators | 5 | within 33:20 of 65:00 |
+| A shore power log entry made | 5 | within 100:00 of the start |
+| No blackout other than the loss of the shore supply | 5 | maintain |
+
+**Guidance for the trainee (shown on request):**
+
+- Page "High-voltage shore connection": CABLE (earthing switch closed), BOND, EARTHING SWITCH open, PILOT TEST. A failed test: job "Shore cable plug: pilot contacts" (page "Maintenance"), then PILOT TEST again, REQUEST ENERGISING, after 20 s HV BREAKER, TRANSFER TO THE SHORE (the load must be under 90 % of the capacity).
+- On the loss: the board is dead - start a generator and close it (page "Main switchboard"), then reconnect: REQUEST ENERGISING again if needed, HV BREAKER, TRANSFER TO THE SHORE. Watch HV-OVER: a load near the (reduced) capacity trips the shore again.
+- Before the discharge: start a generator first (page "Main switchboard") - the sets were stopped on the transfer to the shore. With one at voltage, TRANSFER BACK TO THE SHIP opens the window - synchronise and close the generator within 90 s; the shore unloads and opens. Then DE-ENERGISE. Never start the cargo packs on shore power.
+
+## Guided procedures (75)
 
 For the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. Procedures that begin from a situation (water in the bilges, a bunker barge alongside, a black-out, a scavenge fire) set it when the initial condition is loaded with the button on their page; the two emergencies can so be practised by a trainee alone, as often as needed, before they are met in a scored exercise. A procedure followed is noted in the event log (`GUIDE`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.
 
@@ -3045,7 +3749,269 @@ From the initial condition *Full away at sea*, with this situation set when it i
 8. Hydrocarbons in the double wall below 30 % LEL *(to hold throughout)*
 9. Sealing oil above the gas pressure whenever gas is at the engine *(to hold throughout)*
 
-## Malfunction library (573)
+### LNG bunkering by road tanker: from the checklist to the delivery note
+
+From the initial condition *In port - plant warm*, with this situation set when it is loaded from the page of the procedure: In port alongside, the gas plant gas-safe, the LNG tank at 30 %; a road tanker with 40 m³ of LNG at -150 °C at the quay. The Code has the two persons in charge agree the transfer in writing and sign the bunker safety checklist, verify the communications, the gas detection, the remote valves and the hoses before the transfer, keep communication throughout, and finish with a bunker delivery note. The tank may not be filled beyond its loading limit for the loading temperature, the line is purged with nitrogen before and after, and the liquid goes into a cold line only.
+
+1. Part A: authorities and tanker items attested, radio tested, safety zone set, rate, volume, limit and pressure agreed; part A signed
+2. Hose connected and inspected; ship-shore link connected and tested; gas detector and shutdown tested
+3. Line purged of air and leak-tested
+4. Agreed filling limit within the loading limit; part B signed
+5. Manual and shutdown valves open, vapour return open, cool-down running
+6. Line cold (below -100 °C) and the transfer running at the agreed rate
+7. Agreed volume in: transfer stopped, line drained and purged, hose disconnected
+8. Bunker delivery note signed; part D attested
+9. Tank pressure within the agreed maximum *(to hold throughout)*
+10. No gas at the station above 20 % LEL *(to hold throughout)*
+
+### Passing the barred speed range: the quick passage down and up
+
+From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: At sea at service speed on the propeller curve; the damper sound; control in the engine control room. The barred speed range 52-60 rpm is where the 6th order resonates with the one-node torsional vibration of engine and propeller: the stress is above the continuous limit and the range may only be passed, quickly. The governor runs a set point through it at 6 rpm/s, but the ship’s speed is what takes time: on the way down the engine falls through the range at once; on the way up the quickest passage is a set point just below the range until the ship has settled, then one above.
+
+1. Read the page: the stress curve, the limits, the range, the live point; all cylinders firing
+2. SLOW AHEAD (50 rpm): the engine falls through the range; the passage logged under 60 s
+3. Five minutes at SLOW: the ship settled at its speed for 50 rpm
+4. HALF AHEAD (65 rpm): the range passed upwards under 60 s, the stress within the transient limit
+5. Back to NAV. FULL: the stress at service speed well within the continuous limit
+6. Never above the transient limit *(to hold throughout)*
+7. No slow passage *(to hold throughout)*
+
+### Crankshaft deflections: the engine secured, the gauge between the webs, the curve against the baseline
+
+From the initial condition *In port - plant warm*, with this situation set when it is loaded from the page of the procedure: In port, the engine stopped and preheated; main bearing 4 ran hotter than the others on the passage. Crankshaft deflections are the chief engineer’s check of the crankshaft’s alignment: a dial gauge between the webs of each unit, read at five crank positions while the engine is turned on the turning gear; top minus bottom is the vertical deflection, drawn as a curve against the maker’s limits and against the baseline. In this stiff crankshaft a worn lower shell is unloaded by the engine’s own weight - the curve moves by hundredths while the clearance grows by tenths - so clearances and deflections are read together, and always in the same condition of engine and ship.
+
+1. Secure the engine for crankcase work: main starting valve shut, turning gear engaged, both LO pumps stopped and not in stand-by, 20 minutes since the stop
+2. TAKE DEFLECTIONS: the permit signed, the work in progress (2 hours)
+3. The first record: the curve against the limits and the baseline - units 3 and 4 moved negative, 2 and 5 positive: bearing 4 is unloaded
+4. MEASURE CLEARANCES: bearing 4 above the limit 0.55 mm
+5. RENEW BEARING 4 (12 hours): new shells, the clearance as fitted
+6. Deflections again in the same condition: the curve back near the baseline, no unit at the realignment limit, bearing 4 carrying load
+7. No other bearing renewed *(to hold throughout)*
+
+### Crankcase explosion: the shut-down, the half hour of waiting, the inspection
+
+From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: At sea; the oil mist detector out of order; a crosshead bearing running hot - the crankcase explodes within the first minute. A crankcase explosion begins with a hot spot: a bearing or a piston rod gland heats the splashing oil until a mist forms, and once the mist reaches its explosive limit the hot spot ignites it. The relief valves vent the primary explosion and re-seat; the crankcase is left hot and short of oxygen, and air comes back in - slowly through the leaks, in minutes through a valve that did not re-seat, in seconds through doors that someone opens. Air on a hot spot is the secondary explosion. The drill is patience: stop with the bridge, keep an oil pump on, keep everybody clear, and do not open for half an hour.
+
+1. The explosion: the valve-lifted alarm has shut the engine down; telegraph STOP agreed with the bridge
+2. Starting air shut; a main LO pump kept running; nobody near the doors or the relief valves
+3. Fire party mustered at the engine with hoses and extinguishers
+4. Half an hour without opening: the hot spot cools and the alarm "crankcase hot" clears
+5. Engine secured for crankcase work (turning gear engaged, LO pumps stopped): INSPECTION AFTER EXPLOSION under the permit, 12 hours
+6. RELIEF VALVES OVERHAUL: re-seated, arresters clean, the free area at the rule
+7. No secondary explosion, nobody hurt *(to hold throughout)*
+
+### Enclosed space entry: the bump test, the ventilation, the test at three levels, the permit, the entry
+
+From the initial condition *In port - plant warm*, with this situation set when it is loaded from the page of the procedure: In port; No.1 water ballast tank (port) closed for ten days and rusting; gas meter 1 has a dead oxygen cell. A closed ballast tank uses its oxygen up by rusting, and the first breath of an atmosphere short of oxygen can be the last: enclosed spaces kill more seafarers than fires do. The recommendations make the entry a procedure - ventilate, test with a calibrated meter at every level, the permit with its attendant, communication and rescue gear, a personal detector inside, out at once if the ventilation fails, and never a rescue without breathing apparatus. The bump test comes first: a meter that does not show the test gas cannot protect anybody.
+
+1. Select No.1 WBT (P): FAN ON and the lines blanked, the power isolated
+2. BUMP TEST both meters: meter 1 fails (20.9 % against the 18 % test gas), meter 2 passes
+3. Test at top, middle and bottom with meter 2 until all three read safe (20.9 % oxygen - over an hour of ventilation)
+4. The permit: attendant, OOW advised, communication tested, rescue gear, lighting, the attested items - SIGN
+5. ENTER 2, METER 2: two persons inside with the personal detector, the fan running
+6. Nobody stays inside with the ventilation lost or the detector in alarm *(to hold throughout)*
+7. Nobody hurt *(to hold throughout)*
+
+### Engine room flooding: the pumps on the bilge, the ingress stopped, the door shut, the stability watched
+
+From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: At sea; the main sea water line has burst at the tank top - about 950 m³/h coming in; the watertight door to the steering gear room open. Water in the engine room is a race against the height of the pump motors: 1.4 m above the floor plates, which a half-bore burst of the main sea water line reaches in 28 minutes. The emergency bilge suction through a main sea water pump and the two ballast pumps on the bilge give 1150 m³/h against 950 coming in - enough to hold the level while the motors are dry, never enough to win: the ingress must be stopped, and the valves that isolate the burst line are themselves under water once the level is 0.8 m up. The flood mass sinks the stern, and the free surface of the flooded space takes metacentric height away.
+
+1. EMERGENCY BILGE SUCTION open with a main sea water pump running (250 m³/h, direct overboard)
+2. Both ballast pumps started, the overboard valve open, BALLAST PUMPS TO THE BILGE open (2 × 450 m³/h)
+3. Watertight door to the steering gear room shut
+4. ISOLATE SW LINE: the damage control party shuts the valves of the burst line (two minutes) - the ingress stops
+5. The level below the floor plates again; the draught, the trim and the free-surface loss read for the bridge
+6. The discharge overboard for the safety of the ship noted in the oil record book (log entry with "record book")
+7. The water never at the pump motors *(to hold throughout)*
+
+### Steam on deck: the cold line warmed through with the drains open, then the coils
+
+From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: At sea on a cold morning; the deck steam line shut and cold; the cargo heating wanted. A cold steam line condenses every kilogram of steam it is given until its wall is warm, and that condensate has to go somewhere: through the drains if they are open, or along the line as a slug if they are not. A slug driven by steam at hundreds of metres a second and stopped at the first bend raises the pressure by ρ c v - hundreds of bar - and the flange goes. The procedure is patience: drains open, the valve cracked, the wall watched until it is warm, the valve opened, the drains shut, the trap on duty.
+
+1. DRAINS OPEN on both drip legs before any steam
+2. CRACK the valve (8 %): the steam condenses on the wall, the pressure hardly moves, the wall climbs
+3. Wait for the "warmed through" lamp (the wall within 25 °C of the saturation temperature - about ten minutes)
+4. FULL open: the line at the header pressure
+5. DRAINS SHUT: the trap takes the running condensate
+6. Cargo steam valve and the coils on from the cargo page: steam to the coils at the saturation temperature of the line
+7. No water hammer *(to hold throughout)*
+
+### After a short circuit: the stand-by consumer, the faulted circuit, its insulation, the job, the settings reviewed
+
+From the initial condition *Stand-by for departure*, with this situation set when it is loaded from the page of the procedure: Manoeuvring with two sets on the board; the starter of No.1 main SW pump has just flashed over at its breaker terminals and the motor breaker cleared it. A short circuit cleared by the nearest breaker is a flicker on the bridge and a burnt terminal box below: the plant goes on. What follows is method: the stand-by consumer on, the faulted circuit isolated and locked off, its insulation tested and found nil, the repair raised, and the protection settings looked at again, because the next fault may be somewhere else. The generator breakers’ instantaneous elements must stay above the most any one set can give, and on.
+
+1. No.2 SW pump running (the stand-by starts by itself; start it if not)
+2. No.1 SW pump: stopped, isolated and locked off
+3. Insulation test of the No.1 SW pump circuit: it reads nil (the box is burnt)
+4. Terminal box renewal raised from the short-circuit page (job)
+5. Generator breaker settings reviewed: every case on the short-circuit page selective
+6. No blackout *(to hold throughout)*
+
+### Unburnt fuel in the boiler furnace: no light-up until the valve is tight, the furnace clean and purged
+
+From the initial condition *In port - plant warm*, with this situation set when it is loaded from the page of the procedure: In port, the boiler standing in AUTO; a passing fuel valve has left oil in the cooling furnace and the vapour alarm is up. The pre-purge of 46 CFR 62.35-20 - five air changes before the igniter - makes the spark safe when the furnace holds nothing but air. Oil lying on a warm refractory goes on evaporating through the purge and into the trial: the spark finds an explosive mixture and the casing goes. So the vapour alarm is a stop: the burner off and out of AUTO before the cut-in starts it, the leak stopped, the furnace cleaned, a purge by hand, and only then the start.
+
+1. Burner OFF and AUTO off: the sequence must not start by itself at the cut-in pressure
+2. Fuel valve overhauled (job): the leak stopped
+3. Furnace cleaned (job, the furnace cooled): the oil gone
+4. PURGE BY HAND: five air changes, the vapour below a tenth of the limit
+5. BURNER ON: pre-purge, igniter proven, trial, flame
+6. No puff or explosion *(to hold throughout)*
+
+### Heavy weather coming: the engine room prepared and the bridge advised
+
+From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: Full away; the bridge reports a gale and a long swell building on the beam within the hour. What the roll does below is simple: the oil in a sump runs to the low side and the suction at the centre draws air; the boiler’s level reading swings; the low sea chest draws air in the troughs; the propeller comes out in a head or quartering sea and the engine races. The preparations are the remedies in advance, and the engineer’s advice to the bridge - a course away from the swell when the encounter period meets the roll period - is part of the watch.
+
+1. ME LO sump: filling valve open until the level is well above the alarm
+2. Generator sumps topped up above 65 %
+3. High sea chest in service, the low chest shut
+4. Boiler level normal (40 to 60 %) with the roll coming
+5. When the roll resonates: ADVISE THE BRIDGE
+6. No ME slow-down from the LO pressure *(to hold throughout)*
+
+### The battery into peak-shaving service before the manoeuvre: the checks, the converter, the mode, a thruster start shaved
+
+From the initial condition *Stand-by for departure*, with this situation set when it is loaded from the page of the procedure: Stand-by for departure; the battery on stand-by, charged; the bow thruster will be wanted. The battery takes the peaks the sets would otherwise be started for: the thruster’s surge comes from the pack and goes back in the quiet. Before it goes on the board the checks are those of any energy store: charged inside its window, cool, its cooling and the space’s ventilation running, the management healthy. Then the converter closes, the mode is chosen, and a thruster start shows what it does.
+
+1. Checks: state of charge above 40 %, warmest module below 40 °C, cooling unit and ventilation running, no trip
+2. CLOSE: the converter on the board
+3. PEAK SHAVING mode
+4. Thruster pitch pump and thruster started, pitch ordered: the peak comes from the battery, no third set started
+5. Thruster off: the battery charges back in the quiet
+6. No third set started for the manoeuvre *(to hold throughout)*
+
+### The vibration round: the handheld meter on the twelve machines, the zones, the spectrum, the record
+
+From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: At sea; the planned vibration round is due; every monitored machine sound. Condition monitoring by vibration: the overall velocity on the bearing housings against the evaluation zones, the spectrum that names the defect, and the trend from round to round that tells how fast it grows. The round measures every monitored machine at the drive end; a stand-by machine is run for the reading and stopped again.
+
+1. The running machines measured at the drive end: No.1 SW pump, No.1 LT pump, No.1 LO pump, No.1 and No.2 ER fans
+2. No.2 SW pump started for its reading, measured, and stopped again (the stand-by selection kept)
+3. The other stand-by machines likewise: No.2 LT pump, No.2 LO pump, the ballast pumps, the jacket water pump, the fire pump
+4. The round complete: twelve readings in the record, every zone A or B
+5. The spectrum of the worst machine read: nothing in particular - a sound machine
+6. ROUND DONE: the record signed off
+
+### The change-over HFO to MDO before the emission control area: the power reduced, the valve in steps, 2 °C/min at the fuel pumps, the heaters off, the cooler
+
+From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: At sea on heavy fuel; the emission control area in two hours; the generators already on MDO. The fuel at the pumps is heavy oil at 130 °C or more; the distillate comes at 40. The engine makers limit the rate of temperature change at the fuel pumps - 2 °C/min is the usual figure - so the change takes an hour, not a minute: the power reduced so the loop turns over slowly, the three-way valve moved in steps, the tracing and heaters allowed to fall under the viscosity controller, the cooler brought in as the loop cools, the venting box watched for gas (JIG Section 3).
+
+1. Power reduced: telegraph HALF AHEAD (30–70 % MCR for the change-over)
+2. Trace heating of the fuel lines off
+3. Valve to 25 % MDO; the gradient at the engine held below 2 °C/min
+4. Gradient kept below 2 °C/min throughout (no shock event) *(to hold throughout)*
+5. Valve to 50 % once the loop has settled (gradient below 1 °C/min)
+6. Valve to 75 %
+7. Fuel cooler in as the loop falls below 90 °C
+8. Valve to 100 % MDO; the loop below 60 °C, viscosity in range, no gas alarm
+9. Power restored: NAV. FULL
+
+### In port after a closed-loop passage: the scrubber secured, the residue landed and logged, the treatment filter changed, the recorder checked
+
+From the initial condition *In port - plant warm*, with this situation set when it is loaded from the page of the procedure: In port; the scrubber by-passed; the residue tank with the passage’s residue; the treatment unit’s filter due. The guidelines keep the wash water residue out of the sea and out of the incinerator: it goes ashore to a reception facility and the log records the date, time, place and quantity. The port stay is also the time for the treatment unit’s filter and for checking that the recorder has its data (eighteen months).
+
+1. Scrubber by-passed and the wash water pumps stopped
+2. LAND RESIDUE: the residue tank emptied to the reception facility, the log entry made
+3. Treatment unit filter changed (job)
+4. Recorder running, no data gap *(to hold throughout)*
+5. LOG: DATA SECURED - the passage’s records kept (18 months) noted in the EGC log
+6. Scrubber mode set back to OPEN LOOP for the sea passage, the port’s prohibition ending at the limits
+
+### Starting the oil discharge monitor for a slop discharge: the sequence, the oil type, the interlock, the overboard valve, the record, the stop and the book
+
+From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: At sea on the ballast passage, more than 50 miles off, en route; the slop tank settled; the monitor off. The monitor computes litres of oil per nautical mile from the oil content, the flow and the speed, keeps the total for the voyage and records everything with the time and the position. Nothing goes overboard until it is fully operational - that is the starting interlock - and anything it dislikes stops the discharge by itself (MEPC.108(49), paraphrased).
+
+1. Oil type set to the cargo carried (CRUDE)
+2. SYSTEM START: the flushing and the zero check run to "operational"
+3. Decanting pump started at 100 m³/h (recirculating until the valve opens)
+4. OVERBOARD OPEN through the interlock: discharging, the rate well below 30 l/nm
+5. RECORD NOW: a record on command (start, stop and every ten minutes are automatic)
+6. After ten minutes: OVERBOARD CLOSE, then the pump stopped
+7. OIL RECORD BOOK ENTRY with the quantities, the position and the time
+
+### Planning a ballast exchange on the loading computer: the conditions, the what-if of each step, the method, the flow-through of a wing tank, the record
+
+From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: On the ballast passage in open water; the tanks full of port water; the exchange to be planned and the first tank started by the flow-through method. The guidelines ask for each step of an exchange to be checked against the loading manual’s shear forces and bending moments, the stability with free surface, the draughts and the weather before it is started, and for the records to be kept. The loading computer does the arithmetic; the plan is the engineer’s.
+
+1. Conditions read: more than 200 nm from land, more than 200 m of water, the sea suitable (the lamp green)
+2. What-if: No.1 pair EMPTY - within the permissible values
+3. What-if: No.1 and No.2 pairs EMPTY together - read how close to the limit it comes
+4. Method set to FLOW-THROUGH for the wing tanks
+5. No.1 (P) kept full while pumping in: sea and discharge valves, the treatment by-pass, bal_w1p, both pumps - the overflow out of the air pipe, the volumes counting
+6. RECORD BOOK ENTRY for the plan and the first tank
+
+### The checks before crude oil washing a tank: the source, the heater, the rotation, the blanks, the oxygen at two points and the pressure, the stripping, the start and the record
+
+From the initial condition *In port - plant warm*, with this situation set when it is loaded from the page of the procedure: Discharging in port with the inert gas generator on the deck main; COT 2P empty; COT 2S the source. Crude oil washing uses the cargo itself as the washing medium inside an inerted tank; the rules (33 CFR 157, paraphrased) make the start conditional: the source lowered a metre, the steam heater isolated, the machines’ rotation verified, the hydrant blanks fitted, the oxygen 8 % or less at a metre below deck and at the centre with a positive pressure, the stripping ready at 1.25 times the bottom machines’ rate - and the record kept.
+
+1. Cargo steam heating isolated (the cargo steam valve shut) - the heater isolation of 157.155(a)(3)
+2. ROTATION CHECK of the two machines of COT 2P
+3. BLANKS FITTED on the unused hydrant valves
+4. O2 CHECK with the portable instrument against the analyser; both points 8 % or less
+5. Stripping ON, the washing pump ON at 10 bar from the source 2S (lowered a metre)
+6. START WASH on COT 2P: the top programme with two machines, the supply near 10 bar
+7. MANUAL RECORD: the supply pressure and flow, the machines, the stripping, the oxygen, the pressure and the trim
+
+### Purging a washed tank with inert gas and gas-freeing it: the outlet by the purge pipe, the tankscope at three levels to 2 %, the tank isolated from the main, the fans, the oxygen meter and the explosimeter
+
+From the initial condition *In port - plant warm*, with this situation set when it is loaded from the page of the procedure: In port after the discharge, the generator on the deck main, COT 2P crude oil washed and rinsed, still holding 18 % hydrocarbon by volume under inert gas. A tank is gas-freed in two stages so that its atmosphere never passes through the flammable range: first the hydrocarbon vapour is purged with inert gas - in at the top, out through the purge pipe at the bottom so that the gas is displaced rather than mixed - until the tankscope shows less than 2 % by volume at every level, the bottom last; only then is the tank isolated from the main and the fans put on, and the oxygen meter and the explosimeter take over. The FSS Code asks the system to purge so that the gas-freeing never creates a flammable atmosphere (chapter 15, 2.2.1.2.3).
+
+1. COT 2P selected; OUTLET: PURGE PIPE and PURGE OPENING 75 % with the IG VALVE open - the purge begins by displacement
+2. The main’s pressure watched: above 1 kPa (100 mm water gauge) with the generator’s capacity raised if needed *(to hold throughout)*
+3. TANKSCOPE read at the TOP, MIDDLE and BOTTOM while purging (the diagram shows the three dots moving down the left side)
+4. Purge continued until the tankscope shows below 2 % by volume at all three levels, the bottom included (about three hours at full flow - use the time acceleration)
+5. IG VALVE SHUT: the tank isolated from the inert gas main before any air enters it
+6. FANS 2 with the outlet still on the purge pipe: the air displaces the inert gas downwards; the dilution line on the diagram passes under the envelope
+7. O2 METER and EXPLOSIMETER read at the three levels once the oxygen is above 11 % (the explosimeter reads low without oxygen)
+
+### Disconnecting the workshop detectors for hot work and testing a detector: the timed disconnection, the fire patrol, the test in TEST mode, the restoration
+
+From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: At sea, the fitter about to weld in the workshop for an hour; the fire detection panel in normal surveillance. The FSS Code lets particular spaces be disconnected from the fire detection system for an operation such as hot work, on three conditions (chapter 9, 2.1.1): the disconnection restores itself after a set time, the space is manned or patrolled meanwhile, and every other detector stays in service. The same visit is the occasion to test a detector the way the Code wants it tested - with test smoke or heat, restored without renewing anything (2.3.1.6), the panel in TEST mode so that the alarm is shown and not sounded throughout.
+
+1. S2-05 (workshop smoke) selected and DISCONNECTED for 1 h
+2. S2-06 (workshop heat) selected and DISCONNECTED for 1 h
+3. FIRE PATROL posted on section S2 (the space manned or patrolled while its detectors are out, 2.1.1)
+4. Panel in TEST MODE for the detector test on the round
+5. S2-07 (engine casing smoke) selected and TEST DETECTOR: it responds and restores itself
+6. TEST MODE off again - the panel back in normal surveillance (the other sections never left it)
+7. After the hot work: the workshop detectors RESTORED by hand (the timer would do it at the hour) and the patrol withdrawn
+
+### Running in a cylinder unit after the piston overhaul: the feed setting, the load programme over a day, the drain oil samples, the load raised with the programme, the feed back to normal
+
+From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: At sea at 76 % load; unit 4 was overhauled with new rings in port and its running-in has not been started: the engine is loaded above the programme. New rings and a freshly calibrated liner must bed in before they carry full load: for about a day the load is held to a programme that rises from a quarter to full, with the cylinder oil feed raised so that the film survives the higher contact; a unit loaded above the programme wears several times faster and scuffs within hours. The hours scale of the page lets the day pass in the session; the drain oil samples show the iron settling as the surfaces bed in.
+
+1. Cylinder oil feed running-in setting at 125 % (page Systems 1, running-in setting)
+2. Load brought down to the programme: engine load at or below what the running-in allows (a quarter at the start - telegraph SLOW)
+3. Hours scale ×50 so that the day passes; a quarter of the programme done
+4. DRAIN OIL SAMPLES drawn during the running-in (the iron of unit 4 compared with the others)
+5. Load raised with the programme: above half load once the programme allows it
+6. Running-in complete and the feed setting back to 100 %
+7. Hours scale back to ×1 for the rest of the watch
+
+### Releasing the engine power limit for the safety of the ship and reinstating it: by whom, the PIN, the reason, the record, the reset, the notification, the confirmation
+
+From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: At sea on the limited power in a rising gale; the master has decided that the ship needs the power reserve. The engine power limitation that keeps the ship at her EEXI power may be released only by the master or the officer in charge of the navigational watch, and only for the safety of the ship or saving life at sea (MEPC.335(76), 1.3 and 3.1). The system records the unlimited running; the crew records the use on the manual’s record page with the position, the time, the reason and the weather (3.2), reinstates the limit as soon as the risk is past (3.5), notifies the Administration or RO and the port without delay (3.4) and has the reactivation confirmed (3.5).
+
+1. BY: MASTER, REASON: adverse weather, the PIN entered (from the onboard management manual)
+2. RELEASE THE LIMIT: the unlimited mode indicated, the fuel index cap freed within 15 s, the engine up to the service power
+3. The record page completed and signed (RECORD PAGE SIGNED): position, time, reason, Beaufort and wave height
+4. The reserve used only while needed; the limit RESET as soon as the sea goes down (set the wave height to 2 m on the Heavy weather page to end the gale)
+5. NOTIFY ADMIN. AND PORT without delay (3.4)
+6. RO CONFIRMATION of the reactivation with the engine power log (3.5)
+
+### Connecting to shore power: the cable with the earthing switch closed, the bond, the earthing switch opened, the pilot loop proven, the energising, the HV breaker, the synchronised transfer, the log
+
+From the initial condition *In port - plant warm*, with this situation set when it is loaded from the page of the procedure: Alongside on one generator with the shore cable on the quay; the berth supplies 6.6 kV at 60 Hz. A high-voltage shore connection is made in a fixed order that keeps the cable dead until everything that protects the people handling it is proven: the plug goes in with the earthing switch closed, the equipotential bond is made, the earthing switch is opened, the pilot loop through the plug and the emergency stops is tested, and only then is the shore asked to energise; the HV breaker puts the transformer on the main switchboard, and the board is synchronised with the shore so that the load passes over without a break before the generator is opened.
+
+1. CABLE plugged in and locked with the earthing switch closed
+2. BOND: the equipotential bonding conductor connected
+3. EARTHING SWITCH opened (the cable no longer earthed)
+4. PILOT TEST: the loop through the plug and the emergency stops proven
+5. REQUEST ENERGISING: the shore closes after 20 s - the cable live, no access to the cable compartment
+6. HV BREAKER closed: the transformer energised, 440 V available at the main switchboard
+7. TRANSFER TO THE SHORE: the board in step, the shore breaker closed, the load passed, the generator opened - the ship on shore power
+8. LOG ENTRY: the connection recorded
+
+## Malfunction library (682)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -3107,7 +4073,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Increased mechanical friction | variable |  |
 | Injection timing retarded (all units) | variable |  |
 | Cylinder lubricator failure | on/off |  |
-| Cylinder lubricators deliver less than ordered (worn plungers) | variable | No alarm: the scavenge drain oil shows a low residual BN and high iron although the settings are right |
+| Cylinder lubricators deliver less than ordered (worn plungers) | variable | No alarm of the lubrication itself: the flow meter reads less than ordered, the drain oil of the units shows iron above 200 mg/kg and a low residual BN although the settings are right |
 | Remote control system failure (bridge and control room levers dead) | on/off | The engine keeps its last speed: take it over at the local control stand |
 | Governor hunting (actuator linkage worn) | variable | Fuel index and speed swing with a period of about 6 s; steady in local control |
 | Cyl 1: starting valve sticking, does not open | on/off | The engine does not move on starting air from one crank position and starts normally from the others; a short start astern or the turning gear brings it out of the dead position |
@@ -3172,6 +4138,27 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Gas: plant control unit failed | variable | Every failure of the control stops the gas; no start until the unit is renewed (job). |
 | Gas: LNG tank pressure transmitter reading 3 bar high | variable | A high-pressure alarm without the pressure. Renew the transmitter (job). |
 | Gas: nitrogen bank leaking | variable | The bank drains about a per cent a minute; below 20 % the alarm, below 5 % no purging and so no gas. Renew the bottles (job). |
+| Torsional vibration damper: silicone oil degraded | variable | The damping falls with the severity: the stress in the barred range rises above the transient limit at full severity, the damper runs hot. Oil sample and renewal (job). |
+| Torsional vibration damper seized | variable | No damping at all: the resonance is several times the transient limit - do not enter the barred range; the damper runs very hot. Renew (job). |
+| Axial vibration damper: oil supply failed | variable | The crankshaft’s axial vibration grows with speed and load: alarm above 1.5 mm. Overhaul the damper (job). |
+| Torsiograph failed | variable | No vibratory torque reading. Calibrate / repair (job). |
+| Main bearing 1: lower shell wearing (oil film broken down) | variable | The shell wears at up to 0.1 mm per hour at full severity: the bearing runs hotter than the others (deviation alarm from about 0.17 mm), the journal floats above the shell when the engine is stopped and the neighbours carry its load. Deflections and clearances, renew the shells (job). |
+| Main bearing 2: lower shell wearing (oil film broken down) | variable | The shell wears at up to 0.1 mm per hour at full severity: the bearing runs hotter than the others (deviation alarm from about 0.17 mm), the journal floats above the shell when the engine is stopped and the neighbours carry its load. Deflections and clearances, renew the shells (job). |
+| Main bearing 3: lower shell wearing (oil film broken down) | variable | The shell wears at up to 0.1 mm per hour at full severity: the bearing runs hotter than the others (deviation alarm from about 0.17 mm), the journal floats above the shell when the engine is stopped and the neighbours carry its load. Deflections and clearances, renew the shells (job). |
+| Main bearing 4: lower shell wearing (oil film broken down) | variable | The shell wears at up to 0.1 mm per hour at full severity: the bearing runs hotter than the others (deviation alarm from about 0.17 mm), the journal floats above the shell when the engine is stopped and the neighbours carry its load. Deflections and clearances, renew the shells (job). |
+| Main bearing 5: lower shell wearing (oil film broken down) | variable | The shell wears at up to 0.1 mm per hour at full severity: the bearing runs hotter than the others (deviation alarm from about 0.17 mm), the journal floats above the shell when the engine is stopped and the neighbours carry its load. Deflections and clearances, renew the shells (job). |
+| Main bearing 6: lower shell wearing (oil film broken down) | variable | The shell wears at up to 0.1 mm per hour at full severity: the bearing runs hotter than the others (deviation alarm from about 0.17 mm), the journal floats above the shell when the engine is stopped and the neighbours carry its load. Deflections and clearances, renew the shells (job). |
+| Main bearing 7: lower shell wearing (oil film broken down) | variable | The shell wears at up to 0.1 mm per hour at full severity: the bearing runs hotter than the others (deviation alarm from about 0.17 mm), the journal floats above the shell when the engine is stopped and the neighbours carry its load. Deflections and clearances, renew the shells (job). |
+| Engine foundation: holding-down bolts slack at the aft end, chocks fretting | variable | The aft seating sags towards the thrust bearing by 0.6 mm at full severity: the crankshaft hogs over bearing 4, the deflections of units 3 and 4 go positive beyond the realignment limit. Check and re-tighten (job). |
+| Shaft line: intermediate shaft bearing settled (low) | variable | The intermediate bearing 4 mm low at full severity pulls the aft end of the crankshaft down: bearing 7 unloaded, the aftmost units read negative. Shaft line alignment check and correction (job). |
+| Crankshaft deflection gauge defective (loose stem) | variable | Readings scatter by 0.05 mm: a repeat measurement does not agree. Renew the gauge (job). |
+| Crankcase relief valve of the hot unit does not re-seat after lifting (spring broken) | variable | After a primary explosion air rushes in through the open valve within minutes: a secondary explosion follows while the hot spot is hot. Relief valves overhauled (job). |
+| Crankcase relief valve flame arrester damaged | variable | The flame passes the valve at the explosion: fire at the engine. Relief valves overhauled (job). |
+| Engine power limitation: the fuel index limiter released by itself (module fault) | variable | The power climbs above the limited power with the limit in force: the "exceeds the limited power" indication (2.2.2); reduce the power by the telegraph, report the defect (3.6), repair (job). |
+| Shaft torque meter reading 15 % low | variable | The shaft power shown disagrees with the engine’s own power; the record would be wrong; calibrate (job). |
+| Liner wear calliper: zero error (reads 0.3 mm low) | variable | Every reading of the scavenge port inspection comes out 0.3 mm low; the check on the setting ring (CALLIPER ZERO) finds it; calibrate (job). |
+| Cyl 4: cylinder oil quill partly blocked (half the feed to the liner) | variable | Unit 4 wears twice as fast; its drain oil iron rises above the others; clean the quill (job). |
+| Crankcase relief valves: free area blocked (lagging, paint, corroded arresters) | variable | Up to 80 % of the free area lost at full severity: the peak pressure of an explosion rises from a few tenths of a bar to several bar and the crankcase doors are blown off. Relief valves overhauled (job). |
 | Unit 1: crosshead bearing running hot | variable | No temperature sensor there: only the oil mist of that crankcase compartment rises, and it goes on rising while the engine turns |
 | Unit 2: crosshead bearing running hot | variable | No temperature sensor there: only the oil mist of that crankcase compartment rises, and it goes on rising while the engine turns |
 | Unit 3: crosshead bearing running hot | variable | No temperature sensor there: only the oil mist of that crankcase compartment rises, and it goes on rising while the engine turns |
@@ -3220,6 +4207,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Jacket cooling water leakage | variable | Expansion tank level falling steadily at unchanged temperatures; compare with the level this temperature should give |
 | Combustion gas leaking into jacket water (cracked liner/cover) | variable | Gas alarm at the deaerating tank, expansion tank level up and pump pressure swinging while the cracked cylinder fires; it stops when the fuel of that cylinder is cut out |
 | Jacket CW pump capacity reduced | variable |  |
+| No.1 main SW pump: rolling bearing defect developing (severity = how far gone) | variable | A line at the bearing’s defect frequency and its harmonic, high-frequency energy; grows with the running hours, fast past the half: zone C, zone D, then the bearing fails and the motor trips. Overhaul (job m_swp1). |
 
 ### Lubrication
 
@@ -3228,6 +4216,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.1 main LO pump worn | variable |  |
 | LO automatic filter clogging | variable | Deposits that back-flushing does not remove: one cycle follows the other and the differential pressure keeps rising; put the by-pass filter in service and clean the candles by hand |
 | LO automatic filter: flushing arm does not turn | on/off | No back-flushing although the differential pressure is up or the timer has run out; put the by-pass filter in service and overhaul the drive |
+| No.1 main LO pump: coupling misaligned after the last overhaul | variable | A 2x line above the 1x on both sides of the coupling, growing slowly. Alignment (job). |
 | LO sump leakage (level falling) | variable |  |
 | Water ingress into LO sump | variable |  |
 | LO cooler fouled | variable |  |
@@ -3252,6 +4241,24 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | MGPS control panel failed | variable | No dosing in either sea chest: growth settles in the strainers, twice as fast in warm water. Repair the panel (job). |
 | MGPS: copper anode of the high sea chest without contact | variable | No dosing while that chest is in use (alarm below 1 ppb): change over to the other chest or renew the anode with the chest isolated (job). |
 | MGPS: copper anode of the low sea chest without contact | variable | No dosing while that chest is in use (alarm below 1 ppb): change over to the other chest or renew the anode with the chest isolated (job). |
+| Shore cable: pilot circuit open (plug contact) | variable | The pilot loop test fails; the shore will not energise the cable; repair the plug (job). |
+| Shore cable: insulation failing (earth fault) | variable | The insulation falls after connection; the shore protection trips on the earth fault; renew the cable (job). |
+| Shore supply frequency converter: output 0.8 Hz low | variable | Synchronising with the shore fails (window 0.3 Hz); the port is asked to correct its converter. |
+| Shore supply capacity reduced to 35 % (port restriction) | variable | The transfer is refused or the shore trips when the ship’s load exceeds the reduced capacity; shed load. |
+| Battery: internal short in a cell (module by the severity) | variable | A cell heats itself, faster the hotter it gets: the module temperature alarm, the trip at 55 C, and without cooling or disconnection the runaway at 150 C with hydrogen and CO into the battery space. Module renewed (job). |
+| Battery cooling unit failed | variable | The modules warm with the joule heat at every discharge: the alarm within minutes at full power. Cooling unit repaired (job). |
+| Battery space ventilation fan failed | variable | The off-gas of a cell failure is not cleared: hydrogen to its explosive limit, CO beyond the lethal level. Fan renewed (job). |
+| Battery management system communication lost | variable | The converter blocks and the battery is disconnected: no peak shaving, no reserve. BMS renewed (job). |
+| Short circuit: No.1 main SW pump terminal box flashes over | variable | A bolted fault at the end of the motor cable: 7 to 8 kA. Selective protection clears it by the motor breaker in 15 ms and the ship hardly notices; generator breakers with a low instantaneous setting trip with it - blackout. The terminal box is burnt out (job). |
+| Short circuit: No.1 ME LO pump terminal box flashes over | variable | As for the SW pump, on a 90 kW motor with a bigger cable: more current, the same lesson. |
+| Short circuit: No.1 engine room fan terminal box flashes over | variable | As for the SW pump, on a 22 kW motor. |
+| Short circuit: flashover in the galley distribution board | variable | A non-vital feeder: 46 CFR 111.51-5 - it must never trip vital equipment. |
+| Short circuit: a tool left on the main switchboard busbars | variable | A bolted fault on the bars with nothing between it and the sources: only the generator breakers can clear it (short-time delay) - blackout, the busbars damaged (48 h job on a dead board). |
+| Short circuit: flashover in the DG2 generator terminal box | variable | The fault is fed by DG2 itself and, backwards through its breaker, by every other source. With a right instantaneous setting its own breaker clears the bus in 40 ms; without one every short-time element times out together - blackout. DG2 is damaged either way (rewind, 48 h). |
+| Short circuit: No.1 main SW pump starter, load terminals of its breaker | variable | The case of 46 CFR 111.51-2: the fault at the load terminals of the protective device, nearly the bolted bus current through the motor breaker and every generator breaker. The motor breaker must clear it alone. |
+| Short circuit: No.1 ME LO pump starter, load terminals of its breaker | variable | As for the SW pump starter, on the 90 kW motor. |
+| Short circuit: galley feeder breaker, load terminals | variable | A non-vital feeder at the switchboard: the worst case for the generator breakers’ instantaneous elements. |
+| Faulted motor’s breaker fails to open (contacts welded) | variable | The generator breakers back it up with their short-time element: 0.4 s of fault current, the contactors drop out, the starter cubicle burnt. Breaker renewed (job). |
 | DG1: engine shut-down | on/off |  |
 | DG1: start failure | on/off |  |
 | DG1: fuel rack sticking / power limited | variable |  |
@@ -3374,6 +4381,21 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Gas detection: sampling line of No.2 WBT (P) clogged | variable | Low-flow alarm when that line is sampled, no reading; clean the line (job). |
 | Gas detection: sensor drifting low (reads half) | variable | Every reading half the true concentration: a leak is seen late. Found by the calibration with span gas (job). |
 | Gas detection: analysing unit failed | variable | No readings; after 30 minutes the alarm to monitor with portable instruments. Repair the unit (job). |
+| Portable gas-freeing fan failed (one of two) | variable | The tank ventilation halves; the readings trend shows it; repair (job). |
+| Tankscope reading low (sample line leaking air into the instrument) | variable | The hydrocarbon by volume reads half the truth: a tank judged purged is not; compare with the trend of the purge, calibrate (job). |
+| Portable oxygen meter reading high (cell ageing, span out) | variable | Reads 4 % above the truth: an inerted tank looks less inert, a gas-freed tank looks ready early; calibrate on air and span gas (job). |
+| Purge pipe partly blocked (sediment) | variable | The displacement purge gives only 30 % of the flow; the riser works; clear the pipe (job). |
+| Inert gas recorder (oxygen and pressure) failed | variable | No record while gas is supplied (2.2.4.2); alarm; repair (job). |
+| Inert gas leaking into the plant space (flange gasket) | variable | The space’s oxygen falls; the two sensors alarm below 19 %; leave, ventilate, repair (job). |
+| Tank washing machine not rotating (drive failed) | variable | The rotation check before washing finds it (157.155(a)(4)); if washed anyway the areas stay unwashed and the dips show it. Overhaul (job). |
+| Stripping eductor/pump capacity lost (worn) | variable | The pool on the tank bottom grows during washing; the bottom wash loses its effect; the oil level dipped during bottom washing shows it. Stop the bottom wash until repaired (job). |
+| Washing pump worn: supply pressure to the machines low | variable | The machines run at reduced throughput and effect; the record shows the pressure; overhaul (job). |
+| Inert gas oxygen analyser reading low (3 % under the truth at severity 1) | variable | The interlock sees a tank that is not in condition as safe: the portable instrument check (O2 CHECK) reveals it; calibrate (job). |
+| ODME: loss of sample (sampling line blocked) | variable | The oil content reading falls to zero with the pump running; the system alarms "loss of sample" and stops the discharge (6.12.3.2). Clear the probe (job). |
+| ODME: oil content meter reading low (fouled cell) | variable | The reading under-reports the effluent: the rate looks fine while the oil layer is being pumped - the visual check of the discharge is the alternative (6.11.1). Clean and check the meter (job). |
+| ODME: speed input lost (log failure) | variable | Without the speed the rate cannot be computed: the system alarms and stops; manual override with the engine rpm as the alternative (6.11.1.3) and manual recording. |
+| ODME: flow meter failure | variable | No flow signal with the pump running: failure alarm, the discharge stopped; the pump characteristic is the alternative (6.11.1.2). |
+| ODME: power failure | on/off | The system drops out; the overboard discharge control closes the valve (fail-safe, 6.7.1); the total is retained (6.8.4). |
 | No.1 cargo hydraulic power pack: pump worn, 60 % of its flow | on/off | With both packs on line the ring main pressure falls once the cargo pumps want more than the packs can give: the discharge rate stays below what the cargo control room asks |
 | No.2 cargo hydraulic power pack: pressure compensator failed, pump at full displacement | on/off | The ring main rises to the relief valve (300 bar) whenever the consumers take less than the pack gives; the surplus goes through the relief valve as heat and the oil warms up |
 | Cargo hydraulic system: pipe leak on deck | variable | Oil leaves the ring main at a rate that follows the pressure; the tank level falls to its alarm, then the packs are stopped on low-low level |
@@ -3388,91 +4410,26 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Cargo tank pressure / vacuum valve passing | variable | Tank pressure falls without discharge, more inert gas needed |
 | Inert gas oxygen analyser drifting (reads low) | variable | Tank oxygen rises although the analyser shows less than 5 %: check with span gas and adjust |
 
-### Fuel
-
-| Malfunction | Severity | Typical symptoms |
-|---|---|---|
-| FO automatic filter clogging | variable |  |
-| Water contamination of HFO service tank | variable |  |
-| Water in bunker fuel | variable |  |
-| FO heater steam valve failed closed | on/off |  |
-| Viscosimeter reading low (drift) | variable |  |
-| FO circulating pump pressure reduced | variable | Circulation factor low, pressure at the engine down with normal supply pressure; worse with thin oil |
-| No.1 FO supply pump worn (internal leakage) | variable | Supply pressure low at high consumption and on diesel oil, little or nothing passing the pressure control valve; normal on the other pump |
-| FO supply pressure control valve passing (stuck open) | variable | Supply pressure low although the pump delivers its full flow; the stand-by pump starts and both together hardly hold the pressure |
-| FO flow meter blocked | variable | Pressure in the venting box low with normal pressure at the supply pumps, worse at high consumption; gone with the by-pass of the flow meter open |
-| FO venting box: automatic deaerating valve stuck shut | on/off | Gas collects in the venting box, circulation and pressure at the engine fall; vent by hand |
-| Air drawn in at the suction of No.1 FO supply pump (strainer cover joint) | variable | The deaerating valve of the venting box blows continuously; gone on the other supply pump |
-| FO fine filter chamber No.1 clogging | variable | Differential pressure of the fine filter high, circulating pump discharge pressure up to its relief valve; change to the other chamber |
-| FO heater No.1 fouled on the oil side | variable | Steam valve wide open and viscosity above the set-point, pressure drop of the heater up; change to the other heater |
-| Cat fines stirred up in the settling tank (heavy weather, fuel at the limit) | variable | Fuel analysis; reduce the purifier throughput, run both purifiers, drain the tanks |
-| No.1 HFO purifier water seal broken | on/off |  |
-| No.2 HFO purifier water seal broken | on/off |  |
-| No.1 HFO purifier: sludge discharge incomplete (operating water nozzles choked) | variable | No drop of the bowl speed at the discharge, sludge space filling, vibration rising, more cat fines after the purifier; clean the bowl |
-| No.1 HFO purifier: friction clutch slipping (worn pads) | variable | Long run-up, bowl speed low, motor current high; renew the friction pads |
-| No.1 HFO purifier: feed heater fouled | variable | Feed temperature low with the steam valve open; reduce the throughput, clean the heater |
-| No.1 HFO purifier: gravity disc one size too large fitted | on/off | Water seal lost as soon as the oil is let in; compare the disc fitted with the one for the density of the fuel |
-| No.2 HFO purifier: sludge discharge incomplete (operating water nozzles choked) | variable | No drop of the bowl speed at the discharge, sludge space filling, vibration rising, more cat fines after the purifier; clean the bowl |
-| No.2 HFO purifier: friction clutch slipping (worn pads) | variable | Long run-up, bowl speed low, motor current high; renew the friction pads |
-| No.2 HFO purifier: feed heater fouled | variable | Feed temperature low with the steam valve open; reduce the throughput, clean the heater |
-| No.2 HFO purifier: gravity disc one size too large fitted | on/off | Water seal lost as soon as the oil is let in; compare the disc fitted with the one for the density of the fuel |
-
-### Compressed air
-
-| Malfunction | Severity | Typical symptoms |
-|---|---|---|
-| Starting air system leakage | variable |  |
-| Control air leakage | variable |  |
-| Control air: No.1 reducing valve failed shut | on/off | Control air falls to the setting of the stand-by reducing valve, half a bar lower, if that valve is in service; if it is isolated the pressure keeps falling |
-| Control air: No.1 reducing valve not shutting tight | variable | Control air pressure creeps up above its setting until the safety valve blows; isolate the valve and run on the stand-by valve |
-| Control air filter choked | variable | Pressure loss across the filter high, control air pressure low with the starting air receivers full and both reducing valves in service |
-| No.1 air compressor: first-stage valves leaking (low capacity) | variable | Long charging, pressure between the stages low, second-stage temperature high; overhaul the valves |
-| No.2 air compressor: first-stage valves leaking (low capacity) | variable | Long charging, pressure between the stages low, second-stage temperature high; overhaul the valves |
-| No.1 air compressor: second-stage valves leaking | variable | Pressure between the stages high, relief valve of the first stage lifting, long charging; overhaul the valves |
-| No.1 air compressor: intercooler fouled | variable | Air after the intercooler warm, air temperature after the second stage high up to the trip; clean the intercooler |
-| No.1 air compressor: suction filter clogged | variable | Suction pressure after the filter low, capacity low, pressure between the stages low; renew the filter element |
-| No.1 air compressor: drain valve of the intercooler stuck open | variable | Air blowing from the drain, pressure between the stages low, second-stage temperature high, long charging; overhaul the drain valves |
-| No.1 air compressor: automatic drain valves blocked | on/off | No condensate drained, water carried over into the receivers; overhaul the drain valves, drain the receivers |
-| No.1 air compressor: unloader stuck (runs without delivering) | on/off | Compressor runs with a low motor load, no pressure between the stages, receiver pressure not rising; overhaul the unloader |
-| No.1 air compressor: lubricating oil pressure falling (worn pump) | variable | Oil pressure low alarm, trip of the compressor; renew the oil pump |
-| No.2 air compressor: second-stage valves leaking | variable | Pressure between the stages high, relief valve of the first stage lifting, long charging; overhaul the valves |
-| No.2 air compressor: intercooler fouled | variable | Air after the intercooler warm, air temperature after the second stage high up to the trip; clean the intercooler |
-| No.2 air compressor: suction filter clogged | variable | Suction pressure after the filter low, capacity low, pressure between the stages low; renew the filter element |
-| No.2 air compressor: drain valve of the intercooler stuck open | variable | Air blowing from the drain, pressure between the stages low, second-stage temperature high, long charging; overhaul the drain valves |
-| No.2 air compressor: automatic drain valves blocked | on/off | No condensate drained, water carried over into the receivers; overhaul the drain valves, drain the receivers |
-| No.2 air compressor: unloader stuck (runs without delivering) | on/off | Compressor runs with a low motor load, no pressure between the stages, receiver pressure not rising; overhaul the unloader |
-| No.2 air compressor: lubricating oil pressure falling (worn pump) | variable | Oil pressure low alarm, trip of the compressor; renew the oil pump |
-| Control air drier failed | on/off | Dew point of the control air rising; repair the drier |
-
-### Steam
-
-| Malfunction | Severity | Typical symptoms |
-|---|---|---|
-| Boiler flame failure (photocell / fuel) | on/off |  |
-| Boiler burner nozzle fouled | variable | Less fuel than the valve position asks for while the air follows the valve: oxygen in the flue gas high, steam pressure not held at full demand; clean the nozzle |
-| Boiler air damper linkage slipped | variable | Less air than the fuel needs: oxygen low, CO and smoke high, worst at high firing rates; more air with the trim helps for the moment, then reset the linkage |
-| Boiler burner atomiser worn | variable | Smoke and CO although oxygen and fuel temperature are normal; soot builds up quickly; renew the atomiser |
-| Boiler fuel heater failed | on/off | Residual fuel reaches the burner at tank temperature: too viscous to atomise, smoke, at worst no flame; change to diesel oil, renew the heater element |
-| Boiler heating surfaces fouled | variable | Uptake temperature well above the clean value at the same firing rate, oxygen normal, more fuel for the same steam; water washing |
-| Boiler feed control valve sticking | variable |  |
-| Boiler tube leakage | variable |  |
-| Boiler level transmitter reads high (reference leg losing its water) | variable | Remote level and gauge glass disagree: the controller shuts the feed valve although the water is going down; feed by hand on the glass, then refill the reference leg |
-| Boiler gauge glass: water cock choked | on/off | The level in the glass stands still or creeps up while the remote indication moves; no water blows from the drain with the steam cock shut |
-| Boiler gauge glass: steam cock choked | on/off | The glass fills to the top; no steam blows from the drain with the water cock shut |
-| Boiler feed pump 1 worn (wear rings) | variable | Feed pressure low and the feed valve wider open than usual for the same flow, at worst no feed at working pressure; change to pump 2 |
-| Steam traps blowing through | variable | Hotwell temperature high, vapour from its vent, more steam for the same heating; the hot feed water makes the feed pump cavitate |
-| Dump condenser tube leaking: sea water in the condensate | variable | Chlorides in the hotwell and in the boiler water rise |
-| Steam line leakage | variable |  |
-| Heating coil leak - oil in condensate | variable |  |
-| Rapid soot build-up in exhaust gas economiser | variable | Gas side pressure loss and gas outlet temperature creep up, less steam from the economiser; soot blowing at high load brings them back |
-| Soot fire in exhaust gas economiser | variable | Gas outlet temperature far above the inlet, more steam than the gas can give, sparks at the funnel. Stop the engine, keep the circulation running, no soot blowing |
-| Exhaust gas economiser: tube leaking | variable | Boiler takes more feed water than the steam flow accounts for, hot well falls, gas outlet temperature lower than usual, white plume. It stops with the circulation stopped and the valves shut |
-| No.1 EGE circulating pump: impeller worn | variable | Circulation low alarm, the stand-by pump starts. On the worn pump alone part of the tubes runs dry: less steam, hotter gas outlet |
-
 ### Auxiliaries
 
 | Malfunction | Severity | Typical symptoms |
 |---|---|---|
+| Bunkering: radio to the tanker failed | variable | Communication lost: the transfer stops by itself and may not resume until it is back (IGF 18.4.4). Renew the radio (job) or clear the fault. |
+| Bunkering: emergency shutdown signalled by the tanker | on/off | The ship-shore link carries the tanker’s shutdown: the ship’s valve closes and the pump stops. Reset when the tanker is clear. |
+| Bunkering: break-away coupling parted | variable | With liquid in the line the coupling parts: LNG spilled on the drip tray, gas at the station, emergency shutdown. Renew the coupling (job) before any reset. |
+| Bunkering: hose or connection leaking | variable | The leak test with nitrogen fails; with gas in the line the station detector rises with the severity (alarm 20 %, shutdown 40 % LEL). Renew the hose (job). |
+| Bunkering: station gas detector failed | variable | No reading and no response to the test gas: the pre-bunkering verification fails. Calibrate / repair (job). |
+| Bunkering: remote shutdown valve stuck open | variable | The test before the transfer finds it; on an emergency the valve does not close and the manual valve must be shut by hand. Overhaul the valve (job). |
+| Bunkering: tanker pump tripped | on/off | No flow; the tanker driver resets it. Clear the fault. |
+| Bunkering: vapour return blocked | variable | The displaced vapour has nowhere to go: the tank pressure climbs with the liquid entering. Reduce the rate or stop; clear the line (job). |
+| Bunkering: ship-shore link without signal | variable | The link test fails and the transfer may not start. Renew the cable (job). |
+| Bunkering: ignition source in the safety zone | on/off | A repeated check of the checklist fails (part C): stop the transfer until the zone is clear. Clear the fault. |
+| Bunkering: unauthorised people in the safety zone | on/off | A repeated check of the checklist fails (part C): stop until the zone is clear. Clear the fault. |
+| Echo sounder failed: the depth for the exchange unknown | variable | The conditions of the convention cannot be verified; the exchange waits or the chart depth is used with the master’s decision; repair (job). |
+| Main sea water pipe burst at the tank top (severity: the opening, full bore of DN 300 at 1) | variable | Up to about 1900 m3/h by the head of the sea: the engine room floor floods at a metre an hour for every third of the bore. Emergency bilge suction and the ballast pumps on the bilge buy time; isolate the line (job: renew the pipe). |
+| Hull damage in the engine room side 4 m above the keel (severity: the opening) | variable | Up to about 1300 m3/h; shoring and a collision mat cut it by four fifths; a cement box repairs it (job). |
+| Stern tube aft seal destroyed: sea water into the engine room | variable | Up to 40 m3/h with the shaft turning, a quarter with it stopped; the emergency seal (shaft stopped) stops it; the seal renewed (job). |
+| Watertight door to the steering gear room jammed open | variable | Water above the sill floods the steering gear room and its pumps. Free the door (clear the fault). |
 | FWG vacuum loss (air leak) | variable | Shell pressure well above the vapour pressure for the shell temperature, shell temperature high, little production; find the leak, renew the joints |
 | FWG evaporator scaled | variable | Less production at the same jacket water flow, jacket water leaves the heater warmer, shell colder; chemical cleaning |
 | FWG condenser tube leak (salinity) | variable | Salinity high whatever the load, distillate dumped; plug the tube |
@@ -3559,6 +4516,17 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 
 | Malfunction | Severity | Typical symptoms |
 |---|---|---|
+| Cooking smoke at the galley lobby smoke detector (nuisance alarm, comes and goes) | variable | The panel shows S4-02; send someone, acknowledge, reset when the smoke has cleared; a heat detector belongs in the galley itself (2.4.2.4). |
+| Welding in the workshop (smoke at the workshop detectors) | variable | The workshop detectors are disconnected for the hot work with the timer and a fire patrol (2.1.1); otherwise a nuisance alarm. |
+| Drying room heat detector: a jammed tumble dryer | variable | A real heat alarm (72 °C): the dryer stopped and cooled, then reset. |
+| Dirty smoke detector in cabin 12 (grows over-sensitive, alarms on nothing) | variable | Repeated alarms from one detector with no fire; the test shows it responds; clean or renew (job). |
+| Fire detection section S2: open circuit (broken wire) | variable | Fault signal; the loop is fed from both ends so every detector is still identified (2.1.6.1); repair (job). |
+| Fire detection section S2: wire-to-wire short circuit | variable | Fault signal; the short-circuit isolators cut detectors 04 to 06 out: not monitored until repaired (job); a fire patrol for those spaces. |
+| Fire detection section S3: earth fault | variable | Fault signal distinct from fire (2.5.1.5); the detectors keep working; repair (job). |
+| Fire detection panel: mains supply breaker tripped | variable | The panel runs on its battery (2.2.1); close the breaker (MAINS) before the battery is exhausted. |
+| Fire detection panel: battery charger failed | variable | Fault signal; the battery is not charged; repair (job). |
+| Fire detection: bridge indicating unit sounder circuit fault | variable | Fault signal; repair (job). |
+| Oil mist at the cargo pump room smoke detector | variable | A pump room alarm: a leaking gland; stop the pump, ventilate. |
 | FIRE on the cargo deck: spill at the manifold (severity: size of the spill) | variable | A pool fire at the manifold, detected after ten seconds; put out by the foam from the midships monitor and the applicators at 6.5 l/min per m²; re-ignites when the blanket goes before the spill has cooled |
 | Deck foam: concentrate degraded (old, water in it) | on/off | Twice the application rate is needed to put a fire out |
 | Deck foam: proportioner stuck, foam too lean (1 %) | on/off | The ratio alarm; foam at 1 % does not put a fire out |
@@ -3571,7 +4539,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | CO2 system: pilot cylinders have lost their pressure | on/off | Both valves in the cabinet open and nothing happens: release by hand in the CO2 room |
 | CO2 system: bottles have lost content | variable | Concentration after the discharge below what the space needs; the fire is knocked down but not out |
 | Fire detection: loop A open (purifier room, boiler flat not monitored) | on/off | Fault alarm of the fire detection; a fire in these zones is found late, by the smoke in other zones |
-| Fire detection: dirty detector in the workshop gives false alarms | on/off | Alarm in one zone that comes and goes with no smoke anywhere else |
+| Fire detection: dirty detector in the workshop gives false alarms | on/off | A fire signal of one zone with no smoke anywhere else, back again minutes after each reset of the panel. Disconnect it with a patrol in the space, clean it (job) |
 | Fire main burst in the engine room | variable | Pump delivers far more than the hoses take, bilge well aft fills. Stop the main fire pump, shut the isolating valve, emergency fire pump on the deck main |
 | Fire main relief valve stuck open | variable | Pump flow with every hydrant shut, less pressure with hoses in use |
 | Fire & GS pump: impeller and wear rings worn | variable | Pressure against the closed main below the pump curve; too little at the highest hydrant |
@@ -3590,12 +4558,139 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 
 | Malfunction | Severity | Typical symptoms |
 |---|---|---|
+| Estuary: inlet sea water turbidity high (40 FNU) | variable | The discharge turbidity is judged as a 15-minute rolling difference over the inlet; the inlet alarm; the recorder continuous in estuaries. |
+| Discharge pH electrode drifting low (0.8 units at severity 1) | variable | The reading sits below the overboard limit at loads that complied yesterday; compare with the inlet reading and a hand meter; recalibrate (job). |
+| PAH monitor fouled: reads high (3.5 times at severity 1) | variable | PAH reading well above the flow-normalised limit with clean exhaust and low smoke; clean the optical cell (job). |
+| EGC data recorder failed | variable | No records while the system operates: a data gap; the guidelines ask for continuous recording and 18 months of retention; repair (job). |
+| Bleed-off treatment unit filter clogged (severity = removal lost; below 0.3 the effluent stays inside the 100 % band) | variable | The treated bleed-off reads high PAH and turbidity; change the filter (job) or retain the bleed-off on board. |
 | Scrubber spray nozzles clogging | variable | Wash water flow falls, SO2/CO2 ratio rises |
 | Sea water alkalinity low (brackish water) | variable | Open loop: efficiency and discharge pH fall |
 | Scrubber demister fouled | variable | Differential pressure high, engine back pressure |
 | SCR catalyst fouling (ammonium bisulphate / soot) | variable | Reactor differential pressure rises, NOx conversion falls |
 | SCR urea injection nozzle partly blocked | variable | Dosing demand rises, NOx stays high |
 | NOx analyser reading high (drift) | variable | Over-dosing: ammonia slip, urea consumption |
+
+### Fuel
+
+| Malfunction | Severity | Typical symptoms |
+|---|---|---|
+| Next delivery paraffinic: incompatible with the fuel on board (severity = how far apart) | variable | The spot test of the delivery with the tank it goes into shows 3 to 5; the blend forms sludge over hours: purifier sludge, filter differential pressure, fuel pumps sticking. Segregate, run the old stem down first, do not commingle. |
+| Next delivery with a high pour point (severity 1 = 40 C) | variable | The bunker tank at its usual 38 C is within 10 C of the pour point: wax forms, the transfer pump starves, the coils foul. Raise the tank heating set point. |
+| Next delivery with cat fines above the limit (severity 1 = 98 mg/kg) | variable | Al+Si above 60 mg/kg in the bunker tank: settle longer, purify at 98 C with the throughput and the discharge interval reduced. |
+| Next delivery unstable in itself (aged sediment above 0.10 %) | variable | The spot test of the delivery alone rates 3 or more; sludge forms wherever it goes. |
+| Distillate with a high cold filter plugging point (severity 1 = 18 C) | variable | In a cold engine room on distillate the filters wax up: trace heating, the service tank kept above the CFPP. |
+| FO automatic filter clogging | variable |  |
+| Water contamination of HFO service tank | variable |  |
+| Water in bunker fuel | variable |  |
+| FO heater steam valve failed closed | on/off |  |
+| Viscosimeter reading low (drift) | variable |  |
+| FO circulating pump pressure reduced | variable | Circulation factor low, pressure at the engine down with normal supply pressure; worse with thin oil |
+| No.1 FO supply pump worn (internal leakage) | variable | Supply pressure low at high consumption and on diesel oil, little or nothing passing the pressure control valve; normal on the other pump |
+| FO supply pressure control valve passing (stuck open) | variable | Supply pressure low although the pump delivers its full flow; the stand-by pump starts and both together hardly hold the pressure |
+| FO flow meter blocked | variable | Pressure in the venting box low with normal pressure at the supply pumps, worse at high consumption; gone with the by-pass of the flow meter open |
+| FO venting box: automatic deaerating valve stuck shut | on/off | Gas collects in the venting box, circulation and pressure at the engine fall; vent by hand |
+| Air drawn in at the suction of No.1 FO supply pump (strainer cover joint) | variable | The deaerating valve of the venting box blows continuously; gone on the other supply pump |
+| FO fine filter chamber No.1 clogging | variable | Differential pressure of the fine filter high, circulating pump discharge pressure up to its relief valve; change to the other chamber |
+| FO heater No.1 fouled on the oil side | variable | Steam valve wide open and viscosity above the set-point, pressure drop of the heater up; change to the other heater |
+| Cat fines stirred up in the settling tank (heavy weather, fuel at the limit) | variable | Fuel analysis; reduce the purifier throughput, run both purifiers, drain the tanks |
+| No.1 HFO purifier water seal broken | on/off |  |
+| No.2 HFO purifier water seal broken | on/off |  |
+| No.1 HFO purifier: sludge discharge incomplete (operating water nozzles choked) | variable | No drop of the bowl speed at the discharge, sludge space filling, vibration rising, more cat fines after the purifier; clean the bowl |
+| No.1 HFO purifier: friction clutch slipping (worn pads) | variable | Long run-up, bowl speed low, motor current high; renew the friction pads |
+| No.1 HFO purifier: feed heater fouled | variable | Feed temperature low with the steam valve open; reduce the throughput, clean the heater |
+| No.1 HFO purifier: gravity disc one size too large fitted | on/off | Water seal lost as soon as the oil is let in; compare the disc fitted with the one for the density of the fuel |
+| No.2 HFO purifier: sludge discharge incomplete (operating water nozzles choked) | variable | No drop of the bowl speed at the discharge, sludge space filling, vibration rising, more cat fines after the purifier; clean the bowl |
+| No.2 HFO purifier: friction clutch slipping (worn pads) | variable | Long run-up, bowl speed low, motor current high; renew the friction pads |
+| No.2 HFO purifier: feed heater fouled | variable | Feed temperature low with the steam valve open; reduce the throughput, clean the heater |
+| No.2 HFO purifier: gravity disc one size too large fitted | on/off | Water seal lost as soon as the oil is let in; compare the disc fitted with the one for the density of the fuel |
+
+### Ventilation
+
+| Malfunction | Severity | Typical symptoms |
+|---|---|---|
+| No.1 engine room fan: impeller unbalance (fouling, a lost balance weight) | variable | A 1x line dominating, growing as the fouling builds. Impeller cleaned and balanced (job). |
+
+### Ballast
+
+| Malfunction | Severity | Typical symptoms |
+|---|---|---|
+| No.1 ballast pump: holding-down bolts loose (soft foot) | variable | Harmonics 1x, 2x, 3x all raised. Bolts tightened and shimmed (job). |
+
+### Hull
+
+| Malfunction | Severity | Typical symptoms |
+|---|---|---|
+| Bilge keels torn off: roll damping halved | on/off | The roll at resonance more than doubles; nothing to be done at sea but course and speed. |
+
+### Steam
+
+| Malfunction | Severity | Typical symptoms |
+|---|---|---|
+| Boiler igniter fails (electrodes fouled, no spark) | variable | The spark is not proven: no fuel is admitted (62.35-20 (d)(2)), the trial trips - a nuisance, not a danger. Electrodes cleaned and gapped (job). |
+| Boiler flame scanner bypassed (sees a flame whatever burns) | variable | With the flame lost the fuel goes on into the furnace: the vapour reaches the explosive limit in a minute and the hot refractory lights it - puffs, then worse. Scanner renewed (job). |
+| Boiler burner fuel valve passing while shut | variable | About a kilogram an hour into a standing furnace: puffs while the refractory is hot, an explosive furnace once it has cooled - the vapour alarm, the smell at the front. Valve overhauled (job), furnace cleaned (job). |
+| Boiler pre-purge timer tampered: five seconds instead of five air changes | variable | A purge that removes a fifth of what is in the furnace: with fuel lying there the spark finds an explosive mixture. Timer restored (job). |
+| Deck steam line: drip leg trap blocked | variable | The running condensate collects in the line - 10 kg in an hour with the insulation sound, a slug waiting for the next opening. Trap overhauled (job). |
+| Deck steam line: insulation lost on a length | variable | Eight times the running condensation: the trap cannot cope, condensate collects, the cargo gets less heat. Insulation renewed (job). |
+| Deck steam line sagging between supports: a pocket the drains cannot reach | variable | A pocket of 25 kg of condensate stays in the line whatever the drains do: water hammer at every brisk opening. Supports adjusted (job). |
+| Boiler flame failure (photocell / fuel) | on/off |  |
+| Boiler burner nozzle fouled | variable | Less fuel than the valve position asks for while the air follows the valve: oxygen in the flue gas high, steam pressure not held at full demand; clean the nozzle |
+| Boiler air damper linkage slipped | variable | Less air than the fuel needs: oxygen low, CO and smoke high, worst at high firing rates; more air with the trim helps for the moment, then reset the linkage |
+| Boiler burner atomiser worn | variable | Smoke and CO although oxygen and fuel temperature are normal; soot builds up quickly; renew the atomiser |
+| Boiler fuel heater failed | on/off | Residual fuel reaches the burner at tank temperature: too viscous to atomise, smoke, at worst no flame; change to diesel oil, renew the heater element |
+| Boiler heating surfaces fouled | variable | Uptake temperature well above the clean value at the same firing rate, oxygen normal, more fuel for the same steam; water washing |
+| Boiler feed control valve sticking | variable |  |
+| Boiler tube leakage | variable |  |
+| Boiler level transmitter reads high (reference leg losing its water) | variable | Remote level and gauge glass disagree: the controller shuts the feed valve although the water is going down; feed by hand on the glass, then refill the reference leg |
+| Boiler gauge glass: water cock choked | on/off | The level in the glass stands still or creeps up while the remote indication moves; no water blows from the drain with the steam cock shut |
+| Boiler gauge glass: steam cock choked | on/off | The glass fills to the top; no steam blows from the drain with the water cock shut |
+| Boiler feed pump 1 worn (wear rings) | variable | Feed pressure low and the feed valve wider open than usual for the same flow, at worst no feed at working pressure; change to pump 2 |
+| Steam traps blowing through | variable | Hotwell temperature high, vapour from its vent, more steam for the same heating; the hot feed water makes the feed pump cavitate |
+| Dump condenser tube leaking: sea water in the condensate | variable | Chlorides in the hotwell and in the boiler water rise |
+| Steam line leakage | variable |  |
+| Heating coil leak - oil in condensate | variable |  |
+| Rapid soot build-up in exhaust gas economiser | variable | Gas side pressure loss and gas outlet temperature creep up, less steam from the economiser; soot blowing at high load brings them back |
+| Soot fire in exhaust gas economiser | variable | Gas outlet temperature far above the inlet, more steam than the gas can give, sparks at the funnel. Stop the engine, keep the circulation running, no soot blowing |
+| Exhaust gas economiser: tube leaking | variable | Boiler takes more feed water than the steam flow accounts for, hot well falls, gas outlet temperature lower than usual, white plume. It stops with the circulation stopped and the valves shut |
+| No.1 EGE circulating pump: impeller worn | variable | Circulation low alarm, the stand-by pump starts. On the worn pump alone part of the tubes runs dry: less steam, hotter gas outlet |
+
+### Safety
+
+| Malfunction | Severity | Typical symptoms |
+|---|---|---|
+| Gas meter 1: oxygen cell dead (reads fresh air whatever the gas) | variable | The bump test shows it: 20.9 % against the 18 % of the test gas. Not to be used; calibration by the service (job). |
+| Gas meter 2: flammable gas sensor poisoned (reads zero) | variable | The bump test shows it: 0 % LFL against the 50 % of the test gas. Not to be used; calibration by the service (job). |
+| Portable ventilation fan tripped | variable | The space being ventilated gets no more air: oxygen falls again quickly in a rusting tank - everybody out at once (8.3), retest before re-entry. Reset the fan (clear the fault). |
+| Cargo vapour leaking into the pump room (gland of a cargo pump) | variable | The flammable vapour rises to the explosive range in minutes with the fan stopped, higher at the bottom; the pump room fan clears it to a few per cent. Stop the leak (clear the fault). |
+| Sour cargo: hydrogen sulphide in the cargo tank and the pump room | variable | H2S above the exposure limit at the bottom of the pump room and in the tank; the meter alarms at 5 ppm. Ventilate and test; clear the fault when the cargo is gone. |
+| No.1 WBT (P) heavily corroded: oxygen used up three times faster when closed | variable | A closed tank falls below 16 % oxygen in an hour; after the fan stops it falls in minutes. Ventilate continuously. |
+
+### Compressed air
+
+| Malfunction | Severity | Typical symptoms |
+|---|---|---|
+| Starting air system leakage | variable |  |
+| Control air leakage | variable |  |
+| Control air: No.1 reducing valve failed shut | on/off | Control air falls to the setting of the stand-by reducing valve, half a bar lower, if that valve is in service; if it is isolated the pressure keeps falling |
+| Control air: No.1 reducing valve not shutting tight | variable | Control air pressure creeps up above its setting until the safety valve blows; isolate the valve and run on the stand-by valve |
+| Control air filter choked | variable | Pressure loss across the filter high, control air pressure low with the starting air receivers full and both reducing valves in service |
+| No.1 air compressor: first-stage valves leaking (low capacity) | variable | Long charging, pressure between the stages low, second-stage temperature high; overhaul the valves |
+| No.2 air compressor: first-stage valves leaking (low capacity) | variable | Long charging, pressure between the stages low, second-stage temperature high; overhaul the valves |
+| No.1 air compressor: second-stage valves leaking | variable | Pressure between the stages high, relief valve of the first stage lifting, long charging; overhaul the valves |
+| No.1 air compressor: intercooler fouled | variable | Air after the intercooler warm, air temperature after the second stage high up to the trip; clean the intercooler |
+| No.1 air compressor: suction filter clogged | variable | Suction pressure after the filter low, capacity low, pressure between the stages low; renew the filter element |
+| No.1 air compressor: drain valve of the intercooler stuck open | variable | Air blowing from the drain, pressure between the stages low, second-stage temperature high, long charging; overhaul the drain valves |
+| No.1 air compressor: automatic drain valves blocked | on/off | No condensate drained, water carried over into the receivers; overhaul the drain valves, drain the receivers |
+| No.1 air compressor: unloader stuck (runs without delivering) | on/off | Compressor runs with a low motor load, no pressure between the stages, receiver pressure not rising; overhaul the unloader |
+| No.1 air compressor: lubricating oil pressure falling (worn pump) | variable | Oil pressure low alarm, trip of the compressor; renew the oil pump |
+| No.2 air compressor: second-stage valves leaking | variable | Pressure between the stages high, relief valve of the first stage lifting, long charging; overhaul the valves |
+| No.2 air compressor: intercooler fouled | variable | Air after the intercooler warm, air temperature after the second stage high up to the trip; clean the intercooler |
+| No.2 air compressor: suction filter clogged | variable | Suction pressure after the filter low, capacity low, pressure between the stages low; renew the filter element |
+| No.2 air compressor: drain valve of the intercooler stuck open | variable | Air blowing from the drain, pressure between the stages low, second-stage temperature high, long charging; overhaul the drain valves |
+| No.2 air compressor: automatic drain valves blocked | on/off | No condensate drained, water carried over into the receivers; overhaul the drain valves, drain the receivers |
+| No.2 air compressor: unloader stuck (runs without delivering) | on/off | Compressor runs with a low motor load, no pressure between the stages, receiver pressure not rising; overhaul the unloader |
+| No.2 air compressor: lubricating oil pressure falling (worn pump) | variable | Oil pressure low alarm, trip of the compressor; renew the oil pump |
+| Control air drier failed | on/off | Dew point of the control air rising; repair the drier |
 
 ### Motor trips
 
@@ -3692,7 +4787,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 | Provision Rooms Defrost Heaters: overload trip | on/off |  |
 
-## Alarm list (532)
+## Alarm list (670)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -4130,6 +5225,144 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | GF-STOP | Gas shutdown by the safety system - engine on fuel oil | status | 0 |
 | GF-ESD | Fuel gas emergency shutdown pushed | status | 0 |
 | GF-FVT | Fuel valve train leak test failed | status | 0 |
+| LB-LVL-HI | LNG tank at the loading limit for this loading temperature - stop the transfer | > 0 | 0 |
+| LB-LVL-HH | LNG tank level high-high 98 %: overflow control, emergency shutdown | > 98 | 0 |
+| LB-TK-P | LNG tank pressure above the maximum agreed for the bunkering | > 0 | 3 |
+| LB-GAS | Gas at the bunkering station above 20 % LEL | > 20 | 0 |
+| LB-GAS-SD | Gas at the bunkering station reached 40 % LEL: emergency shutdown | status | 0 |
+| LB-COMM | Bunkering: communication with the tanker lost | status | 0 |
+| LB-ESD | Bunkering: emergency shutdown active | status | 0 |
+| LB-SHOCK | Bunkering: hose damaged by the thermal shock of liquid into a warm line | status | 0 |
+| LB-SPILL | Bunkering: LNG spilled at the manifold (coupling parted) | status | 0 |
+| LB-RATE | Bunkering: transfer rate above the agreed rate | > 1 | 10 |
+| LB-ESDV | Bunkering: shutdown valve not closed after the shutdown signal | status | 0 |
+| LB-LEAKTEST | Bunkering: leak test of the connection failed | status | 0 |
+| TV-VIB-HI | Torsional vibration: stress above the continuous limit outside the barred range (damper degraded, or a cylinder cut out near the 3rd-order critical) | > 0 | 10 |
+| TV-VIB-HH | Torsional vibration: stress above the transient limit - leave this speed at once | > 0 | 3 |
+| TV-PASS | Barred speed range not passed within 60 s: shaft fatigue | status | 0 |
+| TV-FATIGUE | Shaft fatigue budget half used by slow passages - inspect the shaft | > 0.5 | 0 |
+| TV-DAMPER-T | Torsional vibration damper temperature high | > 90 | 30 |
+| TV-AXIAL | Axial vibration of the crankshaft high (axial damper) | > 1.5 | 10 |
+| TV-TORS | Torsiograph failed | status | 5 |
+| TV-CUT | A cylinder cut out: keep below 100 rpm (3rd-order critical near 112 rpm) | status | 5 |
+| CK-BRG-DEV | Main bearing temperature deviation: one bearing more than 5 K above the mean of the others (a worn or damaged shell) | > 5 | 300 |
+| CK-DEFL-HI | Crankshaft deflections (last record): a unit beyond the realignment limit | status | 0 |
+| CK-DEFL-HH | Crankshaft deflections (last record): a unit beyond the absolute maximum - do not run the engine | status | 0 |
+| CK-CLR-HI | Main bearing clearance (last measurement) above the limit - renew the shells | status | 0 |
+| CCX-HOT | Crankcase hot after the explosion - do not open the doors, keep clear of the relief valves | status | 0 |
+| CCX-AIR | Air entering the hot crankcase (doors open or a relief valve not re-seated) - SECONDARY EXPLOSION DANGER | status | 0 |
+| CCX-2ND | SECONDARY CRANKCASE EXPLOSION | status | 0 |
+| CCX-FIRE | FIRE at the main engine crankcase (relief valves / doors) - fire party, water mist on the main engine | status | 0 |
+| ESE-PGD | Personal gas detector alarm inside an occupied enclosed space - everybody out | status | 0 |
+| ESE-VENT | Ventilation of an occupied enclosed space stopped - everybody out at once | status | 0 |
+| ESE-MAN | PERSON DOWN in an enclosed space - rescue team with breathing apparatus; nobody enters without | status | 0 |
+| ESE-PERMIT | Persons inside an enclosed space without a valid entry permit | status | 0 |
+| ESE-DRILL | Enclosed space entry and rescue drill overdue (two months) | status | 0 |
+| FLD-RISE | ENGINE ROOM FLOODING: the water is rising - find and stop the ingress; emergency bilge suction, ballast pumps on the bilge | status | 0 |
+| FLD-PUMPS | Pump motors under water: the sea water, ballast, fire and LO pumps in the engine room lost | status | 0 |
+| FLD-ME | Water at the main engine crankcase doors - SHUT DOWN | status | 0 |
+| FLD-GEN | Water at the generator flat: generators tripped | status | 0 |
+| FLD-GM | Stability: the free surface of the flooded engine room has taken more than half a metre of metacentric height | > 0.5 | 0 |
+| FLD-WTD | Watertight door to the steering gear room open at sea | status | 30 |
+| FLD-SG | Steering gear room flooding through the open watertight door | status | 0 |
+| STL-HAMMER | WATER HAMMER in the deck steam line - shut the valve, open the drains, warm the line through | status | 0 |
+| STL-COND | Condensate collecting in the deck steam line (drains shut, trap not coping) | > 10 | 20 |
+| STL-FAST | Deck steam line opened wide on a cold wall - crack it and warm through | status | 5 |
+| STL-DAMAGE | Deck steam line flange blown: steam leak on deck - isolate the line | status | 0 |
+| SC-TRIP | SHORT CIRCUIT on the 440 V system - see the record on the short-circuit page | status | 0 |
+| SC-NONSEL | Short circuit cleared by the generator breakers, not the nearest one: protection NOT selective | status | 0 |
+| SC-DAMAGE | Short-circuit damage not repaired: faulted circuit dead to earth, keep it isolated | status | 5 |
+| SC-MSB | MAIN SWITCHBOARD DAMAGED by the short circuit: busbars out of service until repaired | status | 0 |
+| SC-GEN | Generator stator damaged by a short circuit | status | 0 |
+| BMS-LOCK | Boiler burner LOCK-OUT by the flame safeguard (46 CFR 63.15-7): see the reason on the burner page, reset by hand | status | 0 |
+| BMS-VAP | Unburnt fuel in the boiler furnace (vapour above a quarter of the explosive limit): no light-up, inspect and purge | > 1 | 5 |
+| BMS-PUFF | Boiler furnace PUFF / EXPLOSION | status | 0 |
+| BMS-BLOWN | Boiler furnace casing blown: boiler out of service until renewed | status | 0 |
+| BMS-REPEAT | Repeated failed boiler starts: find the cause before another trial | status | 0 |
+| BMS-PURGE | Boiler pre-purge short of the five air changes (timer tampered?) | status | 0 |
+| SK-ROLL | Heavy rolling: sump suctions and the boiler level at risk - top up, keep the level high, advise the bridge | > 20 | 30 |
+| SK-SYNC | Synchronous rolling: encounter period near the roll period (MSC.1/Circ.1228, 4.2.3) - course or speed | status | 20 |
+| SK-PARAM | Parametric rolling possible: encounter period near the roll period or half of it in long high seas (4.2.3) | status | 20 |
+| SK-SURF | Surf-riding and broaching-to possible in the following sea at this speed (4.2.1) - speed or course | status | 20 |
+| SK-RACE | Propeller racing: the stern lifts out of the troughs - reduce speed | > 0.2 | 20 |
+| SK-SUMP | ME LO sump suction at risk at the roll peaks: effective level low - top up the sump | < 4.5 | 5 |
+| BS-TEMP | Battery module temperature high | > 45 | 10 |
+| BS-TRIP | Battery disconnected by its management system - see the battery page | status | 0 |
+| BS-SOC-L | Battery state of charge low | < 15 | 10 |
+| BS-H2 | Battery space: hydrogen detected (off-gas) - no entry, ventilate, suppress | > 20 | 2 |
+| BS-CO | Battery space: carbon monoxide detected - no entry | > 50 | 2 |
+| BS-RUNAWAY | BATTERY THERMAL RUNAWAY - battery isolated, space closed, ventilation and suppression | status | 0 |
+| BS-VENT | Battery space ventilation not running | status | 30 |
+| BS-EXPL | BATTERY SPACE EXPLOSION - space and fan wrecked, fire parties | status | 0 |
+| BS-CARRY | Battery alone carrying the switchboard (blackout ride-through) - a set is being started | status | 0 |
+| HV-LIVE | Shore cable LIVE at 6.6 kV: no access to the cable compartment, the earthing switch locked open | status | 0 |
+| HV-PAR | Parallel running with the shore supply beyond the transfer window | status | 0 |
+| HV-LOST | Shore supply LOST while feeding the ship: the board dead until a generator is started | status | 0 |
+| HV-OVER | Ship’s load above 90 % of the shore supply capacity - the shore protection will trip | > 0 | 20 |
+| HV-IR | Shore cable insulation resistance low (earth fault developing) | > 0 | 30 |
+| HV-FREQ | Shore supply frequency outside the synchronising window | > 0 | 30 |
+| EPL-UNLIM | Engine power limitation RELEASED (unlimited mode): the power reserve available - for the safety of the ship only | status | 0 |
+| EPL-OVER | Engine power EXCEEDS the limited power while the limit is in force: limiter malfunction (2.2.2) | status | 0 |
+| EPL-NOTIFY | Power reserve used: the Administration/RO and the port not yet notified (3.4) | status | 0 |
+| EPL-CONFIRM | Limit reactivated after a use of the reserve: the reactivation not yet confirmed by the RO (3.5) | status | 1800 |
+| EPL-TQM | Shaft torque meter disagrees with the engine power by more than 10 % | status | 120 |
+| CC-WEAR | Main engine: a cylinder liner within 10 % of its wear limit | > 0 | 60 |
+| CC-RATE | Main engine: a cylinder liner wearing above 0.2 mm per 1 000 h (cold corrosion, cat fines, scuffing or a dry liner) | > 0 | 120 |
+| CC-RUNIN | Main engine: load above the running-in programme of a unit just overhauled | status | 30 |
+| CC-INSP | Main engine: scavenge port inspection overdue on one or more units (2 500 h) | status | 120 |
+| CC-FE | Main engine: iron in a unit’s drain oil above 200 mg/kg | > 0 | 300 |
+| FD-FIRE | FIRE DETECTION: fire signal at the control panel (see the panel for the detector) | status | 0 |
+| FD-GA | FIRE DETECTION: general alarm sounding throughout (fire signal not acknowledged within two minutes, or raised) | status | 0 |
+| FD-FAULT | Fire detection: fault signal at the control panel (section circuit or power supply) | status | 5 |
+| FD-ISO | Fire detection: detectors disconnected and no fire patrol posted (2.1.1) | status | 0 |
+| FD-POWER | Fire detection panel on its battery (mains supply lost) | status | 10 |
+| FD-BATT | Fire detection panel battery low | > 0 | 5 |
+| FD-TEST | Fire detection: more than ten detectors with their periodic test overdue (2.5.2) | status | 60 |
+| TA-FLAM | Cargo tank atmosphere FLAMMABLE (hydrocarbon within the flammable range with enough oxygen) | status | 0 |
+| TA-MAIN | Gas-freeing fans running on a tank still open to the inert gas main: air into the main | status | 5 |
+| TA-PURGE | Gas-freeing started before the tank was purged to 2 % hydrocarbon by volume | status | 5 |
+| TA-PORT | Ullage port open during the cargo transfer (MSC/Circ.387 5.5.2) | status | 10 |
+| IGR-O2 | Inert gas plant space: oxygen below 19 % (FSS Code 15/2.2.4.5.4) - leave the space, ventilate | > 0 | 2 |
+| TA-REC | Inert gas recorder (oxygen and pressure of the main) failed while gas is supplied | status | 30 |
+| CW-O2 | Crude oil washing: oxygen in the tank above 8 % at a sample point while washing (157.164) | > 8 | 10 |
+| CW-PRESS | Crude oil washing: inert gas pressure not positive while washing | > 0 | 10 |
+| CW-POOL | Crude oil washing: oil pooling on the tank bottom - the stripping is not keeping up | > 20 | 30 |
+| CW-SUPPLY | Crude oil washing: supply pressure to the machines below 8 bar | > 0 | 30 |
+| CW-SOURCE | Crude oil washing: the source is not lowered a metre or is a slop tank with water (157.155(a)(1)-(2)) | status | 10 |
+| CW-ANALYSER | Crude oil washing: the portable instrument reads oxygen above the analyser - analyser suspect | status | 0 |
+| ST-BM | Still-water bending moment above the permissible value of the loading manual | > 100 | 10 |
+| ST-SF | Still-water shear force above the permissible value of the loading manual | > 100 | 10 |
+| ST-GM | Metacentric height with free surface below 1.0 m | < 1 | 30 |
+| ST-DRAFT | Forward draught below the minimum (slamming) or the propeller not immersed | status | 60 |
+| BWE-COND | Ballast exchange under way where the conditions are not met (200 nm, 200 m, the weather) | status | 30 |
+| BWE-SLOSH | Partially filled ballast tank in a sea above 3 m: sloshing loads | status | 60 |
+| OD-RATE | ODME: instantaneous rate of discharge above 30 litres per nautical mile - discharge stopped | status | 0 |
+| OD-TOTAL | ODME: total quantity of oil discharged at 1/30 000 of the previous cargo - no further discharge this voyage | status | 0 |
+| OD-FAIL | ODME: system failure (power, sample, flow, speed or scale) - discharge stopped | status | 5 |
+| OD-ILLEGAL | Slop water discharged where or how the regulation does not allow (within 50 nm, not en route, special area, monitor not operating) | status | 5 |
+| OD-INTERFACE | Slop tank: oil/water interface close to the suction (less than 0.3 m of water) - stop decanting | > 0 | 5 |
+| OD-OVERRIDE | ODME manual override engaged: manual observation and recording required | status | 0 |
+| EW-PH | Scrubber discharge pH below the overboard limit of the technical manual (the plume criterion) | status | 30 |
+| EW-PAH | Scrubber discharge PAH (15-min) above the flow-normalised limit beyond the allowance | status | 10 |
+| EW-TURB | Scrubber discharge turbidity (15-min rolling) above 25 FNU over the inlet beyond the allowance | status | 10 |
+| EW-BAN | Open-loop wash water discharged where the port prohibits it | status | 5 |
+| EW-REC | EGC recorder: data gap while the system operates | > 600 | 0 |
+| EW-RESIDUE | EGC residue tank high: land ashore in port (not overboard, not incinerated) | > 0.85 | 5 |
+| EW-NITR | Nitrate in the discharge above 80 % of the limit (to be recorded in the technical manual) | > 48 | 120 |
+| EW-INLET | Inlet turbidity high (estuary): the 15-min rolling difference applies | > 20 | 60 |
+| FQ-SED | Sediment in the HFO service tank above the aged limit: an unstable blend forming sludge (filters, purifier, pumps) | > 0.1 | 60 |
+| FQ-SETT | Sediment in the HFO settling tank above the aged limit (purifier at 98 C, throughput and discharge interval reduced) | > 0.1 | 60 |
+| FQ-WAX | Fuel tank within 10 C of its pour point: wax forming (heat the tank, the coils and the transfer suffer) | > 0.25 | 120 |
+| FQ-CFPP | Distillate in service colder than its cold filter plugging point: wax in the filters | > 0 | 120 |
+| FQ-ALSI | Cat fines in a bunker tank above the ISO 8217 limit of 60 mg/kg (settle, purify at 98 C with reduced throughput) | > 60 | 60 |
+| FQ-SHOCK | Fuel temperature at the pumps changing faster than 2 C/min during the change-over (thermal shock index rising) | > 2 | 20 |
+| FQ-STICK | Fuel pump sticking: thermal shock or sludge (fuel index and power lost; overhaul the pump) | status | 0 |
+| FQ-SPOT | Spot test result: the blend incompatible (rating 4-5) - do not commingle these fuels | status | 0 |
+| VB-C | Vibration zone C on a machine measured: restricted operation, plan the repair (ISO 20816-3) | status | 2 |
+| VB-D | Vibration zone D on a machine measured: damage probable - stop it, change over | status | 2 |
+| VB-FAIL | Bearing failure: a monitored machine tripped (vibration page) | status | 0 |
+| VB-ROUND | Vibration round overdue (planned every 720 running hours) | status | 60 |
+| SC-SET | Generator breaker settings not selective for a consumer or generator fault (short-circuit page) | status | 30 |
 | MGPS-LOW | MGPS: copper dosing of the sea chest in use below 1 ppb | < 1 | 120 |
 | MGPS-ANODE | MGPS: anode consumed - renew (below 10 %) | < 0.1 | 60 |
 | GD-LEL | Gas detection: flammable vapour in a ballast tank or void space above the set point | > 0 | 0 |

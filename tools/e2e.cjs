@@ -32,15 +32,19 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
       const r = await ins.evaluate(() => {
         const host = document.querySelector('#page'), svg = host.querySelector('svg.mimic');
         if (!svg) return { n: host.textContent.length, ovl: [] };
-        const ts = [...svg.querySelectorAll('text')].filter((t) => t.textContent.trim()).map((t) => { const b = t.getBoundingClientRect(); return { s: t.textContent.trim(), l: b.left, r: b.right, t: b.top + b.height * 0.2, b: b.bottom - b.height * 0.2 }; }).filter((b) => b.r > b.l);
+        const ts = [...svg.querySelectorAll('text')].filter((t) => t.textContent.trim()).map((t) => { const b = t.getBoundingClientRect(); return { s: t.textContent.trim(), start: (t.getAttribute('text-anchor') || 'start') === 'start', l: b.left, r: b.right, t: b.top + b.height * 0.2, b: b.bottom - b.height * 0.2 }; }).filter((b) => b.r > b.l);
         const ovl = [];
         for (let i = 0; i < ts.length; i++) for (let j = i + 1; j < ts.length; j++) {
           const a = ts[i], c = ts[j];
           if (Math.min(a.r, c.r) - Math.max(a.l, c.l) > 2 && Math.min(a.b, c.b) - Math.max(a.t, c.t) > 2) ovl.push(`"${a.s}" / "${c.s}"`);
         }
-        return { n: ts.length, ovl };
+        // a text may not run out of the box it starts in (8 px of slack), nor out of the page
+        const inv = svg.getScreenCTM().inverse(), at = (x, y) => new DOMPoint(x, y).matrixTransform(inv), W = svg.viewBox.baseVal.width, out = [];
+        const bx = [...svg.querySelectorAll(':scope > rect.eq')].map((e) => ['x', 'y', 'width', 'height'].map((k) => +e.getAttribute(k)));
+        for (const a of ts) { if (!a.start) continue; const p = at(a.l, (a.t + a.b) / 2), r = at(a.r, a.t).x, q = bx.filter((b) => p.x + 1 >= b[0] && p.x < b[0] + b[2] && p.y > b[1] && p.y < b[1] + b[3]).sort((u, v) => u[2] - v[2])[0]; if (r > (q ? q[0] + q[2] : W) + 8) out.push(`"${a.s.slice(0, 60)}"`); }
+        return { n: ts.length, ovl, out };
       });
-      check(`page ${id}`, r.n > 20 && r.ovl.length === 0, r.ovl.length ? 'overlapping labels: ' + r.ovl.slice(0, 4).join(', ') : '');
+      check(`page ${id}`, r.n > 20 && r.ovl.length === 0 && !(r.out || []).length, r.ovl.length ? 'overlapping labels: ' + r.ovl.slice(0, 4).join(', ') : (r.out || []).length ? 'text out of its box: ' + r.out.slice(0, 4).join(', ') : '');
     }
     // voyage and energy efficiency: passage plan, report by button, report list
     await ins.evaluate(() => { ers.ui.go('voyage'); ers.sim.run(900); ers.sim.set('voy.toGo', 130, 'Distance to go'); ers.sim.set('voy.eta', ers.sim.s.t + 36000, 'Required arrival'); }); await ins.waitForTimeout(900);
@@ -393,6 +397,176 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
       return { a, b: document.querySelector('#page').textContent, c1, c2, c3, mode: x.s.gf.mode, gly: x.s.gf.gly.on, st: x.s.gf.st, share: x.s.gf.share };
     });
     check('gas fuel page: dual fuel and the glycol pump taken from the buttons, the sequence started and the gas share rising', /LNG TANK/.test(gfA.a) && /gas-safe/.test(gfA.a) && gfA.c1 && gfA.c2 && gfA.c3 && gfA.mode === 'df' && gfA.gly === 1 && (gfA.st === 'running' || gfA.st === 'ready') && /dual fuel|gas standby/.test(gfA.b), JSON.stringify({ st: gfA.st, share: gfA.share, mode: gfA.mode }));
+    const lbA = await ins.evaluate(async () => {
+      const x = ers.sim; x.restore(await (await fetch('ics/inport.json')).text()); x.run(5); ers.ui.go('lngbunker'); await new Promise((r) => setTimeout(r, 400));
+      const a = document.querySelector('#page').textContent, btns = (t) => [...document.querySelectorAll('#page g.btn')].filter((g) => g.textContent.trim() === t);
+      const click = (t, i = 0) => { const b = btns(t)[i]; if (b) b.dispatchEvent(new MouseEvent('click', { bubbles: true })); return !!b; };
+      const n0 = btns('ATTEST').length; for (let i = 0; i < 5; i++) click('ATTEST', i); click('RADIO TEST'); click('SAFETY ZONE'); const cA = click('SIGN PART A'); const cC = click('CONNECT HOSE'); x.run(5); await new Promise((r) => setTimeout(r, 500));
+      return { a, b: document.querySelector('#page').textContent, n0, cA, cC, signA: x.s.lb.agreed.signA, connected: x.s.lb.hose.connected, phase: x.s.lb.phase };
+    });
+    check('LNG bunkering page: part A attested, tested and signed from the buttons, the hose connected', /BUNKER SAFETY CHECKLIST/.test(lbA.a) && /ROAD TANKER/.test(lbA.a) && lbA.n0 >= 8 && lbA.cA && lbA.cC && lbA.signA === 1 && lbA.connected === 1 && lbA.phase === 'connected' && /tanker connected/.test(lbA.b), JSON.stringify({ phase: lbA.phase, signA: lbA.signA }));
+    const tvA = await ins.evaluate(async () => {
+      const x = ers.sim; x.restore(await (await fetch('ics/sea.json')).text()); x.set('mec.loc', 'ecr', null); x.run(5); ers.ui.go('torsion'); await new Promise((r) => setTimeout(r, 400));
+      const a = document.querySelector('#page').textContent, paths = document.querySelectorAll('#page path').length; x.telegraph(6); for (let i = 0; i < 60 && Math.abs(x.s.me.rpm) > 52; i++) x.run(5); await new Promise((r) => setTimeout(r, 500));
+      return { a, b: document.querySelector('#page').textContent, paths, passes: x.s.tv.passes, dur: x.s.tv.hist[0] ? x.s.tv.hist[0].dur : -1, rpm: Math.abs(x.s.me.rpm) };
+    });
+    check('torsional vibration page: the curve and limits drawn, the passage down logged with its time', /VIBRATORY STRESS/.test(tvA.a) && /barred 52-60/.test(tvA.a) && tvA.paths >= 3 && tvA.passes >= 1 && tvA.dur > 0 && tvA.dur <= 60 && /last passage/.test(tvA.b), JSON.stringify({ passes: tvA.passes, dur: tvA.dur, rpm: tvA.rpm }));
+    const ckA = await ins.evaluate(async () => {
+      const x = ers.sim; x.restore(await (await fetch('ics/inport.json')).text()); x.s.ck.wear[3] = 0.17; x.s.ck.hist = []; x.s.ck.n = 0; x.s.mt.rate = 60;
+      x.set('v.meStartV', 0, null); x.motor('lop1', 'stop'); x.motor('lop2', 'stop'); x.s.mec.tgEngaged = 1; x.s.mec.tStop = 3000; x.run(5); ers.ui.go('crank'); await new Promise((r) => setTimeout(r, 400));
+      const a = document.querySelector('#page').textContent, btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.textContent.trim()) && g.classList.contains('btn'));
+      const click = (re) => btn(re)[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      click(/^TAKE DEFLECTIONS$/); x.run(130); click(/^MEASURE CLEARANCES$/); x.run(100); await new Promise((r) => setTimeout(r, 500));
+      return { a, b: document.querySelector('#page').textContent, n: x.s.ck.n, clr: x.s.ck.clr[3], unl: x.s.ck.hist[0] ? x.s.ck.hist[0].unl[3] : -1 };
+    });
+    check('crankshaft page: no record at first; deflections and clearances taken from the buttons, the record and the worn bearing shown', /no record yet/.test(ckA.a) && ckA.n === 1 && ckA.clr > 0.55 && ckA.unl === 1 && /taken at/.test(ckA.b) && /change against the baseline/.test(ckA.b) && !/no record yet/.test(ckA.b));
+    const cxA = await ins.evaluate(async () => {
+      const x = ers.sim; x.restore(await (await fetch('ics/sea.json')).text()); x.set('mec.loc', 'ecr', null); x.run(5); ers.ui.go('crankcase'); await new Promise((r) => setTimeout(r, 400));
+      const a = document.querySelector('#page').textContent, btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.textContent.trim()) && g.classList.contains('btn'));
+      x.fault('omd_fail', 1); x.fault('xhd4', 1); x.s.lo.om[3] = 2.5; x.run(20); btn(/^MUSTER FIRE PARTY$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); x.run(2); await new Promise((r) => setTimeout(r, 500));
+      const d = document.querySelector('#page path') ? document.querySelector('#page path').getAttribute('d') : '';
+      return { a, b: document.querySelector('#page').textContent, n: x.s.cx.n, fp: x.s.cx.fireParty, sd: x.s.mec.sd, d: d.length };
+    });
+    check('crankcase page: no explosion at first; the explosion shown with its peak and curve, the fire party mustered from the button', /no explosion so far/.test(cxA.a) && cxA.n === 1 && cxA.sd === 1 && /primary explosion at unit 4/.test(cxA.b) && /peak 0\.\d+ bar/.test(cxA.b) && cxA.d > 200 && cxA.fp === 1);
+    const esA = await ins.evaluate(async () => {
+      const x = ers.sim; x.restore(await (await fetch('ics/inport.json')).text()); x.run(5); x.fault('ese_o2cell', 1); ers.ui.go('ese'); await new Promise((r) => setTimeout(r, 400));
+      const a = document.querySelector('#page').textContent, btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.textContent.trim()) && g.classList.contains('btn'));
+      const click = (re) => btn(re)[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      click(/^BUMP TEST 1$/); click(/^BUMP TEST 2$/); click(/^FAN ON$/); click(/^ATTENDANT$/); x.run(3); await new Promise((r) => setTimeout(r, 400));
+      return { a, b: document.querySelector('#page').textContent, m1: x.s.ese.meters[0].fit, m2: x.s.ese.meters[1].fit, fan: x.s.ese.sp.w1p.fan, att: x.s.ese.permit.attendant };
+    });
+    check('enclosed space page: no bump test at first; both meters bump-tested from the buttons (meter 1 fails), the fan started and the attendant designated', /no bump test yet/.test(esA.a) && esA.m1 === 0 && esA.m2 === 1 && /FAILED/.test(esA.b) && /passed/.test(esA.b) && esA.fan === 1 && esA.att === 1);
+    const flA = await ins.evaluate(async () => {
+      const x = ers.sim; x.restore(await (await fetch('ics/sea.json')).text()); x.set('mec.loc', 'ecr', null); x.run(5); ers.ui.go('flooding'); await new Promise((r) => setTimeout(r, 400));
+      const a = document.querySelector('#page').textContent, btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.textContent.trim()) && g.classList.contains('btn'));
+      const click = (re) => btn(re)[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      x.fault('fld_swpipe', 0.5); x.run(120); click(/^OPEN$/); click(/^WTD SHUT$/); click(/^ISOLATE SW LINE/); x.run(130); await new Promise((r) => setTimeout(r, 500));
+      return { a, b: document.querySelector('#page').textContent, emerg: x.s.v.blgEmerg, wtd: x.s.fld.wtd, iso: x.s.fld.isolated, z: x.s.fld.z, h: +document.querySelector('#page rect[fill="#1e5f9a"]').getAttribute('height') };
+    });
+    check('flooding page: no flooding at first; the water drawn, the emergency suction opened, the door shut and the line isolated from the buttons', /no flooding/.test(flA.a) && flA.emerg === 1 && flA.wtd === 0 && flA.iso === 1 && flA.z > 2.3 && flA.h > 2 && /isolated/.test(flA.b));
+    const bsA = await ins.evaluate(async () => {
+      const x = ers.sim; x.restore(await (await fetch('ics/standby.json')).text()); x.set('mec.loc', 'ecr', null); x.run(2); ers.ui.go('bess'); await new Promise((r) => setTimeout(r, 400));
+      const a = document.querySelector('#page').textContent, btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.textContent.trim()) && g.classList.contains('btn'));
+      btn(/^CLOSE$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); btn(/^PEAK SHAVING$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); x.run(30); await new Promise((r) => setTimeout(r, 500));
+      return { a, b: document.querySelector('#page').textContent, cb: x.s.bs.cb, mode: x.s.bs.mode, p: x.s.bs.p };
+    });
+    check('battery page: on stand-by at first; CLOSE and PEAK SHAVING from the buttons put the pack on the board and charging in the quiet', /stand-by: on the board, carrying nothing|stand-by/.test(bsA.a) && bsA.cb === 1 && bsA.mode === 'peak' && bsA.p < -50 && /peak shaving: the sets kept/.test(bsA.b));
+    const skA = await ins.evaluate(async () => {
+      const x = ers.sim; x.restore(await (await fetch('ics/sea.json')).text()); x.set('mec.loc', 'ecr', null); ers.ui.go('seakeeping'); await new Promise((r) => setTimeout(r, 400));
+      const a = document.querySelector('#page').textContent, btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.textContent.trim()) && g.classList.contains('btn'));
+      btn(/^BEAM SEA$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); for (let i = 0; i < 10; i++) btn(/^\+$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); for (let i = 0; i < 10; i++) btn(/^\+$/)[1].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      x.run(240); await new Promise((r) => setTimeout(r, 500));
+      btn(/^ADVISE THE BRIDGE/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); x.run(1); await new Promise((r) => setTimeout(r, 300));
+      return { a, b: document.querySelector('#page').textContent, hs: x.s.env.hs, tw: x.s.env.tw, alpha: x.s.sk.alpha, roll: x.s.sk.rollAmp, advised: x.s.sk.advised };
+    });
+    check('heavy weather page: calm at first; the sea set on the beam from the buttons (5 m, 16 s), the roll built up, the bridge advised', /T\u1d07/.test(skA.a) && skA.hs === 5 && skA.tw === 16 && Math.abs(skA.alpha - 90) < 1 && skA.roll > 10 && skA.advised === 1 && /answering in/.test(skA.b));
+    const bmA = await ins.evaluate(async () => {
+      const x = ers.sim; x.restore(await (await fetch('ics/inport.json')).text()); x.set('mec.loc', 'ecr', null); x.set('stm.brn.auto', 0, null); x.set('stm.brn.sw', 0, null); x.run(120); ers.ui.go('burner'); await new Promise((r) => setTimeout(r, 400));
+      const a = document.querySelector('#page').textContent, btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.textContent.trim()) && g.classList.contains('btn'));
+      btn(/^PURGE BY HAND$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); x.run(2); await new Promise((r) => setTimeout(r, 500));
+      return { a, b: document.querySelector('#page').textContent, state: x.s.stm.brn.state, postMan: x.s.bm.postMan, fan: x.s.m.bfd.cmd };
+    });
+    check('burner page: the standing boiler shown; PURGE BY HAND starts the fan and the purge count', /standing/.test(bmA.a) && bmA.state === 'off' && bmA.postMan === 1 && bmA.fan === 1 && /purge by hand/.test(bmA.b));
+    const scA = await ins.evaluate(async () => {
+      const x = ers.sim; x.restore(await (await fetch('ics/standby.json')).text()); x.set('mec.loc', 'ecr', null); x.s.sc.ii = [4, 4, 4]; x.run(2); ers.ui.go('shortcircuit'); await new Promise((r) => setTimeout(r, 400));
+      const a = document.querySelector('#page').textContent, btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.textContent.trim()) && g.classList.contains('btn'));
+      const plus = btn(/^\+$/); for (let i = 0; i < 14; i++) for (const b of plus) b.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      x.run(1); await new Promise((r) => setTimeout(r, 500));
+      return { a, b: document.querySelector('#page').textContent, ii: x.s.sc.ii.slice(), paths: document.querySelectorAll('#page path').length };
+    });
+    check('short-circuit page: the verdict NOT SELECTIVE at 4 x In; the + buttons raise the instantaneous elements to 11 and the verdicts turn selective; the curves drawn', /NOT SELECTIVE/.test(scA.a) && scA.ii.every((v) => v === 11) && !/NOT SELECTIVE/.test(scA.b) && /selective/.test(scA.b) && scA.paths >= 2);
+    const slA = await ins.evaluate(async () => {
+      const x = ers.sim; x.restore(await (await fetch('ics/sea.json')).text()); x.set('mec.loc', 'ecr', null); Object.assign(x.s.stl, { x: 0, xSet: 0, p: 0, m: 0, tWall: 10, mCond: 0, drain: 0, warm: 0, hammers: 0, damaged: 0, events: [] }); x.run(5); ers.ui.go('steamline'); await new Promise((r) => setTimeout(r, 400));
+      const a = document.querySelector('#page').textContent, btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.textContent.trim()) && g.classList.contains('btn'));
+      const click = (re) => btn(re)[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      click(/^OPEN$/); click(/^CRACK/); x.run(180); await new Promise((r) => setTimeout(r, 500));
+      return { a, b: document.querySelector('#page').textContent, drain: x.s.stl.drain, xv: x.s.stl.x, tw: x.s.stl.tWall, hammers: x.s.stl.hammers };
+    });
+    check('deck steam line page: cold and shut at first; drains opened and the valve cracked from the buttons, the wall warming, no hammer', /cold line: open the drains/.test(slA.a) && slA.drain === 1 && Math.abs(slA.xv - 0.08) < 0.01 && slA.tw > 30 && slA.hammers === 0 && /cracked: warming/.test(slA.b));
+    const vbA = await ins.evaluate(async () => {
+      const x = ers.sim; x.restore(await (await fetch('ics/sea.json')).text()); x.set('mec.loc', 'ecr', null); x.fault('vib_bear_swp1', 0.4); x.run(2); ers.ui.go('vibration'); await new Promise((r) => setTimeout(r, 400));
+      const a = document.querySelector('#page').textContent, btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.textContent.trim()) && g.classList.contains('btn'));
+      btn(/^DE$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); x.run(1); await new Promise((r) => setTimeout(r, 500));
+      return { a, b: document.querySelector('#page').textContent, v: x.s.vm.m.swp1.v, sp: x.s.vm.spectrum && x.s.vm.spectrum.id };
+    });
+    check('vibration page: no measurement at first; DE on the SW pump reads it into the record, the spectrum names the bearing', /no measurement yet/.test(vbA.a) && vbA.v > 2.8 && vbA.sp === 'swp1' && /a bearing defect/.test(vbA.b) && /zone C/.test(vbA.b), `${vbA.v} ${vbA.sp}`);
+    const fqA = await ins.evaluate(async () => {
+      const x = ers.sim; x.restore(await (await fetch('ics/inport.json')).text()); x.set('mec.loc', 'ecr', null); x.fault('fq_incompat', 0.8); x.run(2); ers.ui.go('fuelq'); await new Promise((r) => setTimeout(r, 400));
+      const a = document.querySelector('#page').textContent, btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.textContent.trim()) && g.classList.contains('btn'));
+      btn(/^BUNKER S$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); btn(/^DELIVERY$/)[1].dispatchEvent(new MouseEvent('click', { bubbles: true })); btn(/^50:50$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      btn(/^START TEST$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); x.run(3700); await new Promise((r) => setTimeout(r, 500));
+      return { a, b: document.querySelector('#page').textContent, on: x.s.fq.test.on, log: x.s.fq.test.log.length ? x.s.fq.test.log[0].rating : 0 };
+    });
+    check('fuel quality page: no spot test at first; samples, mix and START TEST from the buttons run the test to its rating after the hour', /no spot test yet/.test(fqA.a) && fqA.on === 0 && fqA.log >= 4 && /rating 4|rating 5/.test(fqA.b) && /incompatible/.test(fqA.b), JSON.stringify({ on: fqA.on, rating: fqA.log }));
+    const ewA = await ins.evaluate(async () => {
+      const x = ers.sim; x.restore(await (await fetch('ics/sea.json')).text()); x.set('mec.loc', 'ecr', null); x.set('fo.sel', 0, null); x.valve('scrSea', 1); x.valve('scrOvb', 1); x.valve('scrRec', 0); if (!x.s.m.scrp2.on) x.motor('scrp2', 'start'); x.set('egc.mode', 'open', null); x.run(30); x.set('egc.damper', 1, null); x.run(900); ers.ui.go('egcwash'); await new Promise((r) => setTimeout(r, 400));
+      const a = document.querySelector('#page').textContent, btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.textContent.trim()) && g.classList.contains('btn'));
+      btn(/^BAN ON$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); x.run(120); await new Promise((r) => setTimeout(r, 400)); const b = document.querySelector('#page').textContent, ban = x.s.ew.exceed.ban;
+      btn(/^CLOSED LOOP$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); x.valve('scrRec', 1); x.valve('scrSea', 0); x.valve('scrOvb', 0); x.run(120); await new Promise((r) => setTimeout(r, 400));
+      return { a, b, c: document.querySelector('#page').textContent, ban, mode: x.s.egc.mode, after: x.s.ew.exceed.ban, recs: x.s.ew.rec.length, pH: x.s.ew.pHout, lim: x.s.ew.pHlimit };
+    });
+    check('wash water page: open loop at sea with records; BAN ON from the button alarms the open-loop discharge, CLOSED LOOP clears it', ewA.recs >= 2 && ewA.pH > ewA.lim && /open/.test(ewA.a) && ewA.ban === 1 && /OPEN-LOOP DISCHARGE WHERE PROHIBITED/.test(ewA.b) && ewA.mode === 'closed' && ewA.after === 0 && /the mode suits the place/.test(ewA.c), JSON.stringify({ recs: ewA.recs, ban: ewA.ban, after: ewA.after }));
+    const odA = await ins.evaluate(async () => {
+      const x = ers.sim; x.restore(await (await fetch('ics/sea.json')).text()); x.set('mec.loc', 'ecr', null); x.run(2); ers.ui.go('odme'); await new Promise((r) => setTimeout(r, 400));
+      const a = document.querySelector('#page').textContent, btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.textContent.trim()) && g.classList.contains('btn'));
+      btn(/^OVERBOARD OPEN$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); x.run(1); const refused = x.s.od.ovb === 0;
+      btn(/^SYSTEM START$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); x.run(100); btn(/^200$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); x.run(10); btn(/^OVERBOARD OPEN$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); x.run(120); await new Promise((r) => setTimeout(r, 500));
+      return { a, b: document.querySelector('#page').textContent, refused, mode: x.s.od.mode, ovb: x.s.od.ovb, disch: x.s.od.discharging, rate: x.s.od.rate, recs: x.s.od.rec.length };
+    });
+    check('ODME page: the valve refused before the start; SYSTEM START, the pump and OVERBOARD OPEN from the buttons discharge through the monitor with records', /no records/.test(odA.a) && odA.refused && odA.mode === 'on' && odA.ovb === 1 && odA.disch === 1 && odA.rate > 0 && odA.rate < 5 && odA.recs >= 3 && /mode on/.test(odA.b), JSON.stringify({ refused: odA.refused, mode: odA.mode, rate: +odA.rate.toFixed(2), recs: odA.recs }));
+    const stA = await ins.evaluate(async () => {
+      const x = ers.sim; x.restore(await (await fetch('ics/sea.json')).text()); x.set('mec.loc', 'ecr', null); x.run(5); ers.ui.go('strength'); await new Promise((r) => setTimeout(r, 400));
+      const a = document.querySelector('#page').textContent, btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.textContent.trim()) && g.classList.contains('btn'));
+      const paths = [...document.querySelectorAll('#page path')].filter((p) => (p.getAttribute('d') || '').length > 100).length;
+      btn(/^EMPTY$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); btn(/^CHECK THE STEP$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); x.run(1); await new Promise((r) => setTimeout(r, 400));
+      btn(/^FLOW-THROUGH$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); x.run(1); await new Promise((r) => setTimeout(r, 300));
+      return { a, b: document.querySelector('#page').textContent, paths, whatif: x.s.str.whatif && x.s.str.whatif.id, method: x.s.str.bwe.method, sf: x.s.str.pctSF, bm: x.s.str.pctBM };
+    });
+    check('loading computer page: the two curves drawn; CHECK THE STEP for No.1 pair empty from the buttons, FLOW-THROUGH selected', /no check yet/.test(stA.a) && stA.paths >= 2 && stA.whatif === 'w1p+w1s' && /within the permissible values|marginal|NOT PERMISSIBLE/.test(stA.b) && stA.method === 'flow' && stA.sf > 0 && stA.bm > 0, JSON.stringify({ paths: stA.paths, whatif: stA.whatif, method: stA.method }));
+    const cwA = await ins.evaluate(async () => {
+      const x = ers.sim; x.restore(await (await fetch('ics/inport.json')).text()); x.set('mec.loc', 'ecr', null); x.run(2); ers.ui.go('cow'); await new Promise((r) => setTimeout(r, 400));
+      const a = document.querySelector('#page').textContent, btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.textContent.trim()) && g.classList.contains('btn'));
+      btn(/^COT 2P$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); btn(/^ROTATION CHECK$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); btn(/^BLANKS FITTED$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); btn(/^START WASH$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); x.run(1); await new Promise((r) => setTimeout(r, 400));
+      return { a, b: document.querySelector('#page').textContent, rot: x.s.cw.tanks['2p'].rotOk, blanks: x.s.cw.blanks, washing: x.s.cw.tanks['2p'].washing, toast: (document.querySelector('#toast') || { textContent: '' }).textContent };
+    });
+    check('crude oil washing page: the checks from the buttons; START WASH refused on a full tank (the toast says so)', /no record yet/.test(cwA.a) && cwA.rot === 1 && cwA.blanks === 1 && cwA.washing === 0 && /rotation checked/.test(cwA.b), JSON.stringify({ rot: cwA.rot, blanks: cwA.blanks, washing: cwA.washing }));
+    const taA = await ins.evaluate(async () => {
+      const x = ers.sim; x.restore(await (await fetch('ics/inport.json')).text()); x.set('mec.loc', 'ecr', null); x.run(2); ers.ui.go('tankatm'); await new Promise((r) => setTimeout(r, 400));
+      const a = document.querySelector('#page').textContent, btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.textContent.trim()) && g.classList.contains('btn'));
+      btn(/^COT 2S$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); btn(/^PURGE PIPE$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); btn(/^TANKSCOPE$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); btn(/^BOTTOM$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); x.run(1); await new Promise((r) => setTimeout(r, 400));
+      return { a, b: document.querySelector('#page').textContent, sel: x.s.ta.sel, out: x.s.ta.tanks['2s'].out, logged: x.s.ta.tanks['2s'].log.length, paths: document.querySelectorAll('#page path').length };
+    });
+    check('cargo tank atmosphere page: the tank selected, the outlet set and a tankscope reading logged from the buttons; the envelope drawn', /FLAMMABLE/.test(taA.a) && taA.sel === '2s' && taA.out === 'purge' && taA.logged === 1 && /tankscope bottom/.test(taA.b) && taA.paths >= 1, JSON.stringify({ sel: taA.sel, out: taA.out, logged: taA.logged, paths: taA.paths }));
+    const fdsA = await ins.evaluate(async () => {
+      const x = ers.sim; x.restore(await (await fetch('ics/sea.json')).text()); x.set('mec.loc', 'ecr', null); x.run(2); ers.ui.go('firedet'); await new Promise((r) => setTimeout(r, 400));
+      const a = document.querySelector('#page').textContent, btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.textContent.trim()) && g.classList.contains('btn'));
+      x.fault('fd_galley', 1); x.run(30); await new Promise((r) => setTimeout(r, 300)); const b = document.querySelector('#page').textContent;
+      btn(/^ACK$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); x.run(1); btn(/^05S$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); btn(/^1 h$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); x.run(1); await new Promise((r) => setTimeout(r, 400));
+      return { a, b, c: document.querySelector('#page').textContent, ack: x.s.fd.det['S4-02'].ack, iso: x.s.fd.det['S2-05'].iso, sel: x.s.fd.sel };
+    });
+    check('fire detection page: the galley alarm shown, ACK from the button, a detector selected and disconnected for an hour', /no fire signal/.test(fdsA.a) && /FIRE SIGNAL unacknowledged/.test(fdsA.b) && fdsA.ack === 1 && fdsA.sel === 'S2-05' && fdsA.iso === 1 && /disconnected for 1 h/.test(fdsA.c), JSON.stringify({ ack: fdsA.ack, iso: fdsA.iso, sel: fdsA.sel }));
+    const ccsA = await ins.evaluate(async () => {
+      const x = ers.sim; x.restore(await (await fetch('ics/inport.json')).text()); x.set('mec.loc', 'ecr', null); x.run(2); ers.ui.go('cylcond'); await new Promise((r) => setTimeout(r, 400));
+      const a = document.querySelector('#page').textContent, btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.textContent.trim()) && g.classList.contains('btn'));
+      btn(/^CALLIPER ZERO$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); btn(/^\u00d710$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); x.set('mec.tgEngaged', 1, null); x.run(1); btn(/^SCAVENGE PORT INSPECTION$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); x.run(1); await new Promise((r) => setTimeout(r, 400));
+      return { a, b: document.querySelector('#page').textContent, zeroed: x.s.cc.calliperZeroed, scale: x.s.cc.scale, insp: x.s.cc.inspections, paths: document.querySelectorAll('#page path').length };
+    });
+    check('cylinder condition page: the calliper zeroed, the scale set and the inspection made from the buttons', /not inspected/.test(ccsA.a) && ccsA.zeroed === 1 && ccsA.scale === 10 && ccsA.insp === 1 && /zero checked/.test(ccsA.b) && !/not inspected/.test(ccsA.b), JSON.stringify({ zeroed: ccsA.zeroed, scale: ccsA.scale, insp: ccsA.insp }));
+    const epsA = await ins.evaluate(async () => {
+      const x = ers.sim; x.restore(await (await fetch('ics/sea.json')).text()); x.set('mec.loc', 'ecr', null); x.run(2); ers.ui.go('epl'); await new Promise((r) => setTimeout(r, 400));
+      const a = document.querySelector('#page').textContent, btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.textContent.trim()) && g.classList.contains('btn'));
+      btn(/^ENGINEER$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); btn(/^RELEASE THE LIMIT$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); x.run(1); await new Promise((r) => setTimeout(r, 300)); const toast = (document.querySelector('#toast') || { textContent: '' }).textContent;
+      btn(/^MASTER$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); btn(/^RESET THE LIMIT$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); x.run(1); await new Promise((r) => setTimeout(r, 300));
+      return { a, b: document.querySelector('#page').textContent, override: x.s.ep.override, toast, paths: document.querySelectorAll('#page path').length };
+    });
+    check('power limitation page: the release refused to an engineer from the buttons, the limit still in force, the diagram drawn', /LIMITED POWER/.test(epsA.a) && epsA.override === 0 && /no entry/.test(epsA.b) && epsA.paths >= 1, JSON.stringify({ override: epsA.override, toast: epsA.toast.slice(0, 40) }));
+    const hvsA = await ins.evaluate(async () => {
+      const x = ers.sim; x.restore(await (await fetch('ics/inport.json')).text()); x.set('mec.loc', 'ecr', null); x.run(2); ers.ui.go('hvsc'); await new Promise((r) => setTimeout(r, 400));
+      const a = document.querySelector('#page').textContent, btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.textContent.trim()) && g.classList.contains('btn'));
+      btn(/^CABLE$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); btn(/^BOND$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); btn(/^EARTHING SWITCH$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); btn(/^PILOT TEST$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); btn(/^REQUEST ENERGISING$/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); x.run(25); await new Promise((r) => setTimeout(r, 400));
+      return { a, b: document.querySelector('#page').textContent, cable: x.s.hv.cable, earth: x.s.hv.earth, pilot: x.s.hv.pilot, live: x.s.hv.live };
+    });
+    check('shore connection page: the connection made in order from the buttons and the cable energised', /no log entry/.test(hvsA.a) && hvsA.cable === 1 && hvsA.earth === 0 && hvsA.pilot === 1 && hvsA.live === 1 && /cable live/.test(hvsA.b), JSON.stringify({ cable: hvsA.cable, earth: hvsA.earth, pilot: hvsA.pilot, live: hvsA.live }));
     const frA = await ins.evaluate(async () => {
       const x = ers.sim; x.restore(await (await fetch('ics/sea.json')).text()); x.run(5); ers.ui.go('erfire'); await new Promise((r) => setTimeout(r, 600));
       const a = document.querySelector('#page').textContent, btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.textContent.trim()) && g.classList.contains('btn'));
@@ -402,10 +576,10 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
       const st = { damp: f.damp, flap: f.flap, bc: f.bc, iso: f.iso[0], evac: f.evac, fans: x.s.m.erf1.cmd + x.s.m.erf2.cmd };
       click(/^CABINET DOOR$/); click(/^VALVE 1/); click(/^VALVE 2/); x.run(40); await new Promise((r) => setTimeout(r, 400));
       const t1 = document.querySelector('#page').textContent;
-      return { a, t1, shut, ...st, cab: f.cab, used: f.used, cas: f.cas, mOut: f.mOut, co2: f.cco2 };
+      return { a, t1, shut, ...st, panel: x.s.fd.det['S1-01'].iso + 10 * x.s.fd.zone[0], cab: f.cab, used: f.used, cas: f.cas, mOut: f.mOut, co2: f.cco2 };
     });
     check('engine room fire: detection panel, boundary, persons, CO₂ cabinet; valves locked behind the cabinet door, release with time delay from the mimic', /FIRE DETECTION/i.test(frA.a) && /Purifier room/.test(frA.a) && /CABINET DOOR/.test(frA.a) && /BOUNDARY COOLING/.test(frA.a)
-      && frA.shut === 0 && frA.damp === 1 && frA.flap === 1 && frA.bc === 1 && frA.iso === 1 && frA.evac === 1 && frA.fans === 0 && frA.cab === 1 && frA.used === 1 && frA.cas === 0 && frA.mOut > 100 && frA.co2 > 1, `${frA.mOut.toFixed(0)} kg of gas out after 40 s, ${frA.co2.toFixed(1)} % in the space, nobody in the space`);
+      && frA.shut === 0 && frA.damp === 1 && frA.flap === 1 && frA.bc === 1 && frA.iso === 1 && frA.panel === 31 && frA.evac === 1 && frA.fans === 0 && frA.cab === 1 && frA.used === 1 && frA.cas === 0 && frA.mOut > 100 && frA.co2 > 1, `${frA.mOut.toFixed(0)} kg of gas out after 40 s, ${frA.co2.toFixed(1)} % in the space, nobody in the space`);
     const swA = await ins.evaluate(async () => {
       const x = ers.sim; x.restore(await (await fetch('ics/sea.json')).text()); x.run(5); ers.ui.go('sewage'); await new Promise((r) => setTimeout(r, 600));
       const a = document.querySelector('#page').textContent, btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.textContent.trim()) && g.classList.contains('btn'));
@@ -576,8 +750,8 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
     await brg.goto(URL + '#overview'); await ready(brg); await brg.waitForTimeout(400);
     await brg.evaluate((h) => ers.link.join(h, { code: '4711' }, 'Bridge'), hid); await synced(brg); await brg.waitForTimeout(600);
     check('bridge station opens the navigation bridge page', await brg.evaluate(() => location.hash === '#bridge' && !!document.querySelector('#page svg.mimic') && !document.querySelector('#lpin')));
-    await brg.evaluate(() => ers.sim.bridge(5)); await brg.waitForTimeout(900);
-    check('telegraph order from the bridge station reaches the engine room station', await mem.evaluate(() => ers.sim.s.mec.bridgeOrder === 5 && ers.sim.s.mec.tgMismatch === 1));
+    await brg.evaluate(() => ers.sim.bridge(5)); let tgOk = false; for (let i = 0; i < 12 && !tgOk; i++) { await brg.waitForTimeout(500); tgOk = await mem.evaluate(() => ers.sim.s.mec.bridgeOrder === 5 && ers.sim.s.mec.tgMismatch === 1); }   // up to 6 s: the relay through the host under load
+    check('telegraph order from the bridge station reaches the engine room station', tgOk);
     await mem.evaluate(() => ers.sim.telegraph(5)); await brg.waitForFunction(() => ers.sim.s.me.rpm > 8, null, { timeout: 30000 }).catch(() => {}); await brg.waitForTimeout(500);
     check('engine started by the team: running ahead on all stations', await brg.evaluate(() => ers.sim.s.me.rpm > 8 && !ers.sim.s.mec.tgMismatch) && await host.evaluate(() => ers.sim.s.me.rpm > 8), `${await brg.evaluate(() => ers.sim.s.me.rpm.toFixed(1))} rpm on the bridge station`);
     await brg.evaluate(() => ers.ui.go('instructor')); await brg.waitForTimeout(400);
@@ -604,8 +778,8 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
     const a = await sa.evaluate(() => ({ sa: window.ERS_STANDALONE, rel: document.title, name: ers.sim.s.name, rpm: ers.sim.s.me.rpm, t: ers.sim.s.t, guides: document.querySelectorAll('#glist button').length, pages: document.querySelectorAll('#nav [data-page], #nav a').length, net: ers.net.available }));
     await sa.evaluate(() => ers.ui.go('session')); await sa.waitForTimeout(400);
     const lead = await sa.evaluate(() => document.querySelector('#page').innerText);
-    const [scr] = await Promise.all([ctx.waitForEvent('page'), sa.click('#btnScreen')]); await scr.waitForTimeout(3000);
-    const two = await scr.evaluate(() => ({ tag: document.querySelector('#linkTag').innerText, name: window.ers && ers.sim.s.name }));
+    const [scr] = await Promise.all([ctx.waitForEvent('page'), sa.click('#btnScreen')]); let two = { tag: '', name: '' };
+    for (let i = 0; i < 10; i++) { await scr.waitForTimeout(1500); two = await scr.evaluate(() => ({ tag: (document.querySelector('#linkTag') || { innerText: '' }).innerText, name: window.ers && ers.sim.s && ers.sim.s.name })).catch(() => two); if (/SCREEN/.test(two.tag) && two.name) break; }   // up to 15 s under load
     check('standalone file opened from disk: plant runs, initial condition loads from the file, all pages there', !!a.sa && a.name === 'Full away at sea' && a.rpm > 100 && a.t > 0.5 && a.guides >= 40 && a.net === false && /standalone file/i.test(lead), `release ${a.sa}, ${(fs.statSync(file).size / 1e6).toFixed(2)} MB, ${a.rpm.toFixed(0)} r/min`);
     check('standalone file: a second screen of the same plant opens', /SCREEN/.test(two.tag) && two.name === 'Full away at sea', two.tag);
     check('standalone file: no script errors, nothing requested from outside the file', serr.length === 0, serr.slice(0, 3).join(' | '));

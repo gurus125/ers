@@ -33,7 +33,7 @@
 import { clamp, lag, sat01 } from '../core/util.js';
 
 export const GF = {
-  tank: { vol: 500, rhoL: 450, bor: 0.003, hfg: 510e3, cp: 3500, pbuQ: 60e3, pbuOn: 3.0, pbuOff: 3.4, pRelief: 7.5, pHi: 6, pLo: 2, lvlLo: 5, lvlStop: 2, t0: 133.3 },
+  tank: { vol: 500, rhoL: 450, bor: 0.003, hfg: 510e3, cp: 3500, pbuQ: 60e3, pbuOn: 3.0, pbuOff: 3.4, pRelief: 7.5, pHi: 6, pLo: 2, lvlLo: 5, lvlStop: 2, t0: 133.3, tauEq: 120, tauCond: 1800 },
   lhvGas: 50000, lhvOil: 42700, cfGas: 2.75, pilot: 0.05,
   pFull: 300, pIdle: 150, pTest: 50, pDev: 30, pDevTrip: 60, tDev: 15,
   tGas: 45, tLo: 10, tLoTrip: 0, tHi: 60, tCold: -60,
@@ -52,6 +52,8 @@ export const GF = {
 export const pSatCH4 = (T) => 10 ** (3.9895 - 443.028 / (T - 0.49));
 /** Saturation temperature [K] of methane at p [bar abs]. */
 export const tSatCH4 = (p) => 0.49 + 443.028 / (3.9895 - Math.log10(Math.max(p, 0.1)));
+/** Density of liquid methane [kg/m3] at T [K] (about 1.45 kg/m3 less per kelvin above the boiling point; typical values). */
+export const rhoCH4 = (T) => 422 - 1.45 * (T - 111.7);
 
 export const gasInLine = (g) => g.st === 'press' || g.st === 'ready' || g.st === 'running' || g.st === 'stopping';
 
@@ -65,7 +67,7 @@ export function initGasFuel(s) {
   const z = s.me && s.me.cyl ? s.me.cyl.length : 6;
   s.gf = {
     mode: 'fo', sdfShare: GF.sdfShare, st: 'off', tSt: 0, share: 0, shareT: 0, run: 0, trip: '', esd: 0,
-    tank: { lng: 300, lvl: 60, tL: GF.tank.t0, p: pSatCH4(GF.tank.t0) - 1.013, pInd: 0, bog: 0, pbu: 0, relief: 0, used: 0 },
+    tank: { lng: 300, lvl: 60, tL: GF.tank.t0, p: pSatCH4(GF.tank.t0) - 1.013, pV: pSatCH4(GF.tank.t0) - 1.013, pInd: 0, bog: 0, pbu: 0, relief: 0, used: 0 },
     hpp: { on: 0, p: 0, pSet: 0 }, vap: { t: 25 }, gly: { on: 0, t: 25 },
     fvt: { open: 0, test: '' },
     vent: { on: 0, ac: 0, flow: 0 }, hc: { lel: 0, raw: 0, fault: 0 },
@@ -80,6 +82,7 @@ export function initGasFuel(s) {
 export function upgradeGasFuel(s) {
   if (!s.gf) initGasFuel(s);
   if (!s.me.mGasF) s.me.mGasF = 0;
+  if (!Number.isFinite(s.gf.tank.pV)) s.gf.tank.pV = s.gf.tank.p;
   if (!Number.isFinite(s.me.gasTotal)) s.me.gasTotal = 0;
 }
 
@@ -95,16 +98,21 @@ export function stepGasFuel(s, dt, log) {
   const T = g.tank, K = GF.tank;
   T.lvl = clamp((T.lng / K.vol) * 100, 0, 100);
   T.bog = (K.bor * K.vol * K.rhoL) / 24;                                     // kg/h of boil-off from the insulation's heat
-  const mDraw = g.mGas / 3600;                                               // kg/s of liquid to the high-pressure pump
-  T.lng = Math.max(0, T.lng - (mDraw / K.rhoL) * dt); T.used += mDraw * dt;
-  const mLiq = Math.max(T.lng * K.rhoL, 2000);
+  const mDraw = g.mGas / 3600, rho = rhoCH4(T.tL);                             // kg/s of liquid to the high-pressure pump
+  T.lng = Math.max(0, T.lng - (mDraw / rho) * dt); T.used += mDraw * dt;
+  const mLiq = Math.max(T.lng * rho, 2000);
   T.pbu = g.st !== 'off' && (T.pbu ? T.p < K.pbuOff : T.p < K.pbuOn) ? 1 : 0;
   const q = (T.bog / 3600) * K.hfg + (T.pbu ? K.pbuQ : 0);                   // W into the liquid
   T.tL += (q / (mLiq * K.cp)) * dt;
-  let p = pSatCH4(T.tL) - 1.013;
-  if (p >= K.pRelief) { if (!T.relief) L('GAS    LNG tank relief valve lifting to the vent mast', 'alarm'); T.relief = 1; T.tL = tSatCH4(K.pRelief + 1.013); p = K.pRelief; }
-  else if (T.relief && p < K.pRelief - 0.5) T.relief = 0;
-  T.p = p; T.pInd = p + 3 * sev('gf_tank_p_sensor');
+  // the vapour space settles to the liquid's saturation pressure (evaporation and condensation); bunkering adds the
+  // compression by the liquid entering and the vapour return (lngbunker.js)
+  const pEq = pSatCH4(T.tL) - 1.013;
+  if (!Number.isFinite(T.pV)) T.pV = pEq;
+  T.pV += ((pEq - T.pV) / (T.pV > pEq ? K.tauCond : K.tauEq) + (s.lb && Number.isFinite(s.lb.dpV) ? s.lb.dpV : 0)) * dt;   // a warmer liquid boils quickly, vapour condenses on a colder one slowly
+  if (T.pV >= K.pRelief) { if (!T.relief) L('GAS    LNG tank relief valve lifting to the vent mast', 'alarm'); T.relief = 1; T.pV = K.pRelief; T.tL = Math.min(T.tL, tSatCH4(K.pRelief + 1.013)); }
+  else if (T.relief && T.pV < K.pRelief - 0.5) T.relief = 0;
+  T.pV = Math.max(T.pV, -0.9);
+  T.p = T.pV; T.pInd = T.p + 3 * sev('gf_tank_p_sensor');
 
   // ---------------- glycol water heating of the vaporiser (from the jacket water) ----------------
   const glyOk = g.gly.on && !sev('gf_glycol_pump');

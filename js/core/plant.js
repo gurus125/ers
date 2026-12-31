@@ -146,3 +146,9 @@ export const LIGHTING = {
 };
 
 export const newMotor = () => ({ cmd: 0, on: 0, stby: 0, trip: 0, lost: 0, tSeq: 0 });
+
+/** The motors as a list, with the name of each one's trip malfunction; and the motor records of a state in the same order
+ *  (the records are made once and never replaced, so they are looked up by name only once). */
+export const MOTOR_LIST = Object.keys(MOTORS).map((id) => ({ id, D: MOTORS[id], trip: 'trip_' + id }));
+const RECORDS = new WeakMap();
+export const motorRecords = (s) => { let L = RECORDS.get(s.m); if (!L) RECORDS.set(s.m, (L = MOTOR_LIST.map((e) => s.m[e.id]))); return L; };

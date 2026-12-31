@@ -11,6 +11,16 @@
 // off again). A step marked `once` is an action that a later step rightly undoes (a pump started and
 // stopped again): it stays ticked. Steps marked `keep` are conditions to hold through the whole procedure.
 import { massAtLevel as jwMass } from '../models/jacket.js';
+import { loadingLimit } from '../models/lngbunker.js';
+import { CK } from '../models/crank.js';
+import { CX } from '../models/crankcase.js';
+import { safe as eseSafe } from '../models/ese.js';
+import { FLD } from '../models/flooding.js';
+import { SL } from '../models/steamline.js';
+import { allSelective } from '../models/shortcircuit.js';
+import { BM } from '../models/burner.js';
+import { seakeepingAction } from '../models/seakeeping.js';
+import { bessAction, bessAvail } from '../models/bess.js';
 import { dockList } from '../models/dock.js';
 import { FM, suctionLift } from '../models/firemain.js';
 import { tcPic, tcDesignFlow, tcSurgeX } from '../models/mainengine.js';
@@ -22,6 +32,10 @@ import { TG_STOP } from './plant.js';
 import { EG } from '../models/economiser.js';
 import { SECTIONS } from '../models/watermist.js';
 import { dgStandbyBlock } from '../models/dgaux.js';
+import { BAL } from '../models/ballast.js';
+import { CAP } from '../models/cargohyd.js';
+import { purged, sample } from '../models/tankatm.js';
+import { runInLoadMax } from '../models/cylcond.js';
 const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
 const stby = (s, a, b) => (s.m[a].on && s.m[b].stby) || (s.m[b].on && s.m[a].stby);
 const al = (s, tag) => !!(s.al.st[tag] && s.al.st[tag].a);
@@ -890,6 +904,340 @@ export const GUIDES = [
       { text: 'Gas temperature 35-55 \u00b0C at the engine, hydrocarbons in the double wall below 5 % LEL', page: 'gasfuel', once: true, done: (s) => s.gf.st === 'running' && s.gf.vap.t > 35 && s.gf.vap.t < 55 && s.gf.hc.lel < 5 },
       { text: 'Hydrocarbons in the double wall below 30 % LEL', page: 'gasfuel', keep: true, done: (s) => s.gf.hc.lel < 30 },
       { text: 'Sealing oil above the gas pressure whenever gas is at the engine', page: 'gasfuel', keep: true, done: (s) => !(s.gf.st === 'running' || s.gf.st === 'ready') || s.gf.seal.dp > 15 },
+    ],
+  },
+  {
+    id: 'lngbunkering', ic: 'inport', title: 'LNG bunkering by road tanker: from the checklist to the delivery note',
+    situation: 'In port alongside, the gas plant gas-safe, the LNG tank at 30 %; a road tanker with 40 m\u00b3 of LNG at -150 \u00b0C at the quay.',
+    prepare: (sim) => { const s = sim.s; s.gf.tank.lng = 150; s.gf.st = 'off'; s.gf.mode = 'fo'; s.gf.n2.bank = 100; const b = s.lb; b.agreed = { rate: 40, volume: 40, limit: 90, pMax: 5.5, ok: 0, signA: 0, signB: 0 }; Object.keys(b.cl).forEach((k) => { b.cl[k] = 0; }); },
+    intro: 'The Code has the two persons in charge agree the transfer in writing and sign the bunker safety checklist, verify the communications, the gas detection, the remote valves and the hoses before the transfer, keep communication throughout, and finish with a bunker delivery note. The tank may not be filled beyond its loading limit for the loading temperature, the line is purged with nitrogen before and after, and the liquid goes into a cold line only.',
+    steps: [
+      { text: 'Part A: authorities and tanker items attested, radio tested, safety zone set, rate, volume, limit and pressure agreed; part A signed', page: 'lngbunker', once: true, done: (s) => !!s.lb.agreed.signA },
+      { text: 'Hose connected and inspected; ship-shore link connected and tested; gas detector and shutdown tested', page: 'lngbunker', once: true, done: (s) => !!s.lb.hose.connected && !!s.lb.hose.inspected && !!s.lb.ssl.tested && !!s.lb.gas.tested && !!s.lb.esd.tested },
+      { text: 'Line purged of air and leak-tested', page: 'lngbunker', once: true, done: (s) => !!s.lb.line.tested },
+      { text: 'Agreed filling limit within the loading limit; part B signed', page: 'lngbunker', once: true, done: (s) => !!s.lb.agreed.signB && s.lb.agreed.limit <= loadingLimit(s) },
+      { text: 'Manual and shutdown valves open, vapour return open, cool-down running', page: 'lngbunker', once: true, done: (s) => !!s.lb.valves.manual && s.lb.valves.esdvPos > 0.95 && !!s.lb.valves.vapour && (s.lb.phase === 'cooldown' || s.lb.phase === 'ready' || s.lb.phase === 'transfer') },
+      { text: 'Line cold (below -100 \u00b0C) and the transfer running at the agreed rate', page: 'lngbunker', once: true, done: (s) => s.lb.phase === 'transfer' && s.lb.hose.tLine < -100 && s.lb.flow > s.lb.agreed.rate - 2 },
+      { text: 'Agreed volume in: transfer stopped, line drained and purged, hose disconnected', page: 'lngbunker', once: true, done: (s) => !!s.lb.done && s.lb.delivered >= s.lb.agreed.volume - 2 },
+      { text: 'Bunker delivery note signed; part D attested', page: 'lngbunker', once: true, done: (s) => !!s.lb.bdn.signed && !!s.lb.cl.d5 },
+      { text: 'Tank pressure within the agreed maximum', page: 'lngbunker', keep: true, done: (s) => s.gf.tank.p <= s.lb.agreed.pMax },
+      { text: 'No gas at the station above 20 % LEL', page: 'lngbunker', keep: true, done: (s) => s.lb.gas.lel < 20 },
+    ],
+  },
+  {
+    id: 'bsrpassage', ic: 'sea', title: 'Passing the barred speed range: the quick passage down and up',
+    situation: 'At sea at service speed on the propeller curve; the damper sound; control in the engine control room.',
+    prepare: (sim) => { const s = sim.s; s.tv.passes = 0; s.tv.slow = 0; s.tv.hist = []; sim.set('mec.loc', 'ecr', null); },
+    intro: 'The barred speed range 52-60 rpm is where the 6th order resonates with the one-node torsional vibration of engine and propeller: the stress is above the continuous limit and the range may only be passed, quickly. The governor runs a set point through it at 6 rpm/s, but the ship\u2019s speed is what takes time: on the way down the engine falls through the range at once; on the way up the quickest passage is a set point just below the range until the ship has settled, then one above.',
+    steps: [
+      { text: 'Read the page: the stress curve, the limits, the range, the live point; all cylinders firing', page: 'torsion', once: true, done: (s) => s.tv.cut === 0 && Math.abs(s.me.rpm) > 60 },
+      { text: 'SLOW AHEAD (50 rpm): the engine falls through the range; the passage logged under 60 s', page: 'torsion', once: true, done: (s) => Math.abs(s.me.rpm) < 52 && s.tv.hist.length >= 1 && s.tv.hist[s.tv.hist.length - 1].dur <= 60 },
+      { text: 'Five minutes at SLOW: the ship settled at its speed for 50 rpm', page: 'torsion', once: true, done: (s) => Math.abs(s.me.rpm) < 52 && Math.abs(s.me.rpm) > 45 && s.tv.tIn === 0 && s.t > 300 },
+      { text: 'HALF AHEAD (65 rpm): the range passed upwards under 60 s, the stress within the transient limit', page: 'torsion', once: true, done: (s) => Math.abs(s.me.rpm) > 60 && s.tv.hist.length >= 2 && s.tv.hist[s.tv.hist.length - 1].dur <= 60 },
+      { text: 'Back to NAV. FULL: the stress at service speed well within the continuous limit', page: 'torsion', once: true, done: (s) => Math.abs(s.me.rpm) > 110 && s.tv.over === 0 },
+      { text: 'Never above the transient limit', page: 'torsion', keep: true, done: (s) => s.tv.over < 2 },
+      { text: 'No slow passage', page: 'torsion', keep: true, done: (s) => s.tv.slow === 0 },
+    ],
+  },
+  {
+    id: 'crankdeflections', ic: 'inport', title: 'Crankshaft deflections: the engine secured, the gauge between the webs, the curve against the baseline',
+    situation: 'In port, the engine stopped and preheated; main bearing 4 ran hotter than the others on the passage.',
+    prepare: (sim) => { const s = sim.s; s.ck.wear[3] = 0.17; s.ck.hist = []; s.ck.n = 0; s.ck.clr = s.ck.clr.map(() => -1); s.ck.clrT = -1; s.mt.rate = 12; },
+    intro: 'Crankshaft deflections are the chief engineer\u2019s check of the crankshaft\u2019s alignment: a dial gauge between the webs of each unit, read at five crank positions while the engine is turned on the turning gear; top minus bottom is the vertical deflection, drawn as a curve against the maker\u2019s limits and against the baseline. In this stiff crankshaft a worn lower shell is unloaded by the engine\u2019s own weight - the curve moves by hundredths while the clearance grows by tenths - so clearances and deflections are read together, and always in the same condition of engine and ship.',
+    steps: [
+      { text: 'Secure the engine for crankcase work: main starting valve shut, turning gear engaged, both LO pumps stopped and not in stand-by, 20 minutes since the stop', page: 'ecr', done: (s) => !(s.v.meStartV > 0) && !!s.mec.tgEngaged && !s.m.lop1.on && !s.m.lop2.on && !s.m.lop1.stby && !s.m.lop2.stby && s.mec.tStop > 1200 },
+      { text: 'TAKE DEFLECTIONS: the permit signed, the work in progress (2 hours)', page: 'crank', once: true, done: (s) => s.mt.jobs.some((a) => a.id === 'ckdefl') || s.ck.n >= 1 },
+      { text: 'The first record: the curve against the limits and the baseline - units 3 and 4 moved negative, 2 and 5 positive: bearing 4 is unloaded', page: 'crank', once: true, done: (s) => s.ck.n >= 1 },
+      { text: 'MEASURE CLEARANCES: bearing 4 above the limit 0.55 mm', page: 'crank', once: true, done: (s) => s.ck.clrT >= 0 && s.ck.clr[3] > CK.clr.max },
+      { text: 'RENEW BEARING 4 (12 hours): new shells, the clearance as fitted', page: 'crank', once: true, done: (s) => s.mt.hist.some((r) => r.id === 'ckrenew4' && r.res === 'done') },
+      { text: 'Deflections again in the same condition: the curve back near the baseline, no unit at the realignment limit, bearing 4 carrying load', page: 'crank', once: true, done: (s) => { const h = s.ck.hist, r = h[h.length - 1]; return h.length >= 2 && r.t > h[0].t && Math.max(...r.cls) <= 1 && !r.unl[3] && r.cond === h[0].cond; } },
+      { text: 'No other bearing renewed', page: 'crank', keep: true, done: (s) => !s.mt.hist.some((r) => /^ckrenew[1-35-7]$/.test(r.id)) },
+    ],
+  },
+  {
+    id: 'crankcaseexplosion', ic: 'sea', title: 'Crankcase explosion: the shut-down, the half hour of waiting, the inspection',
+    situation: 'At sea; the oil mist detector out of order; a crosshead bearing running hot - the crankcase explodes within the first minute.',
+    prepare: (sim) => { const s = sim.s; sim.fault('omd_fail', 1); s.mt.rate = 20; sim.set('mec.loc', 'ecr', null); s.cx.events = []; s.cx.n = 0; s.cx.nSec = 0; s.cx.cas = 0; s.cx.fireParty = 0; s.cx.openedEarly = 0; sim.fault('xhd4', 1); s.lo.om[3] = 2.5; },
+    intro: 'A crankcase explosion begins with a hot spot: a bearing or a piston rod gland heats the splashing oil until a mist forms, and once the mist reaches its explosive limit the hot spot ignites it. The relief valves vent the primary explosion and re-seat; the crankcase is left hot and short of oxygen, and air comes back in - slowly through the leaks, in minutes through a valve that did not re-seat, in seconds through doors that someone opens. Air on a hot spot is the secondary explosion. The drill is patience: stop with the bridge, keep an oil pump on, keep everybody clear, and do not open for half an hour.',
+    steps: [
+      { text: 'The explosion: the valve-lifted alarm has shut the engine down; telegraph STOP agreed with the bridge', page: 'crankcase', once: true, done: (s) => s.lo.ccx === 1 && s.mec.ecrTg === TG_STOP && s.mec.bridgeOrder === TG_STOP },
+      { text: 'Starting air shut; a main LO pump kept running; nobody near the doors or the relief valves', page: 'ecr', once: true, done: (s) => !(s.v.meStartV > 0) && (s.m.lop1.on || s.m.lop2.on) },
+      { text: 'Fire party mustered at the engine with hoses and extinguishers', page: 'crankcase', once: true, done: (s) => !!s.cx.fireParty },
+      { text: 'Half an hour without opening: the hot spot cools and the alarm "crankcase hot" clears', page: 'crankcase', once: true, done: (s) => s.cx.tSince >= 1800 && s.cx.tHot < CX.hot.tIgn && !s.cx.openedEarly },
+      { text: 'Engine secured for crankcase work (turning gear engaged, LO pumps stopped): INSPECTION AFTER EXPLOSION under the permit, 12 hours', page: 'crankcase', once: true, done: (s) => s.mt.hist.some((r) => r.id === 'ccxinsp' && r.res === 'done') },
+      { text: 'RELIEF VALVES OVERHAUL: re-seated, arresters clean, the free area at the rule', page: 'crankcase', once: true, done: (s) => s.mt.hist.some((r) => r.id === 'ccxvalves' && r.res === 'done') && s.cx.areaOk === 1 },
+      { text: 'No secondary explosion, nobody hurt', page: 'crankcase', keep: true, done: (s) => s.cx.nSec === 0 && s.cx.cas === 0 },
+    ],
+  },
+  {
+    id: 'enclosedspace', ic: 'inport', title: 'Enclosed space entry: the bump test, the ventilation, the test at three levels, the permit, the entry',
+    situation: 'In port; No.1 water ballast tank (port) closed for ten days and rusting; gas meter 1 has a dead oxygen cell.',
+    prepare: (sim) => { const s = sim.s, e = s.ese; sim.fault('ese_o2cell', 1); e.sel = 'w1p'; Object.assign(e.sp.w1p, { o2: 18.5, tClosed: 10 * 86400, fan: 0, tVent: 0, test: 0, tTest: -1e9, tests: {}, blanked: 0, inside: 0, nEntries: 0, enteredMeter: 0 }); for (const m of e.meters) { m.fit = 0; m.tBump = -1e9; } Object.assign(e.permit, { space: '', valid: 0, items: {}, attendant: 0, oow: 0, comm: 0, rescue: 0, lights: 0, signed: 0 }); e.cas = 0; },
+    intro: 'A closed ballast tank uses its oxygen up by rusting, and the first breath of an atmosphere short of oxygen can be the last: enclosed spaces kill more seafarers than fires do. The recommendations make the entry a procedure - ventilate, test with a calibrated meter at every level, the permit with its attendant, communication and rescue gear, a personal detector inside, out at once if the ventilation fails, and never a rescue without breathing apparatus. The bump test comes first: a meter that does not show the test gas cannot protect anybody.',
+    steps: [
+      { text: 'Select No.1 WBT (P): FAN ON and the lines blanked, the power isolated', page: 'ese', done: (s) => s.ese.sel === 'w1p' && !!s.ese.sp.w1p.fan && !!s.ese.sp.w1p.blanked },
+      { text: 'BUMP TEST both meters: meter 1 fails (20.9 % against the 18 % test gas), meter 2 passes', page: 'ese', once: true, done: (s) => s.ese.meters[0].tBump >= 0 && s.ese.meters[0].fit === 0 && s.ese.meters[1].fit === 1 },
+      { text: 'Test at top, middle and bottom with meter 2 until all three read safe (20.9 % oxygen - over an hour of ventilation)', page: 'ese', once: true, done: (s) => { const t = s.ese.sp.w1p.tests; return !!t && ['top', 'middle', 'bottom'].every((l) => t[l] && eseSafe(t[l]) && t[l].meter === 2); } },
+      { text: 'The permit: attendant, OOW advised, communication tested, rescue gear, lighting, the attested items - SIGN', page: 'ese', once: true, done: (s) => s.ese.permit.valid === 1 && s.ese.permit.space === 'w1p' },
+      { text: 'ENTER 2, METER 2: two persons inside with the personal detector, the fan running', page: 'ese', once: true, done: (s) => s.ese.sp.w1p.inside >= 1 && s.ese.sp.w1p.meter === 2 },
+      { text: 'Nobody stays inside with the ventilation lost or the detector in alarm', page: 'ese', keep: true, done: (s) => !(s.ese.sp.w1p.inside && (s.ese.sp.w1p.ventLost || s.ese.sp.w1p.pgd) && s.ese.sp.w1p.tIn > 180) },
+      { text: 'Nobody hurt', page: 'ese', keep: true, done: (s) => s.ese.cas === 0 },
+    ],
+  },
+  {
+    id: 'erflooding', ic: 'sea', title: 'Engine room flooding: the pumps on the bilge, the ingress stopped, the door shut, the stability watched',
+    situation: 'At sea; the main sea water line has burst at the tank top - about 950 m\u00b3/h coming in; the watertight door to the steering gear room open.',
+    prepare: (sim) => { const s = sim.s; s.mt.rate = 10; sim.set('mec.loc', 'ecr', null); s.blg.flood = 0; Object.assign(s.fld, { V: 0, z: FLD.tankTop, mass: 0, isolated: 0, isoT: 0, wtd: 1, sgV: 0, motorsLost: 0, meFlooded: 0, gensLost: 0, events: [] }); s.v.blgEmerg = 0; s.v.balBilge = 0; sim.fault('fld_swpipe', 0.5); },
+    intro: 'Water in the engine room is a race against the height of the pump motors: 1.4 m above the floor plates, which a half-bore burst of the main sea water line reaches in 28 minutes. The emergency bilge suction through a main sea water pump and the two ballast pumps on the bilge give 1150 m\u00b3/h against 950 coming in - enough to hold the level while the motors are dry, never enough to win: the ingress must be stopped, and the valves that isolate the burst line are themselves under water once the level is 0.8 m up. The flood mass sinks the stern, and the free surface of the flooded space takes metacentric height away.',
+    steps: [
+      { text: 'EMERGENCY BILGE SUCTION open with a main sea water pump running (250 m\u00b3/h, direct overboard)', page: 'flooding', done: (s) => !!s.v.blgEmerg && !!(s.m.swp1.on || s.m.swp2.on) },
+      { text: 'Both ballast pumps started, the overboard valve open, BALLAST PUMPS TO THE BILGE open (2 \u00d7 450 m\u00b3/h)', page: 'flooding', done: (s) => !!s.v.balBilge && !!s.v.balOvb && !!s.m.bap1.on && !!s.m.bap2.on },
+      { text: 'Watertight door to the steering gear room shut', page: 'flooding', done: (s) => !s.fld.wtd },
+      { text: 'ISOLATE SW LINE: the damage control party shuts the valves of the burst line (two minutes) - the ingress stops', page: 'flooding', once: true, done: (s) => !!s.fld.isolated && s.fld.qIn < 1 },
+      { text: 'The level below the floor plates again; the draught, the trim and the free-surface loss read for the bridge', page: 'flooding', once: true, done: (s) => s.fld.z < FLD.tankTop + 0.1 && s.fld.isolated },
+      { text: 'The discharge overboard for the safety of the ship noted in the oil record book (log entry with "record book")', page: 'flooding', once: true, done: (s) => s.log.some((e) => /ACTION/.test(e.x) && /record book/i.test(e.x)) },
+      { text: 'The water never at the pump motors', page: 'flooding', keep: true, done: (s) => !s.fld.motorsLost },
+    ],
+  },
+  {
+    id: 'deckline', ic: 'sea', title: 'Steam on deck: the cold line warmed through with the drains open, then the coils',
+    situation: 'At sea on a cold morning; the deck steam line shut and cold; the cargo heating wanted.',
+    prepare: (sim) => { const s = sim.s; s.mt.rate = 10; sim.set('mec.loc', 'ecr', null); Object.assign(s.stl, { x: 0, xSet: 0, p: 0, m: 0, tWall: 8, mCond: 0, drain: 0, warm: 0, hammers: 0, damaged: 0, events: [], openedWith: -1, openedX: 0, wideCold: 0, maxCond: 0 }); s.env.tAir = 8; if (s.chy) for (const k in s.chy.coil) s.chy.coil[k] = 0; },
+    intro: 'A cold steam line condenses every kilogram of steam it is given until its wall is warm, and that condensate has to go somewhere: through the drains if they are open, or along the line as a slug if they are not. A slug driven by steam at hundreds of metres a second and stopped at the first bend raises the pressure by \u03c1 c v - hundreds of bar - and the flange goes. The procedure is patience: drains open, the valve cracked, the wall watched until it is warm, the valve opened, the drains shut, the trap on duty.',
+    steps: [
+      { text: 'DRAINS OPEN on both drip legs before any steam', page: 'steamline', once: true, done: (s) => !!s.stl.drain && s.stl.x === 0 },
+      { text: 'CRACK the valve (8 %): the steam condenses on the wall, the pressure hardly moves, the wall climbs', page: 'steamline', once: true, done: (s) => s.stl.x > 0 && s.stl.x <= 0.15 && s.stl.drain === 1 },
+      { text: 'Wait for the "warmed through" lamp (the wall within 25 \u00b0C of the saturation temperature - about ten minutes)', page: 'steamline', once: true, done: (s) => !!s.stl.warm },
+      { text: 'FULL open: the line at the header pressure', page: 'steamline', once: true, done: (s) => s.stl.warm === 1 && s.stl.x > 0.9 && s.stl.p > 6 },
+      { text: 'DRAINS SHUT: the trap takes the running condensate', page: 'steamline', once: true, done: (s) => s.stl.p > 6 && s.stl.drain === 0 },
+      { text: 'Cargo steam valve and the coils on from the cargo page: steam to the coils at the saturation temperature of the line', page: 'chyd', once: true, done: (s) => s.stl.qCoil > 0.05 },
+      { text: 'No water hammer', page: 'steamline', keep: true, done: (s) => s.stl.hammers === 0 },
+    ],
+  },
+  {
+    id: 'scafter', ic: 'standby', title: 'After a short circuit: the stand-by consumer, the faulted circuit, its insulation, the job, the settings reviewed',
+    situation: 'Manoeuvring with two sets on the board; the starter of No.1 main SW pump has just flashed over at its breaker terminals and the motor breaker cleared it.',
+    prepare: (sim) => { const s = sim.s; s.mt.rate = 20; sim.set('mec.loc', 'ecr', null); s.sc.ii = [11, 11, 11]; if (!s.m.swp2.stby && !s.m.swp2.on) sim.motor('swp2', 'stby'); sim.fault('sc_swp1cub', 1); sim.run(3); sim.fault('sc_swp1cub', 0); },
+    intro: 'A short circuit cleared by the nearest breaker is a flicker on the bridge and a burnt terminal box below: the plant goes on. What follows is method: the stand-by consumer on, the faulted circuit isolated and locked off, its insulation tested and found nil, the repair raised, and the protection settings looked at again, because the next fault may be somewhere else. The generator breakers\u2019 instantaneous elements must stay above the most any one set can give, and on.',
+    steps: [
+      { text: 'No.2 SW pump running (the stand-by starts by itself; start it if not)', page: 'cooling', once: true, done: (s) => !!s.m.swp2.on },
+      { text: 'No.1 SW pump: stopped, isolated and locked off', page: 'eltest', once: true, done: (s) => !s.m.swp1.on && !!s.m.swp1.iso },
+      { text: 'Insulation test of the No.1 SW pump circuit: it reads nil (the box is burnt)', page: 'eltest', once: true, done: (s) => !!(s.ins.tested && s.ins.tested.swp1 && s.ins.tested.swp1.r < 0.01) },
+      { text: 'Terminal box renewal raised from the short-circuit page (job)', page: 'shortcircuit', once: true, done: (s) => s.mt.jobs.some((j) => j.id === 'scbox') || s.mt.hist.some((r) => r.id === 'scbox' && r.res === 'done') },
+      { text: 'Generator breaker settings reviewed: every case on the short-circuit page selective', page: 'shortcircuit', once: true, done: (s) => allSelective(s) },
+      { text: 'No blackout', page: 'msb', keep: true, done: (s) => s.el.boCount === 0 },
+    ],
+  },
+  {
+    id: 'blrunburnt', ic: 'inport', title: 'Unburnt fuel in the boiler furnace: no light-up until the valve is tight, the furnace clean and purged',
+    situation: 'In port, the boiler standing in AUTO; a passing fuel valve has left oil in the cooling furnace and the vapour alarm is up.',
+    prepare: (sim) => { const s = sim.s; s.mt.rate = 20; sim.set('mec.loc', 'ecr', null); const b = s.stm.brn, x = s.bm; b.sw = 1; b.auto = 1; b.state = 'off'; b.trip = ''; b.load = 0; s.m.bfd.cmd = 0; s.m.bfp.cmd = 0; s.stm.p = 7.3; s.stm.pHdr = 7.3; Object.assign(x, { oil: 1.0, vap: 3 * BM.lel * BM.V / 1000, tRef: 560, n: 0, puffs: 0, fails: 0, start: 0, events: [], needPurge: 0, emergency: 0, postMan: 0, lastPurge: 5, lelAtTrial: 0 }); x.lel = (x.vap * 1000) / BM.V / BM.lel; sim.fault('bms_valve_leak', 1); },
+    intro: 'The pre-purge of 46 CFR 62.35-20 - five air changes before the igniter - makes the spark safe when the furnace holds nothing but air. Oil lying on a warm refractory goes on evaporating through the purge and into the trial: the spark finds an explosive mixture and the casing goes. So the vapour alarm is a stop: the burner off and out of AUTO before the cut-in starts it, the leak stopped, the furnace cleaned, a purge by hand, and only then the start.',
+    steps: [
+      { text: 'Burner OFF and AUTO off: the sequence must not start by itself at the cut-in pressure', page: 'burner', once: true, done: (s) => !s.stm.brn.sw && !s.stm.brn.auto },
+      { text: 'Fuel valve overhauled (job): the leak stopped', page: 'burner', once: true, done: (s) => !s.f.bms_valve_leak },
+      { text: 'Furnace cleaned (job, the furnace cooled): the oil gone', page: 'burner', once: true, done: (s) => s.mt.hist.some((r) => r.id === 'bmsclean' && r.res === 'done') },
+      { text: 'PURGE BY HAND: five air changes, the vapour below a tenth of the limit', page: 'burner', once: true, done: (s) => s.bm.lel < 0.1 && s.bm.changes >= 4.5 && !s.bm.postMan },
+      { text: 'BURNER ON: pre-purge, igniter proven, trial, flame', page: 'burner', once: true, done: (s) => s.stm.brn.state === 'fire' },
+      { text: 'No puff or explosion', page: 'burner', keep: true, done: (s) => s.bm.n === 0 },
+    ],
+  },
+  {
+    id: 'heavyweatherprep', ic: 'sea', title: 'Heavy weather coming: the engine room prepared and the bridge advised',
+    situation: 'Full away; the bridge reports a gale and a long swell building on the beam within the hour.',
+    prepare: (sim) => { const s = sim.s; s.mt.rate = 10; sim.set('mec.loc', 'ecr', null); s.lo.charge = Math.min(s.lo.charge, 11); if (s.dga) for (const g of s.dga.g) g.sump = Math.min(g.sump, 0.55); seakeepingAction(s, 'sea', { hs: 4.5, tw: 16, from: (s.ship.heading + 90) % 360 }); sim.set('env.weather', 0.7, null); },
+    intro: 'What the roll does below is simple: the oil in a sump runs to the low side and the suction at the centre draws air; the boiler\u2019s level reading swings; the low sea chest draws air in the troughs; the propeller comes out in a head or quartering sea and the engine races. The preparations are the remedies in advance, and the engineer\u2019s advice to the bridge - a course away from the swell when the encounter period meets the roll period - is part of the watch.',
+    steps: [
+      { text: 'ME LO sump: filling valve open until the level is well above the alarm', page: 'seakeeping', once: true, done: (s) => !!s.v.loFill },
+      { text: 'Generator sumps topped up above 65 %', page: 'dgaux', once: true, done: (s) => !s.dga || s.dga.g.every((g) => g.sump > 0.65) },
+      { text: 'High sea chest in service, the low chest shut', page: 'cooling', once: true, done: (s) => s.v.swHigh > 0.5 && s.v.swLow < 0.5 },
+      { text: 'Boiler level normal (40 to 60 %) with the roll coming', page: 'steam', once: true, done: (s) => s.stm.level > 40 && s.stm.level < 60 },
+      { text: 'When the roll resonates: ADVISE THE BRIDGE', page: 'seakeeping', once: true, done: (s) => s.sk.advised > 0 },
+      { text: 'No ME slow-down from the LO pressure', page: 'seakeeping', keep: true, done: (s) => !(s.mec.sld && /LO inlet/.test(s.mec.sldReason)) },
+    ],
+  },
+  {
+    id: 'bessservice', ic: 'standby', title: 'The battery into peak-shaving service before the manoeuvre: the checks, the converter, the mode, a thruster start shaved',
+    situation: 'Stand-by for departure; the battery on stand-by, charged; the bow thruster will be wanted.',
+    prepare: (sim) => { const s = sim.s; s.mt.rate = 10; sim.set('mec.loc', 'ecr', null); Object.assign(s.bs, { cb: 0, mode: 'standby', soc: 0.7, trip: '', esd: 0, vent: 1 }); },
+    intro: 'The battery takes the peaks the sets would otherwise be started for: the thruster\u2019s surge comes from the pack and goes back in the quiet. Before it goes on the board the checks are those of any energy store: charged inside its window, cool, its cooling and the space\u2019s ventilation running, the management healthy. Then the converter closes, the mode is chosen, and a thruster start shows what it does.',
+    steps: [
+      { text: 'Checks: state of charge above 40 %, warmest module below 40 \u00b0C, cooling unit and ventilation running, no trip', page: 'bess', once: true, done: (s) => s.bs.soc > 0.4 && Math.max(...s.bs.tMod) < 40 && !s.f.bs_cool && !!s.bs.vent && !s.bs.trip },
+      { text: 'CLOSE: the converter on the board', page: 'bess', once: true, done: (s) => !!s.bs.cb },
+      { text: 'PEAK SHAVING mode', page: 'bess', once: true, done: (s) => s.bs.mode === 'peak' && !!s.bs.cb },
+      { text: 'Thruster pitch pump and thruster started, pitch ordered: the peak comes from the battery, no third set started', page: 'thruster', once: true, done: (s) => s.m.bt.on && Math.abs(s.bt.cmd) > 0.5 && s.bs.p > 100 },
+      { text: 'Thruster off: the battery charges back in the quiet', page: 'bess', once: true, done: (s) => !s.m.bt.on && s.bs.p < -50 },
+      { text: 'No third set started for the manoeuvre', page: 'msb', keep: true, done: (s) => s.el.gen.filter((g) => g.cb).length <= 2 },
+    ],
+  },
+  {
+    id: 'vibround', ic: 'sea', title: 'The vibration round: the handheld meter on the twelve machines, the zones, the spectrum, the record',
+    situation: 'At sea; the planned vibration round is due; every monitored machine sound.',
+    prepare: (sim) => { const s = sim.s; s.mt.rate = 10; sim.set('mec.loc', 'ecr', null); if (s.vm) { s.vm.scale = 10; s.vm.roundH = s.vm.hours - 700; s.vm.rounds = 0; s.vm.roundsDone = 0; s.vm.measured = 0; s.vm.roundOpen = 0; s.vm.measuredIds = {}; for (const k in s.vm.m) { s.vm.m[k].last = -1; s.vm.m[k].hist = []; } } },
+    intro: 'Condition monitoring by vibration: the overall velocity on the bearing housings against the evaluation zones, the spectrum that names the defect, and the trend from round to round that tells how fast it grows. The round measures every monitored machine at the drive end; a stand-by machine is run for the reading and stopped again.',
+    steps: [
+      { text: 'The running machines measured at the drive end: No.1 SW pump, No.1 LT pump, No.1 LO pump, No.1 and No.2 ER fans', page: 'vibration', once: true, done: (s) => ['swp1', 'ltp1', 'lop1', 'erf1', 'erf2'].every((k) => s.vm.m[k].last >= 0) },
+      { text: 'No.2 SW pump started for its reading, measured, and stopped again (the stand-by selection kept)', page: 'vibration', once: true, done: (s) => s.vm.m.swp2.last >= 0 && !s.m.swp2.on },
+      { text: 'The other stand-by machines likewise: No.2 LT pump, No.2 LO pump, the ballast pumps, the jacket water pump, the fire pump', page: 'vibration', once: true, done: (s) => ['ltp2', 'lop2', 'bap1', 'bap2', 'jwp1', 'firep'].every((k) => s.vm.m[k].last >= 0) },
+      { text: 'The round complete: twelve readings in the record, every zone A or B', page: 'vibration', once: true, done: (s) => s.vm.rounds >= 1 },
+      { text: 'The spectrum of the worst machine read: nothing in particular - a sound machine', page: 'vibration', once: true, done: (s) => !!s.vm.spectrum },
+      { text: 'ROUND DONE: the record signed off', page: 'vibration', once: true, done: (s) => s.mt.hist.some((r) => r.id === 'vbround' && r.res === 'done') },
+    ],
+  },
+  {
+    id: 'fochangeover', ic: 'sea', title: 'The change-over HFO to MDO before the emission control area: the power reduced, the valve in steps, 2 \u00b0C/min at the fuel pumps, the heaters off, the cooler',
+    situation: 'At sea on heavy fuel; the emission control area in two hours; the generators already on MDO.',
+    prepare: (sim) => { const s = sim.s; s.mt.rate = 10; sim.set('mec.loc', 'ecr', null); sim.set('fo.sel', 0, null); sim.set('fo.dgSel', 0, null); if (s.fq) { s.fq.shock = 0; s.fq.shockMax = 0; s.fq.nStick = 0; } },
+    intro: 'The fuel at the pumps is heavy oil at 130 \u00b0C or more; the distillate comes at 40. The engine makers limit the rate of temperature change at the fuel pumps - 2 \u00b0C/min is the usual figure - so the change takes an hour, not a minute: the power reduced so the loop turns over slowly, the three-way valve moved in steps, the tracing and heaters allowed to fall under the viscosity controller, the cooler brought in as the loop cools, the venting box watched for gas (JIG Section 3).',
+    steps: [
+      { text: 'Power reduced: telegraph HALF AHEAD (30\u201370 % MCR for the change-over)', page: 'ecr', once: true, done: (s) => s.me.load < 70 && s.me.load > 20 },
+      { text: 'Trace heating of the fuel lines off', page: 'fuelq', once: true, done: (s) => !s.v.stmTrace },
+      { text: 'Valve to 25 % MDO; the gradient at the engine held below 2 \u00b0C/min', page: 'fuelq', once: true, done: (s) => s.fo.sel >= 0.25 && s.fo.sel < 0.5 },
+      { text: 'Gradient kept below 2 \u00b0C/min throughout (no shock event)', page: 'fuelq', keep: true, done: (s) => s.fq.nStick === 0 },
+      { text: 'Valve to 50 % once the loop has settled (gradient below 1 \u00b0C/min)', page: 'fuelq', once: true, done: (s) => s.fo.sel >= 0.5 && s.fo.sel < 0.75 },
+      { text: 'Valve to 75 %', page: 'fuelq', once: true, done: (s) => s.fo.sel >= 0.75 && s.fo.sel < 1 },
+      { text: 'Fuel cooler in as the loop falls below 90 \u00b0C', page: 'fuelq', once: true, done: (s) => !!s.fo.sys.cool && s.fo.eng.temp < 90 },
+      { text: 'Valve to 100 % MDO; the loop below 60 \u00b0C, viscosity in range, no gas alarm', page: 'fuelq', once: true, done: (s) => s.fo.sel >= 0.99 && s.fo.eng.temp < 60 && !(s.al.st['FO-MIX-GAS'] && s.al.st['FO-MIX-GAS'].a) },
+      { text: 'Power restored: NAV. FULL', page: 'ecr', once: true, done: (s) => s.me.load > 70 && s.fo.sel >= 0.99 },
+    ],
+  },
+  {
+    id: 'egclanding', ic: 'inport', title: 'In port after a closed-loop passage: the scrubber secured, the residue landed and logged, the treatment filter changed, the recorder checked',
+    situation: 'In port; the scrubber by-passed; the residue tank with the passage\u2019s residue; the treatment unit\u2019s filter due.',
+    prepare: (sim) => { const s = sim.s; s.mt.rate = 10; sim.set('mec.loc', 'ecr', null); sim.set('egc.damper', 0, null); sim.set('egc.mode', 'closed', null); if (s.ew) { s.ew.residue = 3.2; s.ew.landed = 0; s.ew.log = []; s.ew.botu.on = 0; s.ew.recOn = 1; } sim.fault('ew_botu', 1); },
+    intro: 'The guidelines keep the wash water residue out of the sea and out of the incinerator: it goes ashore to a reception facility and the log records the date, time, place and quantity. The port stay is also the time for the treatment unit\u2019s filter and for checking that the recorder has its data (eighteen months).',
+    steps: [
+      { text: 'Scrubber by-passed and the wash water pumps stopped', page: 'emis', once: true, done: (s) => !s.egc.damper && !s.m.scrp1.on && !s.m.scrp2.on },
+      { text: 'LAND RESIDUE: the residue tank emptied to the reception facility, the log entry made', page: 'egcwash', once: true, done: (s) => s.ew.residue < 0.05 && s.ew.landed > 3 && s.ew.log.some((e) => /ashore/.test(e.text)) },
+      { text: 'Treatment unit filter changed (job)', page: 'egcwash', once: true, done: (s) => !s.f.ew_botu },
+      { text: 'Recorder running, no data gap', page: 'egcwash', keep: true, done: (s) => !!s.ew.recOn && s.ew.gap === 0 },
+      { text: 'LOG: DATA SECURED - the passage\u2019s records kept (18 months) noted in the EGC log', page: 'egcwash', once: true, done: (s) => s.ew.log.some((e) => /secured/.test(e.text)) },
+      { text: 'Scrubber mode set back to OPEN LOOP for the sea passage, the port\u2019s prohibition ending at the limits', page: 'egcwash', once: true, done: (s) => s.egc.mode === 'open' },
+    ],
+  },
+  {
+    id: 'odmestart', ic: 'sea', title: 'Starting the oil discharge monitor for a slop discharge: the sequence, the oil type, the interlock, the overboard valve, the record, the stop and the book',
+    situation: 'At sea on the ballast passage, more than 50 miles off, en route; the slop tank settled; the monitor off.',
+    prepare: (sim) => { const s = sim.s; s.mt.rate = 10; sim.set('mec.loc', 'ecr', null); if (s.od) { Object.assign(s.od, { mode: 'off', seq: 0, ovb: 0, alarm: '', fail: '', stopped: 0, override: 0, total: 0, dischargedW: 0, illegal: 0, distLand: 120, special: 0, rec: [], orb: [], events: [] }); s.od.pump.on = 0; s.od.tank = { vW: 520, vO: 48, tSettle: 6 * 3600 }; } },
+    intro: 'The monitor computes litres of oil per nautical mile from the oil content, the flow and the speed, keeps the total for the voyage and records everything with the time and the position. Nothing goes overboard until it is fully operational - that is the starting interlock - and anything it dislikes stops the discharge by itself (MEPC.108(49), paraphrased).',
+    steps: [
+      { text: 'Oil type set to the cargo carried (CRUDE)', page: 'odme', once: true, done: (s) => s.od.oilType === 'crude' },
+      { text: 'SYSTEM START: the flushing and the zero check run to "operational"', page: 'odme', once: true, done: (s) => s.od.mode === 'on' },
+      { text: 'Decanting pump started at 100 m\u00b3/h (recirculating until the valve opens)', page: 'odme', once: true, done: (s) => s.od.pump.on && s.od.pump.q === 100 },
+      { text: 'OVERBOARD OPEN through the interlock: discharging, the rate well below 30 l/nm', page: 'odme', once: true, done: (s) => !!s.od.discharging && s.od.rate < 5 },
+      { text: 'RECORD NOW: a record on command (start, stop and every ten minutes are automatic)', page: 'odme', once: true, done: (s) => s.od.rec.some((r) => r.why === 'manual') },
+      { text: 'After ten minutes: OVERBOARD CLOSE, then the pump stopped', page: 'odme', once: true, done: (s) => !s.od.ovb && !s.od.pump.on && s.od.dischargedW > 10 },
+      { text: 'OIL RECORD BOOK ENTRY with the quantities, the position and the time', page: 'odme', once: true, done: (s) => s.od.orb.length > 0 },
+    ],
+  },
+  {
+    id: 'bweplan', ic: 'sea', title: 'Planning a ballast exchange on the loading computer: the conditions, the what-if of each step, the method, the flow-through of a wing tank, the record',
+    situation: 'On the ballast passage in open water; the tanks full of port water; the exchange to be planned and the first tank started by the flow-through method.',
+    prepare: (sim) => { const s = sim.s; s.mt.rate = 10; sim.set('mec.loc', 'ecr', null); s.bal.cargo = 0; for (const k in s.chy.v) s.chy.v[k] = 0; for (const t of BAL.tanks) { s.bal.t[t.id] = t.id === 'apt' ? 700 : t.cap; s.bal.ex[t.id] = 0; } if (s.str) { Object.assign(s.str.bwe, { distLand: 260, depth: 2400, method: 'sequential', log: [], events: [], active: 0 }); for (const t of BAL.tanks) s.str.bwe.thru[t.id] = 0; } s.env.hs = 1.0; s.env.tw = 6; },
+    intro: 'The guidelines ask for each step of an exchange to be checked against the loading manual\u2019s shear forces and bending moments, the stability with free surface, the draughts and the weather before it is started, and for the records to be kept. The loading computer does the arithmetic; the plan is the engineer\u2019s.',
+    steps: [
+      { text: 'Conditions read: more than 200 nm from land, more than 200 m of water, the sea suitable (the lamp green)', page: 'strength', once: true, done: (s) => !!s.str.bwe.condOk },
+      { text: 'What-if: No.1 pair EMPTY - within the permissible values', page: 'strength', once: true, done: (s) => !!s.str.whatif && /w1p/.test(s.str.whatif.id) && /w1s/.test(s.str.whatif.id) && s.str.whatif.level === 0 },
+      { text: 'What-if: No.1 and No.2 pairs EMPTY together - read how close to the limit it comes', page: 'strength', once: true, done: (s) => !!s.str.whatif && /w2p/.test(s.str.whatif.id) && /w1p/.test(s.str.whatif.id) && s.str.whatif.level === 0 },
+      { text: 'Method set to FLOW-THROUGH for the wing tanks', page: 'strength', once: true, done: (s) => s.str.bwe.method === 'flow' },
+      { text: 'No.1 (P) kept full while pumping in: sea and discharge valves, the treatment by-pass, bal_w1p, both pumps - the overflow out of the air pipe, the volumes counting', page: 'ballast', once: true, done: (s) => s.str.bwe.thru.w1p > 0.05 },
+      { text: 'RECORD BOOK ENTRY for the plan and the first tank', page: 'strength', once: true, done: (s) => s.str.bwe.log.length > 0 },
+    ],
+  },
+  {
+    id: 'cowchecks', ic: 'inport', title: 'The checks before crude oil washing a tank: the source, the heater, the rotation, the blanks, the oxygen at two points and the pressure, the stripping, the start and the record',
+    situation: 'Discharging in port with the inert gas generator on the deck main; COT 2P empty; COT 2S the source.',
+    prepare: (sim) => { const s = sim.s; s.mt.rate = 10; sim.set('mec.loc', 'ecr', null); for (const id of ['igsw', 'igb1', 'igb2', 'igfp']) sim.motor(id, 'start'); sim.run(15); sim.set('igg.cmd', 'start', null); for (let t = 0; t < 400 && !(s.igg.state === 'run' && s.igg.o2 <= 5); t += 2) sim.run(2); sim.set('igg.capSet', 0.9, null); sim.valve('igDeck', 1);
+      s.chy.v['2p'] = 250; s.chy.v['2s'] = 8500; s.bal.cargo = Object.values(s.chy.v).reduce((a, v) => a + v, 0) / CAP; sim.valve('chCool', 1); sim.valve('stmCargo', 1); if (!s.m.chp1.on) sim.motor('chp1', 'start'); if (!s.m.chp2.on) sim.motor('chp2', 'start'); sim.run(5); if (s.chy.sel) s.chy.sel['2p'] = 0; sim.set('env.cargoRate', 1200, null);
+      if (s.od) { s.od.tank.vW = 0; s.od.tank.vO = 60; } if (s.cw) { s.cw.source = '2s'; s.cw.pump.on = 0; s.cw.strip.on = 0; s.cw.blanks = 0; s.cw.log = []; s.cw.events = []; for (const k in s.cw.tanks) Object.assign(s.cw.tanks[k], { top: 0, bottom: 0, pool: 0, rotOk: 0, dips: null, washing: 0, stage: 'top', n: 2, cycles: 0, washes: 0, rinse: 0 }); } },
+    intro: 'Crude oil washing uses the cargo itself as the washing medium inside an inerted tank; the rules (33 CFR 157, paraphrased) make the start conditional: the source lowered a metre, the steam heater isolated, the machines\u2019 rotation verified, the hydrant blanks fitted, the oxygen 8 % or less at a metre below deck and at the centre with a positive pressure, the stripping ready at 1.25 times the bottom machines\u2019 rate - and the record kept.',
+    steps: [
+      { text: 'Cargo steam heating isolated (the cargo steam valve shut) - the heater isolation of 157.155(a)(3)', page: 'chyd', once: true, done: (s) => !s.v.stmCargo },
+      { text: 'ROTATION CHECK of the two machines of COT 2P', page: 'cow', once: true, done: (s) => !!s.cw.tanks['2p'].rotOk },
+      { text: 'BLANKS FITTED on the unused hydrant valves', page: 'cow', once: true, done: (s) => !!s.cw.blanks },
+      { text: 'O2 CHECK with the portable instrument against the analyser; both points 8 % or less', page: 'cow', once: true, done: (s) => !!s.cw.o2Checked && s.cw.o2Deck <= 8 },
+      { text: 'Stripping ON, the washing pump ON at 10 bar from the source 2S (lowered a metre)', page: 'cow', once: true, done: (s) => !!s.cw.strip.on && !!s.cw.pump.on && s.cw.source === '2s' },
+      { text: 'START WASH on COT 2P: the top programme with two machines, the supply near 10 bar', page: 'cow', once: true, done: (s) => s.cw.tanks['2p'].washing === 1 && s.cw.pump.p > 8 },
+      { text: 'MANUAL RECORD: the supply pressure and flow, the machines, the stripping, the oxygen, the pressure and the trim', page: 'cow', once: true, done: (s) => s.cw.log.length > 0 },
+    ],
+  },
+  {
+    id: 'purgegasfree', ic: 'inport', title: 'Purging a washed tank with inert gas and gas-freeing it: the outlet by the purge pipe, the tankscope at three levels to 2 %, the tank isolated from the main, the fans, the oxygen meter and the explosimeter',
+    situation: 'In port after the discharge, the generator on the deck main, COT 2P crude oil washed and rinsed, still holding 18 % hydrocarbon by volume under inert gas.',
+    prepare: (sim) => { const s = sim.s; s.mt.rate = 10; sim.set('mec.loc', 'ecr', null); for (const id of ['igsw', 'igb1', 'igb2', 'igfp']) sim.motor(id, 'start'); sim.run(15); sim.set('igg.cmd', 'start', null); for (let t = 0; t < 400 && !(s.igg.state === 'run' && s.igg.o2 <= 5); t += 2) sim.run(2); sim.set('igg.capSet', 1.0, null); sim.valve('igDeck', 1);
+      for (const k in s.chy.v) s.chy.v[k] = 250; s.bal.cargo = 0.025; sim.set('env.cargoRate', 0, null); if (s.cw) { s.cw.tanks['2p'].rob = 3; s.cw.tanks['2p'].rinse = 60; s.cw.tanks['2p'].top = 1; s.cw.tanks['2p'].bottom = 1; }
+      if (s.ta) { for (const k in s.ta.tanks) { const x = s.ta.tanks[k]; Object.assign(x.a, { o2: 3.2, co2: 12, hc: 18 }); Object.assign(x.b, x.a); x.va = 1; x.igv = 1; x.out = 'closed'; x.purge = 1; x.fans = 0; x.port = 0; x.log = []; x.fanEarly = 0; x.mainAir = 0; x.tFlam = 0; x.nScope = 0; x.nExplo = 0; x.nO2 = 0; }
+        const z = s.ta.tanks['2p']; z.inv = 12; s.ta.sel = '2p'; s.ta.badExplo = 0; s.ta.events = []; }
+      sim.run(5); },
+    intro: 'A tank is gas-freed in two stages so that its atmosphere never passes through the flammable range: first the hydrocarbon vapour is purged with inert gas - in at the top, out through the purge pipe at the bottom so that the gas is displaced rather than mixed - until the tankscope shows less than 2 % by volume at every level, the bottom last; only then is the tank isolated from the main and the fans put on, and the oxygen meter and the explosimeter take over. The FSS Code asks the system to purge so that the gas-freeing never creates a flammable atmosphere (chapter 15, 2.2.1.2.3).',
+    steps: [
+      { text: 'COT 2P selected; OUTLET: PURGE PIPE and PURGE OPENING 75 % with the IG VALVE open - the purge begins by displacement', page: 'tankatm', once: true, done: (s) => s.ta.sel === '2p' && s.ta.tanks['2p'].out === 'purge' && s.ta.tanks['2p'].igv && s.ta.tanks['2p'].q > 1500 },
+      { text: 'The main\u2019s pressure watched: above 1 kPa (100 mm water gauge) with the generator\u2019s capacity raised if needed', page: 'tankatm', keep: true, done: (s) => s.igg.pDeck > 1 },
+      { text: 'TANKSCOPE read at the TOP, MIDDLE and BOTTOM while purging (the diagram shows the three dots moving down the left side)', page: 'tankatm', once: true, done: (s) => { const L = s.ta.tanks['2p'].log.filter((e) => e.inst === 'scope'); return ['top', 'middle', 'bottom'].every((l) => L.some((e) => e.level === l)); } },
+      { text: 'Purge continued until the tankscope shows below 2 % by volume at all three levels, the bottom included (about three hours at full flow - use the time acceleration)', page: 'tankatm', once: true, done: (s) => purged(s, '2p') },
+      { text: 'IG VALVE SHUT: the tank isolated from the inert gas main before any air enters it', page: 'tankatm', once: true, done: (s) => !s.ta.tanks['2p'].igv && purged(s, '2p') },
+      { text: 'FANS 2 with the outlet still on the purge pipe: the air displaces the inert gas downwards; the dilution line on the diagram passes under the envelope', page: 'tankatm', once: true, done: (s) => s.ta.tanks['2p'].fans === 2 && !s.ta.tanks['2p'].igv },
+      { text: 'O2 METER and EXPLOSIMETER read at the three levels once the oxygen is above 11 % (the explosimeter reads low without oxygen)', page: 'tankatm', once: true, done: (s) => { const L = s.ta.tanks['2p'].log; return L.some((e) => e.inst === 'o2') && L.some((e) => e.inst === 'explo') && sample(s, '2p', 2).o2 > 11; } },
+    ],
+  },
+  {
+    id: 'fdhotwork', ic: 'sea', title: 'Disconnecting the workshop detectors for hot work and testing a detector: the timed disconnection, the fire patrol, the test in TEST mode, the restoration',
+    situation: 'At sea, the fitter about to weld in the workshop for an hour; the fire detection panel in normal surveillance.',
+    prepare: (sim) => { const s = sim.s; s.mt.rate = 10; sim.set('mec.loc', 'ecr', null); if (s.fd) { for (const k in s.fd.det) { const q = s.fd.det[k]; q.st = 0; q.iso = 0; q.test = 0; } s.fd.panel.testMode = 0; s.fd.sec.S2.patrol = 0; s.fd.sel = 'S2-05'; } sim.run(5); },
+    intro: 'The FSS Code lets particular spaces be disconnected from the fire detection system for an operation such as hot work, on three conditions (chapter 9, 2.1.1): the disconnection restores itself after a set time, the space is manned or patrolled meanwhile, and every other detector stays in service. The same visit is the occasion to test a detector the way the Code wants it tested - with test smoke or heat, restored without renewing anything (2.3.1.6), the panel in TEST mode so that the alarm is shown and not sounded throughout.',
+    steps: [
+      { text: 'S2-05 (workshop smoke) selected and DISCONNECTED for 1 h', page: 'firedet', once: true, done: (s) => s.fd.det['S2-05'].iso === 1 && s.fd.det['S2-05'].isoMax === 3600 },
+      { text: 'S2-06 (workshop heat) selected and DISCONNECTED for 1 h', page: 'firedet', once: true, done: (s) => s.fd.det['S2-06'].iso === 1 },
+      { text: 'FIRE PATROL posted on section S2 (the space manned or patrolled while its detectors are out, 2.1.1)', page: 'firedet', once: true, done: (s) => s.fd.sec.S2.patrol === 1 },
+      { text: 'Panel in TEST MODE for the detector test on the round', page: 'firedet', once: true, done: (s) => s.fd.panel.testMode === 1 },
+      { text: 'S2-07 (engine casing smoke) selected and TEST DETECTOR: it responds and restores itself', page: 'firedet', once: true, done: (s) => s.fd.log.some((e) => /S2-07 .*tested/.test(e.text)) },
+      { text: 'TEST MODE off again - the panel back in normal surveillance (the other sections never left it)', page: 'firedet', once: true, done: (s) => s.fd.panel.testMode === 0 && s.fd.log.some((e) => /S2-07 .*tested/.test(e.text)) },
+      { text: 'After the hot work: the workshop detectors RESTORED by hand (the timer would do it at the hour) and the patrol withdrawn', page: 'firedet', once: true, done: (s) => !s.fd.det['S2-05'].iso && !s.fd.det['S2-06'].iso && s.fd.nIso >= 2 },
+    ],
+  },
+  {
+    id: 'runin', ic: 'sea', title: 'Running in a cylinder unit after the piston overhaul: the feed setting, the load programme over a day, the drain oil samples, the load raised with the programme, the feed back to normal',
+    situation: 'At sea at 76 % load; unit 4 was overhauled with new rings in port and its running-in has not been started: the engine is loaded above the programme.',
+    prepare: (sim) => { const s = sim.s; sim.set('mec.loc', 'ecr', null); if (s.cc) { s.cc.scale = 50; s.cc.log = []; s.cc.samples = 0; const u = s.cc.u[3]; u.ring = 1; u.dep = 0; u.runIn = 0; u.runInViol = 0; u.scuffed = 0; u.lastOh = s.mt.h.me; } s.lo.ri = 100; sim.run(5); },
+    intro: 'New rings and a freshly calibrated liner must bed in before they carry full load: for about a day the load is held to a programme that rises from a quarter to full, with the cylinder oil feed raised so that the film survives the higher contact; a unit loaded above the programme wears several times faster and scuffs within hours. The hours scale of the page lets the day pass in the session; the drain oil samples show the iron settling as the surfaces bed in.',
+    steps: [
+      { text: 'Cylinder oil feed running-in setting at 125 % (page Systems 1, running-in setting)', page: 'cylcond', once: true, done: (s) => s.lo.ri >= 125 },
+      { text: 'Load brought down to the programme: engine load at or below what the running-in allows (a quarter at the start - telegraph SLOW)', page: 'cylcond', once: true, done: (s) => (s.me.load || 0) / 100 <= runInLoadMax(s.cc.u[3].runIn) + 0.05 },
+      { text: 'Hours scale \u00d750 so that the day passes; a quarter of the programme done', page: 'cylcond', once: true, done: (s) => s.cc.scale >= 10 && s.cc.u[3].runIn >= 0.25 },
+      { text: 'DRAIN OIL SAMPLES drawn during the running-in (the iron of unit 4 compared with the others)', page: 'cylcond', once: true, done: (s) => s.cc.samples >= 1 && s.cc.u[3].runIn >= 0.25 },
+      { text: 'Load raised with the programme: above half load once the programme allows it', page: 'cylcond', once: true, done: (s) => s.cc.u[3].runIn >= 0.6 && (s.me.load || 0) >= 50 },
+      { text: 'Running-in complete and the feed setting back to 100 %', page: 'cylcond', once: true, done: (s) => s.cc.u[3].runIn >= 1 && s.lo.ri <= 100 },
+      { text: 'Hours scale back to \u00d71 for the rest of the watch', page: 'cylcond', once: true, done: (s) => s.cc.u[3].runIn >= 1 && s.cc.scale === 1 },
+    ],
+  },
+  {
+    id: 'eploverride', ic: 'sea', title: 'Releasing the engine power limit for the safety of the ship and reinstating it: by whom, the PIN, the reason, the record, the reset, the notification, the confirmation',
+    situation: 'At sea on the limited power in a rising gale; the master has decided that the ship needs the power reserve.',
+    prepare: (sim) => { const s = sim.s; sim.set('mec.loc', 'ecr', null); sim.set('env.hs', 5.5, null); if (s.ep) Object.assign(s.ep, { active: 1, override: 0, overrideT: 0, reserveUsed: 0, reserveMax: 0, rec: [], log: [], events: [], notified: 1, pendingNotify: 0, confirmed: 1, nOverride: 0, recorded: 0 }); sim.run(5); },
+    intro: 'The engine power limitation that keeps the ship at her EEXI power may be released only by the master or the officer in charge of the navigational watch, and only for the safety of the ship or saving life at sea (MEPC.335(76), 1.3 and 3.1). The system records the unlimited running; the crew records the use on the manual\u2019s record page with the position, the time, the reason and the weather (3.2), reinstates the limit as soon as the risk is past (3.5), notifies the Administration or RO and the port without delay (3.4) and has the reactivation confirmed (3.5).',
+    steps: [
+      { text: 'BY: MASTER, REASON: adverse weather, the PIN entered (from the onboard management manual)', page: 'epl', once: true, done: (s) => s.ep.override === 1 || s.ep.nOverride >= 1 },
+      { text: 'RELEASE THE LIMIT: the unlimited mode indicated, the fuel index cap freed within 15 s, the engine up to the service power', page: 'epl', once: true, done: (s) => s.ep.override === 1 && s.ep.limIdx >= 99 },
+      { text: 'The record page completed and signed (RECORD PAGE SIGNED): position, time, reason, Beaufort and wave height', page: 'epl', once: true, done: (s) => s.ep.recorded === 1 },
+      { text: 'The reserve used only while needed; the limit RESET as soon as the sea goes down (set the wave height to 2 m on the Heavy weather page to end the gale)', page: 'epl', once: true, done: (s) => s.ep.override === 0 && s.ep.nOverride >= 1 && (s.env.hs || 0) < 3 },
+      { text: 'NOTIFY ADMIN. AND PORT without delay (3.4)', page: 'epl', once: true, done: (s) => s.ep.notified === 1 && s.ep.nOverride >= 1 && s.ep.override === 0 },
+      { text: 'RO CONFIRMATION of the reactivation with the engine power log (3.5)', page: 'epl', once: true, done: (s) => s.ep.confirmed === 1 && s.ep.nOverride >= 1 },
+    ],
+  },
+  {
+    id: 'hvconnect', ic: 'inport', title: 'Connecting to shore power: the cable with the earthing switch closed, the bond, the earthing switch opened, the pilot loop proven, the energising, the HV breaker, the synchronised transfer, the log',
+    situation: 'Alongside on one generator with the shore cable on the quay; the berth supplies 6.6 kV at 60 Hz.',
+    prepare: (sim) => { const s = sim.s; sim.set('mec.loc', 'ecr', null); if (s.hv) Object.assign(s.hv, { cable: 0, earth: 1, pilot: 0, bond: 0, req: 0, live: 0, hvcb: 0, parallel: 0, mode: 'ship', trip: '', estop: 0, events: [], log: [] }); sim.run(5); },
+    intro: 'A high-voltage shore connection is made in a fixed order that keeps the cable dead until everything that protects the people handling it is proven: the plug goes in with the earthing switch closed, the equipotential bond is made, the earthing switch is opened, the pilot loop through the plug and the emergency stops is tested, and only then is the shore asked to energise; the HV breaker puts the transformer on the main switchboard, and the board is synchronised with the shore so that the load passes over without a break before the generator is opened.',
+    steps: [
+      { text: 'CABLE plugged in and locked with the earthing switch closed', page: 'hvsc', once: true, done: (s) => s.hv.cable === 1 },
+      { text: 'BOND: the equipotential bonding conductor connected', page: 'hvsc', once: true, done: (s) => s.hv.bond === 1 },
+      { text: 'EARTHING SWITCH opened (the cable no longer earthed)', page: 'hvsc', once: true, done: (s) => s.hv.earth === 0 && s.hv.cable === 1 },
+      { text: 'PILOT TEST: the loop through the plug and the emergency stops proven', page: 'hvsc', once: true, done: (s) => s.hv.pilot === 1 },
+      { text: 'REQUEST ENERGISING: the shore closes after 20 s - the cable live, no access to the cable compartment', page: 'hvsc', once: true, done: (s) => s.hv.live === 1 },
+      { text: 'HV BREAKER closed: the transformer energised, 440 V available at the main switchboard', page: 'hvsc', once: true, done: (s) => s.hv.hvcb === 1 && s.el.shore.avail === 1 },
+      { text: 'TRANSFER TO THE SHORE: the board in step, the shore breaker closed, the load passed, the generator opened - the ship on shore power', page: 'hvsc', once: true, done: (s) => s.hv.mode === 'shore' && s.el.shore.cb === 1 },
+      { text: 'LOG ENTRY: the connection recorded', page: 'hvsc', once: true, done: (s) => s.hv.log.length >= 1 },
     ],
   },
 ];

@@ -65,7 +65,7 @@ export function owssys(host, ui) {
 
   // ------------------------------------------------------------------ 15 ppm alarm
   m.box(990, 380, 400, 280, '15 PPM ALARM');
-  m.pipe([[1010, 300], [1010, 420]], 'blg', (s) => out(s) && !!s.v.owsSmp, { thin: true }); m.valve(1010, 345, 'owsSmp', { label: '', name: 'Sample valve of the 15 ppm alarm' }); m.text(988, 349, 'Sample', { cls: 'gnum', anchor: 'end' });
+  m.pipe([[1010, 300], [1010, 420]], 'blg', (s) => out(s) && !!s.v.owsSmp, { thin: true }); m.valve(1010, 345, 'owsSmp', { label: '', name: 'Sample valve of the 15 ppm alarm' }); m.text(1026, 349, 'Sample', { cls: 'gnum' });
   m.pipe([[1500, 440], [1390, 440]], 'fw', (s) => !!s.v.owsFlush, { thin: true }); m.valve(1450, 440, 'owsFlush', { label: 'Flushing water', name: 'Flushing water valve of the 15 ppm alarm' });
   m.val(1030, 424, { label: 'Oil content', fn: (s) => b(s).ppm, unit: 'ppm', w: 130, alarm: 'OWS-15' });
   m.dyn(1190, 442, (s) => (o(s).cleanT > 0 ? `CLEANING ${fmt(o(s).cleanT, 0)} s` : o(s).test > 0 ? 'TEST' : s.m.owsp.on ? STATUS[o(s).st] : 'STOPPED'), { cls: 'mid' });

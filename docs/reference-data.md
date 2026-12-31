@@ -52,7 +52,7 @@ screens is about 5 % higher).
 | Scavenge air cooler heat, sensible kW | 206 / 270 (−24 %) | 988 / 1 060 (−7 %) | 1 996 / 2 280 (−12 %) | 2 847 / 3 190 (−11 %) | none stated |
 | Jacket water heat kW | 553 / 580 (−5 %) | 809 / 820 (−1 %) | 1 029 / 1 070 (−4 %) | 1 297 / 1 310 (−1 %) | +10 / −15 % |
 | Lubricating oil heat kW | 288 / 310 (−7 %) | 434 / 440 (−1 %) | 571 / 560 (+2 %) | 661 / 690 (−4 %) | ±10 % |
-| Steam from the exhaust gas boiler kg/h | 558 / 710 (−21 %) | 676 / 930 (−27 %) | 729 / 900 (−19 %) | 1 725 / 2 100 (−18 %) | guidance figure |
+| Steam from the exhaust gas boiler kg/h | 541 / 710 (−24 %) | 661 / 930 (−29 %) | 732 / 900 (−19 %) | 1 726 / 2 100 (−18 %) | guidance figure |
 <!-- /table:iso -->
 
 **Tropical conditions** – air 45 °C, 60 % relative humidity, scavenge air coolant 36 °C
@@ -69,7 +69,7 @@ screens is about 5 % higher).
 | Scavenge air cooler heat, sensible kW | 244 / 280 (−13 %) | 1 004 / 1 030 (−3 %) | 2 038 / 2 190 (−7 %) | 2 845 / 3 080 (−8 %) |
 | Jacket water heat kW | 572 / 590 (−3 %) | 831 / 830 (0 %) | 1 054 / 1 080 (−2 %) | 1 322 / 1 320 (0 %) |
 | Lubricating oil heat kW | 287 / 310 (−7 %) | 429 / 440 (−2 %) | 565 / 560 (+1 %) | 662 / 700 (−5 %) |
-| Condensate from the air cooler t/24 h | 2.9 / 5.2 | 12.5 / 15.4 | 21.1 / 26.7 | 25.4 / 32.6 |
+| Condensate from the air cooler t/24 h | 3.0 / 5.2 | 12.5 / 15.4 | 21.1 / 26.7 | 25.4 / 32.6 |
 | Steam from the exhaust gas boiler kg/h | 787 / 980 (−20 %) | 1 210 / 1 510 (−20 %) | 1 344 / 1 720 (−22 %) | 2 535 / 2 940 (−14 %) |
 <!-- /table:trop -->
 
@@ -89,7 +89,7 @@ were not used to set the model: they are a check of it.
 | Jacket water heat kW | 539 / 570 (−6 %) | 793 / 810 (−2 %) | 1 013 / 1 050 (−4 %) | 1 274 / 1 290 (−1 %) |
 | Lubricating oil heat kW | 288 / 310 (−7 %) | 433 / 430 (+1 %) | 571 / 550 (+4 %) | 660 / 690 (−4 %) |
 | Condensate from the air cooler t/24 h | 0.0 / 0.0 | 0.0 / 0.5 | 0.0 / 1.3 | 0.0 / 1.7 |
-| Steam from the exhaust gas boiler kg/h | 365 / 440 (−17 %) | 372 / 560 (−34 %) | 311 / 400 (−22 %) | 1 245 / 1 540 (−19 %) |
+| Steam from the exhaust gas boiler kg/h | 411 / 440 (−7 %) | 372 / 560 (−34 %) | 226 / 400 (−44 %) | 1 245 / 1 540 (−19 %) |
 <!-- /table:cold -->
 
 First figure: simulator; second: maker. The present figures are printed by `node tools/reference.mjs`;
@@ -255,16 +255,16 @@ Simulator at five loads (`node tools/reference.mjs`; the sets share the load equ
 <!-- table:gen -->
 | Engine load | 25 % | 50 % | 75 % | 85 % | 100 % | Published, full load |
 |---|---|---|---|---|---|---|
-| Electrical output kW | 235 | 471 | 693 | 788 | 948 |  |
-| Fuel consumption g/kWh (simulator / published) | 224.4 / 219.6 (+2.2 %) | 198.5 / 194.5 (+2.1 %) | 192.2 / 188.2 (+2.1 %) | 192.1 / 188.3 (+2 %) | 192.2 / 188.3 (+2.1 %) | tolerance +5 % |
+| Electrical output kW | 235 | 470 | 693 | 788 | 948 |  |
+| Fuel consumption g/kWh (simulator / published) | 224.4 / 219.6 (+2.2 %) | 198.6 / 194.5 (+2.1 %) | 192.3 / 188.2 (+2.2 %) | 192.1 / 188.3 (+2 %) | 192.2 / 188.3 (+2.1 %) | tolerance +5 % |
 | Lubricating oil pressure bar | 4.0 | 3.9 | 3.9 | 3.9 | 3.8 | 3.1 to 4.5 |
 | Lubricating oil at the engine inlet °C | 65 | 65 | 65 | 66 | 66 | 50 to 72 |
 | Cooling water at the engine outlet °C | 80 | 81 | 81 | 81 | 82 | 70 to 85 |
-| Exhaust gas after the cylinders °C | 236 | 293 | 347 | 369 | 406 | 315 to 430 |
-| Exhaust gas after the turbocharger °C | 220 | 250 | 279 | 291 | 310 | 305 to 385 |
-| Charge air pressure bar | 0.51 | 1.12 | 1.75 | 2.01 | 2.44 | 2.2 to 2.7 |
+| Exhaust gas after the cylinders °C | 236 | 292 | 345 | 368 | 406 | 315 to 430 |
+| Exhaust gas after the turbocharger °C | 220 | 250 | 278 | 290 | 310 | 305 to 385 |
+| Charge air pressure bar | 0.51 | 1.11 | 1.74 | 2.00 | 2.44 | 2.2 to 2.7 |
 | Charge air temperature °C | 44 | 47 | 49 | 50 | 52 | 35 to 55 |
-| Heat to the cooling water kW | 175 | 308 | 422 | 482 | 578 | coolers 901 kW at 100 % |
+| Heat to the cooling water kW | 175 | 307 | 422 | 481 | 578 | coolers 901 kW at 100 % |
 <!-- /table:gen -->
 
 - **Heat to the cooling water.** The publication gives the capacities of the coolers (cylinder
@@ -455,6 +455,584 @@ supply pressure following the load from 150 to 300 bar, the glycol-heated vapori
 45 °C gas temperature, the 50 bar sealing oil margin, the timing of the sequence, the lowest load
 for gas (10 %; the guide names the limit without a figure), the nitrogen bank, the sizes of the
 leaks; the carbon factor of LNG, 2.750 t CO2 per t, is that of the IMO carbon intensity guidelines.
+
+### LNG bunkering (1.61.0)
+
+Published (the IGF Code, IMO resolution MSC.391(95), cited by clause; the text is not reproduced):
+the loading limit of a liquefied gas fuel tank, 98 % at the reference temperature corrected by the
+density ratio, LL = FL × ρR / ρL, the reference temperature that of the relief valve setting
+(6.8.1); the tank's pressure and temperature kept within the design range without venting (6.9.1,
+6.9.1.2); the bunkering station on open deck with the management of spills, the manifold's
+dry-disconnect couplings with a break-away coupling (8.3, 8.4); purging of the bunkering lines with
+inert gas, no gas to the atmosphere while filling, a manual stop valve and a remote shutdown valve in
+series near the connection, draining after the operation, the lines inerted and gas-free when not in
+use, a ship-shore link for automatic and manual emergency shutdown (8.5.1–8.5.7); the closing time of
+the remote valve not longer than 3600 × ullage / rate (16.7.3.7); the gas detection of the bunkering
+station alarming at 20 % LEL with the safety system at 40 % (15.8.6); the persons in charge agreeing
+the transfer procedure, rates and volume and the emergency actions in writing and signing the bunker
+safety checklist, the bunker delivery note at the end (18.4.1); the pre-bunkering verification of the
+communications, the gas and fire detection, the remote valves and the hoses (18.4.3); communication
+kept throughout, the transfer stopped and not resumed until it is restored (18.4.4); the conditions
+for transfer (18.4.6). The checklist's parts and items are the simulator's own wording after the
+usual port checklists (before the operation, before the transfer, repeated during, after). The
+simulator's own: the road tanker (50 m³, 3 bar, −150 °C, its pump 60 m³/h), the line's cool-down
+and the thermal shock, the vapour return, the 10 s closing time, the gas and spill of the
+malfunctions, the slow condensation of the tank's vapour on the colder liquid, the density of liquid
+methane (about 1.45 kg/m³ less per kelvin above the boiling point) and the timing.
+
+### Torsional vibrations (1.62.0)
+
+Published, paraphrased: the engine maker's project guide, ch. 17.06 (axial and torsional
+vibrations) – six-cylinder engines have a heavy excitation, so the one-node natural frequency is
+placed away from the service speed: undercritical (resonance of the main order 35–45 % above the
+MCR speed, stiff shafting, no barred range, a large varying torque at MCR) or overcritical (resonance
+at 30–60 % of the MCR speed, elastic shafting, a barred range of about ±10 % about the critical
+speed, in special cases a torsional vibration damper); the quick-passage technique in the governor;
+ch. 2 on the passage of a barred range – set the speed just below it, let the ship's speed build up,
+then set it above, which may be impossible in a harbour or in heavy weather, so keep the range below
+60 % speed with a light running margin or a power margin of 10 % at it. IACS UR M68 (dimensions of
+propulsion shafts and their permissible torsional vibration stresses, Rev.2 2015), cited by clause:
+the alternating stress amplitude and the calculation including one cylinder misfiring; the permissible
+continuous stress τ_C = (σ_B + 160)/18 · c_K · c_D · (3 − 2λ²) for λ < 0.9 and · 1.38 for
+0.9 ≤ λ < 1.05, with c_D = 0.35 + 0.93 d^−0.2 and λ the speed ratio to the rated speed; a barred range
+where τ_C is exceeded, to be passed rapidly, not above λ = 0.8, the tachometer tolerance added and the
+engine stable at its ends, with the general band 16n_c/(18 − λ_c) ≤ n ≤ (18 − λ_c)n_c/16; the
+transient limit τ_T = 1.7 τ_C / c_K for the passage; the fatigue of transient conditions addressed by
+that limit (M68.5, M68.7). A class society's note (DNV, 2018, on shaft fatigue from a long passing
+time), paraphrased: the longest passing time from the stress ratio with a fatigue budget by Miner's
+rule over 25 years at ten passings a week (an example of 26 s at a stress ratio of 0.85), a 10 % power
+margin at the top of the range, slow passages from acceleration, weather and fouling, trial passages
+accelerating and decelerating, ahead and astern. The simulator's own: the inertias and stiffness, the
+damping of propeller and damper, the excitation coefficients, the shaft (450 mm, 600 N/mm², integral
+flanges), the damper temperature, the axial vibration, the scale of the fatigue budget.
+
+### Crankshaft alignment (1.63.0)
+
+Published, paraphrased: the engine maker's project guide – the cylinder distance of 875 mm, the
+semi-built crankshaft, the thrust bearing integrated at the aft end, the axial vibration damper at
+the fore end. A class society's guidance notes on propulsion shafting alignment (ABS, 2006 edition),
+cited by section: crankshaft deflections are an indirect verification of the crankshaft's stress
+level, measured between the webs of every cylinder with a dial indicator at a predefined place, the
+crankshaft turned and read at prescribed angles, the limits and tolerances those of the engine
+designer for each engine (3/11.1, 5/5); the crankshaft is rigidly connected to the shafting, so a
+disturbance of a line shaft bearing offset changes the deflections, most at the two aftmost engine
+bearings; the engine's bearing heights are set at construction and the usual correction of the
+bearing loading is the offset of the foremost intermediate shaft bearing; an unloaded aftmost
+bearing may overload the next one (3/11.1). A marine surveyors' institute article on crankshaft
+deflection measurement (2015): the dial gauge between adjacent webs in centre-punch marks, the same
+marks every time; the bottom cannot be read because of the connecting rod, so five readings per unit
+– near the bottom on one side, 90°, top, 270°, near the bottom on the other side, the last returning
+to zero; the vessel afloat with the draughts recorded; the vertical deflection top minus bottom,
+compared with the manufacturer's limits and plotted as a curve; the causes – uneven main bearing
+wear, an excessive clearance that places the load on another bearing, misalignment with the driven
+unit, overload and poor oil; the remedies – correct the bearings and measure again. An engine maker's
+encyclopedia entry: deflections taken on an engine at ambient temperature and compared with the
+baseline. The simulator's own: the crankshaft as a beam (journal 500 mm, the throw a tenth as stiff,
+the weights, the thrust bearing 1.0 m aft of bearing 7 set 0.04 mm low at the works, the flywheel at
+1.6 m), the gauge radius 0.9 m, the limits for this stroke (normal 0.10, realignment 0.22, maximum
+0.36 mm, the aft unit 0.30 / 0.45), the clearance new 0.42 and limit 0.55 mm, the wear rates, the
+thermal bow 0.08 mm, the hull's curvature at the seating, the foundation sag and the shaft line
+offset of the faults, the bearing temperature rise of a worn shell and the deviation alarm.
+
+### Crankcase explosion (1.64.0)
+
+Published, paraphrased: a classification society's note on the type testing of crankcase explosion
+relief valves (Indian Register of Shipping, Classification Notes, February 2008), cited by section –
+the free area of the relief valves is to be not less than 115 cm² per m³ of crankcase gross volume
+and the test vessel is sized to that ratio (4.1.9); the explosion tests use an air-methane mixture of
+9.5 % methane from a pressure not above 0.2 bar (5.1); the pressure rise and decay of every test is
+recorded (7.1.6) and the valves are watched for flame release (7.1.7); the first test on each valve
+is made with a polythene bag over the valve so that any flame transmission through the flame
+arrester would ignite the mixture in it, and the second test without the bag demonstrates that the
+valve can function in a secondary crankcase explosion (7.2.2.2, 7.2.2.3); the records include the
+free area of the valve and the flame arrester and the valve lift at 0.2 bar (8.1.2); for acceptance
+there is to be no indication of flame or combustion outside the valve (8.1.3); the pressure rise and
+decay is recorded showing the maximum overpressure and the steady under-pressure in the vessel
+(8.1.4). A trade news note on the fifth revision of the unified requirement on the protection of
+internal combustion engines against crankcase explosions: the lower explosive limit defined, additional
+relief valves required for crankcases above 0.6 m³. The lower explosive limit of oil mist of about
+50 mg/l is quoted by secondary sources. The simulator's own: the crankcase gross volume of 48 m³, the
+twelve relief valves of 460 cm² (the free area at the rule), the opening pressure of 0.1 bar, the
+flame speed and the share of the mist burned, the heat loss to the structure, the leakage area, the
+hot spot's temperature and cooling, the oxygen return, the doors blown above 2.5 bar, the fire and
+the casualties, the detector's compressed scale (losys.js).
+
+### Enclosed space entry (1.65.0)
+
+Published, paraphrased by paragraph: the IMO revised recommendations for entering enclosed spaces
+aboard ships (resolution MSC.581(110), adopted 27 June 2025, replacing A.1050(27)) – an enclosed
+space may contain a hazardous atmosphere or lack oxygen and has limited openings, inadequate
+ventilation or is not designed for continuous occupancy; cargo holds, bilge spaces, ballast and
+other tanks, pump-rooms, chain lockers and engine crankcases are named (2.1); the attendant keeps
+watch over those entering, maintains communication and initiates the emergency procedure (2.7);
+entry under a permit issued by the master or the responsible person, with a validity never longer
+than eight hours (5.2); before entry the space thoroughly ventilated, the atmosphere tested with
+certified and calibrated instruments, the space declared safe and illuminated, communication
+agreed and tested, personal gas detectors for oxygen, carbon monoxide and the gases of the risk
+assessment, an attendant nominated and instructed, rescue and resuscitation equipment at the
+entrance, the permits issued (6.5); the training to cover how quickly oxygen is depleted by
+corrosion and faster once ventilation stops (6.8); testing with calibrated equipment before entry
+and at regular intervals, at as many levels and areas as gas stratification needs (7.2); at least
+two sets of gas detection equipment (7.3); steady readings of 20.9 % oxygen by volume, carbon
+dioxide below 0.5 % (5 000 ppm), below 1 % of the lower flammable limit and below 50 % of the
+occupational exposure limit of toxic gases (7.4), otherwise additional ventilation and a retest
+(7.5); frequent testing while occupied, personal gas detection instruments, ventilation maintained,
+everybody out at once if the ventilation fails, a retest after a break (8.1–8.3); the attendant
+never enters before help has arrived (8.5); entry into an unsafe atmosphere only with positive
+pressure breathing apparatus – filter masks and escape sets are not suitable (9.2); the example
+entry permit (appendix 2). SOLAS regulation III/19.3.6 (paraphrased): enclosed space entry and
+rescue drills every two months. The simulator's own: the spaces and their volumes, the fans, the
+rusting rate (training time scale), the leaks, the exposure limits used (CO 25 ppm, H₂S 5 ppm, the
+test taken against half of them), the bump gas, the meter faults, the personal detector's alarm
+points, the times of collapse and rescue.
+
+### Engine room flooding (1.66.0)
+
+Published, paraphrased: the flag administration's instructions for the guidance of surveyors on
+bilge pumping arrangements (UK Maritime and Coastguard Agency, MSIS004 Part VI, rev. 1.01) – the
+bilge pumping system is not intended to cope with a large ingress of water but with leakages that
+could slowly flood compartments; every watertight compartment to be capable of being pumped out
+under emergency conditions; general service pumps may be accepted as independent bilge pumps when
+of suitable capacity and connected to the bilge system (6.3.1); the capacity of a bilge pump C =
+0.0057 d² m³/h of sea water with d the internal diameter of the bilge main in mm (6.3.2.1); a direct
+suction to be fitted on the main circulating pumps (6.3.2.1). The convention (SOLAS chapter II-1,
+regulation 35-1, paraphrased, not reproduced): the bilge main's diameter from d = 25 + 1.68 √(L(B +
+D)) mm and the power bilge pumps' capacity from it; watertight doors to be kept closed at sea
+(regulation 22). MARPOL Annex I regulation 4.1 (paraphrased): a discharge necessary for the purpose
+of securing the safety of a ship is excepted from the discharge rules. The simulator's own: the
+engine room's floor areas, permeabilities and free-surface moments by level, the heights of the pump
+motors, the crankcase doors, the generator flat and the switchboard, the openings and their discharge
+coefficient, the capacities of the emergency bilge suction (250 m³/h), the ballast pumps (450 m³/h
+each) and the emergency fire pump (60 m³/h), the metacentric heights, the shoring and isolation times.
+
+### High-voltage shore connection (1.82.0)
+
+Published, paraphrased (public domain): US Environmental Protection Agency, Shore Power Technology
+Assessment at U.S. Ports, EPA-420-R-17-004, 2017 – 3.1: shore power systems fall into high-capacity
+(above 6.6 kV, typically serving cruise, container and reefer ships) and low-capacity (220 to 480 V,
+fishing vessels and tugs); 3.2: dock-mounted, containerised and barge-mounted systems, the
+containerised ones comprising a cable reel, switchboard, transformers and power monitoring and
+control; 3.3: all US high-capacity installations meet IEC/ISO/IEEE 80005-1:2012, the low-voltage
+standard IEC/ISO/IEEE 80005-3:2014 covering shore connections up to 1 MVA; 3.4: all US systems at
+60 Hz, high-capacity systems at 6.6 kV, 11 kV or both, berth capacities from several to tens of MW
+with a tanker berth among those listed. The standard IEC/ISO/IEEE 80005-1 is not reproduced; the
+practice it describes – the pilot circuit proven before the shore energises the cable, the earthing
+switch, the equipotential bond, the parallel running limited to the transfer, the emergency stop –
+is modelled with the simulator's own figures: 2 500 kW at this berth, 20 s to energise, a 0.3 Hz / 5 %
+synchronising window, 60 kW/s of transfer, 90 s of parallel running, 100 MΩ as the insulation alarm.
+
+### Engine power limitation (1.81.0)
+
+Published, paraphrased: IMO resolution MEPC.335(76) of 17 June 2021, the 2021 Guidelines on the
+shaft/engine power limitation system to comply with the EEXI requirements and use of a power reserve
+– 1.3 and 1.4: an overridable shaft or engine power limitation system is a verified and approved
+system limiting the maximum power by technical means, which only the master or the officer in charge
+of the navigational watch may override, for the purpose of securing the safety of the ship or saving
+life at sea; 1.5: the power reserve is the power above the limit, not usable in normal operation;
+2.1.1: a shaft system has sensors for the torque and the rotational speed, a recording and processing
+device and a control unit; 2.1.2: an engine system has, for a mechanically controlled engine, a sealed
+mechanical stop on the fuel index, and for an electronically controlled engine a fuel index limiter or
+a direct limitation of the power in the engine control system that the crew cannot release without
+the master's or OICNW's permission; 2.1.3: controlled from the bridge where feasible; 2.2.1: the system
+non-permanent, released by a deliberate action of the master or OICNW, the password or PIN always
+available; 2.2.2: the control unit informs the master or OICNW clearly and conspicuously when the
+power exceeds the limited power or the system malfunctions; 2.2.4: tamper-proof; 2.2.5: during
+operation a shaft system indicates and constantly records the speed, torque and power in the
+unlimited mode, an engine system indicates and records the use of the unlimited mode; 3.1: the
+reserve only for the safety of the ship or saving life (adverse weather, ice, search and rescue,
+avoidance of pirates, engine maintenance), without adverse impact on the propeller and shaft, the
+master's judgement not restricted; 3.2: every use recorded on the record page of the onboard
+management manual, signed by the master – ship type, IMO number, size, the limited and the unlimited
+power, position and time of the use, the reason, the Beaufort number and wave height or ice
+condition, supporting evidence, the system's records, position and time of the reactivation; 3.3: an
+override without use of the reserve recorded in the bridge and engine room logbooks with the power
+used, the limit reset as soon as possible; 3.4: the Administration or RO and the port of destination
+notified without delay, the Administration reporting annually to IMO; 3.5: operation below the
+limited power once the risks are mitigated, the system reactivated immediately and the reactivation
+confirmed by the Administration or RO at the earliest opportunity with supporting evidence; 3.6: any
+defect reported; 3.7: port State control inspects the system; 4.3.2: the manual's contents for an
+engine system – MCR and its speed, the limited power and speed, the technical description, the
+locking and monitoring, the release procedure, the time to unlimit, the survey procedure, the report
+on release, the administrator. MARPOL Annex VI regulations 23 and 25 (EEXI) are not reproduced. The
+simulator's own: the limit at 70 % of MCR, the limiter's gain and the 15 s release, the PIN, the
+recorder's interval, the hour allowed for the notification, the Beaufort table from the wave height.
+
+### Cylinder condition (1.80.0)
+
+No published text is reproduced: the engine makers' service letters and instruction books on liner
+wear, piston overhaul intervals and running-in are proprietary. Typical figures from general
+engineering practice, labelled as such in the model: a liner in good condition wears some 0.03 to 0.05
+mm per 1 000 h at the top ring's turning point, several times that under cold corrosion (a residual
+base number used up on a cool liner at low load), cat fines or a thin oil film, and is renewed at a
+wear of about 0.6 to 0.8 % of the bore; piston rings are renewed at the overhaul every 12 000 to
+16 000 h; after new rings or a new liner the engine is run in over about a day on a rising load
+programme with the cylinder oil feed raised, a unit loaded too early scuffing; the scavenge port
+inspection, with the engine stopped on the turning gear, grades the rings (free and bright, worn,
+broken or stuck), the liner surface (polished, corroded, scuffed) and the deposits, and the liner
+wear is measured with a calliper whose zero is checked on a setting ring; the drain oil's iron and
+residual base number per unit trend the condition between inspections. The simulator's own: the
+rate 0.04 mm per 1 000 h, the limit 0.7 % of the bore, the units' factors, the ring life, the
+programme's shape, the grades' thresholds, the training hours scale.
+
+### Fire detection and fire alarm system (1.79.0)
+
+Published, paraphrased: the International Code for Fire Safety Systems, chapter 9 (fixed fire detection
+and fire alarm systems) as replaced by IMO resolution MSC.311(88) of 3 December 2010 – 2.1.1: the system
+capable of immediate operation at all times; particular spaces may be disconnected, for example
+workshops during hot work, by means designed to restore the system automatically to normal
+surveillance after a predetermined time, the space manned or provided with a fire patrol meanwhile
+and the detectors in all other spaces operational; 2.1.2: the system designed to control and monitor
+the signals of all detectors and call points (.1), to signal fire and fault conditions to the
+navigation bridge or the continuously manned central control station (.2), to monitor its power
+supplies and circuits for loss of power and faults (.3), and possibly to give output signals to fan
+stops, fire doors, fire dampers, sprinkler and local application systems among others (.4); 2.1.6:
+with individually identifiable detectors, a fault in a section (a power break, a short circuit, an
+earth) does not prevent the continued individual identification of the remaining detectors (.1), and
+the first alarm does not prevent further alarms (.3); 2.2.1: not less than two sources of power with
+an automatic change-over switch at the control panel; 2.2.2: sufficient power for the operation with
+all detectors activated, but not more than 100; 2.3.1.2: smoke detectors certified to operate before
+the smoke density exceeds 12.5 % obscuration per metre and not until it exceeds 2 %; 2.3.1.3: heat
+detectors certified to operate before 78 °C and not until 54 °C at a rate of rise under 1 °C per
+minute; 2.3.1.6: all detectors of a type that can be tested and restored to surveillance without
+renewing a component; 2.4.1.1: detectors and call points grouped into sections; 2.4.2.2 (table 9.1):
+37 m² per heat detector, 9 m between centres and 4.5 m from bulkheads, 74 m², 11 m and 5.5 m for
+smoke detectors; 2.4.2.4: heat detectors where smoke or fumes are normally produced (galleys, drying
+rooms); 2.5.1.1: any detector or call point initiates a visual and audible fire signal at the control
+panel and the indicating units, and an audible fire alarm sounds automatically throughout the crew
+accommodation, service spaces, control stations and machinery spaces of category A if the signals are
+not acknowledged within two minutes; 2.5.1.2: in cargo ships the control panel on the navigation
+bridge or in the fire control station, 2.5.1.3: an indicating unit on the bridge where the panel is in
+the fire control station; 2.5.1.5: the power supplies and circuits monitored for a single open circuit
+or power break, a single earth fault and a single wire-to-wire fault, a fault condition giving a visual
+and audible fault signal distinct from a fire signal; 2.5.1.6: acknowledgement of all alarm and fault
+signals at the panel, the sounders silenceable, the panel distinguishing the normal, alarm,
+acknowledged alarm, fault and silenced conditions; 2.5.1.7: the system resetting automatically to the
+normal condition after the alarm and fault conditions are cleared; 2.5.2: detectors periodically
+tested with equipment suitable for their type. SOLAS chapter II-2 regulation 7 is not reproduced. The
+simulator's own: the sections and their detectors, the thresholds within the certified bands, the
+nuisance sources and the dirty detector, the battery, the isolation timer and its patrol grace, the
+test register.
+
+### Cargo tank atmosphere (1.78.0)
+
+Published, paraphrased: the International Code for Fire Safety Systems, chapter 15 (inert gas systems)
+as replaced by IMO resolution MSC.367(93) of 22 May 2014 – 2.2.1.2: the system capable of inerting
+empty cargo tanks and maintaining any part of the tank at not more than 8 % oxygen by volume at a
+positive pressure in port and at sea except when the tank is to be gas-free (.1), of eliminating the
+need for air to enter a tank during normal operations except for gas-freeing (.2), of purging empty
+tanks of hydrocarbon or other flammable vapour so that the gas-freeing that follows never creates a
+flammable atmosphere within the tank (.3), of delivering inert gas at a rate of at least 125 % of the
+ship's maximum discharge capacity (.4) with an oxygen content of not more than 5 % by volume (.5);
+2.2.2.4: the gas automatically vented to atmosphere when its oxygen content exceeds 5 %; 2.2.2.5: the
+plant stabilised before the discharge begins, and blowers used for gas-freeing provided with blanking
+arrangements on their air inlets; 2.2.4.2: instrumentation continuously indicating and permanently
+recording, while gas is supplied, the pressure of the main forward of the non-return devices and the
+oxygen content of the gas; 2.2.4.4: a pressure meter on the navigating bridge and an oxygen meter in
+the machinery control room; 2.2.4.5.1: audible and visual alarms at oxygen above 5 % by volume, at a
+pressure below 100 mm water gauge, at high pressure and on the failure of the power supplies;
+2.2.4.5.3: an independent alarm or the automatic shutdown of the cargo pumps at a predetermined low
+pressure; 2.2.4.5.4: two oxygen sensors in the space holding the inert gas system, alarming inside and
+outside the space when the oxygen falls below 19 %. IMO MSC/Circ.387, the revised section 5.5 of the
+inert gas guidelines (cargo transfer and cargo sampling): closed ullaging devices to avoid opening the
+ullage ports (5.5.1); the pressure relieved for manual gauging or sampling only before or after a
+transfer at the loading or the discharge port, with a minimum of small openings uncovered for as short
+a time as necessary and no cargo or ballast operation meanwhile (5.5.2); the tanks re-pressurised
+immediately afterwards (5.5.3); the conditions checked before the transfer or normal operations resume
+(5.5.4); the oxygen content and pressure of the main continuously recorded during the transfer
+(5.5.5). Industry practice, from memory and not reproduced (the International Safety Guide for Oil
+Tankers and Terminals): a tank purged with inert gas until its hydrocarbon content is below 2 % by
+volume before it is gas-freed, so that the dilution with air passes under the flammable envelope; the
+atmosphere tested at several levels; the catalytic explosimeter used only in gas-free atmospheres and
+reading low in an inerted or over-rich one; the non-catalytic hydrocarbon meter reading per cent by
+volume whatever the oxygen. The simulator's own: the two-zone model and its mixing, the vapour the
+residue gives off, the envelope's shape (1 to 10 % in air, closing at 11 % oxygen), the fans, the
+instruments' errors, the recorder's interval, the plant space's leak and ventilation.
+
+### Crude oil washing (1.77.0)
+
+Published, paraphrased: Title 33 of the US Code of Federal Regulations, part 157, subpart D (crude
+oil washing systems), read at the Legal Information Institute – 157.124(e): the machines placed to
+wash all horizontal and vertical areas by direct impingement, deflection or splashing, with 90 % or
+more of the bottom and 85 % or more of the sides not shielded from direct impingement by primary
+structure; 157.126: the machines supplied by the crude oil washing or cargo pumps at sufficient
+pressure and flow for all the machines designed to run at once, two or more pumps, the system meeting
+the subpart with any one pump out; 157.128(a)(1): the stripping system removing oil from each tank at
+1.25 times the rate of all the machines designed to wash the bottom at the same time, (b) the oil
+level determined by hand dipping at the aftermost part of the tank and three other places; 157.155:
+before a tank is washed the crude in each source tank lowered at least one metre (a)(1), a slop tank
+no source until its contents are discharged and it holds only crude (a)(2), the steam heater
+isolation valves shut or blanks installed (a)(3), the machines' rotation verified (a)(4), each
+machine inspected after every sixth washing and at least every twelve months (a)(7), after each
+stripping the tank sounded and holding no oil but a minimal quantity at the suction (a)(8), unused
+hydrant valves blanked (a)(11), the fire main not connected (a)(13); 157.164(a): before each tank is
+washed its oxygen content 8 % by volume or less, measured one metre from the deck and at the centre of
+the ullage space, and during washing 8 % or less with a positive pressure maintained, a crew member
+monitoring the instruments unless an alarm sounds in the cargo control room above 8 %; 157.164(b):
+washing stops when the condition is not met and resumes only when it is met again; 157.150(b): the
+operating characteristics recorded – pressure and flow to the machines, revolutions and cycle
+length, stripping pressure and flow, the number and location of machines operating at once, the
+water rinse volume, the trim; 157.138(a)(9): the oxygen content during washing recorded in the
+operations and equipment manual; 157.140(a): each tank essentially free of residue after washing,
+the oil on the ballast 0.085 % or less of the tank volume. IMO Assembly resolution A.897(21),
+paragraph 4.2.10 as amended: the washing witnessed – the stripping confirmed by observing the
+monitoring devices and the oil level by dipping during bottom washing, the machines' supply
+pressure, cycle times and function monitored, the tanks hand-dipped forward, centre and aft on
+completion and the dips recorded in the manual, the ratio of the oil on the departure ballast to the
+volume of the tanks holding it not more than 0.00085, the arrival ballast discharged through the
+monitor at not more than 15 ppm. MARPOL Annex I regulation 33 on crude oil washing is not
+reproduced. The simulator's own: the machines' throughput and cycle, the stages' shares, the residue
+and its floor, the pool and its effect, the sample stratification, the interlock's minute, the pump's
+dependence on the hydraulic ring main, the dips.
+
+### Loading computer and ballast water exchange (1.76.0)
+
+Published, paraphrased: IMO resolution MEPC.124(53), Guidelines for ballast water exchange (G6) –
+4.2 regulation D-1 of the convention: an efficiency of at least 95 % volumetric exchange, and for the
+pumping-through method pumping through three times the volume of each tank is considered to meet it
+(less may be accepted if 95 % is demonstrated); 4.3–4.4 the three methods – sequential (the tank
+emptied and then refilled), flow-through (replacement water pumped in and flowing out through the
+overflow or other arrangements), dilution (filled from the top with simultaneous discharge from the
+bottom at the same rate, the level constant); 5.3 the stability maintained, the longitudinal and
+torsional stresses within the permitted values for the sea conditions, sloshing in partially filled
+tanks, wave-induced vibration, the limits of the methods in sea and weather, draughts and trim for
+bridge visibility, slamming, propeller immersion and the minimum forward draught, the crew's work
+load; 5.4 the management plan's content – over- and under-pressure of the tanks, free surface, the
+approved stability booklet, the loading manual's shear forces and bending moments, torsion, draughts,
+closures re-secured, the maximum pumping rates, internal transfers, the admissible weather, the
+records, contingency procedures, the time per tank, the monitoring of pumps, levels, pressures,
+stability and stresses, the circumstances in which exchange is not undertaken, freezing conditions,
+personnel safety; 5.5–5.8 the transitory non-compliance of visibility, immersion and forward draught
+noted in the plan, and the decision to proceed only in open water, low traffic, with an enhanced
+watch, the manoeuvrability not unduly impaired and the weather unlikely to deteriorate; 5.9 clean and
+segregated ballast of tankers discharged below the waterline by pumps after a check for oil. The
+convention's regulation B-4 (exchange at least 200 nautical miles from the nearest land in water at
+least 200 m deep; where not possible, as far as possible and in all cases at least 50 miles in 200 m)
+is paraphrased, not reproduced. The simulator's own: the hull's weight and buoyancy distributions,
+the permissible values, the free surface of its tanks, the draught limits on this hull model's scale,
+the weather limit of 4 m and the sloshing limit of 3 m, the distance and depth set by the instructor.
+
+### Slop tank decanting and the oil discharge monitor (1.75.0)
+
+Published, paraphrased: MARPOL Annex I regulation 34 (discharge of oil from the cargo area of an oil
+tanker outside special areas): the tanker more than 50 nautical miles from the nearest land and
+proceeding en route, the instantaneous rate of discharge of oil not exceeding 30 litres per nautical
+mile, the total quantity not exceeding 1/30 000 of the previous cargo (1/15 000 for tankers delivered
+before 1979), the oil discharge monitoring and control system and the slop tank arrangements in
+operation; regulation 31 on the monitoring and control system and regulation 32 on the oil/water
+interface detector – the convention's text is not reproduced. IMO resolution MEPC.108(49), revised
+guidelines and specifications for oil discharge monitoring and control systems for oil tankers: 2.1 the
+record of litres per nautical mile and of the total quantity (or the oil content and the rate),
+identifiable by time and date and kept for at least three years; 3.3 the overboard discharge control
+that stops the discharge in alarm conditions by closing the valves or stopping the pumps; 3.4 the
+starting interlock that prevents the opening of the discharge valve before the system is fully
+operational; 3.5.1 the control unit's inputs (oil content, flow, speed, position, GMT, the status of
+the discharge control); 6.1.4 the parts of the system; 6.2.2 the meter's accuracy of 10 ppm or 10 %,
+6.2.5 its response time not exceeding 20 s, 6.2.6 a scale of not less than 1 000 ppm; 6.4.4 the flow
+meter within 10 %; 6.7.1 the control fail-safe so that the discharge stops when the system is not in
+operation, in alarm or failed; 6.8.1 the processor computing the rate and the total from signals at
+intervals not exceeding five seconds; 6.8.4 the total, time and date retained through a power
+failure; 6.9.2 the data recorded (rate, ppm, total, GMT, speed, position, flow, status, oil type,
+alarm, failure, override); 6.9.3 the record at start, at stop, at intervals of not more than 10 min, on
+alarm, on restoration, on every change of 10 litres per nautical mile, on zero or calibration, on
+command; 6.10.1 the display (rate, total, ppm, flow, speed, status); 6.11.1 the manual alternatives
+on failure (visual observation of the discharge, the pump characteristic, the engine rpm, manual
+calculation and recording, manual valves and pumps); 6.12 the alarms that stop the discharge – above
+30 litres per nautical mile, the total at 1/30 000 of the previous cargo, a failure of the system
+(power, loss of sample, a significant failure of measuring or recording, a sensor beyond its
+capacity). The simulator's own: the slop tank and its settling, the entrainment of the oil layer near
+the suction, the pump's rates, the start sequence, the meter's scale, the speed that counts as en
+route, the previous cargo taken as the tanks' capacity, the distance from land and the special-area
+flag set by the instructor.
+
+### Scrubber wash water (1.74.0)
+
+Published, paraphrased: IMO resolution MEPC.259(68), 2015 Guidelines for exhaust gas cleaning
+systems. Paragraph 1.3 and Table 1: compliance demonstrated by the SO₂(ppm)/CO₂(% v/v) ratio – 4.50 %
+sulphur 195.0, 3.50 % 151.7, 1.50 % 65.0, 1.00 % 43.3, 0.50 % 21.7, 0.10 % 4.3; 5.4.2 SO₂ and CO₂
+continuously recorded at not less than 0.0035 Hz; 7.2 the recorder keeps the data against UTC and
+the GNSS position, 7.4 for not less than 18 months, 7.5 downloadable for the Administration or port
+State; 10.1.1 in ports, harbours and estuaries the wash water monitoring and recording of pH, PAH,
+turbidity and temperature is continuous; 10.1.2.1 the pH either not less than 6.5 at the overboard
+discharge, with a difference of up to 2 units between inlet and outlet during manoeuvring and transit,
+or an overboard limit recorded in the technical manual that gives 6.5 at 4 m from the discharge with
+the ship stationary, determined by measurement or calculation with reference to sea water of
+2 200 µmol/l alkalinity and pH 8.22; 10.1.3 PAH not more than 50 µg/l phenanthrene equivalents above
+the inlet, measured downstream of the treatment and upstream of any dilution, normalised to 45 t/MWh
+(MW as the MCR or 80 % of the power rating) with the table 0–1 t/MWh 2 250, 2.5 900, 5 450, 11.25 200,
+22.5 100, 45 50, 90 25 µg/l, and for 15 minutes in any 12 hours up to 100 % above; 10.1.4 turbidity
+not more than 25 FNU or NTU above the inlet as a rolling 15-minute average, 20 % above for 15 minutes
+in 12 hours; 10.1.5 nitrates not beyond 12 % removal of NOx from the exhaust or 60 mg/l normalised to
+45 t/MWh, whichever is greater, a discharge sample analysed within the three months before each
+renewal survey, typical amounts above 80 % of the limit recorded in the manual; 10.2 the pH electrode
+and meter to 0.1 units with temperature compensation; 10.4 residues delivered ashore, not discharged to
+the sea nor incinerated, with their storage and disposal logged (date, time, location). The simulator's
+own: the acid equivalents per mol of SO₂, the titration curve, the plume's mixing ratio, this scrubber's
+PAH and turbidity against gas flow and smoke, the nitrate, the bleed-off rate, the treatment unit and
+its residue, the port's rule, the recorder's five-minute interval and the day of records kept in the
+state.
+
+### Fuel quality (1.73.0)
+
+Published, paraphrased: Joint Industry Guidance, The supply and use of 0.50 %-sulphur marine fuel
+(2019; hosted by IMO). Section 1, fuel characteristics: wax crystals form from the cloud point; fuel
+stored at least 10 °C above its pour point (typically about 40 °C), fuel filters trace-heated above
+the cold filter plugging point, distillates kept 10 °C above the pour point in storage and 1 °C above
+the CFPP through filters and separators; stability defined by the total sediment, asphaltenes
+precipitating as sludge; the recommended separation temperature of 98 °C for fuels above 180 cSt at
+50 °C; CCAI typically 820 to 870; the ISO 8217:2017 Al+Si limit of 60 mg/kg, reduced by settling and
+centrifuging. Compatibility (Section 1): two individually stable fuels can give an unstable blend when
+the solvency reserve is lost, as when a paraffinic stem is commingled with an aromatic residual; the
+TSP method (ISO 10307-2 Procedure A) and the 0.10 % m/m aged-sediment limit; avoid commingling,
+segregate stems, note that an "empty" tank keeps a heel; the ASTM D4740 spot test on board in about
+an hour with five reference spots (1 homogeneous, 2 faint inner ring, 3 well-defined thin ring, 4
+thicker and darker ring, 5 very dark solid centre), the higher rating reported when in doubt, the
+laboratory TSP taking 24 hours. Section 3, handling: the compatibility check at 90:10, 10:90 and
+50:50 old:new; the fuel-switching procedure – segregation preferred, the settling tank run as low as
+possible before the alternate fuel if segregation is not possible, the power reduced to 30 to 70 %
+MCR, the commonly used limit of 2 °C per minute of temperature change at the fuel pumps (150 °C HFO
+to 40 °C MGO: at least 55 minutes), the hazards of a fast change (hot distillate gassing at the
+booster pumps and stopping the engine; cold heavy fuel at the injectors), heaters and tracing turned
+off in a controlled manner, the cooler, the filter and mixing-tank differential pressures watched for
+sludge, the purifier adjusted, the injector cooling and the lubricant. The simulator's own: the two
+stems' aromaticity index, the blend's sediment potential, the rating boundaries, the sludge's
+two-hour formation, the purifier's half, the filter and pump rates, the wax and its time constants,
+the thermal-shock index and the pump that sticks every 20 °C·min.
+
+### Condition monitoring by vibration (1.72.0)
+
+Published, paraphrased: ISO 10816-3 (mechanical vibration – evaluation of machine vibration by
+measurements on non-rotating parts – industrial machines with nominal power above 15 kW), now
+superseded by ISO 20816-3 with the same zones and limits: the vibration severity is the overall
+velocity (rms, 10 to 1000 Hz) measured on the bearing housings; four evaluation zones – A for newly
+commissioned machines, B for unrestricted long-term operation, C for restricted operation until a
+repair can be made, D for vibration severe enough to cause damage – with boundaries by machine group
+(large above 300 kW, medium 15 to 300 kW) and support (rigid, flexible). The boundaries used by the
+simulator for its medium machines on rigid foundations, 1.4, 2.8 and 4.5 mm/s, are the values commonly
+quoted from the standard in secondary sources (large machines 2.3, 4.5, 7.1); the standard itself is
+the reference and is not reproduced. The simulator's own: the twelve machines monitored and their
+speeds, each machine's baseline of 0.9 to 1.8 mm/s, what a full defect adds at its orders (unbalance
+7 mm/s at 1x, misalignment 6 mm/s at 2x, looseness 5 mm/s over the harmonics, a bearing 7 mm/s at its
+defect order of 3.5 with its harmonic and a high-frequency floor), the growth per running hour (bearing
+0.0006, twice that past the half; misalignment and unbalance 0.0001; looseness 0.00015), the bearing's
+life of about 20 000 h scattered by the machine, the failure that trips the motor, the meter's scatter
+of 6 % and the measuring points' shares, the round every 720 running hours.
+
+### Battery energy storage (1.71.0)
+
+Published, paraphrased: EMSA (European Maritime Safety Agency), Guidance on the Safety of Battery Energy
+Storage Systems (BESS) on-board ships, version 1.0, November 2023 – 1.1.4: the battery management
+system monitors the cells' temperature continuously and cuts off on over-temperature; the operator's
+control, monitoring and alarm system reports at least the state of charge, the voltage, the state of
+health and the temperature; the hazards begin with an internal cell failure causing a thermal runaway
+(H.1) and the means to manage its propagation (H.4), the propagation to be contained within the smallest
+battery unit (FR 5); 2.2.1.1 detection: off-gas (electrolyte vapour, carbon monoxide, methane, hydrogen),
+heat and smoke detectors in the racks in numbers and positions for early detection (FR 6, FR 7), the
+ambient temperature monitored with alarms at a manned station (FR 3, FR 8), controls to de-energise the
+equipment on gas detection (FR 9); 2.2.1.2 containment: A-60 boundaries between a category A machinery
+space and the battery space; 2.2.2 ventilation continuous and coordinated with the firefighting strategy,
+the off-gas never vented directly into the room, the room sized for air circulation and temperature
+control, the ventilation activated on the release of a water agent (FR 9 of that section); 3.1.2.2 a
+propagation test and 3.1.2.3 a gas and explosion analysis in the testing; 4.1.2 emergency operational
+procedures. The guidance is non-binding and refers to the industry standards for design; the class
+notations for batteries (published rules, cited by name) ask the same in their own words. The
+simulator's own: the pack of 1 MWh usable between 10 and 90 %, the converter of 1000/600 kW at 97 %,
+the pack voltage 960 + 270·SOC V and 20 mΩ, six modules of 1.3 MJ/K cooled at 350 W/K each with 120 W/K
+through the rack, the alarm at 45 °C and the trip at 55 °C, the faulty cell's 8 kW growing above 70 °C,
+the runaway above 150 °C releasing the module's energy over ten minutes with 1.2 m³ of gas per kWh (30 %
+hydrogen, 5 % carbon monoxide), the space of 60 m³ with a fan of 3 m³/s, the hydrogen alarm at 20 % of
+its limit and the explosion above it, the water mist at 12 kW/K, the peak-shaving base of 72 % and hold
+of 40 %, the reserve above 40 % charge, the ride-through of a quarter of an hour above 12 %.
+
+### Heavy weather (1.70.0)
+
+Published, paraphrased: IMO MSC.1/Circ.1228, Revised guidance to the master for avoiding dangerous
+situations in adverse weather and sea conditions (reproduced in UK MCA Marine Information Note 357) –
+1.4 the wave period measured with a stop watch between a foam patch and its reappearance, the wave
+length by comparison with the ship's length or from radar; 1.5 the wave length from the period; 1.6
+the period of encounter from the wave period, the ship's speed in knots and the angle of encounter
+(0° a head sea, 90° a sea from starboard), measurable as the period of pitching; 3.2 surf-riding and
+broaching-to in following and quartering seas; 3.3 synchronous rolling when the encounter period is
+near the natural roll period, parametric rolling when the stability varies between crest and trough
+with an encounter period near the roll period (ratio 1:1) or half of it (1:0.5), the latter also in
+head and bow seas; 4.2.1 surf-riding when 135° < α < 225° and the speed exceeds 1.8 √L cos(180 − α)
+knots; 4.2.2 successive high-wave attack when the wave length exceeds 0.8 L, the significant height
+0.04 L and the encounter period is about 1.8 to 3 times the wave period; 4.2.3 the course and speed
+chosen to avoid synchronous and parametric rolling. The natural roll period from the beam, the
+draught and GM is the usual estimate of the Intact Stability Code's weather criterion. The
+simulator's own: the sea from the weather setting, the roll as a forced damped oscillator with the
+higher waves of the train, the damping ratios, the parametric amplitude, the pitch and heave
+responses and their easing with speed, the propeller's top at 5 m above the keel, the oil moving
+away from the suctions with the roll, the level reading's swing, the bridge's answer to the
+engineer's advice.
+
+### Burner management and the furnace (1.69.0)
+
+Published, paraphrased: the US regulations for merchant vessels – 46 CFR 62.35-20 (oil-fired main
+boilers), (d)(1): a continuous pre-purge of the combustion chamber and convecting spaces of at least
+five air changes and not less than 15 s, immediately before the trial for ignition, with all
+registers and dampers open and at least 25 % of the full-load volumetric airflow proven before it
+starts; (d)(2): one burner in trial at a time, the airflow during light-off preventing pockets of
+combustible gas, the igniter in position and proven energized before fuel is admitted and kept on
+until the flame is established and stable or the trial ends, the trial as short as practical and never
+more than 15 s, a failure to ignite actuating the burner safety trip; (d)(3): after a normal shutdown
+an automatic post-purge equal to the pre-purge in air volume and duration, after a safety trip no
+automatic increase of the airflow and a post-purge under manual control; (e), (f), (g): a burner valve
+and a master valve closed by the trips, within 4 s of the detection of an unsafe condition; (h): at
+least one flame detector per burner, the burner valve closed on loss of flame, on the boiler trip, on
+a burner out of place or a failed trial; (i): the boiler trip on low-low water, inadequate airflow,
+loss of control power, the manual trip and loss of flame at all burners. 46 CFR 63.25-1 (small
+automatic auxiliary boilers): a pre-purge of at least four air changes and not less than 15 s,
+ignition only before or simultaneously with the opening of the fuel valve; 63.15-7: an audible
+alarm and a visible indicator with manual reset on a flame-safeguard shutdown; 63.20-1: after an
+emergency safety trip the airflow must not increase automatically, the post-purge by hand, a low-fire
+start interlock; 63.15-3: heated heavy fuel only with a high-temperature limiting device on the
+heater, a cold boiler lit on diesel. The simulator's own: the furnace and convecting spaces of 6 m³,
+the uptake of 0.3 m² as the vent, the trial of ten seconds, the igniter proven after two seconds, the
+refractory at 1100 K when firing with its time constants, the oil's evaporation (half-way at 520 K),
+the vapour's explosive limit of 45 g/m³ (as for oil mist) and auto-ignition at 620 K, the energy
+released (half the heat of the vapour), the casing's limits (a puff above 0.03 bar, blown above
+0.15 bar), the passing valve's kilogram an hour, the fuel pressure and temperature interlock.
+
+### Short circuit on the 440 V system (1.68.0)
+
+Published, paraphrased: the US regulations for merchant vessels, 46 CFR part 111 – 111.51-2: the
+available short-circuit current computed from the aggregate contribution of all generators that can
+operate in parallel and the largest probable motor load, with a three-phase fault on the load
+terminals of the protective device; 111.51-3: below 1500 kW fixed multiples (AC maximum asymmetrical
+current ten times the generators' rated current plus four times the motors'); 111.51-4: at 1500 kW
+and above exact calculations or IEC 61363-1:1998 (the calculation of short-circuit currents in
+three-phase a.c. installations of ships, accurate over the first 100 ms and usable beyond on a bus the
+generators feed directly); 111.51-5: coordination shown for every plant configuration, a fault on a
+non-vital circuit never to trip vital equipment, a fault on a vital circuit cleared only by the
+protective device closest to it; 111.12-11: each ship's service generator protected by its own
+trip-free air circuit breaker with adjustable long-time trips coordinated with the feeder breakers
+(pick-up at most 115 % of the rating), reverse-power trips when paralleled, no automatic reclosing,
+and an instantaneous trip only where three or more a.c. generators can be paralleled, set above but
+as close as practicable to the maximum asymmetrical short-circuit current available from any one
+paralleled generator. The sustained short-circuit current a generator must hold (usually quoted as
+three times its rated current for two seconds, by field forcing) is a requirement of IEC 60092-301
+and the class rules, cited by reference and not reproduced. The simulator's own: the reactances
+(x″d 0.15, x′d 0.25), the time constants (30 ms, 0.6 s, armature 60 ms), the peak factor 1.8, the
+sustained current of three times rated (half a time without the AVR), the motors' contribution of
+six times rated decaying in 35 ms, the cable sections and lengths, the breakers' opening times
+(40 ms, 15 ms), the instantaneous element's range of 4 to 12 times rated, the arc voltage of 150 V,
+the damage classes at 0.3 and 3 MJ, the two-second withstand, the contactors' drop-out.
+
+### Deck steam line (1.67.0)
+
+Published, paraphrased: an engineering article on condensate return systems (Chemical Engineering
+Progress, Back to Basics, "Stop Knocking Your Condensate Return", 2016) – water hammer occurs when
+slugs of liquid condensate close off the pipe's cross-section and are propelled by high-velocity steam
+against the piping walls, and when a steam pocket surrounded by cooler condensate collapses so that
+the condensate races into the void; steam traps drain and return the condensate, and bypass lines
+left open and leaking traps put steam into the return. The classical water-hammer relation
+(Joukowsky): the pressure rise when a column of liquid is stopped is ρ c Δv with c the speed of sound
+in water, about 1400 m/s. The simulator's own: the line (DN 150, 180 m) and its thermal mass of eight
+tonnes with the flanges, valves and manifold, the valve's capacity of 8 kg/s at the header pressure
+and its stroke, the crack of 8 %, the condensing coefficient, the insulation and its loss, the two
+DN 25 manual drains and the trap of 0.3 kg/s, the full-bore slug of 18 kg picked up above 12 m/s and
+driven by the steam's drag (a drag coefficient of 0.25 over the 30 m to the bend, at most 60 % of the
+steam speed and 30 m/s), the flange's limit of 80 bar, the sagging pocket of 25 kg.
 
 ## 7. Cylinder lubrication and cylinder condition (1.14.0)
 

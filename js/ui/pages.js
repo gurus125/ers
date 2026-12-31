@@ -31,6 +31,28 @@ import { hullprot } from './pages/hullprot.js';
 import { gasdet } from './pages/gasdet.js';
 import { dock } from './pages/dock.js';
 import { gasfuel } from './pages/gasfuel.js';
+import { lngbunker } from './pages/lngbunker.js';
+import { torsion } from './pages/torsion.js';
+import { crank } from './pages/crank.js';
+import { crankcase } from './pages/crankcase.js';
+import { ese } from './pages/ese.js';
+import { flooding } from './pages/flooding.js';
+import { steamline } from './pages/steamline.js';
+import { shortcircuit } from './pages/shortcircuit.js';
+import { burner } from './pages/burner.js';
+import { seakeeping } from './pages/seakeeping.js';
+import { bess } from './pages/bess.js';
+import { vibration } from './pages/vibration.js';
+import { fuelq } from './pages/fuelq.js';
+import { egcwash } from './pages/egcwash.js';
+import { odme } from './pages/odme.js';
+import { strength } from './pages/strength.js';
+import { cow } from './pages/cow.js';
+import { tankatm } from './pages/tankatm.js';
+import { firedet } from './pages/firedet.js';
+import { cylcond } from './pages/cylcond.js';
+import { epl } from './pages/epl.js';
+import { hvsc } from './pages/hvsc.js';
 import { hvac } from './pages/hvac.js';
 import { domestic } from './pages/domestic.js';
 import { provision } from './pages/provision.js';
@@ -81,6 +103,15 @@ export const PAGES = [
   P('mop', 'Propulsion', 'ME-C operating panel: adjustments, PMI, auto-tuning', mop, ['ME']),
   P('ecs', 'Propulsion', 'Engine control system: controllers, redundancy, power supplies', ecs, ['ME']),
   P('gasfuel', 'Propulsion', 'Gas fuel: LNG tank, fuel gas supply, dual fuel', gasfuel, ['ME']),
+  P('lngbunker', 'Propulsion', 'LNG bunkering: truck to ship', lngbunker, ['ME']),
+  P('torsion', 'Propulsion', 'Torsional vibrations: barred speed range, damper', torsion, ['ME']),
+  P('seakeeping', 'Propulsion', 'Heavy weather: motions, racing, the engine room', seakeeping, ['ME']),
+  P('crank', 'Propulsion', 'Crankshaft alignment: deflections, main bearings', crank, ['ME']),
+  P('crankcase', 'Propulsion', 'Crankcase: oil mist, relief valves, explosion drill', crankcase, ['ME']),
+  P('ese', 'Safety', 'Enclosed space entry: meters, permit, rescue', ese, ['AUX']),
+  P('flooding', 'Safety', 'Engine room flooding and damage control', flooding, ['AUX']),
+  P('steamline', 'Steam', 'Deck steam line: warming through, water hammer', steamline, ['AUX']),
+  P('burner', 'Steam', 'Burner management: purge, ignition, the furnace', burner, ['AUX']),
   P('voyage', 'Propulsion', 'Voyage & energy efficiency', voyage),
   P('msb', 'Electrical', 'Main switchboard', msb, ['ELEC']),
   P('esb', 'Electrical', 'Emergency & distribution', esb),
@@ -90,6 +121,8 @@ export const PAGES = [
   P('dgaux', 'Electrical', 'Generator engine auxiliaries: LO, cooling, charge air', dgaux, ['ELEC']),
   P('dgeng', 'Electrical', 'Generator engines: fuel, nozzle cooling, turbocharger, bearings', dgeng, ['ELEC']),
   P('eltest', 'Electrical', 'Insulation & protection', eltest),
+  P('shortcircuit', 'Electrical', 'Short circuit: fault currents, selectivity', shortcircuit, ['ELEC']),
+  P('bess', 'Electrical', 'Battery energy storage: peak shaving, reserve, runaway', bess, ['ELEC']),
   P('mstart', 'Electrical', 'Motor starting & heavy consumers', mstart, ['ELEC']),
   P('thruster', 'Electrical', 'Bow thruster', thruster, ['ELEC']),
   P('cooling', 'Systems', 'SW & LT cooling', cooling, ['COOL']),
@@ -100,6 +133,7 @@ export const PAGES = [
   P('losys', 'Systems', 'LO filter, pumps & crankcase', losys, ['ME']),
   P('fuel', 'Systems', 'Fuel oil service', fuel, ['FUEL']),
   P('fosys', 'Systems', 'Fuel module: pressures & venting box', fosys, ['FUEL']),
+  P('fuelq', 'Systems', 'Fuel quality: compatibility, spot test, cold flow, change-over', fuelq, ['FUEL']),
   P('sasys', 'Systems', 'Starting air at the engine: valves & slow turning', sasys, ['ME']),
   P('transfer', 'Systems', 'Fuel transfer & purifiers', transfer),
   P('separator', 'Systems', 'Fuel separators', separator),
@@ -128,6 +162,15 @@ export const PAGES = [
   P('igs', 'Systems', 'Inert gas & cargo discharge', inertgas),
   P('chyd', 'Systems', 'Cargo hydraulic power & cargo heating', cargohyd, ['AUX']),
   P('emis', 'Systems', 'Exhaust gas cleaning', emission),
+  P('egcwash', 'Systems', 'Scrubber wash water: criteria, recorder, residue', egcwash, ['AUX']),
+  P('odme', 'Systems', 'Slop tank decanting & the oil discharge monitor', odme, ['AUX']),
+  P('strength', 'Systems', 'Loading computer & ballast water exchange', strength, ['AUX']),
+  P('cow', 'Systems', 'Crude oil washing: machines, stripping, inert gas condition', cow, ['AUX']),
+  P('tankatm', 'Systems', 'Cargo tank atmosphere: purging, gas-freeing, flammability', tankatm, ['AUX']),
+  P('firedet', 'Safety', 'Fire detection and alarm system: panel, sections, tests', firedet, ['FIRE']),
+  P('cylcond', 'Propulsion', 'Cylinder condition: liner wear, rings, inspection, running-in', cylcond, ['ME']),
+  P('epl', 'Propulsion', 'Engine power limitation (EEXI): limit, override, record', epl, ['ME']),
+  P('hvsc', 'Electrical', 'High-voltage shore connection: cable, loop, transfer', hvsc, ['ELEC']),
   P('safety', 'Systems', 'Fire & refrigeration', safety, ['FIRE']),
   P('erfire', 'Systems', 'Engine room fire: detection, boundary, CO₂', erfire, ['FIRE']),
   P('wmist', 'Systems', 'Local water mist: pump unit, sections, release', watermist, ['FIRE']),
@@ -144,5 +187,6 @@ export const PAGES = [
   P('logbook', 'Monitoring', 'Engine log book', logbook),
   P('voyrep', 'Monitoring', 'Voyage reports', reports),
   P('maint', 'Monitoring', 'Maintenance & running hours', maintenance),
+  P('vibration', 'Monitoring', 'Condition monitoring: vibration round, spectrum', vibration, ['AUX']),
   P('help', 'Monitoring', 'Procedures & model', help),
 ];

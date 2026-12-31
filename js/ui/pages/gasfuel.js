@@ -2,7 +2,7 @@
 // hydrocarbon detection, the sealing oil and the nitrogen, the engine's fuel mode and the gas sequence,
 // the cylinders' gas cut-out and the emissions on gas.
 import { Mimic } from '../svg.js';
-import { GF, GF_STATES, gasFuelAction, gasInLine } from '../../models/gasfuel.js';
+import { GF, GF_STATES, gasFuelAction, gasInLine, rhoCH4 } from '../../models/gasfuel.js';
 import { ratioLimit } from '../../models/emission.js';
 import { fmt } from '../../core/util.js';
 
@@ -15,7 +15,7 @@ export function gasfuel(host, ui) {
   m.box(20, 90, 500, 330, 'LNG TANK (TYPE C, DECK) · FUEL GAS SUPPLY');
   m.text(50, 118, 'LNG', { cls: 'vlabel' });
   m.bar(50, 124, 40, 160, { fn: (s) => G(s).tank.lvl, min: 0, max: 100, cls: 'fuel', warn: (s) => G(s).tank.lvl < GF.tank.lvlLo });
-  m.dyn(50, 304, (s) => `${fmt(G(s).tank.lvl, 1)} % · ${fmt(G(s).tank.lng * GF.tank.rhoL / 1000, 1)} t`, { cls: 'mid' });
+  m.dyn(50, 304, (s) => `${fmt(G(s).tank.lvl, 1)} % · ${fmt(G(s).tank.lng * rhoCH4(G(s).tank.tL) / 1000, 1)} t`, { cls: 'mid' });
   m.val(120, 124, { label: 'TANK PRESSURE', fn: (s) => G(s).tank.pInd, unit: 'bar', dec: 2, w: 120, alarm: ['GF-TK-P-HI', 'GF-TK-P-LO'] });
   m.val(250, 124, { label: 'LIQUID', fn: (s) => G(s).tank.tL - 273.15, unit: '°C', dec: 1, w: 90 });
   m.val(350, 124, { label: 'BOIL-OFF', fn: (s) => G(s).tank.bog, unit: 'kg/h', dec: 1, w: 90 });
@@ -36,7 +36,7 @@ export function gasfuel(host, ui) {
   m.box(540, 90, 520, 330, 'DOUBLE-WALLED PIPES · SEALING OIL · NITROGEN');
   m.lamp(570, 134, { label: 'extractor fan (double wall)', fn: (s) => !!G(s).vent.on });
   m.val(760, 122, { label: 'AIR CHANGES', fn: (s) => G(s).vent.ac, unit: '/h', dec: 0, w: 90 });
-  m.lamp(870, 134, { label: 'flow switch', fn: (s) => !!G(s).vent.flow });
+  m.lamp(870, 126, { label: 'flow switch', fn: (s) => !!G(s).vent.flow });
   m.text(570, 156, 'HYDROCARBONS IN THE DUCT (% LEL)', { cls: 'vlabel' });
   m.bar(570, 162, 300, 18, { fn: (s) => G(s).hc.lel, min: 0, max: 100, horiz: true, cls: 'gas', warn: (s) => G(s).hc.lel >= GF.hc.alarm, mark: GF.hc.sd });
   m.val(890, 150, { label: 'HC', fn: (s) => G(s).hc.lel, unit: '% LEL', dec: 1, w: 110, alarm: ['GF-HC-HI', 'GF-HC-SD', 'GF-HC-FAULT'] });
@@ -84,7 +84,7 @@ export function gasfuel(host, ui) {
     const x = 50 + i * 170, k = i + 1;
     m.text(x, 488, `CYLINDER ${k}`, { cls: 'mid' });
     m.lamp(x + 10, 510, { label: 'on gas', fn: (s) => (G(s).gi[i] || 0) > 0.05 });
-    m.lamp(x + 10, 534, { label: 'gas cut out', color: 'amber', fn: (s) => !!G(s).cyl[i].cut });
+    m.lamp(x + 10, 528, { label: 'gas cut out', color: 'amber', fn: (s) => !!G(s).cyl[i].cut });
     m.val(x, 554, { label: 'EXHAUST', fn: (s) => s.me.cyl[i].texh, unit: '°C', dec: 0, w: 100 });
     m.dyn(x, 612, (s) => (G(s).cyl[i].why === 'leak' ? 'gas valve leaking' : G(s).cyl[i].why === 'misfire' ? 'misfiring on gas' : G(s).cyl[i].cut ? 'cut out by hand' : ''), { cls: 'note' });
     m.button(x, 626, 130, 28, 'GAS CUT-OUT', () => go('cut', i, `Cylinder ${k} gas ${sim.s.gf.cyl[i].cut ? 'cut-out reset' : 'cut out'}`), { active: (s) => !!G(s).cyl[i].cut, color: 'amber' });
@@ -95,7 +95,7 @@ export function gasfuel(host, ui) {
   m.val(1220, 488, { label: 'SO2/CO2', fn: (s) => s.egc.ratio, unit: 'ppm/%', dec: 1, w: 110 });
   m.val(1340, 488, { label: 'LIMIT HERE', fn: (s) => ratioLimit(s), unit: 'ppm/%', dec: 1, w: 110 });
   m.val(1460, 488, { label: 'NOx', fn: (s) => s.egc.nox, unit: 'g/kWh', dec: 1, w: 100 });
-  m.dyn(1120, 548, (s) => `CO2 of the same energy about a quarter lower on gas (2.75 against 3.114 kg per kg of fuel) · the sulphur comes with the pilot oil: ${s.egc.ratio <= ratioLimit(s) ? 'ratio within the limit of this sea area' : 'ratio ABOVE the limit of this sea area'}`, { cls: 'note' });
+  m.para(1120, 538, (s) => `CO2 of the same energy about a quarter lower on gas (2.75 against 3.114 kg per kg of fuel) · the sulphur comes with the pilot oil: ${s.egc.ratio <= ratioLimit(s) ? 'ratio within the limit of this sea area' : 'ratio ABOVE the limit of this sea area'}`, { cls: 'note' });
   m.text(1120, 574, 'In an emission control area the pilot oil must itself be compliant (0.10 % S) or the', { cls: 'note' });
   m.text(1120, 590, 'ratio stays above 4.3 even on gas; the carbon account of the voyage counts the LNG.', { cls: 'note' });
   m.dyn(1120, 628, (s) => `fuel per mile ${fmt(s.voy.perNm, 1)} kg/nm (oil and gas) · AER ${fmt(s.voy.aer, 2)} g CO2 per dwt-mile`, { cls: 'note' });

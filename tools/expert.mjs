@@ -6,6 +6,25 @@ import { takeReadings as hpReadings } from '../js/models/hullprot.js';
 import { gasDetAction } from '../js/models/gasdet.js';
 import { dockAction } from '../js/models/dock.js';
 import { gasFuelAction } from '../js/models/gasfuel.js';
+import { eseAction, safe as eseSafe } from '../js/models/ese.js';
+import { floodingAction, FLD } from '../js/models/flooding.js';
+import { steamLineAction, SL } from '../js/models/steamline.js';
+import { shortCircuitAction } from '../js/models/shortcircuit.js';
+import { burnerAction } from '../js/models/burner.js';
+import { seakeepingAction } from '../js/models/seakeeping.js';
+import { bessAction } from '../js/models/bess.js';
+import { VM, measure, zoneOf } from '../js/models/vibration.js';
+import { fuelqAction } from '../js/models/fuelq.js';
+import { egcwashAction } from '../js/models/egcwash.js';
+import { odmeAction, waterHead } from '../js/models/odme.js';
+import { strengthAction } from '../js/models/strength.js';
+import { cowAction } from '../js/models/cow.js';
+import { tankAtmAction, purged as taPurged, gasFree as taGasFree, sample as taSample } from '../js/models/tankatm.js';
+import { fireDetAction } from '../js/models/firedet.js';
+import { cylCondAction } from '../js/models/cylcond.js';
+import { eplAction } from '../js/models/epl.js';
+import { hvscAction } from '../js/models/hvsc.js';
+import { lngBunkerAction, loadingLimit, loadingLimitAt, LB } from '../js/models/lngbunker.js';
 import { readFileSync } from 'node:fs';
 import { Sim } from '../js/core/sim.js';
 import { SCENARIOS, ScenarioEngine } from '../js/core/scenarios.js';
@@ -608,6 +627,242 @@ const PLAYS = {
     wait((x) => !x.f.gf_leak_inner, 2400, 10); sim.run(30); if (s.gf.trip) go('reset', null, 'Gas shutdown reset');
     go('start', null, 'Gas operation START after the repair'); wait((x) => x.gf.share > 0.9, 900, 5);
   },
+  lngbunker({ sim, at, wait, report }) {
+    const s = sim.s, go = (op, arg, label) => { const why = lngBunkerAction(s, op, arg); if (why) report('refused: ' + why); else sim.log('ACTION ' + label, 'action'); };
+    at(90); for (const id of ['a1', 'a2', 'a3', 'a5', 'a7']) go('attest', id, 'Checklist item attested'); go('radiotest', null, 'Radio tested'); go('zone', null, 'Safety zone set');
+    go('agree', { k: 'limit', v: Math.floor(Math.min(loadingLimit(s), loadingLimitAt(LB.truck.tL)) - 2) }, 'Filling limit agreed');   // the tanker's LNG is colder: its loading limit governs go('agree', { k: 'volume', v: 40 }, 'Volume agreed'); go('agree', { k: 'rate', v: 40 }, 'Rate agreed'); go('agree', { k: 'pMax', v: 5.5 }, 'Maximum pressure agreed');
+    go('signA', null, 'Part A signed'); go('connect', null, 'Hose connected'); go('inspect', null, 'Hose inspected'); go('ssl', null, 'Link connected'); go('ssltest', null, 'Link tested'); go('gastest', null, 'Gas detector tested'); go('esdtest', null, 'Shutdown tested');
+    for (const id of ['b2', 'b7', 'b8']) go('attest', id, 'Checklist item attested'); go('purge', null, 'Line purged'); wait((x) => x.lb.line.tested === 1, 400, 5); go('signB', null, 'Part B signed');
+    go('manual', null, 'Manual valve open'); go('esdv', null, 'Shutdown valve open'); go('vapour', null, 'Vapour return open'); go('cooldown', null, 'Cool-down started'); wait((x) => x.lb.phase === 'ready', 1500, 5); go('start', null, 'Transfer started');
+    const done = (x) => x.lb.delivered >= x.lb.agreed.volume - 0.3;
+    while (!done(s) && s.t < 7000) {
+      sim.run(10);
+      if (s.lb.phase === 'stopped' && s.lb.comm.ok && !s.lb.esd.active && s.lb.gas.lel < 20 && !s.f.lb_hose_leak) go('start', null, 'Transfer resumed');
+      if ((s.lb.phase === 'transfer' || s.lb.phase === 'topping') && s.lb.gas.lel >= 20) go('stop', null, 'Transfer stopped: gas at the station');
+      if (s.lb.phase === 'transfer' && s.lb.delivered >= s.lb.agreed.volume - 3) go('topping', null, 'Topping up');
+    }
+    go('stop', null, 'Transfer stopped: agreed volume in'); wait((x) => x.lb.flow === 0, 60, 1); go('drain', null, 'Line drained'); wait((x) => x.lb.phase === 'purge_after' || x.lb.phase === 'gasfree', 200, 5); wait((x) => x.lb.phase === 'gasfree', 300, 5);
+    go('disconnect', null, 'Hose disconnected'); go('signbdn', null, 'Delivery note signed'); go('attest', 'd5', 'Authorities informed');
+  },
+  bsrpass({ sim, at, wait, report }) {
+    const s = sim.s;
+    at(610); sim.telegraph(6); wait((x) => Math.abs(x.me.rpm) < 52, 600, 2);
+    wait((x) => x.tv.damper.t > 60 || x.t > 1400, 900, 5); sim.log('ACTION Chief told: torsional vibration damper running hot in the range - silicone oil degraded, renewal needed', 'action');
+    at(1505); sim.telegraph(7); wait((x) => Math.abs(x.me.rpm) > 60, 600, 2); sim.run(120); sim.telegraph(9); wait((x) => Math.abs(x.me.rpm) > 110, 900, 5);
+    wait((x) => !!x.f.fiva3, 1500, 5); sim.telegraph(7); wait((x) => Math.abs(x.me.rpm) < 92, 600, 2); sim.set('me.cyl.2.cut', 1, 'Cylinder 3 fuel cut out'); sim.run(60);
+  },
+  crankdefl({ sim, at, wait, report }) {
+    const s = sim.s, done = (j) => (x) => x.mt.hist.some((r) => r.id === j && r.res === 'done');
+    at(70); sim.set('v.meStartV', 0, 'Main starting valve shut'); sim.motor('lop1', 'stop'); sim.motor('lop2', 'stop'); sim.run(30);
+    sim.set('mt.req', 'start:ckdefl', 'Permit to work signed'); wait(done('ckdefl'), 900, 5);
+    sim.set('mt.req', 'start:ckclear', 'Permit to work signed'); wait(done('ckclear'), 700, 5);
+    const k = s.ck.clr.indexOf(Math.max(...s.ck.clr)) + 1, r = s.ck.hist[s.ck.hist.length - 1];
+    sim.log(`ACTION Chief told: main bearing ${k} clearance ${s.ck.clr[k - 1].toFixed(2)} mm above the limit, the deflection curve moved at units ${k - 1} and ${k} (${r ? r.v.map((v) => v.toFixed(2)).join(' / ') : ''}) - renewing bearing ${k}`, 'action');
+    sim.set('mt.req', 'start:ckrenew' + k, 'Permit to work signed'); wait(done('ckrenew' + k), 4200, 5);
+    sim.set('mt.req', 'start:ckdefl', 'Permit to work signed'); wait((x) => x.ck.n >= 2, 900, 5);
+  },
+  ccxdrill({ sim, at, wait, report }) {
+    const s = sim.s, done = (j) => (x) => x.mt.hist.some((r) => r.id === j && r.res === 'done');
+    wait((x) => !!x.lo.ccx, 600, 2); sim.run(5);
+    sim.bridge(4); sim.telegraph(4); sim.valve('meStartV', 0);
+    sim.log('ACTION Bridge told: crankcase explosion at unit 4 - a crosshead bearing; engine stopped for inspection, no estimate before the crankcase has cooled and is opened', 'action');
+    sim.set('cx.fireParty', 1, 'Fire party mustered at the engine, hoses and extinguishers ready');
+    wait((x) => Math.abs(x.me.rpm) < 0.5 && x.mec.state === 'stop', 1200, 5);
+    wait((x) => x.mec.tStop >= 1205 && x.cx.tSince >= 1805 && x.cx.tHot < 420, 3000, 5);
+    sim.set('mec.tgEngaged', 1, 'Turning gear engaged'); sim.motor('lop1', 'stop'); sim.motor('lop2', 'stop'); sim.run(2);
+    sim.set('mt.req', 'start:ccxinsp', 'Permit to work signed'); wait(done('ccxinsp'), 3000, 5);
+    sim.set('mt.req', 'start:ccxvalves', 'Permit to work signed'); wait(done('ccxvalves'), 1200, 5);
+    void s;
+  },
+  esentry({ sim, at, wait, report }) {
+    const s = sim.s, e = s.ese, go = (op, arg, label) => { const why = eseAction(s, op, arg, (t, k) => sim.log(t, k)); if (why) report('refused: ' + why); else if (label) sim.log('ACTION ' + label, 'action'); };
+    at(90); go('select', 'w1p'); go('bump', 1, 'Meter 1 bump test'); go('bump', 2, 'Meter 2 bump test'); go('fan', 1, 'Fan on No.1 WBT (P)'); go('blank', 1, 'Lines blanked');
+    go('attendant', 1, 'Attendant designated'); go('oow', null, 'OOW advised'); go('comm', null, 'Communication tested'); go('rescueq', null, 'Rescue gear at the entrance'); go('lights', null, 'Lighting rigged'); for (const k of ['p4', 'p8', 'p12', 'p13']) go('attest', k);
+    const k = e.meters[1].fit ? 2 : 1;
+    const testAll = () => { for (let l = 0; l < 3; l++) go('test', { meter: k, level: l }, `Tank tested at the ${['top', 'middle', 'bottom'][l]}`); };
+    for (let i = 0; i < 12; i++) { sim.run(600); testAll(); if (['top', 'middle', 'bottom'].every((l) => e.sp.w1p.tests[l] && eseSafe(e.sp.w1p.tests[l]))) break; }
+    go('sign', 8, 'Entry permit signed'); go('enter', { n: 2, meter: k }, 'Two persons entered with the detector');
+    wait((x) => x.ese.sp.w1p.ventLost || x.ese.sp.w1p.pgd || x.t - s.scn.t0 > 5600, 3000, 5); if (e.sp.w1p.inside) go('exit', null, 'Everybody out: ventilation lost');
+    wait((x) => !x.f.ese_fan, 900, 5); sim.run(300); testAll();
+    if (['top', 'middle', 'bottom'].every((l) => eseSafe(e.sp.w1p.tests[l]))) go('enter', { n: 2, meter: k }, 'Re-entered after the retest');
+    sim.run(600); if (e.sp.w1p.inside) go('exit', null, 'Inspection finished, everybody out');
+  },
+  erflood({ sim, at, wait, report }) {
+    const s = sim.s, go = (op, arg, label) => { const why = floodingAction(s, op, arg, (t, k) => sim.log(t, k)); if (why) report('refused: ' + why); else if (label) sim.log('ACTION ' + label, 'action'); };
+    at(150); go('emerg', 1, 'Emergency bilge suction opened'); sim.valve('balOvb', 1); sim.motor('bap1', 'start'); sim.motor('bap2', 'start'); go('balbilge', 1, 'Ballast pumps to the bilge');
+    go('wtd', 0, 'Watertight door to the steering gear room shut'); go('isolate', null, 'Damage control party isolating the burst sea water line'); sim.run(125); sim.motor('swp2', 'start');   // the other sea water pump keeps the cooling and the emergency suction
+    sim.log('ACTION Bridge told: engine room flooding from a burst main sea water line, pumps on the bilge, the line being isolated - trim and list every ten minutes', 'action');
+    sim.log('ACTION Oil record book: bilge water discharged overboard by the emergency suction and the ballast pumps for the safety of the ship (MARPOL Annex I reg. 4.1)', 'action');
+    wait((x) => x.fld.z < FLD.tankTop + 0.1 && x.fld.isolated, 3600, 10); sim.motor('bap1', 'stop'); sim.motor('bap2', 'stop'); go('balbilge', 0, 'Ballast pumps\u2019 bilge suction shut');
+    sim.set('mt.req', 'start:fldpipe', 'Permit to work signed'); wait((x) => x.mt.hist.some((r) => r.id === 'fldpipe' && r.res === 'done'), 3000, 10);
+    go('emerg', 0, 'Emergency bilge suction shut');
+  },
+  bessfault({ sim, at, wait, report }) {
+    const s = sim.s, al = (x, k) => !!(x.al.st[k] && x.al.st[k].a);
+    wait((x) => al(x, 'BS-TEMP') || x.t - x.scn.t0 > 2400, 2400, 5); sim.run(20);
+    const why = bessAction(s, 'open'); if (why) report('refused: ' + why); else sim.log('ACTION Battery converter opened', 'action');
+    sim.set('mt.req', 'start:bscool', 'Permit to work signed'); wait((x) => x.mt.hist.some((r) => r.id === 'bscool' && r.res === 'done') || Math.max(...x.bs.tMod) > 75, 2000, 5);
+    if (Math.max(...s.bs.tMod) > 75 || al(s, 'BS-H2')) { bessAction(s, 'supp', 1); sim.log('ACTION Battery rack water mist released - the module climbing with the cooling out', 'action'); wait((x) => x.mt.hist.some((r) => r.id === 'bscool' && r.res === 'done'), 2000, 5); sim.run(300); bessAction(s, 'supp', 0); sim.log('ACTION Battery rack water mist stopped', 'action'); }
+    wait((x) => x.t - x.scn.t0 > 3400, 3500, 10);
+    if (Math.max(...s.bs.tMod) > 60 && !s.bs.supp) { bessAction(s, 'supp', 1); sim.log('ACTION Battery rack water mist released - the module still warm', 'action'); }
+    sim.set('mt.req', 'start:bsmodule', 'Permit to work signed');
+  },
+  vibround({ sim, at, wait }) {
+    const s = sim.s, meas = (id) => { const why = measure(s, id, 'de'); sim.log(why ? `Vibration: ${id} ${why}` : `ACTION Vibration measured: ${id}, drive end`, why ? 'event' : 'action'); };
+    at(60);
+    for (const id of Object.keys(VM.list)) {   // the round: running machines read, stand-by machines run for the reading
+      if (s.m[id].on) { meas(id); sim.run(30); continue; }
+      const stby = s.m[id].stby; sim.motor(id, 'start'); wait((x) => x.m[id].on, 60, 1); sim.run(20); meas(id); sim.run(10); sim.motor(id, 'stop'); sim.run(10); if (stby && !s.m[id].stby) sim.motor(id, 'stby'); sim.run(20);
+    }
+    const worst = Object.keys(VM.list).map((id) => ({ id, v: s.vm.m[id].v })).sort((p, q) => q.v - p.v)[0]; sim.log(`Vibration round: worst ${worst.id} ${worst.v.toFixed(2)} mm/s zone ${zoneOf(worst.v)}`, 'event');
+    if (worst.id === 'swp1' && zoneOf(worst.v) >= 'C') {
+      if (!s.m.swp2.on) { sim.motor('swp2', 'start'); wait((x) => x.m.swp2.on, 60, 1); sim.run(20); }
+      sim.motor('swp1', 'stop'); sim.run(5); if (!s.m.swp2.stby) {} sim.set('m.swp1.iso', 1, 'No.1 Main SW Cooling Pump isolated and locked off'); sim.run(5);
+      sim.set('mt.req', 'start:m_swp1', 'Permit to work signed: No.1 SW pump overhaul'); sim.run(3);
+    }
+    sim.set('mt.req', 'start:vbround', 'Permit to work signed: vibration round record'); sim.run(3);
+    wait((x) => x.mt.hist.some((r) => r.id === 'm_swp1' && r.res === 'done') || x.t - x.scn.t0 > 3300, 3300, 10);
+    if (s.m.swp1.iso) { sim.set('m.swp1.iso', 0, 'No.1 Main SW Cooling Pump isolation removed'); sim.run(5); if (!s.m.swp1.stby && !s.m.swp1.on) sim.motor('swp1', 'stby'); }
+  },
+  fuelbunker({ sim, at, wait }) {
+    const s = sim.s, act = (op, arg, label) => { const why = fuelqAction(s, op, arg); sim.log(why ? `Fuel: ${why}` : 'ACTION ' + label, why ? 'event' : 'action'); return !why; };
+    at(90); act('spot', { a: 'bunkS', b: 'new', ratio: 50 }, 'Spot test started: bunker tank S : delivery 50:50');
+    wait((x) => x.fq.test.log.length > 0, 3700, 10);
+    act('bunker', { tank: 'bunkS', vol: 150, rate: 400 }, 'Bunkering started: 150 m³ into bunker tank S');
+    sim.set('fo.spBunk', 50, 'Bunker tank heating set point'); sim.valve('stmBunk', 1, 'Bunker tank heating'); sim.set('fo.purT', 98, 'Purifier feed temperature'); sim.set('fo.purInt', 30, 'Purifier discharge interval');
+    wait((x) => !x.fq.bunker.on, 2400, 10);
+  },
+  fuelsludge({ sim, at, wait }) {
+    const s = sim.s;
+    at(60); sim.valve('foBunkP', 1, 'Bunker tank P suction'); sim.valve('foBunkS', 0, 'Bunker tank S suction'); sim.set('fo.purInt', 25, 'Purifier discharge interval'); sim.set('fo.purT', 98, 'Purifier feed temperature');
+    if (!s.m.hpur1.on) sim.motor('hpur1', 'start'); if (!s.m.hpur2.on) sim.motor('hpur2', 'start'); sim.run(30);
+    if (!s.m.ftp.on) sim.motor('ftp', 'start');
+    wait((x) => (x.al.st['FO-FILT'] && x.al.st['FO-FILT'].a) || x.fo.dpFilt > 0.7 || x.t - x.scn.t0 > 2400, 2400, 5);
+    // the filter clogs again every twenty minutes while the blend burns: the candles are cleaned each time
+    while (s.t - s.scn.t0 < 3500) { if (s.al.st['FO-FILT'] && s.al.st['FO-FILT'].a && !s.mt.jobs.some((j) => j.id === 'fofilt')) sim.set('mt.req', 'start:fofilt', 'Permit to work signed: auto filter candles'); sim.run(20); }
+  },
+  egcport({ sim, at, wait }) {
+    const s = sim.s, act = (op, arg, label) => { const why = egcwashAction(s, op, arg); sim.log(why ? `EGC: ${why}` : 'ACTION ' + label, why ? 'event' : 'action'); return !why; };
+    at(200); act('sample', null, 'Nitrate sample drawn from the overboard discharge');
+    at(400); sim.set('egc.mode', 'closed', 'Scrubber mode: closed loop'); sim.valve('scrRec', 1, 'Scrubber recirculation valve'); sim.valve('scrSea', 0, 'Scrubber sea suction valve'); sim.valve('scrOvb', 0, 'Scrubber overboard valve'); if (!s.m.naohp.on) sim.motor('naohp', 'start');
+    at(1400); act('botu', 1, 'Bleed-off treatment unit started');
+    wait((x) => (x.al.st['EW-PAH'] && x.al.st['EW-PAH'].a) || x.ew.pahAvg > x.ew.pahLimit || x.t - x.scn.t0 > 3200, 3200, 5);
+    if (s.ew.pahAvg > s.ew.pahLimit || s.f.ew_botu) act('zero', 1, 'Zero-discharge mode: the effluent retained');
+    wait((x) => x.t - x.scn.t0 > 3500, 3500, 10);
+  },
+  slopdecant({ sim, at, wait }) {
+    const s = sim.s, act = (op, arg, label) => { const why = odmeAction(s, op, arg); sim.log(why ? `ODME: ${why}` : 'ACTION ' + label, why ? 'event' : 'action'); return !why; };
+    at(90); act('start', null, 'ODME started'); wait((x) => x.od.mode === 'on', 200, 2); act('pump', { on: 1, q: 300 }, 'Decanting pump started at 300 m³/h'); sim.run(20); act('ovb', 1, 'Overboard valve opened through the ODME');
+    wait((x) => waterHead(x.od.tank) < 0.9 || x.od.distLand <= 50 || x.t - x.scn.t0 > 3000, 3000, 2);
+    act('ovb', 0, 'Overboard valve closed'); sim.run(5); act('pump', { on: 0 }, 'Decanting pump stopped'); sim.run(5); act('orb', null, 'Oil Record Book entry made');
+    wait((x) => x.t - x.scn.t0 > 3500, 3500, 10);
+  },
+  bwexchange({ sim, at, wait }) {
+    const s = sim.s, act = (op, arg, label) => { const why = strengthAction(s, op, arg); sim.log(why ? `BWE: ${why}` : 'ACTION ' + label, why ? 'event' : 'action'); return !why; };
+    const lineUp = (tank, fill) => { for (const v of ['balSea', 'balDis', 'balSuc', 'balOvb', 'bal_fpt', 'bal_w1p', 'bal_w1s', 'bal_w2p', 'bal_w2s', 'bal_apt']) sim.valve(v, 0); sim.valve('balByp', 1); sim.valve('bal_' + tank, 1); if (fill) { sim.valve('balSea', 1); sim.valve('balDis', 1); } else { sim.valve('balSuc', 1); sim.valve('balOvb', 1); } if (!s.m.bap1.on) sim.motor('bap1', 'start'); if (!s.m.bap2.on) sim.motor('bap2', 'start'); };
+    const stopAll = () => { sim.motor('bap1', 'stop'); sim.motor('bap2', 'stop'); for (const v of ['balSea', 'balDis', 'balSuc', 'balOvb', 'bal_fpt', 'bal_w1p', 'bal_w1s']) sim.valve(v, 0); };
+    at(150); act('whatifpair', { ids: ['fpt'], level: 0 }, 'Loading computer: what-if fore peak empty'); sim.run(5); act('whatifpair', { ids: ['w1p', 'w1s'], level: 0 }, 'Loading computer: what-if No.1 pair empty');
+    lineUp('fpt', false); wait((x) => x.bal.t.fpt < 30 || x.t - x.scn.t0 > 7000, 7000, 10); stopAll(); sim.run(10);
+    lineUp('fpt', true); wait((x) => x.bal.t.fpt > 1480 || x.t - x.scn.t0 > 11000, 11000, 10); stopAll(); sim.run(10); act('log', 'fore peak sequential', 'Record book entry: fore peak');
+    act('method', 'flow', 'Exchange method: flow-through'); lineUp('w1p', true); wait((x) => x.t - x.scn.t0 > 14300, 14300, 10); act('log', 'No.1 (P) flow-through under way', 'Record book entry: No.1 (P) flow-through');
+  },
+  shorepower({ sim, at, wait }) {
+    const s = sim.s, act = (op, arg, label) => { const why = hvscAction(s, op, arg, (t, k) => sim.log(t, k)); sim.log(why ? `Shore connection: ${why}` : 'ACTION ' + label, why ? 'event' : 'action'); return !why; };
+    const connect = () => { if (!s.hv.cable) act('cable', null, 'Cable connected'); if (!s.hv.bond) act('bond', null, 'Bond connected'); if (s.hv.earth) act('earth', null, 'Earthing switch opened'); act('pilot', null, 'Pilot loop tested'); };
+    // a set is started and at voltage before the transfer window is opened
+    const startGen = () => { if (s.el.gen.some((g) => g.phase === 'run')) return; const k = s.el.gen.findIndex((g) => g.phase === 'stop' && !g.iso); sim.gen(k, 'start'); wait((x) => x.el.gen[k].phase === 'run' && x.el.gen[k].v > 0.95, 180, 2); };
+    const genBack = () => { const i = s.el.gen.findIndex((g) => g.phase === 'run'); const k = i >= 0 ? i : 0; if (s.el.gen[k].phase !== 'run') { sim.gen(k, 'start'); wait((x) => x.el.gen[k].phase === 'run' && x.el.gen[k].v > 0.95, 60, 2); } if (s.el.bus.live) { sim.set(`el.gen.${k}.mode`, 'auto', 'PMS mode'); sim.gen(k, 'sync'); wait((x) => x.el.gen[k].cb, 80, 2); } else { sim.gen(k, 'close'); sim.run(5); } };
+    at(120); connect(); if (!s.hv.pilot) { sim.set('mt.req', 'start:hvpilot', 'Pilot contacts repair job'); wait((x) => x.mt.hist.some((h) => h.id === 'hvpilot' && h.res === 'done'), 900, 5); act('pilot', null, 'Pilot loop tested again'); }
+    act('request', null, 'Energising requested'); wait((x) => x.hv.live === 1, 60, 1); act('hvcb', null, 'HV breaker closed'); sim.run(5); act('toshore', null, 'Transfer to the shore'); wait((x) => x.hv.mode === 'shore', 200, 2); act('log', null, 'Shore power log entry');
+    wait((x) => x.hv.lost >= 1 || x.t - x.scn.t0 > 2400, 2400, 2); if (s.hv.lost >= 1) { sim.run(10); if (!s.el.gen.some((g) => g.cb)) genBack(); wait((x) => x.el.bus.live, 120, 2); sim.log('Shore connection: board restored on the generator after the loss', 'event'); wait((x) => !x.f.el_extra_load && x.t - x.scn.t0 > 2400, 2500, 5); sim.run(60); if (!s.hv.live) { act('request', null, 'Energising requested again'); wait((x) => x.hv.live === 1, 60, 1); } if (!s.hv.hvcb) act('hvcb', null, 'HV breaker closed'); sim.run(5); if (!act('toshore', null, 'Transfer to the shore again')) { sim.log('Shore connection: load too high for the restricted capacity - staying on the generator', 'event'); } else wait((x) => x.hv.mode === 'shore' || x.t - x.scn.t0 > 3600, 3600, 2); }
+    wait((x) => x.t - x.scn.t0 > 3960, 3960, 5); if (s.hv.mode === 'shore') { startGen(); act('toship', null, 'Transfer back to the ship'); sim.run(5); genBack(); wait((x) => x.hv.mode === 'ship', 200, 2); } act('deenergise', null, 'Cable de-energised'); act('log', null, 'Shore power log entry: disconnected');
+  },
+  eplreserve({ sim, at, wait }) {
+    const s = sim.s, act = (op, arg, label) => { const why = eplAction(s, op, arg, (t, k) => sim.log(t, k)); sim.log(why ? `Power limitation: ${why}` : 'ACTION ' + label, why ? 'event' : 'action'); return !why; };
+    at(960); act('override', { by: 'master', reason: 'adverse weather', pin: '2468' }, 'Engine power limit released by the master: adverse weather'); sim.run(120); act('record', null, 'Record page signed');
+    wait((x) => (x.env.hs || 0) < 3 && x.t - x.scn.t0 > 3420, 3500, 5); sim.run(60); act('reset', null, 'Engine power limit reactivated'); sim.run(60); act('record', null, 'Record page completed with the reset'); act('notify', null, 'Administration/RO and port notified'); sim.run(30); act('confirm', null, 'Reactivation confirmed by the RO');
+    wait((x) => x.ep.over === 1 || x.t - x.scn.t0 > 4700, 4700, 5); sim.telegraph(7); sim.log('ACTION Telegraph HALF: power brought under the limit', 'action'); sim.run(300); act('defect', null, 'Defect reported'); sim.set('mt.req', 'start:eplmodule', 'Limiter module replacement job'); wait((x) => x.mt.hist.some((h) => h.id === 'eplmodule' && h.res === 'done'), 1200, 5); sim.run(60); sim.telegraph(9); sim.log('ACTION Telegraph NAV. FULL with the limiter repaired', 'action');
+  },
+  cylcond({ sim, at, wait }) {
+    const s = sim.s, act = (op, arg, label) => { const why = cylCondAction(s, op, arg, (t, k) => sim.log(t, k)); sim.log(why ? `Cylinder condition: ${why}` : 'ACTION ' + label, why ? 'event' : 'action'); return !why; };
+    at(120); act('calzero', null, 'Calliper checked on the setting ring'); sim.set('mt.req', 'start:cccal', 'Calliper calibration job'); wait((x) => x.mt.hist.some((h) => h.id === 'cccal' && h.res === 'done'), 900, 5); act('calzero', null, 'Calliper checked again');
+    sim.valve('meStartV', 0); sim.set('mec.tgEngaged', 1, 'Turning gear engaged'); sim.run(10); act('inspect', null, 'Scavenge port inspection of the six units'); sim.run(60);
+    const worst = s.cc.u.map((u, k) => ({ k, bad: (u.insp && (u.insp.ring === 'C' || u.insp.broken)) ? 1 : 0 })).filter((e) => e.bad).map((e) => e.k + 1); act('plan', worst[0] || 4, `Unit ${worst[0] || 4} planned for the piston overhaul`);
+    for (const id of ['jwp1', 'jwp2', 'php', 'lop1', 'lop2']) { if (s.m[id] && s.m[id].stby) sim.motor(id, 'stby'); if (s.m[id] && s.m[id].on) sim.motor(id, 'stop'); } sim.run(30);
+    sim.set('mt.req', `start:pis${worst[0] || 4}`, 'Piston overhaul job'); sim.run(5); if (!s.mt.jobs.some((j) => j.id === `pis${worst[0] || 4}`)) sim.log('Cylinder condition: overhaul job not started - conditions', 'event');
+    wait((x) => x.mt.hist.some((h) => h.id === `pis${worst[0] || 4}` && h.res === 'done'), 5400, 10); sim.set('lo.ri', 125, 'Cylinder oil running-in setting 125 %'); sim.run(30);
+  },
+  firedetect({ sim, at, wait }) {
+    const s = sim.s, act = (op, arg, label) => { const why = fireDetAction(s, op, arg, (t, k) => sim.log(t, k)); sim.log(why ? `Fire detection: ${why}` : 'ACTION ' + label, why ? 'event' : 'action'); return !why; };
+    wait((x) => x.fd.panel.newAlarm === 1, 900, 2); sim.run(20); act('ack', null, 'Galley lobby alarm acknowledged'); sim.log('Galley lobby: cook called - toast smoke, hood fan on', 'event');
+    wait((x) => !x.f.fd_galley && x.t - x.scn.t0 > 1500, 1700, 5); sim.run(120); act('reset', null, 'Panel reset after the galley smoke cleared');
+    wait((x) => x.fd.sec.S2.fault, 1900, 5); sim.run(30); act('ack', null, 'Section S2 fault acknowledged'); act('testmode', 1, 'Test mode for the loop repair'); sim.set('mt.req', 'start:fdloop', 'Loop repair job'); sim.run(5);
+    wait((x) => x.mt.hist.some((h) => h.id === 'fdloop' && h.res === 'done') || x.t - x.scn.t0 > 2500, 2500, 5); act('testmode', 0, 'Test mode off');
+    wait((x) => x.t - x.scn.t0 > 2450, 2450, 5); act('select', 'S2-05', null); act('iso', { id: 'S2-05', hours: 1 }, 'S2-05 disconnected 1 h'); act('select', 'S2-06', null); act('iso', { id: 'S2-06', hours: 1 }, 'S2-06 disconnected 1 h'); act('patrol', 'S2', 'Fire patrol on S2');
+    wait((x) => !x.f.fd_hotwork && x.t - x.scn.t0 > 4560, 4600, 5); sim.run(60); act('iso', { id: 'S2-05', hours: 1 }, 'S2-05 restored'); act('iso', { id: 'S2-06', hours: 1 }, 'S2-06 restored');
+    wait((x) => x.fd.det['S1-01'].st === 1, 5400, 1); sim.run(30); act('ack', null, 'Purifier room fire signal acknowledged'); sim.log('Oiler sent to the purifier room: smoke confirmed', 'event'); wait((x) => x.fd.det['S1-02'].st === 1 || x.t - x.scn.t0 > 5100, 5100, 2); sim.run(10); act('ga', null, 'General alarm raised: fire confirmed in the purifier room');
+    wait((x) => x.fd.panel.general === 1, 5300, 2);
+  },
+  gasfree({ sim, at, wait }) {
+    const s = sim.s, act = (op, arg, label) => { const why = tankAtmAction(s, op, arg); sim.log(why ? `Tank atmosphere: ${why}` : 'ACTION ' + label, why ? 'event' : 'action'); return !why; };
+    const readAll = (inst, label) => { for (let k = 0; k < 3; k++) act('read', { inst, level: k }, `${label} read at level ${k}`); };
+    at(120); act('select', '2p', 'COT 2P selected'); readAll('scope', 'Tankscope');
+    act('out', 'purge', 'Outlet: purge pipe'); act('purge', 0.75, 'Purge opening 75 %'); act('igv', 1, 'IG valve open'); sim.set('igg.capSet', 1.0, 'Inert gas generator capacity 100 %');
+    wait((x) => taPurged(x, '2p') || x.t - x.scn.t0 > 3300, 3300, 10); readAll('scope', 'Tankscope');
+    // the generator's ratio drifts at 1800 s: trim it, resume
+    wait((x) => x.igg.o2 > 5 || x.t - x.scn.t0 > 1900, 1900, 5); if (s.igg.o2 > 5) { sim.set('igg.trim', -1, 'Inert gas ratio trimmed (air down)'); wait((x) => x.igg.o2 <= 5 && x.igg.toDeck, 600, 5); }
+    wait((x) => taPurged(x, '2p'), 3600, 10); readAll('scope', 'Tankscope');
+    act('igv', 0, 'COT 2P isolated from the main'); act('out', 'purge', 'Outlet: purge pipe'); act('fans', 2, 'Two fans on COT 2P');
+    for (let k = 0; k < 9; k++) { wait((x) => x.t - x.scn.t0 > 2400 + k * 1800 + 2400, 2400 + k * 1800 + 2400, 10); readAll('o2', 'Oxygen meter'); if (taSample(s, '2p', 2).o2 > 11) readAll('explo', 'Explosimeter'); if (s.f.ta_fan && !s.mt.hist.some((h) => h.id === 'tafan' && h.res === 'done')) { act('fans', 0, 'Fans stopped for the repair'); sim.set('mt.req', 'start:tafan', 'Fan repair job'); wait((x) => x.mt.hist.some((h) => h.id === 'tafan' && h.res === 'done'), 1800, 5); act('fans', 2, 'Two fans on COT 2P again'); } if (taGasFree(s, '2p')) break; }
+    wait((x) => taGasFree(x, '2p') || x.t - x.scn.t0 > 17800, 17800, 10); readAll('o2', 'Oxygen meter'); readAll('explo', 'Explosimeter');
+  },
+  cowash({ sim, at, wait }) {
+    const s = sim.s, act = (op, arg, label) => { const why = cowAction(s, op, arg); sim.log(why ? `COW: ${why}` : 'ACTION ' + label, why ? 'event' : 'action'); return !why; };
+    at(120); act('rotcheck', '2p', 'Rotation of the COT 2P machines checked'); act('blanks', 1, 'Hydrant blanks fitted'); act('o2check', null, 'Oxygen checked with the portable instrument'); act('strip', 1, 'Stripping started'); act('pump', { on: 1, pSet: 10 }, 'Washing pump started at 10 bar'); sim.run(20); act('start', '2p', 'COT 2P top wash started'); act('log', null, 'COW manual record');
+    wait((x) => x.cw.tanks['2p'].top >= 0.95 || x.t - x.scn.t0 > 3000, 3000, 5); act('stage', { id: '2p', stage: 'bottom' }, 'COT 2P bottom wash programme'); if (s.od && s.od.tank.vO > 150) act('source', 'slop', 'Washing source: the slop tank');
+    wait((x) => x.cw.stops > 0 || !x.cw.igIndOk || x.t - x.scn.t0 > 3500, 3500, 5); if (s.cw.tanks['2p'].washing && !s.cw.igIndOk) act('stop', null, 'Washing stopped: inert gas condition lost');
+    wait((x) => !x.f.igg_flame && x.t - x.scn.t0 > 3600, 4000, 5); sim.set('igg.cmd', 'reset', 'Inert gas generator RESET'); sim.run(5); for (const id of ['igsw', 'igb1', 'igb2', 'igfp']) if (!s.m[id].on) sim.motor(id, 'start'); sim.run(10); sim.set('igg.cmd', 'start', 'Inert gas generator START'); wait((x) => x.igg.state === 'run' && x.igg.o2 <= 5, 400, 2); sim.set('igg.capSet', 0.9, null); sim.valve('igDeck', 1); sim.run(60);
+    wait((x) => x.cw.igIndOk, 1200, 5); if (!s.cw.tanks['2p'].washing) act('start', '2p', 'COT 2P washing resumed with the condition met');
+    wait((x) => x.cw.tanks['2p'].bottom >= 0.95 || x.t - x.scn.t0 > 5100, 5100, 5); act('stop', null, 'COT 2P washing complete'); sim.run(120); act('dip', '2p', 'COT 2P hand-dipped'); act('log', null, 'COW manual record with the dips');
+  },
+  heavyweather({ sim, at, wait, report }) {
+    const s = sim.s;
+    at(90); sim.valve('loFill', 1, 'LO sump filling valve'); if (s.dga) for (let k = 0; k < 3; k++) sim.valve(`dgLoFill${k + 1}`, 1, `DG${k + 1} LO filling valve`);
+    at(200); sim.valve('swHigh', 1, 'High sea chest valve'); sim.valve('swLow', 0, 'Low sea chest valve');
+    wait((x) => x.dga && x.dga.g.every((g) => g.sump > 0.7), 1500, 10); if (s.dga) for (let k = 0; k < 3; k++) sim.valve(`dgLoFill${k + 1}`, 0, `DG${k + 1} LO filling valve`);
+    wait((x) => x.sk.rollAmp > 12 || x.t - x.scn.t0 > 1500, 1500, 5); const why = seakeepingAction(s, 'advise'); if (why) report('refused: ' + why); else sim.log('ACTION Bridge advised: alter course to ease the rolling', 'action');
+    wait((x) => x.sk.turned, 400, 5); wait((x) => x.sk.nRace > 3 || x.t - x.scn.t0 > 3000, 1500, 5); if (s.sk.nRace > 3) sim.telegraph(7);
+    wait((x) => x.lo.sump > 12, 3000, 10); sim.valve('loFill', 0, 'LO sump filling valve');
+  },
+  blrvapour({ sim, at, wait, report }) {
+    const s = sim.s;
+    at(60); sim.set('stm.brn.auto', 0, 'Boiler burner MANUAL'); sim.set('stm.brn.sw', 0, 'Boiler burner OFF'); sim.run(5);
+    sim.set('mt.req', 'start:bmsvalve', 'Permit to work signed'); wait((x) => x.mt.hist.some((r) => r.id === 'bmsvalve' && r.res === 'done'), 1200, 5);
+    wait((x) => x.bm.tRef < 423, 1500, 10);
+    sim.set('mt.req', 'start:bmsclean', 'Permit to work signed'); wait((x) => x.mt.hist.some((r) => r.id === 'bmsclean' && r.res === 'done'), 900, 5);
+    const why = burnerAction(s, 'postpurge'); if (why) report('refused: ' + why); else sim.log('ACTION Boiler furnace purged by hand', 'action');
+    wait((x) => !x.bm.postMan && x.bm.changes >= 4.5, 300, 1); sim.run(5);
+    sim.set('stm.brn.sw', 1, 'Boiler burner ON'); wait((x) => x.stm.brn.state === 'fire', 200, 1); sim.set('stm.brn.auto', 1, 'Boiler burner AUTO');
+  },
+  scfault({ sim, at, wait, report }) {
+    const s = sim.s;
+    at(120); for (let k = 0; k < 3; k++) { const why = shortCircuitAction(s, 'ii', { gen: k, value: 11 }); if (why) report('refused: ' + why); else sim.log(`ACTION DG${k + 1} breaker: instantaneous element set to 11 x In`, 'action'); }
+    wait((x) => x.sc.n > 0, 1200, 1); sim.run(10);
+    if (!s.m.swp2.on) sim.motor('swp2', 'start'); wait((x) => x.m.swp2.on, 60, 1);
+    sim.set('m.swp1.iso', 1, 'No.1 SW pump isolated and locked off'); sim.run(5);
+    sim.set('ins.mg.sel', 'swp1', null); sim.set('ins.mg.cmd', 'test', 'Insulation test of No.1 SW pump'); sim.run(65);
+    sim.set('mt.req', 'start:scbox', 'Permit to work signed'); wait((x) => x.mt.hist.some((r) => r.id === 'scbox' && r.res === 'done'), 1500, 5);
+  },
+  deckwarm({ sim, at, wait, report }) {
+    const s = sim.s, go = (op, arg, label) => { const why = steamLineAction(s, op, arg); if (why) report('refused: ' + why); else if (label) sim.log('ACTION ' + label, 'action'); };
+    at(90); go('drain', 1, 'Deck line drains opened'); go('valve', SL.crack, 'Deck line valve cracked');
+    wait((x) => !!x.stl.warm, 1800, 5); go('valve', 1, 'Deck line valve opened fully'); wait((x) => x.stl.p > 6, 300, 5); go('drain', 0, 'Deck line drains shut');
+    sim.valve('stmCargo', 1); if (s.chy) for (const k in s.chy.coil) sim.set(`chy.coil.${k}`, 1, `Cargo heating coil ${k} on`);
+    wait((x) => x.stl.mCond > 8 || x.t - s.scn.t0 > 3000, 3000, 10); go('drain', 1, 'Deck line drains re-opened: condensate collecting, trap suspected');
+    at(3300); go('valve', 0, 'Deck line valve shut for the trap'); wait((x) => x.stl.p < 0.2, 600, 5);
+    sim.set('mt.req', 'start:stltrap', 'Permit to work signed'); wait((x) => x.mt.hist.some((r) => r.id === 'stltrap' && r.res === 'done'), 900, 5);
+    sim.set('mt.req', 'start:stlinsul', 'Permit to work signed');
+  },
   btarr({ sim, at, wait, report }) {
     const s = sim.s, done = (j) => (x) => x.mt.hist.some((r) => r.id === j && r.res === 'done');
     at(70); sim.motor('btp', 'start'); sim.run(10); sim.motor('bt', 'start');         // the power management brings in the stand-by set first
@@ -770,9 +1025,11 @@ const PLAYS = {
   },
 };
 
+// SHARD=i/n runs every n-th part only (tools/test-all.mjs spreads a long check over the processor cores)
+const [shardI, shardN] = (process.env.SHARD || '0/1').split('/').map(Number); let shardK = 0; const mine = () => shardK++ % shardN === shardI;
 let worst = 100;
 for (const id of Object.keys(PLAYS)) {
-  if (only && id !== only) continue;
+  if (only ? id !== only : !mine()) continue;
   const { sc, r, st, sim } = play(id, PLAYS[id]);
   worst = Math.min(worst, r.pct);
   console.log(`${id.padEnd(10)} ${String(r.pct).padStart(3)} %  (${r.got}/${r.max}, penalties ${r.pen}: BO ${st.pen.blackout} SD ${st.pen.sd} SLD ${st.pen.sld})`);

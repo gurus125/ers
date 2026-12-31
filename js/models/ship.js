@@ -91,6 +91,10 @@ export function propLoad(n, v, f) {
 /** Wave factor on propeller torque and thrust (1 in calm water) and the pitch angle [deg]. */
 export function seaState(s) {
   const w = s.env.weather || 0;
+  if (s.sk && (w >= 0.02 || (s.env.hs || 0) > 0.2)) {                                     // the motions solved in seakeeping.js
+    const k = s.sk, hs = k.hs || 0, a = k.pitch > 0 ? k.pitchNow / k.pitch : 0;
+    return { q: (1 + 0.015 * hs * a) * (1 - 0.5 * k.emerNow), pitch: k.pitchNow, emer: k.emerNow };
+  }
   if (w < 0.02) return { q: 1, pitch: 0, emer: 0 };
   const ph = (s.t * 2 * Math.PI) / (7 + 4 * w);                              // period of encounter 7 ... 11 s
   const a = 0.62 * Math.sin(ph) + 0.38 * Math.sin(ph * 0.618 + 1.3);         // irregular sea: two components

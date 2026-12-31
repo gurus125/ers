@@ -35,9 +35,9 @@ export const ERF = {
   safeO2: 20.5, safeCo2: 0.5,
 };
 export const ZONES = ['Purifier room', 'Generator flat', 'Main engine, cylinder tops', 'Boiler flat', 'Workshop', 'Engine casing'];
-const SEAT = { pur: 0, dg: 1, me: 2, blr: 3 };
+export const SEAT = { pur: 0, dg: 1, me: 2, blr: 3 };
 // smoke [0..1] at which the other zones come into alarm, by distance from the seat
-const SPREAD = { pur: [0, 0.35, 0.2, 0.3, 0.75, 0.1], dg: [0.3, 0, 0.2, 0.35, 0.75, 0.1], me: [0.35, 0.25, 0, 0.2, 0.6, 0.05], blr: [0.35, 0.3, 0.2, 0, 0.7, 0.05] };
+export const SPREAD = { pur: [0, 0.35, 0.2, 0.3, 0.75, 0.1], dg: [0.3, 0, 0.2, 0.35, 0.75, 0.1], me: [0.35, 0.25, 0, 0.2, 0.6, 0.05], blr: [0.35, 0.3, 0.2, 0, 0.7, 0.05] };
 const LOOP_A = [0, 3];                                  // zones on the loop that the loop fault opens
 
 /** Mass of CO2 in the bottles [kg]; `short` 0..1 is the malfunction "bottles have lost content". */
@@ -189,6 +189,7 @@ export function stepErFire(s, dt) {
     if (k === 4 && f.fd_false) { x.falseT += dt; al = al || x.falseT % 240 < 150; }       // dirty detector: comes and goes
     x.zones[k] = al ? 1 : x.zones[k] === 1 && x.er > 0 ? 1 : 0;
   }
+  if (s.fd && s.fd.zone) for (let k = 0; k < ZONES.length; k++) x.zones[k] = s.fd.zone[k];     // the addressable system (firedet.js) decides the zones
   x.detect = x.zones.some((z) => z === 1) ? 1 : 0;
   if (x.detect) { const k = x.zones.indexOf(1); if (!x.er || !x.seat || x.zones[SEAT[x.seat]] !== 1) x.zone = ZONES[k]; else x.zone = ZONES[SEAT[x.seat]]; }
   if (x.qcv) { v.qcSett = 0; v.qcServ = 0; v.qcDo = 0; }

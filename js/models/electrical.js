@@ -8,9 +8,10 @@
 //  Synchronising: phase angle difference integrates the slip frequency (synchroscope).
 import { stepEmGen, startEmGen } from './emgen.js';
 import { clamp, lag, ramp } from '../core/util.js';
-import { MOTORS, FEEDERS, LIGHTING } from '../core/plant.js';
+import { MOTORS, FEEDERS, LIGHTING, MOTOR_LIST, motorRecords } from '../core/plant.js';
 import { stepPTO, PTO } from './pto.js';
 import { heldForPower, stepMotorStart, voltageDip, recordStart, heavyRequests } from './motorstart.js';
+import { bessPower, bessAvail, BS } from './bess.js';
 
 export const EL = {
   Pr: 900, Sr: 1125, Vn: 450, fn: 60, H: 1.3, droop: 0.04, dq: 0.04, Qr: 675,
@@ -166,7 +167,7 @@ export function genClose(s, i, auto) {
   const el = s.el, g = el.gen[i];
   if (g.test) return 'breaker in TEST position';
   if (g.cb || g.phase !== 'run' || g.v < 0.85 || g.n < 0.9) return 'generator not ready';
-  if (el.shore.cb) return 'interlocked: shore connection in';
+  if (el.shore.cb && !(s.hv && s.hv.parallel)) return 'interlocked: shore connection in';     // a generator joins the shore only in the transfer window (hvsc.js)
   if (!el.bus.live) { g.cb = 1; g.th = 0; return ''; }
   const dth = Math.atan2(Math.sin(g.th), Math.cos(g.th)) * 180 / Math.PI;
   const df = (g.n - el.bus.n) * EL.fn, dv = g.v - el.bus.v;
@@ -193,13 +194,14 @@ export function genOpen(s, i) { s.el.gen[i].cb = 0; s.el.gen[i].unload = 0; }
 function motorsAndLoads(s, dt, log = () => {}) {
   const el = s.el, f = s.f;
   let pM = 0, pE = 0;
-  for (const id in MOTORS) {
-    const D = MOTORS[id], m = s.m[id];
+  const rec = motorRecords(s);
+  for (let i = 0; i < rec.length; i++) {
+    const { id, D, trip } = MOTOR_LIST[i], m = rec[i];
     let live = D.bus === 'msb' ? el.bus.live : el.esb.live;
     if (el.ms && el.ms.drop) live = 0;                         // contactors dropped out on a deep voltage dip
     if (D.ne === 1 && !el.ne1) live = 0;
     if (D.ne === 2 && !el.ne2) live = 0;
-    if (f['trip_' + id]) m.trip = 1;
+    if (f[trip]) m.trip = 1;
     if (m.iso) { m.cmd = 0; m.stby = 0; }                      // isolator open and locked off
     if (!live) { if (m.on || m.cmd) m.lost = 1; m.on = 0; m.tSeq = 0; }
     else if (m.trip) { m.on = 0; }
@@ -267,7 +269,7 @@ export function stepEL(s, dt, log = () => {}) {
   const sh = el.shore;
   if (!sh.avail) sh.cb = 0;
   const nCb = el.gen.reduce((a, g) => a + g.cb, 0);
-  if (sh.cb && (nCb || el.sg.cb)) sh.cb = 0;
+  if (sh.cb && (nCb || el.sg.cb) && !(s.hv && s.hv.parallel)) sh.cb = 0;      // parallel running only in the transfer window of the shore connection (hvsc.js)
 
   // ---------------- diesel engines ----------------
   let dgFuel = 0;
@@ -310,11 +312,21 @@ export function stepEL(s, dt, log = () => {}) {
   let vTarget = 0;
   // shaft and turbo generator take their share; the diesel generators carry the remainder
   const pOther = sh.cb ? (stepPTO(s, dt, 0, []), 0) : stepPTO(s, dt, pMain, on);
-  const pDg = Math.max(0, pMain - pOther);
+  // the battery converter: its share by its mode (bess.js); alone on the bus it carries the board for a while
+  const capGens = on.length * E.Pr + (el.sg.cb ? el.sg.cap : 0);
+  const bessAlone = !sh.cb && !on.length && !el.sg.cb && s.bs && s.bs.cb && !s.bs.trip && !s.bs.esd && s.bs.soc > BS.ride.socMin && s.bs.tCarry < BS.ride.tMax && pMain <= BS.pDis;
+  const pBess = s.bs ? (bessAlone ? (s.bs.pSet = pMain, pMain) : bessPower(s, dt, pMain - pOther, Math.max(capGens, 1), bus.live && (on.length > 0 || el.sg.cb || sh.cb))) : 0;
+  if (s.bs) s.bs.carrying = bessAlone ? 1 : 0;
+  const pDg = Math.max(0, pMain - pOther - pBess);
   el.pDg = pDg;
-  if (sh.cb) {
+  const shoreCap = s.hv ? s.hv.cap : E.shorePr;
+  if (sh.cb && s.hv && s.hv.parallel && on.length) {
+    // the transfer window: the shore holds the board stiff and takes the share passed to it; the generators carry the rest
+    bus.live = 1; bus.n = 1; bus.v = lag(bus.v, 1, 0.1, dt); sh.p = Math.min(s.hv.pShore, pMain);
+    const pG = Math.max(0, pMain - sh.p); for (const g of on) { g.n = 1; g.p = pG / on.length; g.v = bus.v; g.q = 0; }
+  } else if (sh.cb) {
     bus.live = 1; bus.n = 1; bus.v = lag(bus.v, 1, 0.1, dt); sh.p = pMain;
-    if (pMain > E.shorePr * 1.1) sh.cb = 0;
+    if (pMain > shoreCap * 1.1) sh.cb = 0;
   } else if (on.length) {
     sh.p = 0;
     const pLoadPu = (pDg * Math.pow(Math.max(bus.n, 0.3), 1.5) * (0.4 + 0.6 * bus.v * bus.v)) / E.Pr;   // on generator base
@@ -343,12 +355,15 @@ export function stepEL(s, dt, log = () => {}) {
   } else if (el.sg.cb) {
     // shaft generator alone: the frequency converter holds 60 Hz / 450 V
     sh.p = 0; bus.live = 1; bus.n = lag(bus.n || 0.97, 1, 0.4, dt); bus.v = lag(bus.v || 0.9, 1, 0.3, dt);
+  } else if (bessAlone) {
+    // the battery converter alone (grid forming): it holds the board until a set comes
+    sh.p = 0; bus.live = 1; bus.n = lag(bus.n || 0.97, 1, 0.3, dt); bus.v = lag(bus.v || 0.9, 1, 0.2, dt);
   } else { bus.live = 0; bus.n = 0; bus.v = 0; sh.p = 0; }
   bus.f = bus.n * E.fn; bus.p = bus.live ? pMain : 0; bus.q = bus.live ? pMain * 0.698 : 0;
-  bus.cap = on.length * E.Pr + (el.sg.cb ? el.sg.cap : 0);
+  bus.cap = on.length * E.Pr + (el.sg.cb ? el.sg.cap : 0) + (s.bs && s.bs.carrying ? BS.pDis : 0);
   // starting currents: dip of the busbar voltage through the transient reactance of the source (motorstart.js)
   if (el.ms) {
-    const kvaSrc = sh.cb ? E.shorePr / E.pf : on.length * E.Sr + (el.sg.cb ? el.sg.cap / 0.9 : 0);
+    const kvaSrc = sh.cb ? shoreCap / E.pf : on.length * E.Sr + (el.sg.cb ? el.sg.cap / 0.9 : 0);
     const dip = bus.live ? voltageDip(s, dt, kvaSrc, !sh.cb, bus.v) : 0;
     el.ms.dipA = dip; if (bus.live) { bus.v = Math.max(0, bus.v - dip); bus.q += el.ms.qx; }
     for (const g of on) { g.v = bus.v; g.q += el.ms.qx / on.length; }
@@ -509,19 +524,20 @@ function stepPMS(s, dt, log = () => {}) {
     const g = gens[i];
     if (g.cb) g.syncReq = 0;
     if (!auto(g) || g.phase !== 'run' || g.cb || g.unload || !g.syncReq) continue;
-    if (el.shore.cb) continue;
-    if (g.n < 0.95 || g.v < 0.9) continue;
+    if (el.shore.cb && !(s.hv && s.hv.parallel)) continue;                          // the synchroniser works against the shore only in the transfer window (hvsc.js)
+    if (g.n < 0.95 || g.v < 0.9) { g.ref = Math.max(g.ref, 0.96); continue; }      // a set left turning under 95 % is brought back to where it can be trimmed
     if (!bus.live) { g.t += dt; if (g.t > 1.5) { genClose(s, i, 1); g.syncReq = 0; } continue; }
     // trim speed to a small positive slip, voltage to bus voltage
-    g.ref += clamp((bus.n + 0.0015 - g.n) * 0.6, -0.02, 0.02) * dt;
+    // (not below 57.6 Hz: a set that followed a sagging board under 95 % speed would never be ready again)
+    g.ref = Math.max(0.96, g.ref + clamp((bus.n + 0.0015 - g.n) * 0.6, -0.02, 0.02) * dt);
     g.vref += clamp(bus.v - g.v, -0.02, 0.02) * dt;
     const dth = Math.atan2(Math.sin(g.th), Math.cos(g.th));
     const slip = (g.n - bus.n) * E.fn;
     if (slip > 0.02 && slip < 0.25 && dth > -0.14 && dth < 0.03) { if (!genClose(s, i, 1)) g.syncReq = 0; }
   }
 
-  // black-out start
-  if (!bus.live && !el.shore.cb) {
+  // black-out start - also while the battery alone holds the board
+  if ((!bus.live || (s.bs && s.bs.carrying)) && !el.shore.cb) {
     pms.boT += dt;
     const running = order.find((i) => auto(gens[i]) && (gens[i].phase === 'run' || gens[i].phase === 'start'));
     if (running === undefined && pms.boT > 2) { const i = nextStandby(); if (i !== undefined) { genStart(s, i); gens[i].syncReq = 1; gens[i].ref = 1.0; } }
@@ -538,7 +554,7 @@ function stepPMS(s, dt, log = () => {}) {
   }
   // heavy consumer start requests (motorstart.js)
   if (bus.live) {
-    const cap = el.shore.cb ? E.shorePr : gens.filter((g) => g.cb).length * E.Pr + (sg.cb ? sg.cap : 0);   // sets closed this step included
+    const cap = el.shore.cb ? (s.hv ? s.hv.cap : E.shorePr) : gens.filter((g) => g.cb).length * E.Pr + (sg.cb ? sg.cap : 0) + bessAvail(s);   // sets closed this step included; the battery's reserve (bess.js)
     const pend = gens.some((g) => g.syncReq || g.phase === 'start');
     heavyRequests(s, dt, cap, bus.p, pend, () => { if (el.shore.cb) return false; const i = nextStandby(); if (i === undefined) return false; genStart(s, i); gens[i].syncReq = 1; gens[i].ref = 1.0; return true; }, log);
   }
@@ -574,11 +590,13 @@ function stepPMS(s, dt, log = () => {}) {
   }
 
   // load-dependent start
-  const needMore = loadPu > 0.85 || (online.length < pms.minGens && !sg.cb);
+  const reserve = bessAvail(s) / E.Pr;                                                  // the battery's spinning reserve: the sets may run harder before the next start (bess.js)
+  const hi = reserve >= 0.5 ? 0.95 : 0.85, hiFast = reserve >= 0.5 ? 1.07 : 0.97;
+  const needMore = loadPu > hi || (online.length < pms.minGens && !sg.cb);
   if (needMore) pms.hiT += dt; else pms.hiT = 0;
   const pending = gens.some((g) => g.syncReq || g.phase === 'start');
   if (pending) pms.hiT = 0;
-  if (pms.hiT > (loadPu > 0.97 ? 2 : 10) && !pending) {
+  if (pms.hiT > (loadPu > hiFast ? 2 : 10) && !pending) {
     const i = nextStandby();
     if (i !== undefined) { genStart(s, i); gens[i].syncReq = 1; gens[i].ref = 1.0; pms.hiT = 0; }
   }

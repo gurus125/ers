@@ -165,7 +165,7 @@ export function stepSeparators(s, dt, pStm, tStm) {
         const eC = stokes((SEP.xCat * x * (SEP.rhoCat - 937.9)) / (SEP.rhoCat - ro)) * (1 - 0.6 * sat01(over));
         const eW = stokes((SEP.xWat * x * 21.3) / Math.max(rw - ro, 2)) * (1 - 0.8 * stack);
         const wOut = sett.water * (1 - eW), dvw = dv * (sett.water - wOut);
-        const dsl = dv * (SEP.sl0 + SEP.sl1 * sett.cat);          // solids, m3
+        const dsl = dv * (SEP.sl0 + SEP.sl1 * sett.cat + 0.5 * 2 * ((sett.sed || 0) - 0.04) * 0.01 * ((sett.sed || 0) > 0.04 ? 1 : 0));          // solids, m3; the sludge of an unstable blend on top (fuelq.js)
         p.sl += dsl * 1000; fo.sludge += dvw + dsl;
         p.foul = Math.min(0.8, p.foul + (dt / 3600) * (0.25 / 1500 + 0.3 * sat01(over)));   // the disc stack fouls slowly, quickly once the sludge space is full
         const add = ((dv - dvw - dsl) * ro0(sett)) / ro;         // clean oil, expanded in the feed heater
@@ -173,6 +173,7 @@ export function stepSeparators(s, dt, pStm, tStm) {
         serv.water = (serv.water * serv.vol + wOut * add) / (serv.vol + add);
         const cOut = sett.cat * (1 - eC);
         serv.cat = (serv.cat * serv.vol + cOut * add) / (serv.vol + add);
+        serv.b = ((serv.b || 0) * serv.vol + (sett.b || 0) * add) / (serv.vol + add); serv.sed = ((serv.sed || 0) * serv.vol + (0.04 + 0.5 * Math.max(0, (sett.sed || 0) - 0.04)) * add) / (serv.vol + add);   // the stem goes through; most of its sediment is taken out (fuelq.js)
         serv.rho = (serv.rho * serv.vol + sett.rho * add) / (serv.vol + add);
         serv.vol += add;
         p.cat = cOut; p.wat = wOut; p.eC = eC; p.eW = eW; ok = 1; pOut = SEP.pOut;

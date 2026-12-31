@@ -22,7 +22,7 @@ export function bwts(host, ui) {
   m.box(150, 250, 150, 100, 'FILTER 50 µm', { labelY: 268 });
   m.bar(165, 280, 120, 14, { fn: (s) => s.bal.clog, min: 0, max: 3, horiz: true, warn: (s) => s.bal.clog > 1.5 });
   m.dyn(225, 318, (s) => `clogging ${fmt((100 * s.bal.clog) / 3, 0)} % · Δp ${fmt(s.bal.dpF, 2)} bar`, { cls: 'devlabel', anchor: 'middle' });
-  m.lamp(165, 338, { label: 'Back-flush (30 s at 0.5 bar)', fn: (s) => s.bal.bw > 0, color: 'amber', r: 6 });
+  m.lamp(165, 338, { label: 'Back-flush (30 s)', fn: (s) => s.bal.bw > 0, color: 'amber', r: 6 });
   m.pipe([[225, 350], [225, 400]], 'sw', (s) => s.bal.bw > 0); m.arrow(225, 408, 90, 'sw'); m.text(225, 430, 'back-flush water overboard', { cls: 'note', anchor: 'middle' });
   m.pipe([[300, 300], [370, 300]], 'sw', (s) => flowing(s) && !s.v.balByp);
   // UV reactor

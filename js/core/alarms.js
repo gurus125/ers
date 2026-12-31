@@ -11,6 +11,29 @@ import { JW } from '../models/jacket.js';
 import { ECS } from '../models/ecs.js';
 import { HP } from '../models/hullprot.js';
 import { GF, gasInLine } from '../models/gasfuel.js';
+import { LB, loadingLimit } from '../models/lngbunker.js';
+import { TV, tauC, tauT } from '../models/torsion.js';
+import { CK } from '../models/crank.js';
+import { CX } from '../models/crankcase.js';
+import { ESE, SPACE, drillOverdue } from '../models/ese.js';
+import { FLD } from '../models/flooding.js';
+import { SL } from '../models/steamline.js';
+import { allSelective } from '../models/shortcircuit.js';
+import { BM } from '../models/burner.js';
+import { SK } from '../models/seakeeping.js';
+import { BS } from '../models/bess.js';
+import { VM, zoneOf, worst } from '../models/vibration.js';
+import { FQ, TANKS, propsOf } from '../models/fuelq.js';
+import { EW } from '../models/egcwash.js';
+import { OD, waterHead } from '../models/odme.js';
+import { ST } from '../models/strength.js';
+import { CW, sourceOk } from '../models/cow.js';
+import { TA, purged as taPurged } from '../models/tankatm.js';
+import { FD, overdueTests as fdOverdue } from '../models/firedet.js';
+import { CC as CCY, wearLimit, runInLoadMax, inspectionDue } from '../models/cylcond.js';
+import { EP, pLimKw } from '../models/epl.js';
+import { HV } from '../models/hvsc.js';
+import { CH as CHT } from '../models/cargohyd.js';
 import { GD, gasDetMax } from '../models/gasdet.js';
 import { DGE, dgExhDev } from '../models/electrical.js';
 import { DGA } from '../models/dgaux.js';
@@ -459,6 +482,174 @@ def('GF-MISFIRE', 'Misfiring on gas: the cylinder\u2019s gas cut out', 'ME', (s)
 def('GF-STOP', 'Gas shutdown by the safety system - engine on fuel oil', 'ME', (s) => (s.gf && s.gf.trip ? 1 : 0), 'on', 1, 0);
 def('GF-ESD', 'Fuel gas emergency shutdown pushed', 'ME', (s) => (s.gf && s.gf.esd ? 1 : 0), 'on', 1, 0);
 def('GF-FVT', 'Fuel valve train leak test failed', 'ME', (s) => (s.gf && s.gf.fvt.test === 'fail' ? 1 : 0), 'on', 1, 0);
+// ---- LNG bunkering (lngbunker.js): the published 20 / 40 % LEL of the station, the loading limit; the rest the simulator's own
+const lbOn = (s) => !!s.lb && !!s.lb.hose.connected;
+def('LB-LVL-HI', 'LNG tank at the loading limit for this loading temperature - stop the transfer', 'AUX', (s) => (lbOn(s) ? s.gf.tank.lvl - loadingLimit(s) : -99), 'hi', 0, 0);
+def('LB-LVL-HH', 'LNG tank level high-high 98 %: overflow control, emergency shutdown', 'AUX', (s) => (s.gf ? s.gf.tank.lvl : 0), 'hi', LB.level.hh, 0);
+def('LB-TK-P', 'LNG tank pressure above the maximum agreed for the bunkering', 'AUX', (s) => (lbOn(s) ? s.gf.tank.p - s.lb.agreed.pMax : -99), 'hi', 0, 3);
+def('LB-GAS', 'Gas at the bunkering station above 20 % LEL', 'AUX', (s) => (s.lb ? s.lb.gas.lel : 0), 'hi', LB.gas.alarm, 0);
+def('LB-GAS-SD', 'Gas at the bunkering station reached 40 % LEL: emergency shutdown', 'AUX', (s) => (s.lb && /gas at the bunkering/.test(s.lb.esd.why) ? 1 : 0), 'on', 1, 0);
+def('LB-COMM', 'Bunkering: communication with the tanker lost', 'AUX', (s) => (lbOn(s) && s.lb.comm.tested && !s.lb.comm.ok ? 1 : 0), 'on', 1, 0);
+def('LB-ESD', 'Bunkering: emergency shutdown active', 'AUX', (s) => (s.lb && s.lb.esd.active ? 1 : 0), 'on', 1, 0);
+def('LB-SHOCK', 'Bunkering: hose damaged by the thermal shock of liquid into a warm line', 'AUX', (s) => (s.lb ? s.lb.shock : 0), 'on', 1, 0);
+def('LB-SPILL', 'Bunkering: LNG spilled at the manifold (coupling parted)', 'AUX', (s) => (s.lb && s.lb.spill > 0.01 ? 1 : 0), 'on', 1, 0);
+def('LB-RATE', 'Bunkering: transfer rate above the agreed rate', 'AUX', (s) => (lbOn(s) ? s.lb.flow - s.lb.agreed.rate : -99), 'hi', 1, 10);
+def('LB-ESDV', 'Bunkering: shutdown valve not closed after the shutdown signal', 'AUX', (s) => (s.lb && s.lb.esd.active && s.lb.esd.t > LB.esd.tManual && s.lb.valves.esdvPos > 0.1 ? 1 : 0), 'on', 1, 0);
+def('LB-LEAKTEST', 'Bunkering: leak test of the connection failed', 'AUX', (s) => (lbOn(s) && s.lb.line.tested === 0 && s.lb.phase === 'connected' && s.lb.tPh < 600 && s.lb.line.inert && (s.f.lb_hose_leak || 0) > 0 ? 1 : 0), 'on', 1, 0);
+// ---- torsional vibrations (torsion.js): the limits of UR M68 for this shaft, the rest the simulator's own
+def('TV-VIB-HI', 'Torsional vibration: stress above the continuous limit outside the barred range (damper degraded, or a cylinder cut out near the 3rd-order critical)', 'ME', (s) => (s.tv && !s.tv.inBar ? s.tv.tau - tauC(s.me.rpm) : -99), 'hi', 0, 10);
+def('TV-VIB-HH', 'Torsional vibration: stress above the transient limit - leave this speed at once', 'ME', (s) => (s.tv ? s.tv.tau - tauT(s.me.rpm) : -99), 'hi', 0, 3);
+def('TV-PASS', 'Barred speed range not passed within 60 s: shaft fatigue', 'ME', (s) => (s.tv && s.tv.inBar && s.tv.tIn > TV.passMax ? 1 : 0), 'on', 1, 0);
+def('TV-FATIGUE', 'Shaft fatigue budget half used by slow passages - inspect the shaft', 'ME', (s) => (s.tv ? s.tv.damage : 0), 'hi', TV.fatigue.alarm, 0);
+def('TV-DAMPER-T', 'Torsional vibration damper temperature high', 'ME', (s) => (s.tv ? s.tv.damper.t : 0), 'hi', TV.damper.tHi, 30);
+def('TV-AXIAL', 'Axial vibration of the crankshaft high (axial damper)', 'ME', (s) => (s.tv ? s.tv.axial.amp : 0), 'hi', TV.axial.lim, 10);
+def('TV-TORS', 'Torsiograph failed', 'ME', (s) => (s.tv && !s.tv.tors.ok ? 1 : 0), 'on', 1, 5);
+def('TV-CUT', 'A cylinder cut out: keep below 100 rpm (3rd-order critical near 112 rpm)', 'ME', (s) => (s.tv && s.tv.cut > 0 && Math.abs(s.me.rpm) > 100 ? 1 : 0), 'on', 1, 5);
+// ---- crankshaft alignment (crank.js): the records of the last measurement, the bearing temperature deviation
+const ckLast = (s) => (s.ck && s.ck.hist.length ? s.ck.hist[s.ck.hist.length - 1] : 0);
+def('CK-BRG-DEV', 'Main bearing temperature deviation: one bearing more than 5 K above the mean of the others (a worn or damaged shell)', 'ME', (s) => (s.ck ? s.ck.dev : 0), 'hi', CK.devLim, 300);
+def('CK-DEFL-HI', 'Crankshaft deflections (last record): a unit beyond the realignment limit', 'ME', (s) => { const r = ckLast(s); return r && Math.max(...r.cls) >= 2 ? 1 : 0; }, 'on', 1, 0);
+def('CK-DEFL-HH', 'Crankshaft deflections (last record): a unit beyond the absolute maximum - do not run the engine', 'ME', (s) => { const r = ckLast(s); return r && Math.max(...r.cls) >= 3 ? 1 : 0; }, 'on', 1, 0);
+def('CK-CLR-HI', 'Main bearing clearance (last measurement) above the limit - renew the shells', 'ME', (s) => (s.ck && s.ck.clr.some((c) => c > CK.clr.max) ? 1 : 0), 'on', 1, 0);
+// ---- the crankcase after an explosion (crankcase.js)
+def('CCX-HOT', 'Crankcase hot after the explosion - do not open the doors, keep clear of the relief valves', 'ME', (s) => (s.cx && s.cx.state === 'after' && s.cx.tHot > CX.hot.tIgn ? 1 : 0), 'on', 1, 0);
+def('CCX-AIR', 'Air entering the hot crankcase (doors open or a relief valve not re-seated) - SECONDARY EXPLOSION DANGER', 'ME', (s) => (s.cx ? s.cx.air : 0), 'on', 1, 0);
+def('CCX-2ND', 'SECONDARY CRANKCASE EXPLOSION', 'ME', (s) => { const e = s.cx && s.cx.events[s.cx.events.length - 1]; return e && e.kind === 'secondary' && s.t - e.t < 120 ? 1 : 0; }, 'on', 1, 0);
+def('CCX-FIRE', 'FIRE at the main engine crankcase (relief valves / doors) - fire party, water mist on the main engine', 'FIRE', (s) => (s.cx ? s.cx.fire : 0), 'on', 1, 0);
+// ---- enclosed space entry (ese.js)
+const eseAny = (s, fn) => (s.ese ? Object.values(s.ese.sp).some(fn) : false);
+def('ESE-PGD', 'Personal gas detector alarm inside an occupied enclosed space - everybody out', 'AUX', (s) => (eseAny(s, (x) => x.inside > 0 && x.pgd) ? 1 : 0), 'on', 1, 0);
+def('ESE-VENT', 'Ventilation of an occupied enclosed space stopped - everybody out at once', 'AUX', (s) => (eseAny(s, (x) => x.inside > 0 && x.ventLost) ? 1 : 0), 'on', 1, 0);
+def('ESE-MAN', 'PERSON DOWN in an enclosed space - rescue team with breathing apparatus; nobody enters without', 'AUX', (s) => (eseAny(s, (x) => x.down > 0) ? 1 : 0), 'on', 1, 0);
+def('ESE-PERMIT', 'Persons inside an enclosed space without a valid entry permit', 'AUX', (s) => (s.ese && eseAny(s, (x) => x.inside > 0 && !(s.ese.permit.valid && s.ese.permit.space === x.id)) ? 1 : 0), 'on', 1, 0);
+def('ESE-DRILL', 'Enclosed space entry and rescue drill overdue (two months)', 'AUX', (s) => (drillOverdue(s) ? 1 : 0), 'on', 1, 0);
+void ESE; void SPACE;
+// ---- flooding of the engine room (flooding.js)
+def('FLD-RISE', 'ENGINE ROOM FLOODING: the water is rising - find and stop the ingress; emergency bilge suction, ballast pumps on the bilge', 'AUX', (s) => (s.fld && s.fld.rising && s.fld.z > FLD.tankTop + 0.1 ? 1 : 0), 'on', 1, 0);
+def('FLD-PUMPS', 'Pump motors under water: the sea water, ballast, fire and LO pumps in the engine room lost', 'AUX', (s) => (s.fld ? s.fld.motorsLost : 0), 'on', 1, 0);
+def('FLD-ME', 'Water at the main engine crankcase doors - SHUT DOWN', 'ME', (s) => (s.fld ? s.fld.meFlooded : 0), 'on', 1, 0, null, 'sd');
+def('FLD-GEN', 'Water at the generator flat: generators tripped', 'ELEC', (s) => (s.fld ? s.fld.gensLost : 0), 'on', 1, 0);
+def('FLD-GM', 'Stability: the free surface of the flooded engine room has taken more than half a metre of metacentric height', 'AUX', (s) => (s.fld ? s.fld.dGM : 0), 'hi', FLD.gmLoss, 0);
+def('FLD-WTD', 'Watertight door to the steering gear room open at sea', 'AUX', (s) => (s.fld && s.fld.wtd && !s.env.inPort ? 1 : 0), 'on', 1, 30);
+def('FLD-SG', 'Steering gear room flooding through the open watertight door', 'AUX', (s) => (s.fld && s.fld.sgV > 5 ? 1 : 0), 'on', 1, 0);
+// ---- the deck steam line (steamline.js)
+def('STL-HAMMER', 'WATER HAMMER in the deck steam line - shut the valve, open the drains, warm the line through', 'STEAM', (s) => (s.stl && s.t - s.stl.tHammer < 120 ? 1 : 0), 'on', 1, 0);
+def('STL-COND', 'Condensate collecting in the deck steam line (drains shut, trap not coping)', 'STEAM', (s) => (s.stl ? s.stl.mCond : 0), 'hi', 10, 20);
+def('STL-FAST', 'Deck steam line opened wide on a cold wall - crack it and warm through', 'STEAM', (s) => (s.stl ? s.stl.fastCold : 0), 'on', 1, 5);
+def('STL-DAMAGE', 'Deck steam line flange blown: steam leak on deck - isolate the line', 'STEAM', (s) => (s.stl ? s.stl.damaged : 0), 'on', 1, 0);
+void SL;
+// ---- a short circuit on the 440 V system (shortcircuit.js)
+def('SC-TRIP', 'SHORT CIRCUIT on the 440 V system - see the record on the short-circuit page', 'ELEC', (s) => (s.sc && s.t - s.sc.last.t < 120 ? 1 : 0), 'on', 1, 0);
+def('SC-NONSEL', 'Short circuit cleared by the generator breakers, not the nearest one: protection NOT selective', 'ELEC', (s) => (s.sc && s.t - s.sc.tNonSel < 300 ? 1 : 0), 'on', 1, 0);
+def('SC-DAMAGE', 'Short-circuit damage not repaired: faulted circuit dead to earth, keep it isolated', 'ELEC', (s) => (s.sc && s.sc.damagedId ? 1 : 0), 'on', 1, 5);
+def('SC-MSB', 'MAIN SWITCHBOARD DAMAGED by the short circuit: busbars out of service until repaired', 'ELEC', (s) => (s.sc && s.sc.busDamaged ? 1 : 0), 'on', 1, 0);
+def('SC-GEN', 'Generator stator damaged by a short circuit', 'ELEC', (s) => (s.sc && s.sc.genDamaged.some((d) => d) ? 1 : 0), 'on', 1, 0);
+// ---- the burner management and the furnace (burner.js)
+def('BMS-LOCK', 'Boiler burner LOCK-OUT by the flame safeguard (46 CFR 63.15-7): see the reason on the burner page, reset by hand', 'STEAM', (s) => (s.stm.brn.state === 'lockout' ? 1 : 0), 'on', 1, 0);
+def('BMS-VAP', 'Unburnt fuel in the boiler furnace (vapour above a quarter of the explosive limit): no light-up, inspect and purge', 'STEAM', (s) => (s.bm ? s.bm.lel / BM.arm : 0), 'hi', 1, 5);
+def('BMS-PUFF', 'Boiler furnace PUFF / EXPLOSION', 'STEAM', (s) => (s.bm && s.t - s.bm.last.t < 120 ? 1 : 0), 'on', 1, 0);
+def('BMS-BLOWN', 'Boiler furnace casing blown: boiler out of service until renewed', 'STEAM', (s) => (s.bm && s.bm.blown ? 1 : 0), 'on', 1, 0);
+def('BMS-REPEAT', 'Repeated failed boiler starts: find the cause before another trial', 'STEAM', (s) => (s.bm && s.bm.fails >= 2 ? 1 : 0), 'on', 1, 0);
+def('BMS-PURGE', 'Boiler pre-purge short of the five air changes (timer tampered?)', 'STEAM', (s) => (s.bm && s.bm.lastPurge < 4 ? 1 : 0), 'on', 1, 0);
+// ---- heavy weather (seakeeping.js)
+def('SK-ROLL', 'Heavy rolling: sump suctions and the boiler level at risk - top up, keep the level high, advise the bridge', 'AUX', (s) => (s.sk ? s.sk.rollAmp : 0), 'hi', 20, 30);
+def('SK-SYNC', 'Synchronous rolling: encounter period near the roll period (MSC.1/Circ.1228, 4.2.3) - course or speed', 'AUX', (s) => (s.sk && s.sk.warn.sync ? 1 : 0), 'on', 1, 20);
+def('SK-PARAM', 'Parametric rolling possible: encounter period near the roll period or half of it in long high seas (4.2.3)', 'AUX', (s) => (s.sk && s.sk.warn.par ? 1 : 0), 'on', 1, 20);
+def('SK-SURF', 'Surf-riding and broaching-to possible in the following sea at this speed (4.2.1) - speed or course', 'AUX', (s) => (s.sk && s.sk.warn.surf ? 1 : 0), 'on', 1, 20);
+def('SK-RACE', 'Propeller racing: the stern lifts out of the troughs - reduce speed', 'ME', (s) => (s.sk ? s.sk.emer : 0), 'hi', 0.2, 20);
+def('SK-SUMP', 'ME LO sump suction at risk at the roll peaks: effective level low - top up the sump', 'ME', (s) => (s.sk ? s.lo.sump - SK.sump.kRoll * s.sk.rollAmp : 20), 'lo', 4.5, 5);
+// ---- the battery energy storage system (bess.js)
+def('BS-TEMP', 'Battery module temperature high', 'ELEC', (s) => (s.bs ? Math.max(...s.bs.tMod) : 25), 'hi', BS.lim.tAl, 10);
+def('BS-TRIP', 'Battery disconnected by its management system - see the battery page', 'ELEC', (s) => (s.bs && s.bs.trip ? 1 : 0), 'on', 1, 0);
+def('BS-SOC-L', 'Battery state of charge low', 'ELEC', (s) => (s.bs ? s.bs.soc * 100 : 70), 'lo', BS.lim.socLo * 100, 10);
+def('BS-H2', 'Battery space: hydrogen detected (off-gas) - no entry, ventilate, suppress', 'ELEC', (s) => (s.bs ? (s.bs.h2 / BS.h2lel) * 100 : 0), 'hi', 20, 2);
+def('BS-CO', 'Battery space: carbon monoxide detected - no entry', 'ELEC', (s) => (s.bs ? s.bs.co : 0), 'hi', BS.coAl, 2);
+def('BS-RUNAWAY', 'BATTERY THERMAL RUNAWAY - battery isolated, space closed, ventilation and suppression', 'ELEC', (s) => (s.bs && s.bs.run ? 1 : 0), 'on', 1, 0);
+def('BS-VENT', 'Battery space ventilation not running', 'ELEC', (s) => (s.bs && (!s.bs.vent || s.f.bs_vent) ? 1 : 0), 'on', 1, 30);
+def('BS-EXPL', 'BATTERY SPACE EXPLOSION - space and fan wrecked, fire parties', 'ELEC', (s) => (s.bs && s.bs.exploded ? 1 : 0), 'on', 1, 0);
+def('BS-CARRY', 'Battery alone carrying the switchboard (blackout ride-through) - a set is being started', 'ELEC', (s) => (s.bs && s.bs.carrying ? 1 : 0), 'on', 1, 0);
+// ---- the high-voltage shore connection (hvsc.js)
+def('HV-LIVE', 'Shore cable LIVE at 6.6 kV: no access to the cable compartment, the earthing switch locked open', 'ELEC', (s) => (s.hv && s.hv.live ? 1 : 0), 'on', 1, 0);
+def('HV-PAR', 'Parallel running with the shore supply beyond the transfer window', 'ELEC', (s) => (s.hv && s.hv.parallel && s.hv.tPar > HV.parallelMax * 0.8 ? 1 : 0), 'on', 1, 0);
+def('HV-LOST', 'Shore supply LOST while feeding the ship: the board dead until a generator is started', 'ELEC', (s) => (s.hv && s.hv.lost > 0 && !s.el.bus.live ? 1 : 0), 'on', 1, 0);
+def('HV-OVER', 'Ship\u2019s load above 90 % of the shore supply capacity - the shore protection will trip', 'ELEC', (s) => (s.hv && s.el.shore.cb ? s.el.bus.p - HV.demandMargin * s.hv.cap : -1), 'hi', 0, 20);
+def('HV-IR', 'Shore cable insulation resistance low (earth fault developing)', 'ELEC', (s) => (s.hv && s.hv.cable ? HV.irLow - s.hv.ir : -1), 'hi', 0, 30);
+def('HV-FREQ', 'Shore supply frequency outside the synchronising window', 'ELEC', (s) => (s.hv && s.hv.live ? Math.abs(s.hv.fShore - HV.f) - HV.sync.df : -1), 'hi', 0, 30);
+// ---- the engine power limitation (epl.js)
+def('EPL-UNLIM', 'Engine power limitation RELEASED (unlimited mode): the power reserve available - for the safety of the ship only', 'ME', (s) => (s.ep && s.ep.override ? 1 : 0), 'on', 1, 0);
+def('EPL-OVER', 'Engine power EXCEEDS the limited power while the limit is in force: limiter malfunction (2.2.2)', 'ME', (s) => (s.ep && s.ep.over ? 1 : 0), 'on', 1, 0);
+def('EPL-NOTIFY', 'Power reserve used: the Administration/RO and the port not yet notified (3.4)', 'ME', (s) => (s.ep && s.ep.pendingNotify && (s.ep.pendingT || 0) > EP.notifyWithin ? 1 : 0), 'on', 1, 0);
+def('EPL-CONFIRM', 'Limit reactivated after a use of the reserve: the reactivation not yet confirmed by the RO (3.5)', 'ME', (s) => (s.ep && !s.ep.override && !s.ep.confirmed && s.ep.nOverride > 0 && s.ep.notified ? 1 : 0), 'on', 1, 1800);
+def('EPL-TQM', 'Shaft torque meter disagrees with the engine power by more than 10 %', 'ME', (s) => (s.ep && s.ep.pNow > 1000 && Math.abs(s.ep.pShaft - s.ep.pNow) / s.ep.pNow > 0.1 ? 1 : 0), 'on', 1, 120);
+// ---- the cylinder condition (cylcond.js)
+def('CC-WEAR', 'Main engine: a cylinder liner within 10 % of its wear limit', 'ME', (s) => (s.cc ? Math.max(...s.cc.u.map((u) => u.wear)) - 0.9 * wearLimit() : -1), 'hi', 0, 60);
+def('CC-RATE', 'Main engine: a cylinder liner wearing above 0.2 mm per 1 000 h (cold corrosion, cat fines, scuffing or a dry liner)', 'ME', (s) => (s.cc ? Math.max(...s.cc.u.map((u) => u.rate)) - CCY.rateHigh : -1), 'hi', 0, 120);
+def('CC-RUNIN', 'Main engine: load above the running-in programme of a unit just overhauled', 'ME', (s) => (s.cc && s.cc.u.some((u) => u.runIn < 1 && (s.me.load || 0) / 100 > runInLoadMax(u.runIn) + 0.08) && Math.abs(s.me.rpm) > 20 ? 1 : 0), 'on', 1, 30);
+def('CC-INSP', 'Main engine: scavenge port inspection overdue on one or more units (2 500 h)', 'ME', (s) => (s.cc && inspectionDue(s).length ? 1 : 0), 'on', 1, 120);
+def('CC-FE', 'Main engine: iron in a unit\u2019s drain oil above 200 mg/kg', 'ME', (s) => (s.cc ? Math.max(...s.cc.u.map((u) => u.fe)) - CCY.feLimit : -1), 'hi', 0, 300);
+// ---- the fire detection and fire alarm system (firedet.js)
+def('FD-FIRE', 'FIRE DETECTION: fire signal at the control panel (see the panel for the detector)', 'FIRE', (s) => (s.fd && s.fd.panel.fire && !s.fd.panel.testMode ? 1 : 0), 'on', 1, 0);
+def('FD-GA', 'FIRE DETECTION: general alarm sounding throughout (fire signal not acknowledged within two minutes, or raised)', 'FIRE', (s) => (s.fd && s.fd.panel.general ? 1 : 0), 'on', 1, 0);
+def('FD-FAULT', 'Fire detection: fault signal at the control panel (section circuit or power supply)', 'FIRE', (s) => (s.fd && s.fd.panel.fault ? 1 : 0), 'on', 1, 5);
+def('FD-ISO', 'Fire detection: detectors disconnected and no fire patrol posted (2.1.1)', 'FIRE', (s) => (s.fd && Object.values(s.fd.sec).some((z) => z.isoNoPatrol) ? 1 : 0), 'on', 1, 0);
+def('FD-POWER', 'Fire detection panel on its battery (mains supply lost)', 'FIRE', (s) => (s.fd && !s.fd.panel.mains ? 1 : 0), 'on', 1, 10);
+def('FD-BATT', 'Fire detection panel battery low', 'FIRE', (s) => (s.fd ? FD.batt.low - s.fd.panel.batt : -1), 'hi', 0, 5);
+def('FD-TEST', 'Fire detection: more than ten detectors with their periodic test overdue (2.5.2)', 'FIRE', (s) => (s.fd && fdOverdue(s).length > 10 ? 1 : 0), 'on', 1, 60);
+// ---- the cargo tank atmosphere (tankatm.js)
+def('TA-FLAM', 'Cargo tank atmosphere FLAMMABLE (hydrocarbon within the flammable range with enough oxygen)', 'AUX', (s) => (s.ta ? Object.values(s.ta.tanks).some((x) => x.flam) ? 1 : 0 : 0), 'on', 1, 0);
+def('TA-MAIN', 'Gas-freeing fans running on a tank still open to the inert gas main: air into the main', 'AUX', (s) => (s.ta ? Object.values(s.ta.tanks).some((x) => x.fans > 0 && x.igv) ? 1 : 0 : 0), 'on', 1, 5);
+def('TA-PURGE', 'Gas-freeing started before the tank was purged to 2 % hydrocarbon by volume', 'AUX', (s) => (s.ta ? CHT.tanks.some((t) => s.ta.tanks[t.id].fans > 0 && !taPurged(s, t.id) && s.ta.tanks[t.id].stage !== 'gas-free') ? 1 : 0 : 0), 'on', 1, 5);
+def('TA-PORT', 'Ullage port open during the cargo transfer (MSC/Circ.387 5.5.2)', 'AUX', (s) => (s.ta && s.ta.portOpen && s.cargo && s.cargo.rate > 50 ? 1 : 0), 'on', 1, 10);
+def('IGR-O2', 'Inert gas plant space: oxygen below 19 % (FSS Code 15/2.2.4.5.4) - leave the space, ventilate', 'AUX', (s) => (s.ta ? TA.room.o2Alarm - s.ta.roomO2 : -1), 'hi', 0, 2);
+def('TA-REC', 'Inert gas recorder (oxygen and pressure of the main) failed while gas is supplied', 'AUX', (s) => (s.ta && s.f.ta_rec > 0 && s.igg.toDeck ? 1 : 0), 'on', 1, 30);
+// ---- crude oil washing (cow.js)
+def('CW-O2', 'Crude oil washing: oxygen in the tank above 8 % at a sample point while washing (157.164)', 'AUX', (s) => (s.cw && s.cw.tankNow && s.cw.tanks[s.cw.tankNow].washing ? Math.max(s.cw.o2Deck, s.cw.o2Centre) : 0), 'hi', CW.ig.o2Max, 10);
+def('CW-PRESS', 'Crude oil washing: inert gas pressure not positive while washing', 'AUX', (s) => (s.cw && s.cw.tankNow && s.cw.tanks[s.cw.tankNow].washing ? CW.ig.pMin - s.cw.pIg : -1), 'hi', 0, 10);
+def('CW-POOL', 'Crude oil washing: oil pooling on the tank bottom - the stripping is not keeping up', 'AUX', (s) => (s.cw && s.cw.tankNow ? s.cw.tanks[s.cw.tankNow].pool : 0), 'hi', CW.pool.layer, 30);
+def('CW-SUPPLY', 'Crude oil washing: supply pressure to the machines below 8 bar', 'AUX', (s) => (s.cw && s.cw.tankNow && s.cw.tanks[s.cw.tankNow].washing ? CW.pump.pMin - s.cw.pump.p : -1), 'hi', 0, 30);
+def('CW-SOURCE', 'Crude oil washing: the source is not lowered a metre or is a slop tank with water (157.155(a)(1)-(2))', 'AUX', (s) => (s.cw && s.cw.pump.on && !sourceOk(s) ? 1 : 0), 'on', 1, 10);
+def('CW-ANALYSER', 'Crude oil washing: the portable instrument reads oxygen above the analyser - analyser suspect', 'AUX', (s) => (s.cw && s.cw.o2Checked && s.t - s.cw.o2Checked < 1800 && s.cw.o2Deck - s.cw.o2Ind > 1.5 ? 1 : 0), 'on', 1, 0);
+// ---- the loading computer and the ballast exchange (strength.js)
+def('ST-BM', 'Still-water bending moment above the permissible value of the loading manual', 'AUX', (s) => (s.str ? s.str.pctBM : 0), 'hi', 100, 10);
+def('ST-SF', 'Still-water shear force above the permissible value of the loading manual', 'AUX', (s) => (s.str ? s.str.pctSF : 0), 'hi', 100, 10);
+def('ST-GM', 'Metacentric height with free surface below 1.0 m', 'AUX', (s) => (s.str ? s.str.gm : 9), 'lo', ST.gm.min, 30);
+def('ST-DRAFT', 'Forward draught below the minimum (slamming) or the propeller not immersed', 'AUX', (s) => (s.str && (!s.str.fwdOk || !s.str.propOk) ? 1 : 0), 'on', 1, 60);
+def('BWE-COND', 'Ballast exchange under way where the conditions are not met (200 nm, 200 m, the weather)', 'AUX', (s) => (s.str && s.str.bwe.active && !s.str.bwe.condOk ? 1 : 0), 'on', 1, 30);
+def('BWE-SLOSH', 'Partially filled ballast tank in a sea above 3 m: sloshing loads', 'AUX', (s) => (s.str && s.str.bwe.slosh ? 1 : 0), 'on', 1, 60);
+// ---- slop tank decanting and the oil discharge monitor (odme.js)
+def('OD-RATE', 'ODME: instantaneous rate of discharge above 30 litres per nautical mile - discharge stopped', 'AUX', (s) => (s.od && /above 30/.test(s.od.alarm) ? 1 : 0), 'on', 1, 0);
+def('OD-TOTAL', 'ODME: total quantity of oil discharged at 1/30 000 of the previous cargo - no further discharge this voyage', 'AUX', (s) => (s.od && /total quantity/.test(s.od.alarm) ? 1 : 0), 'on', 1, 0);
+def('OD-FAIL', 'ODME: system failure (power, sample, flow, speed or scale) - discharge stopped', 'AUX', (s) => (s.od && s.od.fail ? 1 : 0), 'on', 1, 5);
+def('OD-ILLEGAL', 'Slop water discharged where or how the regulation does not allow (within 50 nm, not en route, special area, monitor not operating)', 'AUX', (s) => (s.od && s.od.discharging && !s.od.legal ? 1 : 0), 'on', 1, 5);
+def('OD-INTERFACE', 'Slop tank: oil/water interface close to the suction (less than 0.3 m of water) - stop decanting', 'AUX', (s) => (s.od && s.od.pump.on ? 0.3 - waterHead(s.od.tank) : -1), 'hi', 0, 5);
+def('OD-OVERRIDE', 'ODME manual override engaged: manual observation and recording required', 'AUX', (s) => (s.od && s.od.override ? 1 : 0), 'on', 1, 0);
+void OD;
+// ---- scrubber wash water against the guidelines (egcwash.js)
+def('EW-PH', 'Scrubber discharge pH below the overboard limit of the technical manual (the plume criterion)', 'AUX', (s) => (s.ew && s.ew.exceed.ph ? 1 : 0), 'on', 1, 30);
+def('EW-PAH', 'Scrubber discharge PAH (15-min) above the flow-normalised limit beyond the allowance', 'AUX', (s) => (s.ew && s.ew.exceed.pah ? 1 : 0), 'on', 1, 10);
+def('EW-TURB', 'Scrubber discharge turbidity (15-min rolling) above 25 FNU over the inlet beyond the allowance', 'AUX', (s) => (s.ew && s.ew.exceed.turb ? 1 : 0), 'on', 1, 10);
+def('EW-BAN', 'Open-loop wash water discharged where the port prohibits it', 'AUX', (s) => (s.ew && s.ew.exceed.ban ? 1 : 0), 'on', 1, 5);
+def('EW-REC', 'EGC recorder: data gap while the system operates', 'AUX', (s) => (s.ew ? s.ew.gap : 0), 'hi', 600, 0);
+def('EW-RESIDUE', 'EGC residue tank high: land ashore in port (not overboard, not incinerated)', 'AUX', (s) => (s.ew ? s.ew.residue / EW.botu.cap : 0), 'hi', 0.85, 5);
+def('EW-NITR', 'Nitrate in the discharge above 80 % of the limit (to be recorded in the technical manual)', 'AUX', (s) => (s.ew && s.ew.discharging ? s.ew.nitr : 0), 'hi', EW.nitr.limit * EW.nitr.warn, 120);
+def('EW-INLET', 'Inlet turbidity high (estuary): the 15-min rolling difference applies', 'AUX', (s) => (s.ew ? s.ew.turbIn : 0), 'hi', 20, 60);
+// ---- fuel quality: stability, compatibility, cold flow, the change-over (fuelq.js)
+def('FQ-SED', 'Sediment in the HFO service tank above the aged limit: an unstable blend forming sludge (filters, purifier, pumps)', 'FUEL', (s) => (s.fq ? s.fo.serv.sed : 0), 'hi', FQ.tspLimit, 60);
+def('FQ-SETT', 'Sediment in the HFO settling tank above the aged limit (purifier at 98 C, throughput and discharge interval reduced)', 'FUEL', (s) => (s.fq ? s.fo.sett.sed : 0), 'hi', FQ.tspLimit, 60);
+def('FQ-WAX', 'Fuel tank within 10 C of its pour point: wax forming (heat the tank, the coils and the transfer suffer)', 'FUEL', (s) => (s.fq ? Math.max(...TANKS.map((k) => s.fo[k].wax || 0)) : 0), 'hi', 0.25, 120);
+def('FQ-CFPP', 'Distillate in service colder than its cold filter plugging point: wax in the filters', 'FUEL', (s) => (s.fq && s.fq.mgo && s.fo.sel > 0.5 ? s.fq.mgo.cfpp + 1 - s.fo.doServ.t : -99), 'hi', 0, 120);
+def('FQ-ALSI', 'Cat fines in a bunker tank above the ISO 8217 limit of 60 mg/kg (settle, purify at 98 C with reduced throughput)', 'FUEL', (s) => Math.max(s.fo.bunkP.cat, s.fo.bunkS.cat), 'hi', 60, 60);
+def('FQ-SHOCK', 'Fuel temperature at the pumps changing faster than 2 C/min during the change-over (thermal shock index rising)', 'FUEL', (s) => (s.fq ? Math.abs(s.fo.dTdt) : 0), 'hi', FQ.dtLimit, 20);
+def('FQ-STICK', 'Fuel pump sticking: thermal shock or sludge (fuel index and power lost; overhaul the pump)', 'ME', (s) => (s.fq && s.fq.nStick > 0 ? 1 : 0), 'on', 1, 0);
+def('FQ-SPOT', 'Spot test result: the blend incompatible (rating 4-5) - do not commingle these fuels', 'FUEL', (s) => (s.fq && s.fq.test.log.length && s.fq.test.log[s.fq.test.log.length - 1].rating >= 4 && s.t - s.fq.test.log[s.fq.test.log.length - 1].t < 1800 ? 1 : 0), 'on', 1, 0);
+void propsOf;
+// ---- condition monitoring by vibration (vibration.js)
+def('VB-C', 'Vibration zone C on a machine measured: restricted operation, plan the repair (ISO 20816-3)', 'AUX', (s) => (s.vm && worst(s).some((r) => r.z === 'C') ? 1 : 0), 'on', 1, 2);
+def('VB-D', 'Vibration zone D on a machine measured: damage probable - stop it, change over', 'AUX', (s) => (s.vm && worst(s).some((r) => r.z === 'D') ? 1 : 0), 'on', 1, 2);
+def('VB-FAIL', 'Bearing failure: a monitored machine tripped (vibration page)', 'AUX', (s) => (s.vm && Object.values(s.vm.m).some((m) => m.failed) ? 1 : 0), 'on', 1, 0);
+def('VB-ROUND', 'Vibration round overdue (planned every 720 running hours)', 'AUX', (s) => (s.vm && s.vm.hours - s.vm.roundH > VM.round ? 1 : 0), 'on', 1, 60);
+void zoneOf;
+def('SC-SET', 'Generator breaker settings not selective for a consumer or generator fault (short-circuit page)', 'ELEC', (s) => (s.sc && s.el.bus.live && !allSelective(s) ? 1 : 0), 'on', 1, 30);
 def('MGPS-LOW', 'MGPS: copper dosing of the sea chest in use below 1 ppb', 'AUX', (s) => { if (!s.hp || !s.hp.mgps.on) return 9; const u = s.hp.mgps.chest.filter((c) => c.inUse); return u.length ? Math.min(...u.map((c) => c.ppb)) : 9; }, 'lo', 1.0, 120, (s) => !s.hp || !s.hp.mgps.on);
 def('MGPS-ANODE', 'MGPS: anode consumed - renew (below 10 %)', 'AUX', (s) => (s.hp ? Math.min(...s.hp.mgps.chest.map((c) => Math.min(c.cu / HP.mgps.cuMass, c.al / HP.mgps.alMass))) : 1), 'lo', HP.mgps.lifeAl, 60);
 def('GD-LEL', 'Gas detection: flammable vapour in a ballast tank or void space above the set point', 'AUX', (s) => (s.gd ? gasDetMax(s).lel - s.gd.set : -99), 'hi', 0, 0);
@@ -472,6 +663,9 @@ import { MOTORS } from './plant.js';
 import { EGC, ratioLimit } from '../models/emission.js';
 for (const id in MOTORS) def('TRIP-' + id.toUpperCase(), MOTORS[id].name + ' tripped', 'ELEC', (s) => s.m[id].trip, 'on', 1, 0);
 
+// Alarms of slow quantities whose evaluation goes over many parts: once a second is enough for them.
+const SLOW = new Set(['SC-SET', 'SC-NONSEL', 'FD-TEST', 'FD-ISO', 'CC-WEAR', 'CC-RATE', 'CC-FE', 'CC-INSP', 'CC-RUNIN', 'VB-C', 'VB-D', 'VB-FAIL', 'FQ-WAX', 'FQ-CFPP', 'FQ-SETT', 'TA-PURGE', 'TA-MAIN', 'TA-PORT', 'GD-LEL', 'MGPS-LOW', 'MGPS-ANODE']);
+for (const a of A) if (SLOW.has(a.tag)) a.slow = 1;
 export const ALARMS = A;
 export const ALARM_BY_TAG = Object.fromEntries(A.map((a) => [a.tag, a]));
 
@@ -510,15 +704,19 @@ export function initAlarms() { return { st: {}, n: 0, unack: 0, horn: 0, sdReq: 
 /** Channel test: the monitoring system simulates the transmitter signal of one channel for its delay plus this time [s]. */
 export const CHANNEL_TEST = 15;
 
+/** The records of a state's alarms in the order of the list (found once, not by name in every time step). */
+const RECORDS = new WeakMap();
+const recordsOf = (st) => { let L = RECORDS.get(st); if (!L) RECORDS.set(st, (L = A.map((a) => st[a.tag] || (st[a.tag] = { a: 0, k: 1, c: 0, t: 0, v: NaN })))); return L; };
+
 /** Evaluate all alarms. log(text, kind) records events. */
 export function stepAlarms(s, dt, log) {
   const al = s.al;
   let n = 0, un = 0, sd = '', sld = '', canc = 1;
   if (al.test) { al.testT = (al.testT || 0) + dt; const a = ALARM_BY_TAG[al.test]; if (!a || al.testT > a.dly + CHANNEL_TEST) { al.test = ''; al.testT = 0; } }
-  for (const a of A) {
-    let st = al.st[a.tag];
-    if (!st) st = al.st[a.tag] = { a: 0, k: 1, c: 0, t: 0, v: 0 };
-    const val = +a.fn(s);
+  const rec = recordsOf(al.st), second = Math.floor(s.t + 1e-6) !== Math.floor(s.t - dt + 1e-6);
+  for (let i = 0; i < A.length; i++) {
+    const a = A[i], st = rec[i];
+    const val = a.slow && !second && Number.isFinite(st.v) ? st.v : +a.fn(s);
     st.v = val;
     const inh = a.inh ? a.inh(s) : false;
     let cond = !inh && (a.type === 'hi' ? val > a.lim : a.type === 'lo' ? val < a.lim : val >= 1);

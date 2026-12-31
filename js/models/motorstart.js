@@ -18,7 +18,7 @@
 // generators on line have the power to spare, and starts a stand-by generator first when they have not.
 // Circuit constants are typical of standard motors; the other figures are the simulator's own.
 import { clamp, lag } from '../core/util.js';
-import { MOTORS } from '../core/plant.js';
+import { MOTORS, MOTOR_LIST, motorRecords } from '../core/plant.js';
 
 export const IM = { r1: 0.02, x: 0.17, r2: 0.018, kd: 2, xm: 3, eta: 0.93, pf: 0.87 };
 export const MS = {
@@ -85,8 +85,9 @@ export function heldForPower(s, id, m) {
 export function stepMotorStart(s, dt, log = () => {}) {
   const el = s.el, ms = el.ms || (initMotorStart(s), el.ms), bus = el.bus;
   let p1 = 0, q1 = 0, pSt = 0, qSt = 0, nRu = 0;
-  for (const id in MOTORS) {
-    const m = s.m[id], D = MOTORS[id];
+  const rec = motorRecords(s);
+  for (let j = 0; j < rec.length; j++) {
+    const m = rec[j], { id, D } = MOTOR_LIST[j];
     if (MS.heavy[id] && !m.cmd) { m.hcOk = 0; m.hcw = 0; m.hcT = 0; }
     if (m.hcw) m.hcT = (m.hcT || 0) + dt;
     if (m.was === undefined) { m.was = m.on ? 1 : 0; m.n = m.on ? 1 - SN : 0; }   // states saved before motor starting was modelled

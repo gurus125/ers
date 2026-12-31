@@ -12,6 +12,7 @@
 //   node tools/reference.mjs            run and print (part of npm test)
 //   node tools/reference.mjs --write    also write the comparison tables into docs/reference-data.md
 import { readFileSync, writeFileSync } from 'node:fs';
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { Sim } from '../js/core/sim.js';
 import { TELEGRAPH, MOTORS } from '../js/core/plant.js';
 import { ME, pSatW } from '../js/models/mainengine.js';
@@ -76,6 +77,7 @@ function loadPoints(amb) {
   const hold = (sec) => { for (let t = 0; t < sec; t += 60) { s.env.tAir += amb.air - s.env.tER; s.env.tER = amb.air; s.env.rh = Math.min(100, (amb.rh * pSatW(amb.air)) / pSatW(s.env.tAir)); sim.run(60); } };
   for (let i = 3; i >= 0; i--) {
     let rpm = REF.rpm[i];
+    sim.motor('scrp2', i === 3 ? 'start' : 'stop');                       // one wash water pump of the scrubber is too little for the pH of the discharge at full load
     setRpm(sim, rpm); hold(2400);
     for (let k = 0; k < 4 && Math.abs(REF.load[i] / s.me.load - 1) > 0.004; k++) { rpm *= Math.cbrt(REF.load[i] / s.me.load); setRpm(sim, rpm); hold(1200); }
     hold(1800);
@@ -88,9 +90,18 @@ function loadPoints(amb) {
   return { rows, sim };
 }
 
+// the three conditions do not depend on each other: a thread for each
+if (!isMainThread) { const { rows, sim } = loadPoints(REF[workerData]); parentPort.postMessage({ rows, snap: sim.snapshot() }); process.exit(0); }
+const inThread = (key) => new Promise((resolve, reject) => {
+  const w = new Worker(new URL(import.meta.url), { workerData: key }); let got = false;
+  w.once('message', (m) => { got = true; const sim = new Sim(); sim.restore(m.snap); resolve([key, { rows: m.rows, sim }]); });
+  w.once('error', reject); w.once('exit', () => { if (!got) reject(new Error(`${key}: the thread ended without a result`)); });
+});
+const computed = Object.fromEntries(await Promise.all(['iso', 'trop', 'cold'].map(inThread)));
+
 const res = {};
 for (const key of ['iso', 'trop', 'cold']) {
-  const amb = REF[key], { rows, sim } = loadPoints(amb);
+  const amb = REF[key], { rows, sim } = computed[key];
   res[key] = rows;
   console.log(`\n${amb.name} conditions: air ${amb.air} °C, ${amb.rh} % relative humidity, scavenge air coolant ${amb.cw} °C   (simulator / maker, deviation)`);
   console.log('  ' + 'load'.padEnd(42) + REF.load.map((l, i) => `${String(l).padStart(4)} %  ${rows[i].rpm.toFixed(1).padStart(5)} r/min`.padEnd(25)).join(''));

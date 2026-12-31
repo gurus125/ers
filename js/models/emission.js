@@ -77,7 +77,7 @@ export function stepEmission(s, dt) {
     const dosing = m.naohp.on && g.naoh > 0.05 ? clamp((g.phSet - g.procPh) * 2 + absorbed, 0, 2) : 0;
     g.procPh = clamp(g.procPh + (dosing * 0.012 - absorbed * 0.012) * dt, 2.5, 9.5);
     g.naoh = Math.max(0, g.naoh - dosing * 0.11 / 3600 * dt);            // m3 of 50 % NaOH
-    if (g.wash > 10) g.hold = Math.min(E.capHold, g.hold + (0.25 * absorbed / 3600) * dt);   // bleed-off to the holding tank
+    if (g.wash > 10) g.hold = Math.min(E.capHold, g.hold + (1.5 * absorbed / 3600) * dt);    // bleed-off to the holding tank: about 1.5 m³/h at full load on 2.7 % S (egcwash.js treats it)
   } else g.procPh = lag(g.procPh, 7.5, 600, dt);
   const alk = open ? 1 - 0.6 * (f.scr_alk || 0) : sat01((g.procPh - 3.5) / 3.5);
   const ntu = gas > 0.03 ? E.k * (g.wash / E.washNom) / gas * alk : 0;

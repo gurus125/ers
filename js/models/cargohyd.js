@@ -78,9 +78,10 @@ export function stepCargoHyd(s, dt, log = () => {}) {
   const stop = !!(s.cargo && (s.cargo.stop || s.cargo.esd)), tripped = !!c.trip;   // the inert gas low-low pressure, the emergency shut-down
   const want = Math.min(env.cargoRate || 0, C.tanks.length * C.qr), nWant = want / (C.tanks.length * C.qr);
   let qMot = 0;
+  if (!c.sel) c.sel = tankVals(1);                                                           // the tanks on the discharge (cow.js washes an emptied tank while the others supply the crude)
   for (const t of C.tanks) {
     const fill = c.v[t.id] / t.cap;
-    const n = stop || fill <= C.emptyAt || (t.id === '2s' && f.ch_mot2s) ? 0 : fill < C.stripAt ? Math.min(nWant, C.stripSpeed) : nWant;
+    const n = stop || fill <= C.emptyAt || !c.sel[t.id] || (t.id === '2s' && f.ch_mot2s) ? 0 : fill < C.stripAt ? Math.min(nWant, C.stripSpeed) : nWant;
     c.n[t.id] = snap(lag(c.n[t.id], n, n > c.n[t.id] ? 15 : 5, dt), 1e-4);
     qMot += C.qMot * c.n[t.id];
   }
@@ -89,7 +90,7 @@ export function stepCargoHyd(s, dt, log = () => {}) {
   const on1 = m.chp1.on ? 1 : 0, on2 = m.chp2.on ? 1 : 0, packs = on1 + on2;
   const cap = on1 * C.packQ * (1 - 0.4 * (f.ch_wear || 0)) + on2 * C.packQ;
   const leakQ = (f.ch_leak || 0) * 40 * sat01(c.p / 100);                                   // l/min out of a pipe on deck
-  const qDem = qMot + leakQ + packs * C.qInt;
+  const qDem = qMot + leakQ + packs * C.qInt + (s.cw && s.cw.pump.on ? C.qMot * Math.min(1, s.cw.pump.pSet / 10) : 0);   // the pump on crude oil washing duty (cow.js)
   let p = 0, qSup = 0, relief = 0, k = packs ? 1 : 0;                                       // k: speed the motors get, 1 with the packs keeping up
   if (packs) {
     if (f.ch_pcv && on2 && qDem <= C.packQ) { qSup = C.packQ; relief = C.packQ - qDem; p = C.pRelief; }   // No.2 compensator failed: that pack at full displacement, No.1 destroked, the surplus over the relief valve
@@ -135,7 +136,7 @@ export function stepCargoHyd(s, dt, log = () => {}) {
   for (const t of C.tanks) {
     const vt = c.v[t.id], cap = Math.max(vt, 50) * C.rho * C.cp;                               // J/K
     let q = 0;
-    if (steamOn && c.coil[t.id] && vt > 50) { q = coilHeat(pH, c.tC[t.id]); if (t.id === '2s' && f.ch_coil2s) oilSrc += 25 * f.ch_coil2s; }
+    if (steamOn && c.coil[t.id] && vt > 50) { q = coilHeat(s.stl ? s.stl.p : pH, c.tC[t.id]); if (t.id === '2s' && f.ch_coil2s) oilSrc += 25 * f.ch_coil2s; }
     const loss = (C.uaSea * (c.tC[t.id] - env.tSea) + C.uaAir2 * (c.tC[t.id] - env.tAir)) * sat01(vt / 500);
     c.tC[t.id] += ((q - loss) / cap) * dt;
     qHeat += q;

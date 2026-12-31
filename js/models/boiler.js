@@ -79,7 +79,7 @@ export function stepCombustion(s, dt, firing, load) {
   // air: fan, damper linked to the fuel valve, trim; thinner in a hot engine room
   const mF = firing ? (load * (1 - 0.4 * (f.blr_burner_foul || 0)) * BLR.qFuel) / fuel.lhv : 0;
   const mFset = (load * BLR.qFuel) / BLR.hfo.lhv;                            // what the linkage assumes the valve position to deliver
-  const damper = firing ? lamSet(load) * BLR.hfo.aSt * mFset * (1 + clamp(c.trim, BLR.trimMin, BLR.trimMax)) * (1 - 0.3 * (f.blr_damper || 0)) : st.brn.state === 'purge' || st.brn.state === 'post' ? 1.0 : 0;
+  const damper = firing ? lamSet(load) * BLR.hfo.aSt * mFset * (1 + clamp(c.trim, BLR.trimMin, BLR.trimMax)) * (1 - 0.3 * (f.blr_damper || 0)) : st.brn.state === 'purge' || st.brn.state === 'post' || (s.bm && (s.bm.postMan || (st.brn.state === 'lockout' && s.bm.needPurge && !s.bm.emergency))) ? 1.0 : 0;
   c.air = lag(c.air, fan ? damper * (313 / (273 + env.tER)) : 0, 1, dt);
   st.mFuel = mF;
   let out = '';

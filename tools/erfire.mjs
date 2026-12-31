@@ -54,8 +54,9 @@ console.log('Detection, water mist');
   sim.motor('firep', 'start'); sim.set('fire.mist', 1, 'Local water mist release, purifier room'); const t = until(sim, (z) => z.fire.out === 1, 120);
   T('water mist in the purifier room puts the small fire out', t > 0 && t < 60 && x.er === 0 && !s.f.fire_er, `${f0(t)} s`);
   sim.run(600);
-  T('... the seat never became hot: no re-ignition, zones normal again', x.reflash === 0 && x.tSeat < 100 && !x.detect && x.out === 1, `${f0(x.tSeat)} °C`);
-  T('... panel reset', sim.fire('reset') === '' && x.out === 0 && x.in === 0);
+  T('... the seat never became hot: no re-ignition; the zone stays in alarm until the panel is reset', x.reflash === 0 && x.tSeat < 100 && x.detect === 1 && x.out === 1, `${f0(x.tSeat)} °C`);
+  const rs = sim.fire('reset'); sim.run(2);
+  T('... panel reset from the fire control station: all zones normal again', rs === '' && x.out === 0 && x.in === 0 && !x.detect && x.zones.every((z) => z === 0));
 }
 {
   const sim = load('sea'), s = sim.s, x = s.fire; sim.fault('fire_dg', 1); sim.run(25);
@@ -151,14 +152,14 @@ console.log('Malfunctions');
   T('... a fire in the purifier room is found late, by the smoke in the casing', t > 30 && x.zones[5] === 1 && x.zone === ZONES[5] && x.zones[0] === 2, `${f0(t)} s`);
 }
 {
-  const sim = load('sea'), s = sim.s, x = s.fire; sim.fault('fd_false', 1); let ch = 0, last = 0;
-  for (let k = 0; k < 600; k++) { sim.run(1); if (x.detect !== last) { ch++; last = x.detect; } }
-  T('dirty detector: the workshop zone comes and goes, no smoke, no fire', ch >= 3 && x.er === 0 && x.smoke === 0 && x.zones.slice(0, 4).every((z) => z === 0), `${ch} changes in ten minutes`);
+  const sim = load('sea'), s = sim.s, x = s.fire; sim.fault('fd_false', 1); let ch = 0, last = 0, ref = 0;
+  for (let k = 0; k < 900; k++) { sim.run(1); if (x.detect && !last) ch++; last = x.detect; if (x.detect && k % 10 === 0 && sim.fire('reset')) ref++; }
+  T('dirty detector: the workshop zone is back in alarm after each reset, no smoke, no fire', ch >= 3 && ref > 0 && x.er === 0 && x.smoke === 0 && x.zones.slice(0, 4).every((z) => z === 0), `${ch} alarms in a quarter of an hour, ${ref} resets refused while dust was in the air`);
   sim.fire('iso:4'); sim.run(20);
-  T('... isolated: no fire alarm, the fault alarm says that a zone is not monitored', !x.detect && x.zones[4] === 3 && al(s, 'FIRE-FAULT') && !al(s, 'FIRE-ER'));
+  T('... isolated at the fire control station: its detectors disconnected at the panel, no fire alarm, the fault alarm says that a zone is not monitored', !x.detect && x.iso[4] === 1 && s.fd.det['S2-05'].iso === 1 && x.zones[4] === 3 && al(s, 'FIRE-FAULT') && !al(s, 'FIRE-ER'));
   sim.set('mt.req', 'start:fddet', 'Permit to work signed'); sim.set('mt.rate', 60, null); until(sim, (z) => z.mt.hist.some((r) => r.id === 'fddet' && r.res === 'done'), 3600, 10);
   sim.fire('iso:4'); sim.run(300);
-  T('... detector cleaned, zone back in service', !s.f.fd_false && x.zones[4] === 0 && !x.detect && !al(s, 'FIRE-FAULT'));
+  T('... detector cleaned, zone back in service', !s.f.fd_false && x.iso[4] === 0 && s.fd.det['S2-05'].iso === 0 && x.zones[4] === 0 && !x.detect && !al(s, 'FIRE-FAULT'));
 }
 
 console.log('Recharging, older states');

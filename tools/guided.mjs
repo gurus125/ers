@@ -10,6 +10,8 @@ import { STAGES, until } from '../js/core/procedures.js';
 import { GUIDES, GUIDE_BY_ID, guideProgress } from '../js/core/guided.js';
 import { TELEGRAPH } from '../js/core/plant.js';
 
+// SHARD=i/n runs every n-th part only (tools/test-all.mjs spreads a long check over the processor cores)
+const [shardI, shardN] = (process.env.SHARD || '0/1').split('/').map(Number); let shardK = 0; const mine = () => shardK++ % shardN === shardI;
 const load = (ic) => readFileSync(new URL(`../ics/${ic}.json`, import.meta.url), 'utf8');
 let fails = 0;
 const T = (name, ok, info = '') => { if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name.padEnd(86)} ${info}`); };
@@ -19,7 +21,7 @@ const start = (g) => { const sim = fresh(g.ic); if (g.prepare) g.prepare(sim); r
 const pages = [...readFileSync(new URL('../js/ui/pages.js', import.meta.url), 'utf8').matchAll(/^\s*P\('(\w+)'/gm)].map((m) => m[1]);
 
 // ---------------- definitions ----------------
-{
+if (mine()) {
   const steps = GUIDES.flatMap((g) => g.steps.map((x) => [g, x]));
   T(`${GUIDES.length} procedures with ${steps.length} steps; identifiers unique`, GUIDES.length >= 16 && new Set(GUIDES.map((g) => g.id)).size === GUIDES.length, GUIDES.map((g) => `${g.id} ${g.steps.length}`).join(', '));
   T('every step names a page of the simulator', steps.every(([, x]) => pages.includes(x.page)), steps.filter(([, x]) => !pages.includes(x.page)).map(([g, x]) => g.id + ':' + x.page).join(' '));
@@ -50,7 +52,7 @@ function follow(sim, id, script) {
   return { p, order, viol: [...viol], g };
 }
 const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions held`, r.p.complete && r.viol.length === 0 && !r.p.st.includes('lost'), r.p.complete ? `order ${r.order.join(' ')}` : `open: ${r.p.st.map((x, i) => (x === 'next' || x === 'todo' || x === 'lost' ? i + 1 : '')).filter(Boolean).join(' ')}${r.viol.length ? ' violated: ' + r.viol.join(' ') : ''}`);
-{
+if (mine()) {
   const sim = new Sim(); sim.run(5);
   report(follow(sim, 'power', (x) => { STAGES.power(x); until(x, (s) => s.fw.p > 3, 600, 1); }));   // the hydrophore takes some minutes to fill
   // the two procedures after power are followed one after the other, as the watch-keeper does them
@@ -60,7 +62,7 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   report(follow(sim, 'departure', (x) => STAGES.sea(x)));
   T('plant at sea after the five procedures, without an alarm', sim.s.me.rpm > 105 && sim.s.al.n === 0, `${sim.s.me.rpm.toFixed(0)} r/min, ${sim.s.al.n} alarms`);
 }
-{
+if (mine()) {
   const sim = fresh('sea');
   report(follow(sim, 'arrival', (x) => {
     x.set('el.pms.minGens', 2, 'PMS minimum generators'); x.motor('sgp2', 'start'); x.run(240);
@@ -70,7 +72,7 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
     x.set('stm.brn.auto', 1, 'Burner AUTO'); x.set('stm.brn.sw', 1, 'Burner ON'); until(x, (s) => s.stm.p > 5, 3600, 5); x.run(30);
   }));
 }
-{
+if (mine()) {
   const sim = fresh('sea');
   report(follow(sim, 'mdo', (x) => {
     for (let k = 1; k <= 20; k++) { x.set('fo.sel', k / 20, 'FO change-over valve'); x.run(150); }
@@ -83,7 +85,7 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
 }
 
 // ---------------- routine operations at sea ----------------
-{
+if (mine()) {
   const g = GUIDE_BY_ID.fwg, sim = start(g);
   const r = follow(sim, 'fwg', (x) => {
     x.motor('fwej', 'start'); x.valve('fwgVac', 0); until(x, (s) => s.fwg.pShell < 0.11, 900, 5); x.valve('fwgFeed', 1);
@@ -93,7 +95,7 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   }); report(r);
   T('fresh water generator in production, jacket water outlet held', sim.s.fwg.prod > 15 && sim.s.ht.tOut > 75, `${sim.s.fwg.prod.toFixed(1)} t/day, ${sim.s.fwg.sal.toFixed(1)} ppm, jacket outlet ${sim.s.ht.tOut.toFixed(1)} °C`);
 }
-{
+if (mine()) {
   const g = GUIDE_BY_ID.eca, sim = start(g);
   const r = follow(sim, 'eca', (x) => {
     x.motor('scrp2', 'start'); x.run(300); x.set('egc.scrOn', 1, 'SCR reactor engaged'); x.motor('urp', 'start'); x.set('egc.doseAuto', 1, 'Urea dosing AUTO');
@@ -101,7 +103,7 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   }); report(r);
   T('inside the limits of the area', sim.s.egc.ratio <= 4.3 && sim.s.egc.nox <= 3.4, `SO2/CO2 ${sim.s.egc.ratio.toFixed(1)}, NOx ${sim.s.egc.nox.toFixed(1)} g/kWh, catalyst ${sim.s.egc.tCat.toFixed(0)} °C`);
 }
-{
+if (mine()) {
   const g = GUIDE_BY_ID.sgtg, sim = start(g);
   const r = follow(sim, 'sgtg', (x) => {
     x.run(30); x.sgen('on'); x.sgen('close'); until(x, (s) => s.el.sg.cb && s.el.sg.p > 250, 300, 1);
@@ -112,7 +114,7 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   }); report(r);
   T('switchboard carried by the shaft and the turbo generator', sim.s.el.gen.every((d) => !d.cb) && sim.s.el.bus.live && sim.s.el.tg.p > 20, `shaft generator ${sim.s.el.sg.p.toFixed(0)} kW, turbo generator ${sim.s.el.tg.p.toFixed(0)} kW`);
 }
-{
+if (mine()) {
   const g = GUIDE_BY_ID.ows, sim = start(g), s = sim.s;
   const min = (c) => Math.round(c / 60) * 60 % 86400, enter = (k) => { const op = s.orb.ops.filter((o) => o.k === k).at(-1); sim.set('orb.req', { op: 'add', k, q: +op.q.toFixed(2), c0: min(op.c0), c1: min(op.c1), ret: +s.blg.hold.toFixed(2) }, 'Oil Record Book: entry signed'); sim.run(1); };
   const r = follow(sim, 'ows', (x) => {
@@ -124,7 +126,7 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   }); report(r);
   T('bilge water through the separator and entered in the Oil Record Book', s.blg.ovb >= 1 && !s.blg.illegal && s.orb.ent.length === 2, `${s.blg.ovb.toFixed(2)} m³ overboard below 15 ppm, ${s.orb.ent.length} entries`);
 }
-{
+if (mine()) {
   const g = GUIDE_BY_ID.bunker, sim = start(g), s = sim.s;
   const r = follow(sim, 'bunker', (x) => {
     x.run(30); x.bunker('connect'); for (const v of ['bkMan', 'bkP', 'bkS']) x.valve(v, 1);
@@ -138,7 +140,7 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   }); report(r);
   T('bunkers on board, tanks level, nothing spilled', s.bk.recv >= 290 && s.bk.spill <= 0 && Math.abs(s.fo.bunkP.vol - s.fo.bunkS.vol) < 15, `${s.bk.recv.toFixed(0)} m³ received, port ${s.fo.bunkP.vol.toFixed(0)} m³, starboard ${s.fo.bunkS.vol.toFixed(0)} m³`);
 }
-{
+if (mine()) {
   const g = GUIDE_BY_ID.dgstart, sim = start(g), s = sim.s; let share = '', ok = false;
   T('generator engine as left after work: start refused from the switchboard and from the local panel', !!sim.gen(1, 'start') && !!sim.gen(1, 'lstart') && s.el.gen[1].phase === 'stop', `switchboard: ${sim.gen(1, 'start')}; local panel: ${sim.gen(1, 'lstart')}`);
   const r = follow(sim, 'dgstart', (x) => {
@@ -154,7 +156,7 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   const pb = guideProgress(g, bad.s, []);
   T('started dry at the engine: the engine runs, the procedure shows the condition as broken', bad.s.el.gen[1].phase === 'run' && pb.st.includes('viol'), `last start: ${bad.s.el.gen[1].lst === 2 ? 'without pre-lubrication' : 'pre-lubricated'}`);
 }
-{
+if (mine()) {
   const g = GUIDE_BY_ID.acstart, sim = start(g), s = sim.s;
   T('air conditioning stopped on a hot day: accommodation warm and humid, compressor and fan off', !s.m.acf.on && !s.m.accp.on && s.ac.tRoom > 29 && s.ac.rh > 55, `${s.ac.tRoom.toFixed(1)} °C, ${s.ac.rh.toFixed(0)} %`);
   const r = follow(sim, 'acstart', (x) => {
@@ -164,7 +166,7 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   }); report(r);
   T('accommodation pulled down, plant in automatic operation without a trip', s.ac.tRoom < 27 && !!s.ac.auto && !s.ac.hpTrip && !s.ac.lp, `${s.ac.tRoom.toFixed(1)} °C, ${s.ac.rh.toFixed(0)} %, ${s.ac.step} of 4 steps`);
 }
-{
+if (mine()) {
   const g = GUIDE_BY_ID.hydro, sim = start(g), s = sim.s;
   T('hydrophore without its air cushion: vessel nearly full of water, a few litres between two pump starts', levelAtCutOut(s.dw.pV) > 0.9 && s.dw.level > 0.9 && s.fw.p > 3, `level ${(s.dw.level * 100).toFixed(0)} %, ${(s.dw.pV / DW.pV * 100).toFixed(0)} % of the air charge, ${s.fw.p.toFixed(1)} bar`);
   const r = follow(sim, 'hydro', (x) => {
@@ -173,7 +175,7 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   }); report(r);
   T('air cushion restored in service: correct charge, pump rests for minutes between two starts, no alarm', levelAtCutOut(s.dw.pV) > 0.62 && levelAtCutOut(s.dw.pV) < 0.78 && !s.v.dwAir && !Object.keys(s.al.st).some((k) => /^(FW|HW)-/.test(k) && s.al.st[k].a), `level at the cut-out ${(levelAtCutOut(s.dw.pV) * 100).toFixed(0)} %, ${(s.dw.pV / DW.pV * 100).toFixed(0)} % of the air charge`);
 }
-{
+if (mine()) {
   const g = GUIDE_BY_ID.stores, sim = start(g), s = sim.s;
   T('delivery of stores: all three rooms above their set points, goods to cool down in each', s.ref.tMeat > -16.5 && s.ref.tFish > -16.5 && s.ref.tVeg > 5 && s.ref.load.every((x) => x > 0), `${s.ref.tMeat.toFixed(1)} / ${s.ref.tFish.toFixed(1)} / ${s.ref.tVeg.toFixed(1)} °C`);
   const t0 = s.t;
@@ -183,7 +185,7 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   }); report(r);
   T('rooms pulled down with both compressors in less than four hours, plant back on one compressor without an alarm', s.t - t0 < 4 * 3600 && s.ref.n === 1 && !Object.keys(s.al.st).some((k) => k.startsWith('REF-') && s.al.st[k].a), `${((s.t - t0) / 3600).toFixed(1)} h`);
 }
-{
+if (mine()) {
   const g = GUIDE_BY_ID.sepstart, sim = start(g), s = sim.s;
   T('stand-by purifier: No.1 in service, No.2 at rest with the disc for the fuel', s.fo.pur[0].ok === 1 && !s.m.hpur2.on && s.fo.pur[1].n === 0);
   const r = follow(sim, 'sepstart', (x) => {
@@ -194,7 +196,7 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   T('No.2 in service alone, No.1 running down, no alarm of the purifiers', s.fo.pur[1].ok === 1 && !s.m.hpur1.on && !Object.keys(s.al.st).some((k) => k.startsWith('FO-PUR') && s.al.st[k].a), `interface ${(s.fo.pur[1].ri * 1000).toFixed(1)} mm`);
 }
 
-{
+if (mine()) {
   const g = GUIDE_BY_ID.airtest, sim = start(g), s = sim.s;
   T('compressor test run: No.1 the lead, No.2 at rest in AUTO, water in both receivers', s.air.lead === 1 && !s.m.mac2.on && s.air.w1 > 2 && s.air.w2 > 2, `${s.air.p1.toFixed(1)} bar, ${s.air.w1.toFixed(1)} and ${s.air.w2.toFixed(1)} l of water`);
   const r = follow(sim, 'airtest', (x) => {
@@ -205,7 +207,7 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   }); report(r);
   T('No.2 proven and the lead, receivers free of water, no alarm of the air plant', s.air.lead === 2 && s.air.w1 === 0 && s.air.w2 === 0 && !Object.keys(s.al.st).some((k) => k.startsWith('AIR-') && s.al.st[k].a), `${s.air.p1.toFixed(1)} bar`);
 }
-{
+if (mine()) {
   const g = GUIDE_BY_ID.sgtest, sim = start(g), s = sim.s, sg = s.sg;
   T('steering gear tests: both pumps running at stand-by, tank 2 low, no swing taken yet', !!s.m.sgp1.on && !!s.m.sgp2.on && sg.t2 < 0.6 && sg.swT === 0, `tank 2 at ${(sg.t2 * 100).toFixed(0)} %`);
   const sw = [];
@@ -222,7 +224,7 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   }); report(r);
   T('each pump swings the rudder from 35° to 30° on the other side in not more than 28 s; gear left with both pumps on common pipes', sw.length === 2 && sw.every((v) => v > 15 && v <= 28) && !!s.m.sgp1.on && !!s.m.sgp2.on && !sg.iso && sg.t2 >= 0.6, sw.map((v) => v.toFixed(1) + ' s').join(', '));
 }
-{
+if (mine()) {
   const g = GUIDE_BY_ID.hpstest, sim = start(g), s = sim.s, h = s.hps;
   T('hydraulic power supply checks: at stand-by start-up pump No.1 holds the start-up pressure in AUTO', !!h.auto && !h.duty && !!s.m.hsp1.on && !s.m.hsp2.on && h.p > 170, `${h.p.toFixed(0)} bar`);
   const o = {};
@@ -235,7 +237,7 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   }); report(r);
   T('the accumulators held the pressure for a while, the start was blocked without it; the engine took over and gave the supply back to the start-up pump', o.hold > 30 && o.hold < 120 && /Hydraulic/.test(o.blk) && Math.abs(o.p - 225) < 5 && o.off && !!s.m.hsp2.on && !s.m.hsp1.on && h.p > 170, `${o.hold.toFixed(0)} s to 20 bar; ${o.p.toFixed(0)} bar at dead slow; ${h.p.toFixed(0)} bar on pump No.2 after the stop`);
 }
-{
+if (mine()) {
   const g = GUIDE_BY_ID.sttank, sim = start(g), s = sim.s, x = s.sft; sim.run(5);
   T('stern tube tank for the draught: in ballast the HIGH tank holds the oil far too high above the sea', s.bal.dA < 6 && x.dp > 0.7 && !!s.v.stHigh && x.tkL < 0.5, `draught aft ${s.bal.dA.toFixed(1)} m, +${x.dp.toFixed(2)} bar`);
   const r = follow(sim, 'sttank', (q) => {
@@ -247,7 +249,7 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   }); report(r);
   T('on the LOW tank the oil stands 0.2 to 0.6 bar above the sea; nothing was lost on the way', x.dp > 0.2 && x.dp < 0.6 && x.lost < 1 && x.tkH > 0.65 && s.al.n === 0, `+${x.dp.toFixed(2)} bar`);
 }
-{
+if (mine()) {
   const g = GUIDE_BY_ID.tcwash, sim = start(g), s = sim.s, me = s.me; sim.run(600);
   const rise = () => (me.pic - 1) / (tcPic(me.tcNc, me.tcPhi) - 1), r0 = rise(), t0 = me.tExh;
   T('compressor washing: the fouled compressor lies below its speed line, exhaust hotter, no surging yet', r0 < 0.95 && r0 > 0.9 && !me.surge && t0 > 375 && s.al.n === 0, `pressure rise ${(100 * (r0 - 1)).toFixed(1)} %, exhaust ${t0.toFixed(0)} °C`);
@@ -258,7 +260,7 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   }); report(r);
   T('after the washing: pressure rise back within 3 % of the map, exhaust cooler, never any surging', rise() > 0.97 && me.tExh < t0 - 15 && me.nSurge === 0 && me.rpm > 113 && s.al.n === 0, `pressure rise ${(100 * (rise() - 1)).toFixed(1)} %, exhaust ${me.tExh.toFixed(0)} °C`);
 }
-{
+if (mine()) {
   const g = GUIDE_BY_ID.ccperf, sim = start(g), s = sim.s, c = s.sw.c; sim.run(600); const x0 = s.lt.x;
   T('central coolers: No.1 blocked at the inlet, the valve further open than it should be, nothing in alarm', c[0].q < 0.6 * c[1].q && c[0].tSw > c[1].tSw + 2 && c[0].k > 0.99 && s.lt.x > 0.45 && s.al.n === 0, `${c[0].q.toFixed(0)} and ${c[1].q.toFixed(0)} m3/h, sea water out ${c[0].tSw.toFixed(1)} and ${c[1].tSw.toFixed(1)} °C, valve ${(100 * s.lt.x).toFixed(0)} %`);
   const r = follow(sim, 'ccperf', (q) => {
@@ -267,7 +269,7 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   }); report(r);
   T('back-flushed: both coolers the same again, the valve has closed again, never an alarm', Math.abs(c[0].q - c[1].q) < 1 && s.lt.x < x0 - 0.05 && Math.abs(s.lt.tSup - 36) < 0.3 && s.al.n === 0, `valve ${(100 * x0).toFixed(0)} -> ${(100 * s.lt.x).toFixed(0)} %`);
 }
-{
+if (mine()) {
   const g = GUIDE_BY_ID.gglass, sim = start(g), s = sim.s, st = s.stm, gg = st.gg; sim.run(300);
   T('gauge glass: the water cock choked, the glass creeps above the remote level, nothing in alarm', gg.lvl > st.level + 8 && Math.abs(st.level - 50) < 2 && s.al.n === 0, `glass ${gg.lvl.toFixed(0)} %, remote ${st.level.toFixed(0)} %`);
   const seen = [];
@@ -279,7 +281,7 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   }); report(r);
   T('blown down: steam, nothing from the water side, after the work water; the glass back within 1 % of the remote level', seen.join('/') === 'steam/nothing/water' && Math.abs(gg.lvl - st.level) < 1 && s.al.n === 0, `${seen.join(' / ')}; glass ${gg.lvl.toFixed(1)} %, remote ${st.level.toFixed(1)} %`);
 }
-{
+if (mine()) {
   const g = GUIDE_BY_ID.lofilter, sim = start(g), s = sim.s, lo = s.lo, af = lo.af; sim.run(120);
   T('LO filter: cycles started by the differential pressure, four in the last hour or more, nothing in alarm', af.rate >= 4 && af.why === 'differential pressure' && lo.dpFilt > 0.42 && s.al.n === 0, `${af.rate} cycles, Δp ${lo.dpFilt.toFixed(2)} bar`);
   let pMin = 9, dpHand = 0;
@@ -291,7 +293,7 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   }); report(r);
   T('a cycle by hand leaves the pressure above 0.4 bar; on the by-pass filter the engine keeps its oil; clean candles below 0.35 bar', dpHand > 0.4 && pMin > 2.2 && lo.dpFilt < 0.35 && !s.f.lo_filter && s.al.n === 0, `${dpHand.toFixed(2)} bar after the cycle, ${lo.dpFilt.toFixed(2)} bar clean, lowest inlet pressure ${pMin.toFixed(2)} bar`);
 }
-{
+if (mine()) {
   const g = GUIDE_BY_ID.fohtr, sim = start(g), s = sim.s, o = s.fo; sim.run(120);
   T('fuel heater: steam valve wide open, viscosity above the set-point, nothing in alarm', s.ctl.visc.out > 0.95 && o.viscMeas > 14.3 && o.sys.htr === 1 && s.al.n === 0, `valve ${(s.ctl.visc.out * 100).toFixed(0)} %, ${o.viscMeas.toFixed(1)} cSt`);
   let gMax = 0; const watch = (q, sec) => { for (let i = 0; i < sec; i++) { q.run(1); gMax = Math.max(gMax, Math.abs(o.dTdt)); } };
@@ -304,7 +306,7 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   const b = start(g); b.run(60); const r2 = follow(b, 'fohtr', (q) => { q.set('fo.sys.htr', 2, 'FO heater No.2 in service'); q.run(300); });
   T('heaters changed with the valve wide open: the procedure records the temperature shock', r2.viol.length > 0);
 }
-{
+if (mine()) {
   const g = GUIDE_BY_ID.slowfail, sim = start(g), s = sim.s; sim.run(30);
   T('slow turning failure: 34 l of water in cylinder 4, slow turning due, nothing in alarm', s.sa.water[3] > 0.03 && s.sa.tStill > 1800 && s.al.n === 0 && !s.mec.blocked.length, `${(s.sa.water[3] * 1000).toFixed(0)} l`);
   const r = follow(sim, 'slowfail', (q) => {
@@ -319,7 +321,7 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   const b = start(g); b.run(30); const r2 = follow(b, 'slowfail', (q) => { q.set('mec.slowOff', 1, 'Slow turning cancelled'); q.bridge(5); q.telegraph(5); q.run(60); });
   T('slow turning cancelled before the start: the procedure records it, the cylinder unit is damaged', r2.viol.length > 0 && b.s.sa.dmg === 4);
 }
-{
+if (mine()) {
   const g = GUIDE_BY_ID.jwvent, sim = start(g), s = sim.s, h = s.ht; sim.run(60);
   T('jacket water venting: air in the covers, tank at about 60 %, a pump running, nothing in alarm', h.air > 0.3 && h.wet < 0.65 && Math.abs(h.exp - 0.6) < 0.03 && !!(s.m.jwp1.on || s.m.jwp2.on || s.m.php.on) && s.al.n === 0, `${(h.air * 1000).toFixed(0)} l of air, level ${(h.exp * 100).toFixed(0)} %`);
   let eMin = 9;
@@ -333,7 +335,7 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   const b = start(g); const r2 = follow(b, 'jwvent', (q) => { q.valve('htVent', 1, 'JCW vent cocks'); q.run(900); });
   T('venting without topping up: the level falls below 30 % and the procedure records it', b.s.ht.exp < 0.3 && r2.viol.length > 0, `level ${(b.s.ht.exp * 100).toFixed(0)} %`);
 }
-{
+if (mine()) {
   const g = GUIDE_BY_ID.egeblow, sim = start(g), s = sim.s, e = s.stm.ege; sim.run(120);
   const cl = () => 102 * (s.me.mGas / 18.5) ** 2, dp0 = e.dp, q0 = s.stm.egeQ;
   T('soot blowing: a quarter of the soot scale on the tubes, pressure loss more than twice that of the clean boiler, no alarm', s.stm.egeSoot > 0.25 && dp0 > 2 * cl() && s.al.n === 0 && !e.lit, `${dp0.toFixed(0)} mm WC against ${cl().toFixed(0)} clean`);
@@ -343,7 +345,7 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   const r2 = follow(b, 'egeblow', (q) => { q.set('stm.sootBlow', 60, 'EGE soot blowing started'); q.run(120); });
   T('soot blowing at dead slow ahead: recorded against the procedure, and the soot is still there', r2.viol.length > 0 && B.stm.ege.dry > d0 - 0.005, `${(B.stm.ege.dry * 100).toFixed(0)} % dry soot`);
 }
-{
+if (mine()) {
   const g = GUIDE_BY_ID.incprep, sim = start(g), s = sim.s, inc = s.wst.inc, w = inc.wo; sim.run(30);
   T('waste oil tank nearly empty and warm, sludge tank at 6 m³, incinerator stopped, nothing in alarm', Math.abs(w.vol - 0.15) < 0.01 && w.t > 85 && Math.abs(s.fo.sludge - 6) < 0.05 && inc.ph === 'off' && s.al.n === 0);
   const hold0 = s.blg.hold, sl0 = s.fo.sludge;
@@ -366,7 +368,7 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   });
   T('burned without draining and without the mill pump: the water layer reaches the burner, the flame goes out, recorded against the procedure', r2.viol.length > 0 && B.wst.inc.ph === 'trip' && /water/.test(B.wst.inc.trip) && !!B.al.st['INC-TRIP'].a, B.wst.inc.trip);
 }
-{
+if (mine()) {
   const g = GUIDE_BY_ID.co2release, sim = start(g), s = sim.s, x = s.fire; sim.run(30);
   T('fire burning in the purifier room and detected, three persons in the engine room, telegraph at STOP not yet answered', x.er > 0.4 && x.zones[0] === 1 && x.in === 3 && !x.used && Math.abs(s.me.rpm) > 50 && !!s.al.st['FIRE-ER'].a);
   const r = follow(sim, 'co2release', (q) => {
@@ -381,7 +383,7 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   const r2 = follow(b, 'co2release', (q) => { q.fire('cabinet'); q.fire('pv1'); q.fire('pv2'); q.run(60); });
   T('gas released at once: persons still in the space, recorded against it', r2.viol.length > 0 && B.fire.cas > 0);
 }
-{
+if (mine()) {
   const g = GUIDE_BY_ID.ervcold, sim = start(g), s = sim.s; sim.run(600);
   T('cold weather: both fans HIGH by hand, the engine room below 8 °C in alarm, air heaters off', s.erv.spd.join() === '1,1' && !s.erv.auto && s.env.tER < 8 && !!s.al.st['ER-TL'].a && !s.erv.htr);
   const r = follow(sim, 'ervcold', (q) => { q.vent('spd2'); q.vent('htr'); until(q, (z) => z.env.tER > 10.2, 7200, 10); q.vent('auto'); q.run(600); }); report(r);
@@ -390,7 +392,7 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   const r2 = follow(b, 'ervcold', (q) => { q.vent('spd1'); q.vent('spd2'); q.run(600); });
   T('both fans at LOW: under-pressure, recorded against the procedure', r2.viol.length > 0 && B.erv.dp < -10);
 }
-{
+if (mine()) {
   const g = GUIDE_BY_ID.sewport, sim = start(g), s = sim.s, w = s.wst, p = w.stp; sim.run(30);
   T('sewage plant in service and discharging overboard, dosing tank low but not in alarm, nothing in alarm', !!s.v.sewOvbV && !s.v.sewHoldV && p.clTank < 6 && !p.bad && s.al.n === 0);
   const o0 = w.sewOvb, h0 = p.hold;
@@ -404,7 +406,7 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   const r2 = follow(b, 'sewport', (q) => { q.sewage('sample'); q.motor('sewb', 'stop'); q.run(600); });
   T('blower stopped during the procedure: recorded against it', r2.viol.length > 0 && !!B.al.st['SEW-AIR'].a);
 }
-{
+if (mine()) {
   const g = GUIDE_BY_ID.edgweekly, sim = start(g), s = sim.s, e = s.el.edg; sim.run(30);
   T('emergency generator in stand-by with the accumulator of its second starter low, nothing in alarm', e.phase === 'stop' && !!e.auto && e.acc === 135 && e.vb > 27 && s.al.n === 0);
   const r = follow(sim, 'edgweekly', (q) => {
@@ -418,7 +420,7 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   const b = start(g), B = b.s; b.run(10); const r2 = follow(b, 'edgweekly', (q) => { q.valve('edgFuel', 0, 'Quick-closing valve of the emergency generator fuel tank'); q.edg('test'); q.run(240); });
   T('tested with the fuel valve shut: recorded against the procedure, and the engine dies under load with air in its fuel system', r2.viol.length > 0 && B.el.edg.air === 1 && B.el.edg.phase === 'stop' && !B.el.esb.live, `stopped: ${B.el.edg.trip}`);
 }
-{
+if (mine()) {
   const g = GUIDE_BY_ID.ctlairtest, sim = start(g), s = sim.s, a = s.air, c = a.ca; sim.run(30);
   const RV1 = 'Isolating valve of No.1 control air reducing valve', RV2 = 'Isolating valve of No.2 control air reducing valve', EM = 'Control air emergency supply valve', DR = 'Control air: low points of the lines drained';
   T('in port in winter: 7 bar from No.1 reducing valve, water in the low points, valves sticking, drier running, no control air alarm', c.rv === 1 && a.pCtl > 6.9 && c.slug > 0.5 && a.dew < c.tLine && !s.al.st['AIR-CTL-L'].a && !s.al.st['AIR-CTL-DEW'].a, `${(c.wet * 1000).toFixed(0)} g of water, line ${c.tLine.toFixed(1)} °C`);
@@ -434,7 +436,7 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   const b = start(g), B = b.s; b.run(10); const r2 = follow(b, 'ctlairtest', (q) => { q.valve('caRv1', 0, RV1); q.valve('caRv2', 0, RV2); q.run(600); });
   T('both reducing valves isolated with nothing else supplying: recorded against the procedure, low pressure alarm', r2.viol.length > 0 && B.air.pCtl < 5.5 && !!B.al.st['AIR-CTL-L'].a, `${B.air.pCtl.toFixed(2)} bar`);
 }
-{
+if (mine()) {
   const g = GUIDE_BY_ID.owstest, sim = start(g), s = sim.s, o = s.ows; sim.run(30);
   T('separator after an overhaul: empty, new coalescer, fouled cell, pump stopped, nothing in alarm', o.fill === 0 && o.coal === 0 && o.cell === 0.5 && !s.m.owsp.on && s.al.n === 0);
   const r = follow(sim, 'owstest', (q) => {
@@ -450,7 +452,7 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   const b = start(g), B = b.s; b.run(10); const r2 = follow(b, 'owstest', (q) => { q.motor('owsp', 'start'); q.valve('owsOvb', 1, 'OWS overboard discharge valve'); q.run(1200); });
   T('started empty and unchecked: recorded against the procedure, new coalescer soiled, and the fouled cell keeps the water on board', r2.viol.length > 0 && B.ows.coal > 0.2 && B.blg.ovb < 0.02 && B.ows.st === 1, `coalescer ${(B.ows.coal * 100).toFixed(0)} % loaded, reading ${B.blg.ppm.toFixed(0)} ppm`);
 }
-{
+if (mine()) {
   const g = GUIDE_BY_ID.efptest, sim = start(g), s = sim.s, x = s.fm; sim.run(600);
   T('emergency fire pump test: ballast draught, the pump stands above the water line and is not primed', suctionLift(s.bal.dA) > 2.5 && x.prime < 0.05 && !s.m.efp.on && x.pDeck < 0.05 && s.al.n === 0, `draught aft ${s.bal.dA.toFixed(1)} m, lift ${suctionLift(s.bal.dA).toFixed(1)} m`);
   let top = 0, lim = null;
@@ -463,7 +465,7 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   }); report(r);
   T('two jets at the bridge deck above 2.7 bar; with four hoses the pump was at its suction limit; line-up as found', top > FM.pMin && lim.cav === 1 && Math.abs(lim.a - lim.r) < 0.05 && x.tEfp < 50 && !s.m.efp.on && s.v.fmIsoEr > 0 && x.vol > 1, `bridge deck ${top.toFixed(1)} bar; limit ${lim.q.toFixed(0)} m3/h with NPSH ${lim.a.toFixed(1)} m; ${x.vol.toFixed(1)} m3 used`);
 }
-{
+if (mine()) {
   const g = GUIDE_BY_ID.combustion, sim = start(g), s = sim.s, c = s.stm.cmb;
   T('combustion check: boiler on residual fuel in AUTO, the air left 12 % short', !!s.fo.blrSel && !!s.stm.brn.auto && c.trim === -0.12 && s.stm.brn.state === 'fire', `O2 ${c.o2.toFixed(1)} % at ${(s.stm.brn.load * 100).toFixed(0)} % firing rate`);
   let seen = null;
@@ -477,7 +479,7 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
 }
 
 // ---------------- emergencies ----------------
-{
+if (mine()) {
   const g = GUIDE_BY_ID.blackout, sim = start(g), s = sim.s;
   T('black-out situation: switchboard dead, main engine shut down or without its pumps', !s.el.bus.live && s.lo.pIn < 2, `bus ${s.el.bus.live ? 'live' : 'dead'}, LO inlet ${s.lo.pIn.toFixed(2)} bar, emergency switchboard fed from ${s.el.esb.src}`);
   const r = follow(sim, 'blackout', (x) => {
@@ -491,7 +493,7 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   }); report(r);
   T('power and propulsion restored', s.el.bus.live && s.me.rpm > 30 && s.el.esb.src === 'msb', `${s.el.gen.filter((d) => d.cb).length} generators, ${s.me.rpm.toFixed(0)} r/min`);
 }
-{
+if (mine()) {
   const g = GUIDE_BY_ID.scavfire, sim = start(g), s = sim.s;
   T('scavenge fire situation: scavenge box of unit 4 hot, engine still running', s.me.cyl[3].tScav > 100 && s.mec.state === 'run', `unit 4: ${s.me.cyl[3].tScav.toFixed(0)} °C, the others ${s.me.cyl[0].tScav.toFixed(0)} °C`);
   const r = follow(sim, 'scavfire', (x) => {
@@ -505,7 +507,7 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   T('engine slowed down but the unit not cut out: the fire keeps burning', !!bad.s.f.scavfire4 && bad.s.me.cyl[3].tScav > 150, `after ten minutes ${bad.s.me.cyl[3].tScav.toFixed(0)} °C at ${bad.s.me.rpm.toFixed(0)} r/min`);
 }
 
-{
+if (mine()) {
   const g = GUIDE_BY_ID.btready, sim = start(g), s = sim.s;
   T('bow thruster: stopped, two sets on line, pitch at zero', !s.m.bt.on && !s.m.btp.on && s.el.gen.filter((x) => x.cb).length === 2 && s.bt.ind === 0);
   const r = follow(sim, 'btready', (x) => {
@@ -517,7 +519,7 @@ const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions hel
   T('the motor ordered before the hydraulic pump: refused by the start interlock', why === 'hydraulic pump not running' && !bad.s.m.bt.cmd, why);
 }
 
-{
+if (mine()) {
   const g = GUIDE_BY_ID.wmtest, sim = start(g), s = sim.s;
   T('local water mist: stand-by pressure, release in MANUAL, pumps stopped', s.wm.p >= 20 && !s.wm.auto && !s.m.wmp.on && !s.m.wmjp.on, `${s.wm.p.toFixed(1)} bar`);
   const r = follow(sim, 'wmtest', (x) => {

@@ -194,13 +194,15 @@ export function stepMEC(s, dt) {
         const limS = mec.cancelLim ? 100 : 38 + 62 * clamp((me.pScav - 1.0) / 2.0, 0, 1);
         const limT = mec.cancelLim ? 100 : 42 + 58 * clamp(rd / 112, 0, 1);
         const limH = s.hps.lim;                                   // hydraulic power supply: cannot be cancelled
-        lim = Math.min(limS, limT, limH);
+        const limE = s.ep && s.ep.active && !s.ep.override ? s.ep.limIdx : 100;   // the engine power limitation for the EEXI (epl.js): released only by the master or the OICNW
+        lim = Math.min(limS, limT, limH, limE);
         mec.gi = clamp(mec.gi + C.ki * err * dt, 0, lim);
         const u = C.kp * err + mec.gi;
         // governor hunting: worn actuator linkage, the fuel rack swings around the position asked for
         const hunt = s.f.me_gov_hunt ? s.f.me_gov_hunt * 11 * Math.sin(s.t * 1.05) : 0;
         idxCmd = clamp(u + hunt, 0, lim);
         mec.limScav = u > limS && limS <= limT ? 1 : 0;
+        mec.limEpl = limE < 100 && u > limE - 0.5 && limE <= Math.min(limS, limT, limH) ? 1 : 0;
         mec.limTq = u > limT && limT < limS ? 1 : 0;
         mec.limHyd = u > limH && limH < Math.min(limS, limT) ? 1 : 0;
         // stall detection
@@ -211,6 +213,6 @@ export function stepMEC(s, dt) {
     }
   }
   if (mec.sd) idxCmd = 0;
-  if (mec.state !== 'run') { mec.limScav = 0; mec.limTq = 0; mec.limHyd = 0; mec.loadProg = 0; }
+  if (mec.state !== 'run') { mec.limScav = 0; mec.limTq = 0; mec.limHyd = 0; mec.loadProg = 0; mec.limEpl = 0; }
   me.idxCmd = idxCmd;
 }
