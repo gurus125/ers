@@ -1,7 +1,7 @@
 // Scrubber wash water against the guidelines: the compliance panel, the allowances, the recorder, the bleed-off
 // treatment, the residue, the port's rule and the EGC log.
 import { Mimic } from '../svg.js';
-import { EW, egcwashAction, pahLimitOf } from '../../models/egcwash.js';
+import { EW, egcwashAction, washNeeded, pahLimitOf } from '../../models/egcwash.js';
 import { EGC, ratioLimit } from '../../models/emission.js';
 import { fmt, hms } from '../../core/util.js';
 
@@ -22,6 +22,7 @@ export function egcwash(host, ui) {
   m.val(430, 238, { label: 'TURBIDITY (15-MIN)', fn: (s) => X(s).turbAvg, unit: 'FNU', dec: 1, w: 130, alarm: 'EW-TURB' }); m.val(570, 238, { label: 'INLET', fn: (s) => X(s).turbIn, unit: 'FNU', dec: 0, w: 80 }); m.val(660, 238, { label: 'ALLOWANCE', fn: (s) => X(s).allow.turb / 60, unit: '/15', dec: 1, w: 110 });
   m.val(40, 296, { label: 'NITRATE (NORM.)', fn: (s) => X(s).nitr, unit: 'mg/l', dec: 1, w: 120, alarm: 'EW-NITR' }); m.val(170, 296, { label: 'LIMIT', fn: (s) => EW.nitr.limit, unit: 'mg/l', dec: 0, w: 80 });
   m.dyn(270, 316, (s) => (X(s).sample ? `sample ${clock(X(s).sample.clock)}: ${X(s).sample.value} mg/l at ${X(s).sample.flowRate} t/MWh - to the laboratory for the survey` : 'no nitrate sample drawn (one within three months of each renewal survey)'), { cls: 'note' });
+  m.dyn(175, 347, (s) => { const q = washNeeded(s); if (G(s).mode !== 'open' || !q) return ''; const now = G(s).wash; return `wash water for the pH limit at this load: ${fmt(q, 0)} m\u00b3/h, running ${fmt(now, 0)} m\u00b3/h${now < q ? (s.m.scrp2.on && s.m.scrp1.on ? ' - reduce the load or the sulphur' : ' - start the second wash water pump') : ''}`; }, { cls: 'note' });
   m.button(40, 330, 120, 26, 'DRAW SAMPLE', () => go('sample', null, 'Nitrate sample drawn from the overboard discharge'), {});
   m.para(40, 370, (s) => { const x = X(s); return `the plume criterion: the discharge that reads 6.5 at 4 m with the ship stationary, ${EW.plume} parts of sea water to one, gives an overboard limit of pH ${x.pHlimit} (ETM) \u00b7 PAH limit 2 250 / (t/MWh) above the inlet, 15 min in 12 h up to double \u00b7 turbidity 25 FNU over the inlet, 15 min in 12 h up to +20 %`; }, { cls: 'note' });
   // ---------------------------------------------------------------- the recorder

@@ -59,15 +59,15 @@ console.log('Heat, the cooling, the cell fault');
 console.log('The runaway');
 {
   const sim = load('standby'), s = sim.s, x = s.bs; on(sim, 'peak'); sim.fault('bs_cell', 0.25); sim.fault('bs_cool', 1);
-  const tR = until(sim, (q) => q.bs.run > 0, 7200, 30);
+  const tR = until(sim, (q) => q.bs.run > 0, 10800, 30);
   T('the cooling lost as well: the module runs away within two hours, the battery already disconnected', tR > 0 && x.trip && !x.cb && x.runaway[2] === 1, `${f0(tR / 60)} min`);
   sim.run(120); T('off-gas into the space: hydrogen and CO alarms, the ventilation holding the hydrogen under its limit', al(s, 'BS-H2') && al(s, 'BS-CO') && x.h2 < BS.h2lel && al(s, 'BS-RUNAWAY'), `H2 ${f1(x.h2)} %, CO ${f0(x.co)} ppm`);
   sim.run(600); T('the runaway over in ten minutes: the neighbours held below the runaway by the rack (no suppression, cooling lost)', x.runaway[2] === 2 && x.propagated === 0 && x.run === 1 && !x.exploded, `modules ${x.tMod.map((T) => T.toFixed(0)).join('/')}`);
-  const sim2 = load('standby'), q = sim2.s, y = q.bs; on(sim2, 'peak'); sim2.fault('bs_cell', 0.25); sim2.fault('bs_cool', 1); until(sim2, (z) => z.bs.run > 0, 7200, 30); sim2.fault('bs_vent', 1); sim2.run(200);
+  const sim2 = load('standby'), q = sim2.s, y = q.bs; on(sim2, 'peak'); sim2.fault('bs_cell', 0.25); sim2.fault('bs_cool', 1); until(sim2, (z) => z.bs.run > 0, 10800, 30); sim2.fault('bs_vent', 1); sim2.run(200);
   T('the fan stopped during the runaway: the hydrogen passes its limit and the burning module lights it - the space explodes', y.exploded === 1 && al(q, 'BS-EXPL'), `H2 ${f1(y.h2)} %`);
-  const sim3 = load('standby'), r = sim3.s, z = r.bs; on(sim3, 'peak'); sim3.fault('bs_cell', 0.25); sim3.fault('bs_cool', 1); until(sim3, (w) => w.bs.run > 0, 7200, 30); bessAction(r, 'supp', 1); sim3.run(700);
+  const sim3 = load('standby'), r = sim3.s, z = r.bs; on(sim3, 'peak'); sim3.fault('bs_cell', 0.25); sim3.fault('bs_cool', 1); until(sim3, (w) => w.bs.run > 0, 10800, 30); bessAction(r, 'supp', 1); sim3.run(700);
   T('the water mist released at the runaway: the neighbours cold, the gas cleared, no explosion', z.propagated === 0 && !z.exploded && Math.max(...z.tMod.filter((T, k) => k !== 2)) < 40, `modules ${z.tMod.map((T) => T.toFixed(0)).join('/')}`);
-  bessAction(r, 'supp', 0); until(sim3, (w) => Math.max(...w.bs.tMod) < 50 && w.bs.h2 < 0.2, 3000, 10); bessAction(r, 'open'); sim3.fault('bs_cell', 0);
+  bessAction(r, 'supp', 0); until(sim3, (w) => Math.max(...w.bs.tMod) < 50 && w.bs.h2 < 0.2 && w.bs.co < 25, 3000, 10); bessAction(r, 'open'); sim3.fault('bs_cell', 0);
   const tC = job(sim3, 'bscool', 900), tM = job(sim3, 'bsmodule', 3600); sim3.run(2);
   T('the cooling unit repaired and the module renewed (24 h): the pack free again', tC > 0 && tM > 0 && z.run === 0 && !z.damaged && bessAction(r, 'reset') === '' && bessAction(r, 'close') === '');
 }

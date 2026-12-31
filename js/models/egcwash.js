@@ -52,6 +52,11 @@ export function upgradeEgcWash(s) { if (!s.ew) initEgcWash(s); }
 export function pHof(acid, alk = EW.alk0) { const r = acid / alk; if (r <= 1) return EW.pH0 - 1.8 * r - 1.5 * r ** 6; return Math.max(1, -Math.log10(Math.max(acid - alk, 1) * 1e-6)); }
 /** The overboard pH limit the plume criterion gives: the discharge that reads 6.5 at 4 m after mixing with the reference sea water. */
 export function etmLimit() { const aMix = EW.rBuf * EW.alk0 * (EW.plume / (EW.plume + 1)); const acidDisc = aMix * (EW.plume + 1) + EW.alk0; return +pHof(acidDisc).toFixed(2); }
+/** Wash water [m³/h] the open loop needs for its present acid load to stay above the overboard pH limit. */
+export function washNeeded(s) {
+  const g = s.egc, me = s.me, x = s.ew; if (!(g.damper && !g.trip) || !(me.mFuel > 0.005 && me.mGas > 0.5)) return 0;
+  const mol = (me.mFuel * g.sFuel / 100 * 2 / 0.064) * g.eff, acidMax = x.alk + 10 ** (6 - x.pHlimit); return ((mol * 1000 * EW.acidPerMol) / acidMax) * 3600;
+}
 export const pahLimitOf = (flowRate) => (flowRate < 1 ? EW.pah.cap : Math.min(EW.pah.cap, EW.pah.table / flowRate));
 const note = (s, text, kind, log) => { const x = s.ew; x.events.push({ t: s.t, text }); if (x.events.length > 10) x.events.shift(); if (log) log(`EGC ${text}`, kind); };
 const logbook = (s, text) => { const x = s.ew; x.log.push({ t: s.t, clock: s.clock, text }); if (x.log.length > 30) x.log.shift(); };

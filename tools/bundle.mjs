@@ -6,7 +6,7 @@
 // simulator as it stands in this folder needs a web server. This tool joins the modules into one
 // script, puts the style sheet and the initial conditions into the page and writes a single file
 // that a trainee can copy to a laptop and open by double-click. No other software is used: the
-// modules of the simulator all have the same simple form (named imports and exports, no cycles),
+// modules of the simulator all have the same simple form (imports by name or of a whole module, named exports, no cycles),
 // and the tool stops if a module does not.
 //
 // Not available in the standalone file, because they need the relay of tools/serve.mjs: classroom
@@ -21,7 +21,7 @@ const read = (p) => readFileSync(join(root, p), 'utf8');
 const args = process.argv.slice(2), check = args.includes('--check');
 const outAt = args.indexOf('--out');
 
-const IMPORT = /^import \{([^}]*)\} from '([^']+)';[ \t]*$/gm;
+const IMPORT = /^import (?:\{([^}]*)\}|\* as ([A-Za-z_$][\w$]*)) from '([^']+)';[ \t]*$/gm;
 const names = (list) => list.split(',').map((x) => x.trim()).filter(Boolean).map((x) => { const [a, b] = x.split(/\s+as\s+/); return { from: a, to: b || a }; });
 
 /** Read the modules reachable from the entry, in the order in which they have to be evaluated. */
@@ -31,7 +31,7 @@ function collect(entry) {
     if (mods.has(id)) { if (open.has(id)) throw new Error(`import cycle: ${via} -> ${id}`); return; }
     const src = read(id), m = { id, src, deps: [], exports: [] };
     mods.set(id, m); open.add(id);
-    for (const x of src.matchAll(IMPORT)) m.deps.push({ id: posix.normalize(posix.join(posix.dirname(id), x[2])), names: names(x[1]) });
+    for (const x of src.matchAll(IMPORT)) m.deps.push({ id: posix.normalize(posix.join(posix.dirname(id), x[3])), names: names(x[1] || ''), all: x[2] });
     const rest = src.replace(IMPORT, '');
     if (/^\s*import[\s{*'"(]/m.test(rest) && /^import\b/m.test(rest)) throw new Error(`${id}: an import that this tool does not understand`);
     if (/^export\s+(default|let|var|\*)/m.test(rest)) throw new Error(`${id}: export default / let / var / * is not supported`);
@@ -50,6 +50,10 @@ function join_(order) {
   const parts = order.map((m, i) => {
     const imports = m.deps.map((d) => {
       const dep = order[idx.get(d.id)], have = new Set(dep.exports.map((e) => e.to));
+      if (d.all) {
+        for (const x of new Set([...m.src.matchAll(new RegExp(`(?<![\\w$.])${d.all.replace(/\$/g, '\\$')}\\.([A-Za-z_$][\\w$]*)`, 'g'))].map((y) => y[1]))) if (!have.has(x)) problems.push(`${m.id}: "${d.all}.${x}" is not exported by ${d.id}`);
+        return `const ${d.all} = M${idx.get(d.id)};`;
+      }
       for (const n of d.names) if (!have.has(n.from)) problems.push(`${m.id}: "${n.from}" is not exported by ${d.id}`);
       return `const { ${d.names.map((n) => (n.from === n.to ? n.from : `${n.from}: ${n.to}`)).join(', ')} } = M${idx.get(d.id)};`;
     }).join('\n');

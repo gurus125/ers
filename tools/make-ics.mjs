@@ -5,8 +5,10 @@ import { STAGES, until } from '../js/core/procedures.js';
 import { resetVoyage } from '../js/models/voyage.js';
 import { initMaint } from '../js/models/maint.js';
 import { initOrb } from '../js/models/orb.js';
+import { initPlume } from '../js/models/plume.js';
 import { initChem, scavStroke } from '../js/models/chem.js';
 import { warmedThrough } from '../js/models/steamline.js';
+import { initEse } from '../js/models/ese.js';
 
 const out = new URL('../ics/', import.meta.url);
 mkdirSync(out, { recursive: true });
@@ -19,6 +21,9 @@ const save = (file, name, clock) => {
   Object.assign(j.lo, { cylCorr: 0, cylDep: 0, cylUsed: 0, cylTank: 0.9, cylTank2: 0.6 });   // cylinder oil: exposure counters and consumption start with the session
   Object.assign(j.blg, { wFwd: 0.25, wAftP: 0.3, wAftS: 0.3 });        // bilge wells as left by the last watch, whatever the length of the start-up
   initMaint(j);                                                       // every condition starts with the same maintenance records of the ship
+  initPlume(j);                                                       // the smoke record starts with the session: no departure of the start-up in it
+  Object.assign(j.tv, { passes: 0, slow: 0, hist: [] }); j.bm.events = []; Object.assign(j.ew, { rec: [], recT: 0 });   // shaft line, burner and wash water: no records of the start-up
+  initEse(j);                                                         // the closed spaces as described, not rusted through the hours of the start-up
   initOrb(j); j.orb.trk[0].t = j.t;                                    // empty Oil Record Book, track starts here
   for (const k of Object.keys(j.al.st)) { j.al.st[k].k = 1; j.al.st[k].t = 0; }
   writeFileSync(new URL(file + '.json', out), JSON.stringify(j));

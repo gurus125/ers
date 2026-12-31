@@ -14,7 +14,8 @@ const read = (s) => ({ idx: s.me.idx, sfoc: s.me.sfoc, pScav: s.me.pScav - s.env
 // 1. rated speed with the clean, loaded ship: the propeller runs 5 % light, so the engine is at 86 % load
 //    (typical values of engines of this size at 85-90 % load)
 {
-  const sim = ic(), s = sim.s; s.mec.cancelLim = 0; sim.bridge(9); sim.telegraph(9); s.mec.fine = 5; sim.run(4000);
+  const sim = ic(), s = sim.s; s.mec.cancelLim = 0; sim.bridge(9); sim.telegraph(9); s.mec.fine = 5;
+  sim.motor('scrp2', 'start'); sim.run(4000);                         // above 85 % load one wash water pump does not keep the discharge of the scrubber above its pH limit
   const r = read(s), kgkWh = (s.me.mGas * 3600) / (s.me.power / 1000), qF = s.me.mFuel * s.fo.eng.lhv;
   const inR = (v, a, b) => v >= a && v <= b;
   ok('120 rpm: load 84-89 % (light running margin 4-6 %)', Math.abs(s.me.rpm - 120) < 0.6 && inR(s.me.load, 84, 89), `${s.me.load.toFixed(1)} %, margin ${(100 * (Math.cbrt(100 / s.me.load) - 1)).toFixed(1)} %`);

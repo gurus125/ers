@@ -32,8 +32,8 @@ export function classroom(host, ui) {
       <div class="card"><h3 style="margin-top:0">Communication · ECR ⇄ bridge / instructor</h3><div class="log" id="talk" style="height:150px;overflow:auto"></div>
         <div class="row" style="margin-top:8px"><input id="say" maxlength="200" style="flex:1" placeholder="Message to the bridge / instructor"><button id="saybtn" class="on">CALL</button></div></div>
       <div class="card"><h3 style="margin-top:0">Exercise results <span id="rsrc" style="color:var(--dim);text-transform:none;letter-spacing:0;font-weight:400"></span></h3>
-        <div style="max-height:150px;overflow:auto"><table class="tbl"><thead><tr><th>Date</th><th>Station</th><th>Exercise</th><th>Score</th><th>Time</th></tr></thead><tbody id="res"></tbody></table></div>
-        <div class="row" style="margin-top:8px"><a id="csv" href="#" style="color:var(--accent)">Download all results (CSV)</a></div></div>
+        <div style="max-height:150px;overflow:auto"><table class="tbl"><thead><tr><th>Date</th><th>Station · people</th><th>Exercise</th><th>Score</th><th>Time</th></tr></thead><tbody id="res"></tbody></table></div>
+        <div class="row" style="margin-top:8px"><a id="csv" href="#" style="color:var(--accent)">Download all results (CSV)</a><span class="spacer"></span><a id="toprog" href="#" style="color:var(--accent)">Programmes, progress and records</a></div></div>
     </div>
     <div id="inst">
     <h3>Stations</h3>
@@ -42,7 +42,7 @@ export function classroom(host, ui) {
     <div class="grid g2">
       <div class="card">
         <div class="row"><label style="width:120px">Initial condition</label><select id="ic">${ICS.map(([f, n]) => `<option value="${f}">${esc(n)}</option>`).join('')}</select><button data-do="ic">LOAD</button></div>
-        <div class="row" style="margin-top:8px"><label style="width:120px">Exercise</label><select id="sc" style="max-width:300px">${SCENARIOS.map((x) => `<option value="${x.id}">${esc(x.title)}</option>`).join('')}${customList().map((x) => `<option value="${esc(x.id)}">★ ${esc(x.title)}</option>`).join('')}</select><button data-do="sc" class="on">START</button><button data-do="finish">FINISH</button></div>
+        <div class="row" style="margin-top:8px"><label style="width:120px">Exercise</label><select id="sc" style="max-width:300px">${SCENARIOS.map((x) => `<option value="${x.id}">${esc(x.title)}</option>`).join('')}${customList().map((x) => `<option value="${esc(x.id)}">★ ${esc(x.title)}</option>`).join('')}</select><button data-do="sc" class="on">START</button><button data-do="sca" title="without hints, guided procedures and help; the result is marked as an assessment">AS ASSESSMENT</button><button data-do="finish">FINISH</button></div>
         <div class="row" style="margin-top:8px"><label style="width:120px">Simulation</label><button data-do="freeze">FREEZE</button><button data-do="run">RUN</button>${[1, 2, 5, 10, 30, 60].map((x) => `<button data-speed="${x}">${x}×</button>`).join('')}</div>
         <div class="row" style="margin-top:8px"><label style="width:120px">My plant state</label><button data-do="push">SEND MY CURRENT STATE</button><span style="color:var(--dim);font-size:12px">all selected stations continue from the plant shown on this PC</span></div>
       </div>
@@ -86,12 +86,17 @@ export function classroom(host, ui) {
   q('#pin').value = net.pin;
   const sayIt = () => { const t = q('#say').value.trim(); if (!t) return; if (net.available !== true) return ui.toast('No classroom relay: messages need the bundled server', 'bad'); net.say(t).then(() => { q('#say').value = ''; ui.sim.log('ECR    ' + t, 'msg2'); lastTalk = 0; }).catch((e) => ui.toast(e.message, 'bad')); };
   q('#saybtn').onclick = sayIt; q('#say').onkeydown = (e) => { if (e.key === 'Enter') sayIt(); };
-  q('#csv').onclick = (e) => { e.preventDefault(); if (net.available === true) window.open('api/results.csv?pin=' + encodeURIComponent(net.pin), '_blank'); else ui.toast('The CSV download needs the classroom server; results of this PC are listed above.'); };
+  q('#toprog').onclick = (e) => { e.preventDefault(); ui.go('training'); };
+  q('#csv').onclick = async (e) => {
+    e.preventDefault(); if (net.available !== true) return ui.toast('The CSV download needs the classroom server; results of this PC are listed above.');
+    try { const a = document.createElement('a'); a.href = URL.createObjectURL(await net.csv()); a.download = 'ers-results.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } catch (er) { ui.toast(er.message, 'bad'); }
+    return undefined;
+  };
   let lastTalk = 0, talkHtml = '', resHtml = '';
   const side = () => {
     const now = performance.now(); if (now - lastTalk < 3000) return; lastTalk = now;
     const showRes = (list, src) => {
-      const h = list.slice().reverse().slice(0, 100).map((r) => `<tr><td>${esc(String(r.at).slice(0, 16).replace('T', ' '))}</td><td>${esc(r.name)}</td><td>${esc(r.title)}</td><td><span class="tag ${r.score >= 70 ? 'run' : 'trip'}">${r.score} %</span></td><td>${hms(r.elapsed || 0)}</td></tr>`).join('') || '<tr><td colspan="5" style="padding:12px;color:var(--dim)">No finished exercises yet</td></tr>';
+      const h = list.slice().reverse().slice(0, 100).map((r) => `<tr><td>${esc(String(r.at).slice(0, 16).replace('T', ' '))}</td><td>${esc(r.name)}${(r.who || []).length ? `<br><small style="color:var(--dim)">${esc(r.who.map((w) => w.name).join(', '))}</small>` : ''}</td><td>${esc(r.title)}${r.mode === 'assess' ? ' <span class="tag stby">assessment</span>' : ''}${r.left ? ' <span class="tag trip">left before the end</span>' : ''}</td><td>${r.kind === 'guide' ? '<span class="tag">carried out</span>' : `<span class="tag ${r.score >= 70 ? 'run' : 'trip'}">${r.score} %</span>`}</td><td>${hms(r.elapsed || 0)}</td></tr>`).join('') || '<tr><td colspan="5" style="padding:12px;color:var(--dim)">No finished exercises yet</td></tr>';
       if (h !== resHtml) { q('#res').innerHTML = h; resHtml = h; } q('#rsrc').textContent = src;
     };
     if (net.available === true) {
@@ -111,12 +116,12 @@ export function classroom(host, ui) {
     if (b.dataset.tg) return send({ type: 'bridge', i: +b.dataset.tg }, `Bridge order ${TELEGRAPH[+b.dataset.tg].name}`);
     if (b.dataset.live) { link.join(b.dataset.live, {}, 'Instructor').catch((er) => ui.toast(er.message, 'bad')); return; }
     if (b.dataset.view) {
-      try { const j = await net.fetchSnapshot(b.dataset.view); ui.restore(j); ui.scn.attach(); ui.toast('Showing a copy of the station\'s plant on this PC'); ui.go('overview'); } catch (er) { ui.toast(er.message, 'bad'); }
+      try { const j = await net.fetchSnapshot(b.dataset.view); ui.restore(j); if (ui.sim.s.scn) ui.sim.s.scn.copy = 1; ui.scn.attach(); ui.toast('Showing a copy of the station\'s plant on this PC'); ui.go('overview'); } catch (er) { ui.toast(er.message, 'bad'); }
       return;
     }
     switch (b.dataset.do) {
       case 'ic': return send({ type: 'loadIC', ic: q('#ic').value }, 'Initial condition');
-      case 'sc': { const id = q('#sc').value, def = customList().find((x) => x.id === id); return send(def ? { type: 'scenario', id, def } : { type: 'scenario', id }, 'Exercise start'); }
+      case 'sc': case 'sca': { const id = q('#sc').value, def = customList().find((x) => x.id === id), as = b.dataset.do === 'sca'; return send({ type: 'scenario', id, ...(def ? { def } : {}), ...(as ? { opt: { mode: 'assess' } } : {}) }, as ? 'Assessment start' : 'Exercise start'); }
       case 'finish': return send({ type: 'finish' }, 'Finish exercise');
       case 'freeze': return send({ type: 'freeze', on: 1 }, 'Freeze');
       case 'run': return send({ type: 'freeze', on: 0 }, 'Run');
@@ -135,11 +140,11 @@ export function classroom(host, ui) {
   const render = () => {
     const rows = net.stations.slice().sort((a, b) => a.name.localeCompare(b.name)).map((s) => {
       const m = s.summary || {}, me = s.id === net.id;
-      return `<tr class="${s.online ? '' : 'al-norm'}"><td>${me ? '' : `<input type="checkbox" data-sel="${esc(s.id)}" ${sel.has(s.id) ? 'checked' : ''}>`}</td><td><b>${esc(s.name)}</b>${me ? ' <span class="tag">this PC</span>' : ''}${s.online ? '' : ' <span class="tag trip">offline</span>'}${s.member ? ` <span class="tag stby" title="This station works on the plant of ${esc(s.member.name)}">team ${esc(s.member.name)} · ${esc(s.member.role)}</span>` : s.team ? ` <span class="tag run" title="Plant open for a watch team">team · ${(s.members || []).length}</span>` : ''}</td>
+      return `<tr class="${s.online ? '' : 'al-norm'}"><td>${me ? '' : `<input type="checkbox" data-sel="${esc(s.id)}" ${sel.has(s.id) ? 'checked' : ''}>`}</td><td><b>${esc(s.name)}</b>${me ? ' <span class="tag">this PC</span>' : ''}${(s.who || []).length ? `<br><small style="color:var(--dim)">${esc(s.who.join(', '))}</small>` : ''}${s.online ? '' : ' <span class="tag trip">offline</span>'}${s.member ? ` <span class="tag stby" title="This station works on the plant of ${esc(s.member.name)}">team ${esc(s.member.name)} · ${esc(s.member.role)}</span>` : s.team ? ` <span class="tag run" title="Plant open for a watch team">team · ${(s.members || []).length}</span>` : ''}</td>
         <td>${esc(m.scn || m.ic || '')}</td><td>${m.score === null || m.score === undefined ? '' : `<span class="tag ${m.score >= 70 ? 'run' : ''}">${m.score} %${m.ended ? ' final' : ''}</span>`}</td><td>${hms(m.elapsed || 0)}</td>
         <td>${m.alarms ? `<span class="tag ${m.unack ? 'trip' : 'stby'}">${m.alarms}${m.unack ? ' (' + m.unack + ' new)' : ''}</span>` : '0'}</td><td>${esc(m.order || '')}</td>
         <td>${m.rpm ?? ''}${m.sd ? ' <span class="tag trip">SHD</span>' : m.sld ? ' <span class="tag stby">SLD</span>' : ''}</td><td>${m.kn ?? ''} kn</td>
-        <td>${m.bus < 0 ? '<span class="tag trip">BLACK-OUT</span>' : `${m.gens} gen · ${m.bus} kW`}</td><td>${m.faults || 0}</td><td>${m.frozen ? '<span class="tag stby">frozen</span>' : (m.speed || 1) + '×'}</td><td>${esc(m.page || '')}</td>
+        <td>${m.bus < 0 ? '<span class="tag trip">BLACK-OUT</span>' : `${m.gens} gen · ${m.bus} kW`}</td><td>${m.faults ?? '–'}</td><td>${m.frozen ? '<span class="tag stby">frozen</span>' : (m.speed || 1) + '×'}</td><td>${esc(m.page || '')}</td>
         <td style="white-space:nowrap">${me || !s.online || s.member ? '' : `${s.live ? `<button data-live="${esc(s.id)}" class="green" title="Work on this station's plant live from this PC: watch it, operate it, insert malfunctions">LIVE</button>` : ''}<button data-view="${esc(s.id)}" title="Copy this station's plant to this PC to look at it">VIEW</button>`}</td></tr>`;
     }).join('') || '<tr><td colspan="14" style="padding:16px;color:var(--dim)">No stations yet</td></tr>';
     if (rows !== lastHtml && !d.querySelector('#tb input:focus')) { q('#tb').innerHTML = rows; lastHtml = rows; }

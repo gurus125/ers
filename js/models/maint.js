@@ -15,6 +15,7 @@ import { pipeRenewed, hullRepaired, sealRenewed, floodedBelow, FLD } from './flo
 import { flangeRenewed } from './steamline.js';
 import { boxRenewed, cubicleRenewed, switchboardRepaired, statorRewound } from './shortcircuit.js';
 import { furnaceCleaned, furnaceRenewed, refractoryRepaired } from './burner.js';
+import { boilerOpened, boilerClosed, boilerInspected, boilerGauged, plateRepaired, safetyValvesOverhauled, valvesExamined, mountingsExamined } from './boilersurvey.js';
 import { moduleRenewed, roomRebuilt } from './bess.js';
 import { cleanFilter } from './ervent.js';
 import { cleanStrainer } from './bilge.js';
@@ -263,6 +264,36 @@ J('ckgauge', 'Main engine', 'Crankshaft deflection gauge: renew / calibrate', 0.
 // the crankcase after an explosion (crankcase.js)
 J('ccxinsp', 'Main engine', 'After a crankcase explosion: crankcase opened cold, all bearings and the running gear inspected, damaged parts and the doors renewed, the oil charge renewed', 12, [...ME_SAFE, LO_OFF, COOL, CCX_COOL], ['xhd1', 'xhd2', 'xhd3', 'xhd4', 'xhd5', 'xhd6', 'brg1', 'brg2', 'brg3', 'brg4', 'brg5', 'brg6', 'brg7'], { done: (s, log) => { if (s.cx) afterInspection(s); if (s.ck) crankInspection(s, log); } });
 J('ccxvalves', 'Main engine', 'Crankcase relief valves: overhaul, flame arresters cleaned, lift at 0.2 bar checked, free area verified against the rule', 4, [ME_STOP], ['ccx_valve_stuck', 'ccx_arrester', 'ccx_blocked'], { int: 8000, key: 'me', done: (s) => { if (s.cx) valvesOverhauled(s); } });
+// the boiler survey (boilersurvey.js)
+const BV_DRY = ['Boiler empty (bottom drain, page Boiler survey)', (s) => s.stm.mw < 250], BV_COOL = ['Boiler below 60 °C', (s) => s.stm.t < 60], BV_OPEN = ['Boiler open and cleaned (job: opened for survey)', (s) => !!s.bv.open], BV_NOTEST = ['No hydrostatic test in progress', (s) => !s.bv.hy.on];
+J('bvopen', 'Steam', 'Boiler opened for survey: manhole and handhole doors, furnace front off, furnace and smoke tubes swept', 3, [BLR_OFF, BLR_COLD, BV_COOL, shut('stmMain', 'Boiler main steam stop valve'), shut('blrFeedV', 'Boiler feed valve'), BV_NOTEST, BV_DRY], [], { done: (s) => boilerOpened(s) });
+J('bvinsp', 'Steam', 'Boiler inspected inside, fireside and waterside', 2, [BV_OPEN], [], { done: (s, log) => boilerInspected(s, log) });
+J('bvgaug', 'Steam', 'Boiler plates gauged at eight points, allowable pressure worked out again', 1, [BV_OPEN], [], { done: (s, log) => boilerGauged(s, log) });
+J('bvweld', 'Steam', 'Boiler shell built up by welding along the waterline (extensive repair: test at 1.5 times the pressure)', 16, [BV_OPEN], ['bv_thin'], { done: (s) => plateRepaired(s) });
+J('bvclose', 'Steam', 'Boiler closed up: doors with new joints, furnace front fitted', 2, [BV_OPEN], [], { done: (s) => boilerClosed(s) });
+J('bvjoint', 'Steam', 'Boiler manhole door: joint renewed, faces cleaned', 1.5, [BLR_OFF, BLR_COLD, BV_NOTEST], ['bv_joint']);
+J('bvsv', 'Steam', 'Boiler safety valves overhauled: seats lapped, springs checked, set on the bench (to be proved under steam)', 3, [BLR_OFF, BLR_COLD, BV_NOTEST], ['bv_svhigh', 'bv_svcap'], { done: (s) => safetyValvesOverhauled(s) });
+J('bvlwl', 'Steam', 'Boiler low-low water switch renewed', 1, [BLR_OFF], ['bv_lwl'], { done: (s) => { s.bv.lw.res = ''; } });
+J('bvgauge', 'Steam', 'Boiler steam gauge calibrated on the dead-weight tester', 0.5, [], ['bv_gauge']);
+J('bvvalves', 'Steam', 'Boiler stop, feed, blow-down and vent valves opened and examined', 4, [BLR_OFF, BLR_COLD, shut('stmMain', 'Boiler main steam stop valve'), shut('blrFeedV', 'Boiler feed valve'), BV_NOTEST], [], { done: (s, log) => valvesExamined(s, log) });
+J('bvmount', 'Steam', 'Boiler mountings taken off, studs and bolts examined', 6, [BLR_OFF, BLR_COLD, BV_DRY, BV_NOTEST], [], { done: (s, log) => mountingsExamined(s, log) });
+J('fuopm', 'Main engine', 'Opacity meter in the uptake: windows cleaned, zero and span checked', 0.5, [], ['fu_opm']);
+J('camclean', 'Auxiliaries', 'Cameras: lenses and housings wiped', 0.5, [], ['cam_lens'], { done: (s) => { for (const k in s.cam.dirt) s.cam.dirt[k] = 0.02; } });
+J('camnet', 'Auxiliaries', 'Camera system: network switch renewed', 0.5, [], ['cam_net']);
+J('campur', 'Auxiliaries', 'Camera in the purifier room renewed', 1, [], ['cam_pur']);
+// defects of the ship's own equipment that had no repair before 1.83.0
+J('rprelay2', 'Electrical', 'DG2 reverse power relay: renewed, tested with the relay tester', 1, [genOff(1)], ['rp_fail2'], { done: (s) => { s.el.rt.res = ''; } });
+J('ocrelay3', 'Electrical', 'DG3 overcurrent relay: time element cleaned and calibrated', 1, [genOff(2)], ['ocr_slow3']);
+J('efdg2', 'Electrical', 'DG2 stator winding: opened, cleaned and dried out', 6, [genOff(1)], ['ef_dg2']);
+J('eflp3', 'Electrical', 'Lighting circuit LP3 (deck): the wet junction box found and renewed', 1, [['Circuit LP3 switched off at the board', (s) => !s.el.fb.lp3]], ['ef_lp3']);
+J('eflp4', 'Electrical', 'Small power circuit LP4 (galley): the damaged cable found and renewed', 1, [['Circuit LP4 switched off at the board', (s) => !s.el.fb.lp4]], ['ef_lp4']);
+J('scrcat', 'Emissions', 'SCR reactor: catalyst elements blown through and washed', 4, [ME_STOP, ['SCR reactor by-passed', (s) => !s.egc.scrOn]], ['scr_foul'], { done: (s) => { s.egc.foul = 0; } });
+J('iggo2', 'Cargo', 'Inert gas: oxygen analyser cell renewed, zero and span set', 1, [IGG_OFF], ['igg_o2drift'], { done: (s) => { s.igg.o2K = 1; } });
+J('odpower', 'Cargo', 'ODME: power supply unit renewed', 1, [['Decanting pump stopped', (s) => !s.od || !s.od.pump.on]], ['od_power']);
+J('fldwtd', 'Auxiliaries', 'Watertight door to the steering gear room: the jammed guide freed, the hydraulic cylinder overhauled', 1, [], ['fld_wtd']);
+J('esefan', 'Safety', 'Portable ventilation fan: motor protection and impeller checked', 0.5, [], ['ese_fan']);
+J('cppgland', 'Cargo', 'Cargo pump in the pump room: gland packing renewed', 1.5, [['Pump room fan running', (s) => !!s.ese.sp.pr.fan], ['No cargo being pumped', (s) => !((s.env.cargoRate || 0) > 0)]], ['ese_prleak']);
+J('bilgekeel', 'Hull', 'Bilge keels renewed', 40, [DOCK_DRY], ['sk_keel']);
 // the high-voltage shore connection (hvsc.js)
 J('hvpilot', 'Electrical', 'Shore cable plug: pilot contacts cleaned and the continuity restored', 1, [['Cable not live', (s) => !s.hv || !s.hv.live]], ['hv_pilot']);
 J('hvcable', 'Electrical', 'Shore cable renewed and insulation tested', 4, [['Cable disconnected', (s) => !s.hv || !s.hv.cable]], ['hv_cable']);

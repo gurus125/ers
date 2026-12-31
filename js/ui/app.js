@@ -9,6 +9,8 @@ import { net } from './net.js';
 import { JOB_BY_ID } from '../models/maint.js';
 import { link } from './link.js';
 import { sound } from './sound.js';
+import { signals } from './signals.js';
+import { voice } from './voice.js';
 import { Recorder } from '../core/recorder.js';
 import { RELEASE } from '../core/version.js';
 import { WATCH } from '../core/alarms.js';
@@ -19,7 +21,18 @@ const $ = (q) => document.querySelector(q);
 const sim = new Sim();
 const scn = new ScenarioEngine(sim);
 const rec = new Recorder(sim);
-{ const start = scn.start.bind(scn); scn.start = (id) => { start(id); rec.reset(); }; const startC = scn.startCustom.bind(scn); scn.startCustom = (def) => { const r = startC(def); rec.reset(); return r; }; }      // an exercise is recorded from its start
+// An exercise is recorded from its start. An assessment that is left before its end is closed with the score reached: the result is kept and marked.
+{
+  const start = scn.start.bind(scn), startC = scn.startCustom.bind(scn), stop = scn.stop.bind(scn), begun = () => { rec.reset(); if (scn.assessing()) ui.guideStop(); };
+  scn.start = (id, opt) => { endAssess(); start(id, opt); begun(); };
+  scn.startCustom = (def, opt) => { endAssess(); const r = startC(def, opt); begun(); return r; };
+  scn.stop = () => { if (!endAssess()) stop(); };
+}
+const inAssess = () => scn.assessing() && !rec.replaying && !(link.panel && link.rx.replay);                 // the replay after the end is part of the debriefing
+function endAssess() {
+  if (link.panel || !inAssess()) return false;
+  scn.finish(1); net.reportResult(); ui.toast('The assessment was left before its end: the result reached so far is recorded', 'bad'); return true;
+}
 
 // ---------------- popups ----------------
 const pop = $('#pop');
@@ -117,11 +130,13 @@ export const ui = {
   go(id) { show(id); },
   async loadIC(file, name) {
     const r = await fetch(`ics/${file}.json`); if (!r.ok) { ui.toast('Cannot load initial condition ' + file, 'bad'); return; }
-    sim.restore(await r.text()); sim.s.log = []; TREND.reset(); scn.stop(); rec.reset(); replayBar();
+    const json = await r.text(); endAssess();
+    sim.restore(json); sim.s.log = []; TREND.reset(); scn.stop(); rec.reset(); replayBar();
     sim.log(`INSTR  Initial condition loaded: ${sim.s.name}`, 'instr'); ui.toast('Loaded: ' + sim.s.name);
     rebuild();
   },
-  restore(json) { sim.restore(json); TREND.reset(); rec.reset(); replayBar(); rebuild(); },
+  /** A saved plant state. An exercise that goes on in it is marked: it was continued, not carried out in one piece. */
+  restore(json) { endAssess(); sim.restore(json); if (sim.s.scn && !sim.s.scn.ended) sim.s.scn.again = 1; TREND.reset(); rec.reset(); replayBar(); rebuild(); },
   replay() { openReplay(); },
 };
 
@@ -144,13 +159,20 @@ function show(id) {
   const p = PAGES.find((x) => x.id === id && !absent(x)) || PAGES.find((x) => x.id === 'overview');
   cur = p; host.innerHTML = ''; host.scrollTop = 0;
   const own = link.role === 'member' && !link.inst && (p.id === 'session' || p.id === 'editor');
-  curLocked = pageLocked(p);
-  curPage = curLocked ? lockedPage(host) : own ? teamPage(host) : p.build(host, ui);
+  curLocked = pageLocked(p); curShut = pageShut(p);
+  curPage = curLocked ? lockedPage(host) : curShut ? shutPage(host) : own ? teamPage(host) : p.build(host, ui);
   nav.querySelectorAll('a').forEach((a) => a.classList.toggle('sel', a.dataset.id === p.id));
   if (curPage && curPage.update) curPage.update(sim.s);
   try { history.replaceState(null, '', '#' + p.id); } catch (e) { /* sandboxed */ }
 }
-let curLocked = false;
+let curLocked = false, curShut = false;
+// During an assessment the pages that give the procedures away are closed; the plant and its instruments are not.
+const pageShut = (p) => (p.id === 'guide' || p.id === 'help') && inAssess();
+function shutPage(h) {
+  const d = document.createElement('div'); d.className = 'hpage';
+  d.innerHTML = `<h2>Closed during the assessment</h2><p class="lead">Guided procedures and the procedures of the help page are not available while an assessment is running. The objectives and their points are listed on the Assessment page.</p><button class="on">Assessment page</button>`;
+  d.querySelector('button').onclick = () => show('assess'); h.appendChild(d); return { update() {} };
+}
 // Instructor pages are locked on trainee stations of a PIN-protected classroom; the bridge page is open for the bridge station of a team.
 const pageLocked = (p) => !!(p.instr && link.locked() && !(p.bridge && link.role === 'member' && link.myRole === 'Bridge'));
 // Trainee stations of a PIN-protected classroom do not get the instructor station.
@@ -184,11 +206,21 @@ function rebuild() { link.epoch++; show(cur ? cur.id : PAGES[0].id); }
 const guide = { follow: '', latch: [], prog: null, t: 0 };
 const gbar = $('#guidebar');
 ui.guide = guide;
+ui.assessing = inAssess;
+ui.people = () => net.who.w.map((w) => w.name).join(', ');
 ui.pageName = (id) => (PAGES.find((p) => p.id === id) || { name: id }).name;
 ui.guideStart = (id) => {
   const g = GUIDE_BY_ID[id]; if (!g) return;
-  guide.follow = id; guide.latch = []; guide.t = sim.s.t; guide.prog = guideProgress(g, sim.s, guide.latch);
+  if (inAssess()) { ui.toast('Guided procedures are closed during an assessment', 'bad'); return; }
+  guide.follow = id; guide.latch = []; guide.t = guide.t0 = sim.s.t; guide.told = false; guide.prog = guideProgress(g, sim.s, guide.latch);
   sim.log(`GUIDE  Guided procedure followed: ${g.title}`, 'event'); updateGuide(sim.s);
+};
+/** Load the plant state a procedure starts from, set its situation and follow it. */
+ui.guidePrepare = async (id) => {
+  const g = GUIDE_BY_ID[id]; if (!g) return;
+  if (inAssess()) { ui.toast('Guided procedures are closed during an assessment', 'bad'); return; }
+  await ui.loadIC(g.ic); if (g.prepare) { g.prepare(sim); sim.log(`GUIDE  Situation set: ${g.situation}`, 'event'); }
+  ui.guideStart(id); show('guide');
 };
 ui.guideStop = () => { guide.follow = ''; guide.prog = null; updateGuide(sim.s); };
 gbar.addEventListener('click', (e) => {
@@ -200,11 +232,12 @@ function updateGuide(s) {
   const g = GUIDE_BY_ID[guide.follow];
   document.body.classList.toggle('guiding', !!g);
   if (!g) { if (!gbar.hidden) gbar.hidden = true; return; }
-  if (s.t < guide.t - 1) guide.latch = [];                     // another plant state has been loaded: the procedure starts again
+  if (s.t < guide.t - 1) { guide.latch = []; guide.t0 = s.t; guide.told = false; }       // another plant state has been loaded: the procedure starts again
   guide.t = s.t;
   const p = guide.prog = guideProgress(g, s, guide.latch), esc = (x) => x.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const bad = p.st.map((x, i) => (x === 'viol' || x === 'lost' ? i + 1 : 0)).filter(Boolean);
   const step = p.next >= 0 ? g.steps[p.next] : null;
+  if (!step && !guide.told && !rec.replaying) { guide.told = true; if (s.t - guide.t0 > 20) net.guideDone(g, guide.t0); }         // met at once: the plant was already in that state, nobody has carried it out
   const html = `<span class="gtag">GUIDE</span><b>${esc(g.title)}</b>` +
     (step ? `<span style="color:var(--dim)">step ${p.next + 1} · ${p.n} of ${p.total} done</span><span class="gstep" title="Show all steps">▶ ${esc(step.text)}</span><button data-go="${step.page}">${esc(ui.pageName(step.page))}</button>`
       : `<span class="gstep" style="color:#34d17a;font-weight:600">✓ Procedure complete: all ${p.total} steps carried out</span>`) +
@@ -238,6 +271,8 @@ function buildTop() {
   $('#dim').addEventListener('input', (e) => { dim(+e.target.value); try { localStorage.setItem('ers.dim', e.target.value); } catch (x) { /* ignore */ } });
   $('.brand-mark').title = `Engine Room Simulator ${RELEASE.version} (${RELEASE.date})`;
   $('#btnSound').addEventListener('click', () => { const on = sound.toggle(); $('#btnSound').classList.toggle('on', on); $('#vol').hidden = !on; });
+  const talk = async (on, quiet) => { const why = await voice.set(on); $('#btnVoice').classList.toggle('on', voice.on); if (why && !quiet) ui.toast(`Spoken messages: ${why}.`, 'bad'); else if (on && !why && !quiet) speak('Talk-back test. Messages of the bridge are spoken on this station.'); };
+  $('#btnVoice').addEventListener('click', () => talk(!voice.on)); if (voice.load()) talk(true, true);
   $('#vol').value = sound.level * 100; $('#vol').addEventListener('input', (e) => sound.setLevel(e.target.value / 100));
 }
 const chip = (i, txt, cls = '') => { const c = $('#chip' + i); c.lastChild.textContent = txt; c.className = 'chip ' + cls; };
@@ -285,35 +320,30 @@ function updateTop(s) {
   });
 }
 
-// ---------------- horn ----------------
-let actx = null, hornT = 0;
-function horn(s, now) {
-  if (ui.muted || !s.al.horn || sim.frozen) return;
-  if (now - hornT < 900) return; hornT = now;
-  try {
-    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-    if (actx.state === 'suspended') return;
-    const o = actx.createOscillator(), g = actx.createGain();
-    o.type = 'square'; o.frequency.value = 740; g.gain.value = 0.04; o.connect(g); g.connect(actx.destination);
-    o.start(); o.stop(actx.currentTime + 0.25);
-  } catch (e) { /* no audio */ }
+// ---------------- audible signals, their lights, spoken messages ----------------
+let sigKey = '';
+function audible(s) {
+  const act = signals.update(s, { muted: ui.muted || link.role === 'screen', frozen: sim.frozen || (rec.replaying && !rec.playing) }).filter((x) => x.id !== 'mach'), key = act.map((x) => x.id).join();
+  if (key !== sigKey) { sigKey = key; const e = $('#sig'); e.innerHTML = act.map((x) => `<span class="${x.col}">${x.name}</span>`).join(''); e.hidden = !act.length; }
 }
-document.addEventListener('click', () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) { /* ignore */ } }, { once: true });
+for (const ev of ['click', 'keydown']) document.addEventListener(ev, () => signals.wake(), { once: true });
+/** A message is spoken on the main window of a station, not while the time runs much faster than the voice. */
+const speak = (text) => { if (voice.on && link.role !== 'screen' && !ui.muted && !(sim.speed > 5 && !link.panel)) { voice.level = Math.max(0.3, sound.level); voice.say(text, () => signals.chime()); } };
 
 // ---------------- main loop ----------------
-const onLog = (text, kind) => { if (kind === 'bridge') ui.toast(text.replace('BRIDGE ', 'Bridge: '), 'bridge'); if (kind === 'msg') ui.toast(text.replace(/^\S+\s+/, ''), 'bridge'); };
+const onLog = (text, kind) => { if (kind === 'bridge') ui.toast(text.replace('BRIDGE ', 'Bridge: '), 'bridge'); if (kind === 'msg') ui.toast(text.replace(/^\S+\s+/, ''), 'bridge'); if (kind === 'bridge' || kind === 'msg') speak(text); };
 sim.onLog = onLog;
 let lastT = performance.now(), lastUi = 0, lastSave = 0;
 function tick() {
   const now = performance.now();
   if (link.panel) { /* the plant runs on another station: its state arrives through the link */ }
   else if (rec.replaying) rec.play((now - lastT) / 1000); else sim.advance((now - lastT) / 1000);
-  lastT = now;
+  net.clock((now - lastT) / 1000); lastT = now;
   link.tick(now);
   TREND.sample(sim.s);
   if (now - lastUi > 110) {
     lastUi = now;
-    horn(sim.s, now);
+    audible(sim.s);
     if (!document.hidden) {                                  // a hidden window keeps the plant running but draws nothing
       updateTop(sim.s);
       updateGuide(sim.s);
@@ -321,7 +351,7 @@ function tick() {
       if (ui.dlgUpdate) ui.dlgUpdate(sim.s);
       sound.update(sim.s, sim.frozen || (rec.replaying && !rec.playing));
       if (rec.replaying) updateReplay();
-      if (cur && cur.instr && curLocked !== pageLocked(cur)) rebuild();
+      if (cur && ((cur.instr && curLocked !== pageLocked(cur)) || curShut !== pageShut(cur))) rebuild();
     }
   }
   if (now - lastSave > 20000 && !rec.replaying && !link.panel) { lastSave = now; try { localStorage.setItem('ers.autosave', sim.snapshot()); } catch (e) { /* storage unavailable */ } }
@@ -341,6 +371,7 @@ const rbar = $('#replay');
 function replayBar() { rbar.hidden = !rec.replaying; document.body.classList.toggle('replaying', rec.replaying); }
 function openReplay() {
   if (rec.replaying) return;
+  if (inAssess()) { ui.toast('The replay opens when the assessment has ended', 'bad'); return; }
   if (rec.duration < 5) { ui.toast('Nothing recorded yet: the recording starts when an initial condition or exercise is loaded.'); return; }
   rec.enter(); scn.attach(); TREND.reset(); buildReplay(); replayBar(); rebuild();
 }
@@ -360,7 +391,7 @@ function buildReplay() {
   q('#rpPos').oninput = (e) => { rec.playing = false; seek(rec.t0 + (rec.duration * e.target.value) / 1000); };
   rbar.querySelectorAll('[data-x]').forEach((b) => { b.onclick = () => { rec.speed = +b.dataset.x; }; });
   q('#rpExit').onclick = closeReplay;
-  q('#rpResume').onclick = () => ui.confirm('Continue the exercise from this replay position? The later part of the recording is discarded.', () => { rec.resumeHere(); scn.attach(); sim.frozen = true; replayBar(); rebuild(); ui.toast('Exercise resumed from the replay position – simulation is frozen, press run to continue.'); });
+  q('#rpResume').onclick = () => ui.confirm('Continue the exercise from this replay position? The later part of the recording is discarded.', () => { rec.resumeHere(); if (sim.s.scn) { delete sim.s.scn.mode; sim.s.scn.again = 1; } scn.attach(); sim.frozen = true; replayBar(); rebuild(); ui.toast('Exercise resumed from the replay position – simulation is frozen, press run to continue.'); });
   q('#rpSave').onclick = () => {
     const blob = new Blob([rec.export({ station: net.name, exercise: scn.active ? scn.active.title : sim.s.name, release: RELEASE.version, saved: new Date().toISOString() })], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `ers-recording-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '')}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);

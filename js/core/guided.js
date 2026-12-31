@@ -36,6 +36,8 @@ import { BAL } from '../models/ballast.js';
 import { CAP } from '../models/cargohyd.js';
 import { purged, sample } from '../models/tankatm.js';
 import { runInLoadMax } from '../models/cylcond.js';
+import { BV, dueIn } from '../models/boilersurvey.js';
+import { PL } from '../models/plume.js';
 const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
 const stby = (s, a, b) => (s.m[a].on && s.m[b].stby) || (s.m[b].on && s.m[a].stby);
 const al = (s, tag) => !!(s.al.st[tag] && s.al.st[tag].a);
@@ -1238,6 +1240,61 @@ export const GUIDES = [
       { text: 'HV BREAKER closed: the transformer energised, 440 V available at the main switchboard', page: 'hvsc', once: true, done: (s) => s.hv.hvcb === 1 && s.el.shore.avail === 1 },
       { text: 'TRANSFER TO THE SHORE: the board in step, the shore breaker closed, the load passed, the generator opened - the ship on shore power', page: 'hvsc', once: true, done: (s) => s.hv.mode === 'shore' && s.el.shore.cb === 1 },
       { text: 'LOG ENTRY: the connection recorded', page: 'hvsc', once: true, done: (s) => s.hv.log.length >= 1 },
+    ],
+  },
+  {
+    id: 'blrhydro', ic: 'dock', title: 'Hydrostatic test of the auxiliary boiler: filled to the vent, both safety valves gagged, the pressure raised by the test pump, examined, held, accepted, released',
+    situation: 'In the dock with the boiler cold, closed and at its working level; the surveyor is waiting. Allowable pressure 9 bar, test pressure 11.25 bar.',
+    prepare: (sim) => { const s = sim.s; sim.set('mec.loc', 'ecr', null); sim.valve('stmVent', 1); sim.run(5); s.bv.att = 0; },
+    intro: 'A boiler is tested with water because water stores almost no energy: about 0.7 litre raises the closed boiler by one bar. For the same reason the pressure follows every small change - a warming of half a degree raises it by a bar, a weeping joint of a cup a minute shows at once. All the air has to leave through the vent first, the water is not to be warmer than 38 \u00b0C for a fire-tube boiler, and both safety valves are gagged, since the test pressure of 1.25 times the allowable pressure lies above their setting.',
+    steps: [
+      { text: 'SURVEYOR on board: without him the test is the ship\u2019s own and is not credited', page: 'blrsurvey', once: true, done: (s) => s.bv.att === 1 },
+      { text: 'Feed valve and main stop valve shut: no valve with the test pressure on one side and steam on the other', page: 'blrsurvey', once: true, done: (s) => !(s.v.blrFeedV > 0) && !(s.v.stmMain > 0) },
+      { text: 'FILL 25 \u00b0C with the vent open until water runs from it, then stop the filling', page: 'blrsurvey', once: true, done: (s) => s.bv.hy.on === 1 && s.bv.hy.full === 1 && !s.bv.hy.fill },
+      { text: 'GAG No.1 and GAG No.2 fitted', page: 'blrsurvey', once: true, done: (s) => s.bv.hy.on === 1 && s.bv.sv.every((v) => v.gag) },
+      { text: 'Vent shut, TEST PUMP on: about 2 bar a minute', page: 'blrsurvey', once: true, done: (s) => s.bv.hy.p > 3 && !(s.v.stmVent > 0) },
+      { text: 'TEST PUMP stopped at 11.25 bar, not more than 6 % above it', page: 'blrsurvey', once: true, done: (s) => s.bv.hy.p >= 11.25 && s.bv.hy.p <= 11.25 * BV.hy.over && !s.bv.hy.pump },
+      { text: 'EXAMINE: plates, tube ends, seams and doors looked over under the pressure (5 minutes): dry', page: 'blrsurvey', once: true, done: (s) => s.bv.hy.seen === 'dry' },
+      { text: 'Held for 10 minutes, then ACCEPT: the calendar shows the hydrostatic test done', page: 'blrsurvey', once: true, done: (s) => dueIn(s, 'hydro') > 4.9 * BV.hYear },
+      { text: 'RELEASE: the pressure let down slowly to zero', page: 'blrsurvey', once: true, done: (s) => dueIn(s, 'hydro') > 4.9 * BV.hYear && s.bv.hy.p < 0.3 },
+      { text: 'Both gags taken off - a boiler fired with its gags on has no relief', page: 'blrsurvey', once: true, done: (s) => dueIn(s, 'hydro') > 4.9 * BV.hYear && s.bv.sv.every((v) => !v.gag) },
+      { text: 'Vent open, DRAIN TO LEVEL: the boiler at its working level, ready for steam', page: 'blrsurvey', once: true, done: (s) => dueIn(s, 'hydro') > 4.9 * BV.hYear && !s.bv.hy.on && s.stm.mw > 3500 },
+    ],
+  },
+  {
+    id: 'blrvalves', ic: 'inport', title: 'Setting the boiler\u2019s safety valves under steam: one at a time with the other gagged, the accumulation of pressure, the seal, the safety devices back in service',
+    situation: 'In port with the boiler in service at 7 bar; the surveyor is waiting. Settings ordered: No.1 8.6 bar, No.2 8.7 bar; allowable pressure 9 bar.',
+    prepare: (sim) => { sim.set('mec.loc', 'ecr', null); sim.run(5); sim.s.bv.att = 0; },
+    intro: 'The setting of a safety valve is proved where it works: on the boiler, under steam, on a calibrated gauge. The high-pressure trip of the burner and the dump valve would keep the pressure below the setting, so both are taken out of service for the test - and one valve always stays free. The accumulation of pressure then shows that the two valves together pass all the steam the burner can make: stop valve shut, full firing for 15 minutes, the pressure not more than 10 % above the allowable.',
+    steps: [
+      { text: 'SURVEYOR on board and the calibrated TEST GAUGE fitted', page: 'blrsurvey', once: true, done: (s) => s.bv.att === 1 && s.bv.tg === 1 },
+      { text: 'Main stop valve shut: the consumers know that the steam is off', page: 'blrsurvey', once: true, done: (s) => !(s.v.stmMain > 0) },
+      { text: 'BY-PASS HIGH TRIP and ISOLATE DUMP: from now on only the safety valves limit the pressure', page: 'blrsurvey', once: true, done: (s) => s.bv.byp === 1 && s.bv.dumpIso === 1 },
+      { text: 'GAG No.2 fitted; burner in hand (AUTO off) at 50 %', page: 'blrsurvey', once: true, done: (s) => s.bv.sv[1].gag === 1 && !s.bv.sv[0].gag && !s.stm.brn.auto },
+      { text: 'No.1 lifts: the pressure read on the test gauge, 8.6 bar \u00b1 3 %', page: 'blrsurvey', once: true, done: (s) => s.bv.sv[0].pop > 0 && Math.abs(s.bv.sv[0].pop - 8.6) < 0.26 },
+      { text: 'Gag off No.2, GAG No.1: No.2 lifts at 8.7 bar \u00b1 3 %', page: 'blrsurvey', once: true, done: (s) => s.bv.sv[1].pop > 0 && Math.abs(s.bv.sv[1].pop - 8.7) < 0.26 },
+      { text: 'Both gags off, 100 %, ACCUMULATION TEST started', page: 'blrsurvey', once: true, done: (s) => (s.bv.acc.on === 1 && s.bv.sv.every((v) => !v.gag)) || /^passed/.test(s.bv.acc.res) },
+      { text: 'Water in the glass kept by the feed for the 15 minutes: the test passed below 9.9 bar', page: 'blrsurvey', once: true, done: (s) => /^passed/.test(s.bv.acc.res) },
+      { text: 'SEAL THE VALVES: the settings sealed by the surveyor, the calendar shows the test done', page: 'blrsurvey', once: true, done: (s) => dueIn(s, 'sv') > 0.99 * BV.hYear && s.bv.sv.every((v) => v.sealed) },
+      { text: 'Burner off until the pressure is below 7.5 bar, then the high-pressure trip and the dump valve back in service', page: 'blrsurvey', once: true, done: (s) => dueIn(s, 'sv') > 0.99 * BV.hYear && !s.bv.byp && !s.bv.dumpIso },
+      { text: 'Burner on, AUTO, stop valve open: the ship has her steam', page: 'blrsurvey', once: true, done: (s) => dueIn(s, 'sv') > 0.99 * BV.hYear && !s.bv.byp && s.stm.brn.sw && s.stm.brn.auto && s.v.stmMain > 0 && s.stm.p > 5.5 },
+    ],
+  },
+  {
+    id: 'funread', ic: 'sea', title: 'Reading the funnel: the camera, the white plume that does not count, soot blowing with the scrubber in service, the arrival, the opacity meter, the record',
+    situation: 'Under way at full sea speed on a cold morning, 4 \u00b0C, in waters with a 20 % rule on smoke. The scrubber is in service, the economiser has a thick layer of dry soot, the opacity meter shows more than the eye.',
+    prepare: (sim) => { const s = sim.s; s.env.smz = 1; s.env.tAir = 4; s.env.rh = 90; s.cam.sel = 'top'; s.stm.ege.dry = 0.2; sim.fault('fu_opm', 0.6); sim.run(60); },
+    intro: 'Smoke is read by the eye: the sun behind the observer, the line of sight across the plume, every 15 seconds, to the nearest 5 % (EPA Method 9). Soot is dark and counts. Condensed water is white and does not: with a white plume that begins at the outlet the reading is taken where the water has gone. Behind a scrubber in cold air that plume is long and thick, and an observer ashore easily calls it smoke - the log book should say what it was. Under way three minutes above 20 % are allowed in any hour, in the hour before making fast nine (Alaska 18 AAC 50.070, the rule used here).',
+    steps: [
+      { text: 'Camera 1, the funnel, on the large screen: a long white plume', page: 'cctv', once: true, done: (s) => s.cam.sel === 'fun' },
+      { text: 'Readings of two minutes: the white plume is attached to the outlet and is not counted - the readings are 0 to 5 %', page: 'funnel', once: true, done: (s) => s.fu.white.kind === 'attached' && s.fu.rd.length >= 8 && s.fu.obs <= 5 },
+      { text: 'ENTER THE SMOKE IN THE LOG BOOK: under way, white plume of water, not counted', page: 'funnel', once: true, done: (s) => s.fu.log.some((l) => /white plume/.test(l.text)) },
+      { text: 'Bridge informed, SOOT BLOW now, with the scrubber in service: what it does not catch is seen', page: 'egesys', once: true, done: (s) => s.stm.sootBlow > 0 && s.stm.pHdr > 4 },
+      { text: 'The heating surface clean and no reading above 20 %: most flakes stayed in the wash water, and the reading was taken behind the white plume. With the scrubber by-passed the same soot is one or two dark minutes', page: 'funnel', once: true, done: (s) => s.stm.sootBlow <= 0 && s.stm.ege.dry < 0.05 && s.fu.over === 0 },
+      { text: 'The rule kept: not more than the minutes allowed above 20 % in the hour', page: 'funnel', keep: true, done: (s) => !s.fu.viol },
+      { text: 'ARRIVAL announced: in the hour before making fast nine minutes, or up to 40 % throughout', page: 'funnel', once: true, done: (s) => s.fu.mode === 'arr' && s.fu.allow === PL.min.man },
+      { text: 'Meter and eye do not agree: the windows of the opacity meter cleaned, zero and span checked (job)', page: 'funnel', once: true, done: (s) => s.mt.hist.some((h) => h.id === 'fuopm' && h.res === 'done') },
+      { text: 'The second record: the darkest reading and the minutes used', page: 'funnel', once: true, done: (s) => s.fu.mode === 'arr' && s.fu.log.filter((l) => /^smoke record/.test(l.text)).length >= 2 },
     ],
   },
 ];

@@ -26,11 +26,11 @@ export function firedet(host, ui) {
   m.dyn(40, 312, (s) => (X(s).log.length ? `${clock(X(s).log[X(s).log.length - 1].clock)} ${X(s).log[X(s).log.length - 1].text.slice(0, 80)}` : 'no event'), { cls: 'note' });
   // ---------------------------------------------------------------- the sections and detectors
   m.box(20, 360, 560, 380, 'THE SECTIONS AND THEIR DETECTORS \u00b7 S smoke \u00b7 H heat \u00b7 F flame \u00b7 M call point \u00b7 click to select');
-  let y = 392;
+  let y = 400;
   for (const sec of FD.sections) {
     const sy = y; m.text(40, sy, sec.id, { cls: 'gnum' }); m.dyn(70, sy, (s) => { const z = X(s).sec[sec.id]; return `${sec.name}${z.fault ? ' \u00b7 FAULT' : ''}${z.patrol ? ' \u00b7 patrol' : ''}`; }, { cls: 'note' });
     m.button(430, sy - 12, 120, 18, 'FIRE PATROL', () => go('patrol', sec.id, `${sec.id}: fire patrol`), { active: (s) => !!X(s).sec[sec.id].patrol });
-    sec.det.forEach(([n, type], j) => { const bx = 40 + j * 58, by = sy + 6; const id = `${sec.id}-${n}`; m.button(bx, by, 54, 20, `${n}${type}`, () => go('select', id, null), { active: (s) => s.fd.sel === id }); const lamp = m.lamp(bx + 46, by + 10, { label: '', color: 'red', fn: (s) => X(s).det[id].st === 1 }); void lamp; const dot = m.el('circle', { cx: bx + 46, cy: by + 10, r: 3, fill: '#2a3a4a' }); m.on((s) => { const st = X(s).det[id].st; dot.setAttribute('fill', st === 1 ? '#ff5c5c' : st === 3 ? '#ffb347' : st === 4 ? '#8a5cff' : st === 2 ? '#ffb347' : '#2a3a4a'); }); });
+    sec.det.forEach(([n, type], j) => { const bx = 40 + j * 58, by = sy + 6; const id = `${sec.id}-${n}`; m.button(bx, by, 54, 20, `${n}${type}`, () => go('select', id, null), { active: (s) => s.fd.sel === id, dx: -7 }); m.lamp(bx + 47, by + 10, { r: 5, label: '', color: 'red', fn: (s) => X(s).det[id].st === 1 }); const dot = m.el('circle', { cx: bx + 47, cy: by + 10, r: 3, fill: '#2a3a4a' }); m.on((s) => { const st = X(s).det[id].st; dot.setAttribute('fill', st === 1 ? '#ff5c5c' : st === 3 ? '#ffb347' : st === 4 ? '#8a5cff' : st === 2 ? '#ffb347' : '#2a3a4a'); }); });
     y += 56;
   }
   // ---------------------------------------------------------------- the selected detector

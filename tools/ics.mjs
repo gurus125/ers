@@ -12,7 +12,8 @@ const nonFinite = (o, p = '', d = 0) => { if (typeof o === 'number') return Numb
 for (const ic of ['cold', 'power', 'inport', 'standby', 'sea', 'dock']) {
   const json = readFileSync(new URL(`../ics/${ic}.json`, import.meta.url), 'utf8');
   const start = (t) => { const o = JSON.parse(json), s = o.s || o; s.t = t; if (t) s.bal.tDec = t; const sim = new Sim(); sim.restore(JSON.stringify(o)); return sim; };
-  const a = start(0), b = start(LATE), al0 = a.s.al.n; a.run(5);
+  const a = start(0), b = start(LATE), al0 = a.s.al.n, late = []; (function walk(o, p) { if (!o || typeof o !== 'object') return; if (Array.isArray(o) && p !== '.fo.pur' && p !== '.el.gen') for (const r of o) if (r && typeof r.t === 'number' && r.t > a.s.t + 1) { late.push(`${p} ${r.t.toFixed(0)} s`); break; } for (const k in o) walk(o[k], `${p}.${k}`); })(a.s, '');   // fo.pur, el.gen: running times and phases
+  T(`"${ic}": no record dated after the clock of the condition`, !late.length, late.join(', ')); a.run(5);
   T(`"${ic}": the loading computer has taken up the clock of the condition within five seconds`, Math.abs(a.s.str.lastT - a.s.t) <= 2.1, `computed at ${a.s.str.lastT.toFixed(1)} s, clock ${a.s.t.toFixed(1)} s`);
   a.run(RUN - 5); b.run(RUN);
   const bad = nonFinite(JSON.parse(JSON.stringify(a.s))) || nonFinite(a.s.me) || nonFinite(a.s.el) || nonFinite(a.s.stm);

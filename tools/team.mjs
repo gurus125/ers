@@ -69,9 +69,10 @@ try {
   T('publishing needs the key of the plant', r.status === 404);
 
   // ---- member joins
-  const noJoin = stream('api/team/join?host=st-host&id=st-mem&name=Member&role=Engine%20room&code=9999'); await noJoin.done;
-  T('stream refused with a wrong code', noJoin.status === 403);
-  const mem = stream('api/team/join?host=st-host&id=st-mem&name=Member%20station&role=Engine%20room&code=4711');
+  const ticket = async (a) => (await (await post('api/team/check', { host: 'st-host', ...a })).json()).ticket;
+  const noJoin = stream('api/team/join?host=st-host&id=st-mem&name=Member&role=Engine%20room&code=4711'); await noJoin.done;
+  T('stream refused without a ticket, even with the code in the address', noJoin.status === 403);
+  const mem = stream('api/team/join?host=st-host&id=st-mem&name=Member%20station&role=Engine%20room&ticket=' + await ticket({ code: '4711' }));
   const hello = JSON.parse((await mem.next('hello')).data);
   T('member stream opened', !!hello.token && hello.inst === false && hello.name === 'Plant station');
   ev = await host.next('members');
@@ -102,7 +103,10 @@ try {
   // ---- instructor joins with the PIN, without the team code
   r = await post('api/team/check', { host: 'st-host', pin: '0000' });
   T('wrong instructor PIN and no code refused', r.status === 403);
-  const ins = stream(`api/team/join?host=st-host&id=st-ins&name=Instructor&role=Instructor&pin=${PIN}`);
+  r = await post('api/team/check', { host: 'st-host', pin: PIN }); const tk = (await r.json()).ticket;
+  T('the right PIN gives a ticket for the stream', r.ok && /^[\w-]{20,}$/.test(tk) && !tk.includes(PIN));
+  r = await fetch(URL_ + 'api/team/join?host=st-host&id=st-x&ticket=' + 'x'.repeat(24)); T('an invented ticket is refused', r.status === 403);
+  const ins = stream(`api/team/join?host=st-host&id=st-ins&name=Instructor&role=Instructor&ticket=${tk}`);
   const ih = JSON.parse((await ins.next('hello')).data);
   ev = await host.next('members');
   T('instructor joins with the PIN', ih.inst === true && JSON.parse(ev.data).length === 2);
@@ -124,7 +128,7 @@ try {
   T('member removed by the plant station', !!ev && /kick/.test(ev.data) && mem.closed);
   r = await post('api/team/cmd', { host: 'st-host', id: 'st-mem', token: hello.token, cs: [{ k: 'sync' }] });
   T('removed member cannot send commands any more', r.status === 403);
-  const mem2 = stream('api/team/join?host=st-host&id=st-mem&name=Member%20station&role=Bridge&code=4711');
+  const t2 = await ticket({ code: '4711' }), mem2 = stream('api/team/join?host=st-host&id=st-mem&name=Member%20station&role=Bridge&ticket=' + t2);
   await mem2.next('hello');
   await beat('st-host', 'Plant station', { pkey: KEY, tcode: '' });          // team closed
   ev = await mem2.next('bye'); await mem2.done;
@@ -132,9 +136,13 @@ try {
   T('the instructor stays connected', !ins.closed);
   r = await post('api/team/check', { host: 'st-host', code: '4711' });
   T('closed team cannot be joined with the old code', r.status === 403);
+  r = await fetch(URL_ + 'api/team/join?host=st-host&id=st-mem&ticket=' + t2); T('nor with the old ticket', r.status === 403);
   await beat('st-host', 'Plant station', { pkey: 'another-key-0123456789', tcode: '5555' });
   r = await post('api/team/check', { host: 'st-host', code: '5555' });
   T('a foreign key cannot open the plant of a station', r.status === 403);
+  await beat('st-host', 'Plant station', { pkey: KEY, tcode: '4711' });
+  const codes = await Promise.all(Array.from({ length: 14 }, (_, i) => post('api/team/check', { host: 'st-host', code: String(8000 + i) }).then((q) => q.status))); r = await post('api/team/check', { host: 'st-host', code: '4711' });
+  T('guessing team codes: closed for this address after ten wrong ones', codes.includes(403) && r.status === 429, `${codes.filter((c) => c === 403).length} tried, then ${r.status}`);
   host.close(); ins.close();
 } catch (e) { T('relay test completed', false, e.message); }
 srv.kill();

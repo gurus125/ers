@@ -4,7 +4,8 @@
 // screen of one station, and a watch team with an engine room and a bridge station.
 //   node tools/e2e.cjs
 const { spawn } = require('node:child_process');
-const path = require('node:path');
+const path = require('node:path'), fs = require('node:fs'), os = require('node:os');
+const { training } = require('./e2e-training.cjs');
 let chromium;
 try { ({ chromium } = require('playwright')); } catch (e) { console.log('Playwright is not installed - browser check skipped.'); process.exit(0); }
 
@@ -13,7 +14,8 @@ let fail = 0;
 const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}  ${info}`); if (!ok) fail++; };
 
 (async () => {
-  const srv = spawn(process.execPath, [path.join(__dirname, 'serve.mjs'), String(PORT), '--pin', PIN], { stdio: 'ignore' });
+  const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'ers-e2e-'));                      // the results of the tests do not go to the records of the centre
+  const srv = spawn(process.execPath, [path.join(__dirname, 'serve.mjs'), String(PORT), '--pin', PIN, '--data', DATA], { stdio: 'ignore' });
   await new Promise((r) => setTimeout(r, 1200));
   const browser = await chromium.launch();
   try {
@@ -567,6 +569,30 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
       return { a, b: document.querySelector('#page').textContent, cable: x.s.hv.cable, earth: x.s.hv.earth, pilot: x.s.hv.pilot, live: x.s.hv.live };
     });
     check('shore connection page: the connection made in order from the buttons and the cable energised', /no log entry/.test(hvsA.a) && hvsA.cable === 1 && hvsA.earth === 0 && hvsA.pilot === 1 && hvsA.live === 1 && /cable live/.test(hvsA.b), JSON.stringify({ cable: hvsA.cable, earth: hvsA.earth, pilot: hvsA.pilot, live: hvsA.live }));
+    const bvA = await ins.evaluate(async () => {
+      const x = ers.sim; x.restore(await (await fetch('ics/dock.json')).text()); x.run(2); ers.ui.go('blrsurvey'); await new Promise((r) => setTimeout(r, 400));
+      const a = document.querySelector('#page').textContent, btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.textContent.trim()) && g.classList.contains('btn')), click = (re) => btn(re)[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      click(/^FILL 25/); await new Promise((r) => setTimeout(r, 200)); const refused = (document.querySelector('#toast') || { textContent: '' }).textContent, on0 = x.s.bv.hy.on; x.valve('blrFeedV', 0); click(/^SURVEYOR$/); click(/^FILL 25/); x.run(340); click(/^FILL 25/); click(/^GAG No.1$/); click(/^GAG No.2$/); x.valve('stmVent', 0); click(/^TEST PUMP$/); x.run(150); await new Promise((r) => setTimeout(r, 400));
+      const h = x.s.bv.hy; return { a, b: document.querySelector('#page').textContent, refused, on0, full: h.full, p: h.p, gags: x.s.bv.sv.map((v) => v.gag).join(''), line: document.querySelector('#page polyline').getAttribute('points').split(' ').length };
+    });
+    check('boiler survey page: the filling refused with the feed valve open, then the boiler filled, both valves gagged and the pressure raised from the buttons, the trace drawn', /THE CALENDAR/.test(bvA.a) && /COLD/.test(bvA.a) && bvA.on0 === 0 && bvA.full === 1 && bvA.p > 2 && bvA.gags === '11' && /FULL OF WATER/.test(bvA.b) && /GAGGED/.test(bvA.b) && bvA.line > 10, JSON.stringify({ refused: bvA.refused.slice(0, 40), p: +bvA.p.toFixed(2), points: bvA.line }));
+    const camA = await ins.evaluate(async () => {
+      const x = ers.sim, wait = (ms) => new Promise((r) => setTimeout(r, ms)); x.restore(await (await fetch('ics/inport.json')).text()); x.s.env.smz = 1; x.s.clock = 36000; x.run(5); ers.ui.go('cctv'); await wait(3500);
+      const mean = (c) => { if (!c.width) return 0; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let a = 0; for (let i = 0; i < d.length; i += 40) a += d[i]; return a / (d.length / 40); }, big = document.querySelector('#page #cm');
+      const m0 = mean(big), tiles = [...document.querySelectorAll('.cam-tile canvas')].filter((c) => mean(c) > 12).length; document.querySelector('.cam-tile[data-id="blr"]').click(); await wait(700); const sel = x.s.cam.sel, inf = document.querySelector('#cinf').textContent; document.querySelector('[data-z="1.3"]').click(); await wait(500); const m1 = mean(big);
+      x.fault('cam_net', 1); x.run(2); await wait(900); const dark = mean(big), txt = document.querySelector('#cinf').textContent; x.s.f.cam_net = 0; delete x.s.f.cam_net; x.fault('blr_damper', 0.8); x.run(90); ers.ui.go('funnel'); await wait(500);
+      const btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.textContent.trim()) && g.classList.contains('btn')), a = document.querySelector('#page').textContent; btn(/^ENTER THE SMOKE/)[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); await wait(400);
+      return { m0, m1, tiles, sel, inf, dark, txt, a, over: x.s.fu.over, bars: [...document.querySelectorAll('#page path')].some((q) => q.getAttribute('fill') === '#ffb020' && (q.getAttribute('d') || '').length > 20), rec: x.s.fu.log.map((l) => l.text).join(' '), b: document.querySelector('#page').textContent };
+    });
+    check('camera monitors: ten pictures drawn, a camera chosen and zoomed, no picture with the switch failed; funnel page: the boiler named, the readings drawn, the smoke entered from the button', camA.m0 > 30 && camA.tiles === 9 && camA.sel === 'blr' && /Boiler front/.test(camA.inf) && camA.m1 > 20 && camA.dark < 20 && /network switch failed/.test(camA.txt) && /Auxiliary boiler/.test(camA.a) && camA.over > 0.9 && camA.bars && /smoke record/.test(camA.rec) && /smoke record/.test(camA.b), JSON.stringify({ m0: +camA.m0.toFixed(0), tiles: camA.tiles, m1: +camA.m1.toFixed(0), dark: +camA.dark.toFixed(0), over: camA.over }));
+    const sgA = await ins.evaluate(async () => {
+      const x = ers.sim, wait = (ms) => new Promise((r) => setTimeout(r, ms)), said = [], sig = document.querySelector('#sig');
+      Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { getVoices: () => [{ name: 'test', lang: 'en-GB', localService: true }], speak: (u) => { said.push(u.text); setTimeout(() => u.onend && u.onend(), 20); }, cancel: () => {}, addEventListener: () => {} } }); window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
+      x.restore(await (await fetch('ics/standby.json')).text()); x.set('mec.loc', 'ecr', null); x.run(2); await wait(400); const quiet = sig.hidden; document.querySelector('#btnVoice').click(); await wait(700); x.bridge(6); x.run(1); await wait(400); const on = sig.textContent; x.telegraph(6); x.run(1); await wait(400); const off = sig.hidden;
+      x.log('BRIDGE Cargo control room: rate 2400 m\u00b3/h.', 'msg'); await wait(1300); x.fault('fire_er', 1); x.run(40); await wait(400); const fire = sig.textContent; document.querySelector('#btnVoice').click(); await wait(100); const n = said.length; x.log('BRIDGE Nothing more.', 'msg'); await wait(700);
+      return { quiet, on, off, fire, said, n, dim: +document.querySelector('#dim').min };
+    });
+    check('audible signals and voice: the telegraph lamp until the order is answered, the fire bell; orders and messages spoken with a voice of the computer, silent when switched off', sgA.quiet && sgA.on === 'TELEGRAPH' && sgA.off && /^FIRE/.test(sgA.fire) && sgA.said.some((t) => /slow ahead/i.test(t)) && sgA.said.some((t) => /2400 cubic metres per hour/.test(t)) && sgA.said.length === sgA.n && sgA.dim === 20, JSON.stringify(sgA).slice(0, 300));
     const frA = await ins.evaluate(async () => {
       const x = ers.sim; x.restore(await (await fetch('ics/sea.json')).text()); x.run(5); ers.ui.go('erfire'); await new Promise((r) => setTimeout(r, 600));
       const a = document.querySelector('#page').textContent, btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.textContent.trim()) && g.classList.contains('btn'));
@@ -686,6 +712,8 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
     check('hydraulic power supply: pumps, accumulator block, cylinder units and oil balance; with a main pump out the page shows the load limit', /HYDRAULIC POWER SUPPLY UNIT/.test(hp1.txt) && /SAFETY AND ACCUMULATOR BLOCK/.test(hp1.txt) && /HCU 6/.test(hp1.txt) && /3 main pumps: the full load can be carried/.test(hp1.txt) && Math.abs(hp1.p - 300) < 2 && hp1.u > 0.5 && hp1.u < 0.9 && /FAILED/.test(hp2.txt) && /2 main pumps: about \d+ % load can be carried/.test(hp2.txt) && /Fuel index limited to/.test(hp2.txt) && !!hp2.lim && hp2.load > 58 && hp2.load < 72 && hp2.u[1] < 0.02, `${hp1.p.toFixed(0)} bar, stroke ${(hp1.u * 100).toFixed(0)} %; pump out: ${hp2.load.toFixed(0)} % load`);
     check('no script errors on the instructor station', errs.length === 0, errs.slice(0, 3).join(' | '));
 
+    // ---------------- training programmes, groups, assessment, records ----------------
+    await training(browser, URL, PIN, check);
     // ---------------- classroom: instructor -> trainee ----------------
     const tr = await (await browser.newContext({ viewport: { width: 1366, height: 768 } })).newPage();
     const terr = []; tr.on('pageerror', (e) => terr.push(e.message));
@@ -782,10 +810,15 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
     for (let i = 0; i < 10; i++) { await scr.waitForTimeout(1500); two = await scr.evaluate(() => ({ tag: (document.querySelector('#linkTag') || { innerText: '' }).innerText, name: window.ers && ers.sim.s && ers.sim.s.name })).catch(() => two); if (/SCREEN/.test(two.tag) && two.name) break; }   // up to 15 s under load
     check('standalone file opened from disk: plant runs, initial condition loads from the file, all pages there', !!a.sa && a.name === 'Full away at sea' && a.rpm > 100 && a.t > 0.5 && a.guides >= 40 && a.net === false && /standalone file/i.test(lead), `release ${a.sa}, ${(fs.statSync(file).size / 1e6).toFixed(2)} MB, ${a.rpm.toFixed(0)} r/min`);
     check('standalone file: a second screen of the same plant opens', /SCREEN/.test(two.tag) && two.name === 'Full away at sea', two.tag);
+    // the training page without a server: the data stay in this browser, also after the file is opened again
+    await scr.close(); await sa.evaluate(() => ers.ui.go('training')); await sa.waitForSelector('#tabs [data-tabgo="group"]', { timeout: 15000 }); await sa.click('#tabs [data-tabgo="group"]'); await sa.waitForSelector('#gsave');
+    await sa.fill('#gt', 'Course 7'); await sa.fill('#gn', 'Alpha One\nBravo Two'); await sa.click('#gsave'); await sa.waitForFunction(() => document.querySelectorAll('#gone option').length === 2, null, { timeout: 10000 }).catch(() => {});
+    await sa.reload(); await sa.waitForFunction(() => window.ers && ers.sim.s.t > 1, null, { timeout: 15000 }); await sa.evaluate(() => ers.ui.go('training')); const kept = await sa.waitForFunction(() => document.querySelectorAll('[data-who]').length === 2, null, { timeout: 15000 }).then(() => true, () => false);
+    check('standalone file: programmes and a group of trainees, kept in this browser', kept, '');
     check('standalone file: no script errors, nothing requested from outside the file', serr.length === 0, serr.slice(0, 3).join(' | '));
     fs.rmSync(dir, { recursive: true, force: true });
   } catch (e) { check('standalone file run completed', false, e.message); }
-  await browser.close(); srv.kill();
+  await browser.close(); srv.kill(); fs.rmSync(DATA, { recursive: true, force: true });
   console.log(fail ? `${fail} check(s) failed` : 'browser checks passed');
   process.exit(fail ? 1 : 0);
 })();

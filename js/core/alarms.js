@@ -33,6 +33,9 @@ import { FD, overdueTests as fdOverdue } from '../models/firedet.js';
 import { CC as CCY, wearLimit, runInLoadMax, inspectionDue } from '../models/cylcond.js';
 import { EP, pLimKw } from '../models/epl.js';
 import { HV } from '../models/hvsc.js';
+import { bvOverdue } from '../models/boilersurvey.js';
+import { PL } from '../models/plume.js';
+import { CC as CAMC } from '../models/cctv.js';
 import { CH as CHT } from '../models/cargohyd.js';
 import { GD, gasDetMax } from '../models/gasdet.js';
 import { DGE, dgExhDev } from '../models/electrical.js';
@@ -294,7 +297,7 @@ for (let i = 0; i < 3; i++) {
 }
 // ---- steam ----
 def('BLR-LL', 'Boiler water level low', 'STEAM', (s) => s.stm.level, 'lo', 30, 5, (s) => s.stm.p < 0.5 && s.stm.brn.state === 'off');
-def('BLR-LLL', 'Boiler water level low-low - burner trip', 'STEAM', (s) => s.stm.lvl, 'lo', FW.llTrip, 2, (s) => s.stm.p < 0.5 && s.stm.brn.state === 'off');
+def('BLR-LLL', 'Boiler water level low-low - burner trip', 'STEAM', (s) => (s.f.bv_lwl ? 50 : s.stm.lvl), 'lo', FW.llTrip, 2, (s) => s.stm.p < 0.5 && s.stm.brn.state === 'off');
 def('BLR-LH', 'Boiler water level high', 'STEAM', (s) => s.stm.level, 'hi', 82, 5);
 def('BLR-PL', 'Steam pressure low', 'STEAM', (s) => s.stm.p, 'lo', 4.5, 20, (s) => !s.v.stmMain);
 def('BLR-PH', 'Steam pressure high', 'STEAM', (s) => s.stm.p, 'hi', 8.2, 3);
@@ -568,6 +571,20 @@ def('BS-RUNAWAY', 'BATTERY THERMAL RUNAWAY - battery isolated, space closed, ven
 def('BS-VENT', 'Battery space ventilation not running', 'ELEC', (s) => (s.bs && (!s.bs.vent || s.f.bs_vent) ? 1 : 0), 'on', 1, 30);
 def('BS-EXPL', 'BATTERY SPACE EXPLOSION - space and fan wrecked, fire parties', 'ELEC', (s) => (s.bs && s.bs.exploded ? 1 : 0), 'on', 1, 0);
 def('BS-CARRY', 'Battery alone carrying the switchboard (blackout ride-through) - a set is being started', 'ELEC', (s) => (s.bs && s.bs.carrying ? 1 : 0), 'on', 1, 0);
+// ---- the boiler survey (boilersurvey.js)
+def('BV-GAG', 'BOILER SAFETY VALVE GAGGED with steam in the boiler', 'STEAM', (s) => (s.bv && s.stm.p > 0.5 && s.bv.sv.some((v) => v.gag) ? 1 : 0), 'on', 1, 0);
+def('BV-BYP', 'Boiler high-pressure trip by-passed or dump valve isolated (safety valve test)', 'STEAM', (s) => (s.bv && (s.bv.byp || s.bv.dumpIso) ? 1 : 0), 'on', 1, 0);
+def('BV-DUE', 'Boiler survey item overdue - see the calendar on the boiler survey page', 'STEAM', (s) => (s.bv ? bvOverdue(s).length : 0), 'hi', 0.5, 60);
+def('BV-OVER', 'Boiler pressure has been more than 10 % above the allowable pressure: to be surveyed again', 'STEAM', (s) => (s.bv && s.bv.over ? 1 : 0), 'on', 1, 0);
+def('BV-SET', 'Boiler safety valve sealed at a setting above the allowable pressure of the gauged plates', 'STEAM', (s) => (s.bv && s.bv.sv.some((v) => v.sealed && v.set > s.bv.mawp + 0.005) ? 1 : 0), 'on', 1, 10);
+def('BV-LWL', 'Boiler low-water cut-off failed its test: no trip', 'STEAM', (s) => (s.bv && /^FAILED/.test(s.bv.lw.res) ? 1 : 0), 'on', 1, 0);
+def('BV-SEAL', 'Boiler safety valve setting not proved and sealed', 'STEAM', (s) => (s.bv && s.stm.p > 1 && s.bv.sv.some((v) => !v.sealed) ? 1 : 0), 'on', 1, 300);
+// ---- the funnel and the cameras (plume.js, cctv.js)
+def('FUN-OPAC', 'Funnel: opacity of the main engine exhaust above 20 %', 'AUX', (s) => (s.fu ? s.fu.meter : 0), 'hi', PL.lim, 30, (s) => s.stm.sootBlow > 0 || (s.fu && s.fu.st.me.hold > 0.05));
+def('FUN-MIN', 'Funnel: two thirds of the minutes allowed for dark smoke in this hour used', 'AUX', (s) => (s.fu && s.env.smz && s.fu.over >= 0.66 * s.fu.allow ? 1 : 0), 'on', 1, 0);
+def('FUN-RULE', 'Funnel: dark smoke for longer than the rule of these waters allows', 'AUX', (s) => (s.fu && s.fu.viol ? 1 : 0), 'on', 1, 0);
+def('CAM-OUT', 'Camera system: no picture from one or more cameras', 'AUX', (s) => (s.cam ? s.cam.out : 0), 'hi', 0.5, 30, (s) => !s.el.esb.live);
+def('CAM-LENS', 'Camera system: a lens is dirty, the picture is poor', 'AUX', (s) => (s.cam ? s.cam.worst : 0), 'hi', CAMC.poor, 60);
 // ---- the high-voltage shore connection (hvsc.js)
 def('HV-LIVE', 'Shore cable LIVE at 6.6 kV: no access to the cable compartment, the earthing switch locked open', 'ELEC', (s) => (s.hv && s.hv.live ? 1 : 0), 'on', 1, 0);
 def('HV-PAR', 'Parallel running with the shore supply beyond the transfer window', 'ELEC', (s) => (s.hv && s.hv.parallel && s.hv.tPar > HV.parallelMax * 0.8 ? 1 : 0), 'on', 1, 0);
@@ -662,6 +679,7 @@ def('WATCH-CALL', 'Alarm not acknowledged in UMS mode - all engineers called', '
 import { MOTORS } from './plant.js';
 import { EGC, ratioLimit } from '../models/emission.js';
 for (const id in MOTORS) def('TRIP-' + id.toUpperCase(), MOTORS[id].name + ' tripped', 'ELEC', (s) => s.m[id].trip, 'on', 1, 0);
+for (const a of A) if (a.tag.startsWith('TRIP-')) a.held = 1;            // a tripped motor stays tripped until it is reset
 
 // Alarms of slow quantities whose evaluation goes over many parts: once a second is enough for them.
 const SLOW = new Set(['SC-SET', 'SC-NONSEL', 'FD-TEST', 'FD-ISO', 'CC-WEAR', 'CC-RATE', 'CC-FE', 'CC-INSP', 'CC-RUNIN', 'VB-C', 'VB-D', 'VB-FAIL', 'FQ-WAX', 'FQ-CFPP', 'FQ-SETT', 'TA-PURGE', 'TA-MAIN', 'TA-PORT', 'GD-LEL', 'MGPS-LOW', 'MGPS-ANODE']);
@@ -704,44 +722,51 @@ export function initAlarms() { return { st: {}, n: 0, unack: 0, horn: 0, sdReq: 
 /** Channel test: the monitoring system simulates the transmitter signal of one channel for its delay plus this time [s]. */
 export const CHANNEL_TEST = 15;
 
-/** The records of a state's alarms in the order of the list (found once, not by name in every time step). */
-const RECORDS = new WeakMap();
-const recordsOf = (st) => { let L = RECORDS.get(st); if (!L) RECORDS.set(st, (L = A.map((a) => st[a.tag] || (st[a.tag] = { a: 0, k: 1, c: 0, t: 0, v: NaN })))); return L; };
+// The points are scanned in turns, as the alarm system of a ship does it: those that act on the engine and those without a delay in
+// every step (group 0), the delayed ones and the motor trips four times a second (groups 1 to 5), the slow quantities once a second (groups 6 to 25).
+const SCAN = Array.from({ length: 26 }, () => []), GROUP = new Uint8Array(A.length), INDEX = new Map(A.map((a, i) => [a.tag, i]));
+const ACT = A.map((a, i) => (a.act ? i : -1)).filter((i) => i >= 0);
+{ let p = 0, q = 0; A.forEach((a, i) => { GROUP[i] = a.slow ? 6 + (q++ % 20) : a.act || (a.dly < 0.5 && !a.held) ? 0 : 1 + (p++ % 5); SCAN[GROUP[i]].push(i); }); }
 
-/** Evaluate all alarms. log(text, kind) records events. */
+/** The records of a state's alarms in the order of the list (found once, not by name in every time step), and for each group the
+ *  number of standing and of unacknowledged alarms. */
+const RECORDS = new WeakMap();
+const count = (L, g) => { let n = 0, u = 0; for (const i of SCAN[g]) { const x = L.r[i]; if (x.a) n++; if (!x.k) u++; } L.n[g] = n; L.u[g] = u; };
+const recordsOf = (st) => {
+  let L = RECORDS.get(st);
+  if (!L) { L = { r: A.map((a) => st[a.tag] || (st[a.tag] = { a: 0, k: 1, c: 0, t: 0, v: NaN })), n: new Int32Array(26), u: new Int32Array(26) }; for (let g = 0; g < 26; g++) count(L, g); RECORDS.set(st, L); }
+  return L;
+};
+/** One point: its value, its condition for longer than the delay, the return to normal with a small hysteresis. */
+function point(s, al, a, st, dt, log, tst) {
+  const val = +a.fn(s); st.v = val;
+  const inh = a.inh ? a.inh(s) : false, on = st.a;
+  let cond = !inh && (a.type === 'hi' ? val > (on ? a.lim * 0.985 : a.lim) : a.type === 'lo' ? val < (on ? a.lim * 1.015 + 1e-9 : a.lim) : val >= 1);
+  if (tst) cond = true;                                         // channel test: simulated input, alarm path only
+  if (cond) { st.c += dt; if (!on && st.c >= a.dly) { st.a = 1; st.k = 0; st.t = s.t; al.horn = 1; if (tst) al.tests = (al.tests || 0) + 1; log(`ALARM  ${a.tag}  ${a.text}${tst ? '  (CHANNEL TEST)' : ''}`, 'alarm'); } }
+  else { if (st.c) st.c = 0; if (on) { st.a = 0; log(`NORMAL ${a.tag}  ${a.text}`, 'normal'); } }
+}
+function scan(s, al, L, g, dt, log, test) {
+  const list = SCAN[g]; let n = 0, u = 0;
+  for (let j = 0; j < list.length; j++) { const i = list[j], st = L.r[i]; if (i !== test) point(s, al, A[i], st, dt, log, false); if (st.a) n++; if (!st.k) u++; }
+  L.n[g] = n; L.u[g] = u;
+}
+
+/** The alarm system. log(text, kind) records events. */
 export function stepAlarms(s, dt, log) {
-  const al = s.al;
-  let n = 0, un = 0, sd = '', sld = '', canc = 1;
+  const al = s.al, L = recordsOf(al.st), k = Math.round(s.t / dt);
   if (al.test) { al.testT = (al.testT || 0) + dt; const a = ALARM_BY_TAG[al.test]; if (!a || al.testT > a.dly + CHANNEL_TEST) { al.test = ''; al.testT = 0; } }
-  const rec = recordsOf(al.st), second = Math.floor(s.t + 1e-6) !== Math.floor(s.t - dt + 1e-6);
-  for (let i = 0; i < A.length; i++) {
-    const a = A[i], st = rec[i];
-    const val = a.slow && !second && Number.isFinite(st.v) ? st.v : +a.fn(s);
-    st.v = val;
-    const inh = a.inh ? a.inh(s) : false;
-    let cond = !inh && (a.type === 'hi' ? val > a.lim : a.type === 'lo' ? val < a.lim : val >= 1);
-    // small hysteresis on return to normal
-    if (st.a && !inh && a.type === 'hi') cond = val > a.lim * 0.985;
-    if (st.a && !inh && a.type === 'lo') cond = val < a.lim * 1.015 + 1e-9;
-    const tst = al.test === a.tag;                              // channel test: simulated input, alarm path only
-    if (tst) cond = true;
-    if (cond) { st.c += dt; if (!st.a && st.c >= a.dly) { st.a = 1; st.k = 0; st.t = s.t; al.horn = 1; if (tst) al.tests = (al.tests || 0) + 1; log(`ALARM  ${a.tag}  ${a.text}${tst ? '  (CHANNEL TEST)' : ''}`, 'alarm'); } }
-    else { st.c = 0; if (st.a) { st.a = 0; log(`NORMAL ${a.tag}  ${a.text}`, 'normal'); } }
-    if (st.a && tst) n++;
-    else if (st.a) {
-      n++;
-      if (a.act === 'sd' && !sd) sd = a.text;
-      if ((a.act === 'sld' || a.act === 'sldc') && !sld) sld = a.text;
-      if (a.act === 'sld') canc = 0;
-    }
-    if (!st.k) un++;
-  }
+  const test = al.test ? INDEX.get(al.test) : -1;
+  if (test >= 0) { point(s, al, A[test], L.r[test], dt, log, true); count(L, GROUP[test]); }
+  scan(s, al, L, 0, dt, log, test); scan(s, al, L, 1 + (k % 5), 5 * dt, log, test); scan(s, al, L, 6 + (k % 20), 20 * dt, log, test);
+  let n = 0, un = 0, sd = '', sld = '', canc = 1; for (let g = 0; g < 26; g++) { n += L.n[g]; un += L.u[g]; }
+  for (const i of ACT) if (L.r[i].a && i !== test) { const a = A[i]; if (a.act === 'sd') sd = sd || a.text; else { sld = sld || a.text; if (a.act === 'sld') canc = 0; } }
   al.n = n; al.unack = un; al.sdReq = sd; al.sldReq = sld; al.sldCancellable = canc;
   if (!un) al.horn = 0;
 }
 
 export function ackAlarms(s) {
   const had = s.al.unack > 0;
-  for (const t in s.al.st) s.al.st[t].k = 1; s.al.horn = 0; s.al.unack = 0;
+  for (const t in s.al.st) s.al.st[t].k = 1; s.al.horn = 0; s.al.unack = 0; recordsOf(s.al.st).u.fill(0);
   if (s.watch) { if (s.watch.ums && had) s.watch.dm = 1; s.watch.dmT = 0; }     // UMS: the engineer answering the alarm is alone below
 }

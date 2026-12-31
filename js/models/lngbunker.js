@@ -29,6 +29,7 @@
 //             thermal shock that damages the hose (own consequence).
 import { clamp, lag, sat01 } from '../core/util.js';
 import { GF, pSatCH4, tSatCH4, rhoCH4 } from './gasfuel.js';
+import { trueWind } from './plume.js';
 
 export const LB = {
   truck: { vol: 50, p: 3.0, tL: 123, pumpMax: 60, rampT: 60 },          // m3, bar g, K (-150 C), m3/h
@@ -60,7 +61,7 @@ export const CHECKLIST = [
   { id: 'a6', part: 'A', text: 'Safety zone set and marked; only essential people, no ignition sources', auto: (s) => !!s.lb.zone.set },
   { id: 'a7', part: 'A', text: 'Fire-fighting equipment ready on the ship and at the tanker' },
   { id: 'a8', part: 'A', text: 'Transfer procedure, rates, volume and purging agreed in writing', auto: (s) => s.lb.agreed.ok },
-  { id: 'b1', part: 'B', text: 'Weather within the agreed limits', auto: (s) => (s.env.wind || 0) <= LB.wind.max },
+  { id: 'b1', part: 'B', text: 'Weather within the agreed limits', auto: (s) => trueWind(s).u <= LB.wind.max },
   { id: 'b2', part: 'B', text: 'Doors, ports and accommodation ventilation inlets near the station closed' },
   { id: 'b3', part: 'B', text: 'Gas detection at the station tested', auto: (s) => !!s.lb.gas.tested },
   { id: 'b4', part: 'B', text: 'Emergency shutdown tested; closing times exchanged', auto: (s) => !!s.lb.esd.tested },
@@ -109,6 +110,8 @@ export function initLngBunker(s) {
 }
 export function upgradeLngBunker(s) { if (!s.lb) initLngBunker(s); }
 
+/** A fire signal: the zones of the engine room or the panel of the detection system. */
+const fireAlarm = (s) => !!((s.fire && s.fire.detect) || (s.fd && s.fd.panel.fire));
 const clOk = (s, c) => (c.auto ? !!c.auto(s) : !!s.lb.cl[c.id]);
 export const partOk = (s, part) => CHECKLIST.filter((c) => c.part === part).every((c) => clOk(s, c));
 export const checklistStatus = (s) => CHECKLIST.map((c) => ({ ...c, ok: clOk(s, c), attested: !!s.lb.cl[c.id] }));
@@ -139,7 +142,7 @@ export function stepLngBunker(s, dt, log) {
     else if (b.gas.lel >= LB.gas.sd) trip(`gas at the bunkering station ${b.gas.lel.toFixed(0)} % LEL`);
     else if (T.lvl >= LB.level.hh && transferring) trip('tank level high-high (overflow control)');
     else if (sev('lb_truck_esd') > 0 && b.ssl.connected) trip('emergency shutdown signalled by the tanker (ship-shore link)');
-    else if (s.fire && s.fire.detected && transferring) trip('fire alarm');
+    else if (fireAlarm(s) && transferring) trip('fire alarm');
   }
   if (transferring && !b.esd.active) {
     if (!b.comm.ok) { b.phase = 'stopped'; b.tPh = 0; b.truck.pump = 0; b.stops++; L('BUNKER transfer stopped: communication with the tanker lost - no resumption until restored', 'alarm'); }
@@ -244,7 +247,7 @@ export function lngBunkerAction(s, op, arg) {
     case 'topping': { if (b.phase !== 'transfer') return 'not transferring'; b.phase = 'topping'; b.tPh = 0; return ''; }
     case 'stop': { if (!(b.phase === 'transfer' || b.phase === 'topping' || b.phase === 'cooldown')) return 'nothing to stop'; b.phase = 'stopped'; b.tPh = 0; b.truck.pump = 0; return ''; }
     case 'esd': { if (!b.hose.connected) return 'no tanker connected'; if (b.esd.active) return ''; b.esd.active = 1; b.esd.why = 'emergency stop pushed'; b.esd.t = 0; b.stops++; b.truck.pump = 0; b.phase = 'esd'; b.tPh = 0; return ''; }
-    case 'reset': { if (!b.esd.active) return 'no emergency shutdown active'; if (b.gas.lel >= LB.gas.alarm) return 'gas still at the station'; if (f.lb_breakaway) return 'the coupling is parted: renew it first'; b.esd.active = 0; b.esd.why = ''; b.valves.esdv = 0; b.phase = 'stopped'; b.tPh = 0; return ''; }
+    case 'reset': { if (!b.esd.active) return 'no emergency shutdown active'; if (b.gas.lel >= LB.gas.alarm) return 'gas still at the station'; if (f.lb_breakaway) return 'the coupling is parted: renew it first'; if (fireAlarm(s)) return 'the fire alarm still stands'; b.esd.active = 0; b.esd.why = ''; b.valves.esdv = 0; b.phase = 'stopped'; b.tPh = 0; return ''; }
     case 'drain': { if (!(b.phase === 'stopped' || b.phase === 'ready')) return 'stop the transfer first'; if (b.esd.active) return 'emergency shutdown active'; b.phase = 'draining'; b.tPh = 0; b.truck.pump = 0; return ''; }
     case 'purgeafter': { if (b.phase !== 'draining' && b.phase !== 'stopped') return 'drain the line first'; if (b.line.liquid) return 'liquid still in the line: drain first'; if (s.gf.n2.bank < 5) return 'nitrogen bank empty'; s.gf.n2.bank = Math.max(0, s.gf.n2.bank - LB.nitrogen.useBank); b.phase = 'purge_after'; b.tPh = 0; return ''; }
     case 'disconnect': {

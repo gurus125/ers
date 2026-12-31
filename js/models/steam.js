@@ -11,6 +11,7 @@ import { newCmb, stepCombustion, BLR, fuelOf } from './boiler.js';
 import { stepBurner, burnerTrip, burnerAction } from './burner.js';
 import { newEconomiser, stepEconomiser } from './economiser.js';
 import { FW, drumLevel, feedFlow, feedPumps, npshAvail, npshReq, newFeed, stepGlass } from './feedwater.js';
+import { bottomDrain, leakShare, safetyValves } from './boilersurvey.js';
 
 export const STM = { qBurner: 2.2e6, eff: 0.85, mwNom: 4000, cMetal: 2.5e6, pSet: 7.0, pCutIn: 6.0, pCutOut: 7.5, pDump: 7.7, pSv: 8.6, tServo: 30 };
 
@@ -36,11 +37,12 @@ export function stepSteam(s, dt, log = () => {}) {
   st.pHdr = lag(st.pHdr, v.stmMain ? st.p : 0, 4, dt);
 
   // ---------------- burner management (burner.js) ----------------
-  const lvlLL = st.lvl < FW.llTrip;                                    // level switch of its own, not the transmitter
+  const lvlLL = st.lvl < FW.llTrip && !f.bv_lwl;                       // level switch of its own, not the transmitter
+  const bv = s.bv, pIn = bv.hy.on ? Math.max(st.p, bv.hy.p) : st.p;      // the pressure on the water: of the hydrostatic test when the boiler is full (boilersurvey.js)
   const fuelOk = s.fo.blrOk && m.bfp.on;
   const want = b.sw && (b.auto ? (b.state === 'fire' ? st.p < STM.pCutOut : st.p < STM.pCutIn) : true);
   const airFull = 1.0 * (313 / (273 + s.env.tER));
-  const bm = stepBurner(s, dt, { want, fuelOk, fanOn: m.bfd.on, lvlLL, pHH: st.p > 8.4, air: st.cmb.air, airFull, out: st.cmbOut || '', mFuelFull: BLR.qFuel / fuelOf(s.fo.blrSel).lhv }, log);
+  const bm = stepBurner(s, dt, { want, fuelOk, fanOn: m.bfd.on, lvlLL, pHH: st.p > 8.4 && !bv.byp, air: st.cmb.air, airFull, out: st.cmbOut || '', mFuelFull: BLR.qFuel / fuelOf(s.fo.blrSel).lhv }, log);
   if (b.state === 'fire' && !want && b.auto) { /* handled in the model */ }
   const u = b.state === 'fire' ? (b.auto ? pid(s.ctl.blrP, st.p, dt, { kp: 0.8, ti: 40, rev: false }) : b.manLoad) : 0;
   // the servomotor moves the fuel valve, and with it the air damper, from low to high fire in half a minute
@@ -72,8 +74,8 @@ export function stepSteam(s, dt, log = () => {}) {
   // atmospheric vent while raising steam
   if (v.stmVent && st.p > 0) ms += 0.02 * Math.sqrt(st.p);
   // steam dump valve to the dump condenser and safety valves
-  const dump = clamp((st.p - STM.pDump) / 0.4, 0, 1) * 0.7;
-  const sv = clamp((st.p - STM.pSv) / 0.3, 0, 1) * 1.2;
+  const dump = bv.dumpIso ? 0 : clamp((st.p - STM.pDump) / 0.4, 0, 1) * 0.7;
+  const sv = safetyValves(s, st.p, dt, log);                            // the two valves, each with its setting, lift and gag (boilersurvey.js)
   st.dump = dump; st.sv = sv > 0 ? 1 : 0; st.qDump = dump * h;
   const leak = (f.stm_leak || 0) * 0.08 * sat01(st.p / 3);
   const msTot = ms + dump + sv + leak;
@@ -102,12 +104,12 @@ export function stepSteam(s, dt, log = () => {}) {
   st.cav = lag(st.cav, nFw ? sat01((st.npsha - 0.7 * st.npshr) / (0.3 * st.npshr)) : 1, 2, dt);
   const p0 = fp.p0 * (0.3 + 0.7 * st.cav * (st.cav < 0.98 ? 1 + 0.06 * Math.sin(s.t * 7.3) : 1));   // a cavitating pump loses its pressure
   const kv = FW.kv * uf * (1 - 0.7 * (f.blr_feed_valve || 0)) * (v.blrFeedV ? 1 : 0);
-  const mFw = nFw && hw.level > 0.04 ? feedFlow(p0, fp.qm, kv, st.p) : 0;
+  const mFw = nFw && hw.level > 0.04 ? feedFlow(p0, fp.qm, kv, pIn) : 0;
   st.pFw = lag(st.pFw, nFw ? p0 * (1 - (mFw / fp.qm) ** 2) : 0, 1, dt);
   st.feed = mFw * 3600;
-  const tubeLeak = (f.blr_tube_leak || 0) * 0.15;
+  const tubeLeak = (f.blr_tube_leak || 0) * 0.15 * leakShare(pIn);      // through the hole with the pressure behind it
   const bd = (v.blrBlow || 0) * 0.3 * Math.sqrt(sat01(st.p / 7));      // blow-down to the bilge well / overboard [kg/s]
-  st.mw = clamp(st.mw + (mFw - msTot - tubeLeak - bd - st.ege.mLeak) * dt, 0, 5600);
+  st.mw = clamp(st.mw + (mFw - msTot - tubeLeak - bd - st.ege.mLeak - bottomDrain(s)) * dt, 0, 5600);
   st.bd = bd; st.evap = msTot;
   // hotwell: condensate returns, make-up from fresh water; its temperature from the heat of what comes in
   const cond = 0.92 * (ms - trap), ret = cond + dump + trap;

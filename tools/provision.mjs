@@ -102,8 +102,8 @@ const g = (p) => p - 1.013;
 }
 {
   const sim = load('sea'), s = sim.s, r = s.ref;
-  sim.fault('ref_cond', 1); const trip = until(sim, (x) => x.ref.hpTrip, 6 * 3600, 2);
-  T('condenser fouled: discharge pressure up to the high pressure trip, alarm, compressor stopped', trip && al(s, 'REF-HP') && r.pDis > PRV.hp - 0.5, `${f1(g(r.pDis))} bar`);
+  sim.fault('ref_cond', 1); const trip = until(sim, (x) => x.ref.hpTrip, 6 * 3600, 2), pTrip = r.pDis; sim.run(2);   // the alarm system scans once a second
+  T('condenser fouled: discharge pressure up to the high pressure trip, alarm, compressor stopped', trip && al(s, 'REF-HP') && !s.m.refc1.on && pTrip > PRV.hp - 0.5, `${f1(g(pTrip))} bar`);
   sim.run(600); T('  ... trip stays until it is reset', !!r.hpTrip && !s.m.refc1.on && !s.m.refc2.on);
   sim.set('ref.auto', 0, 'Provision plant: control MANUAL'); sim.run(5); const ok = job(sim, 'refcond');
   sim.set('ref.hpTrip', 0, 'Provision plant: high pressure trip reset'); sim.set('ref.auto', 1, 'Provision plant: control AUTO'); const back = until(sim, (x) => x.m.refc1.on, 3600, 2); sim.run(1800);

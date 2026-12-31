@@ -230,7 +230,7 @@ export class Mimic {
     const g = this.el('g', { transform: `translate(${x} ${y})`, class: 'btn click ' + (o.cls || '') });
     const r = this.el('rect', { x: 0, y: 0, width: w, height: h, rx: 4, class: 'btnbody' }, g);
     const lines = String(label).split('\n');
-    lines.forEach((ln, i) => { const t = this.el('text', { x: w / 2, y: h / 2 + 4.5 + (i - (lines.length - 1) / 2) * 14, class: 't btnlabel', 'text-anchor': 'middle' }, g); t.textContent = ln; });
+    lines.forEach((ln, i) => { const t = this.el('text', { x: w / 2 + (o.dx || 0), y: h / 2 + 4.5 + (i - (lines.length - 1) / 2) * 14, class: 't btnlabel', 'text-anchor': 'middle' }, g); t.textContent = ln; });
     if (o.active) { let last = null; this.on((s) => { const a = o.active(s) ? 1 : 0; if (a !== last) { r.setAttribute('class', 'btnbody ' + (a ? 'active ' + (o.color || '') : '')); last = a; } }); }
     g.addEventListener('click', onClick);
     return g;
@@ -266,7 +266,7 @@ export class Mimic {
     }
     // small dials: the name sits just below the hub, clear of the numbers at both ends of the scale
     const lb = this.el('text', { x: 0, y: r * (r >= 70 ? 0.42 : 0.3), class: 't glabel', 'text-anchor': 'middle' }, g); lb.textContent = o.label || '';
-    const dv = this.el('text', { x: 0, y: r * 0.72, class: 't gval', 'text-anchor': 'middle' }, g);
+    const dv = this.el('text', { x: 0, y: r * (o.vy || 0.72), class: 't gval', 'text-anchor': 'middle' }, g);
     const needle = this.el('path', { d: `M-3 0 L0 ${-(r - 12)} L3 0 Z`, class: 'gneedle' }, g);
     this.el('circle', { r: 5, class: 'ghub' }, g);
     this.on((s) => { const v = o.fn(s); needle.setAttribute('transform', `rotate(${toA(v) + 90})`); dv.textContent = fmt(v, o.dec ?? 0) + (o.unit ? ' ' + o.unit : ''); });

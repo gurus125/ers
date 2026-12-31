@@ -5,12 +5,17 @@
 ## Running a session
 
 1. **Start the classroom.** On the instructor PC run `node tools/serve.mjs 8080 --pin <PIN>`. Trainees open
-   `http://<instructor-pc>:8080/` in Chrome, Edge or Firefox and type their name on the *Classroom network* page.
-   Enter the PIN on the instructor PC; on trainee PCs the instructor station stays hidden.
+   `http://<instructor-pc>:8080/` in Chrome, Edge or Firefox. Enter the PIN on the instructor PC; on trainee PCs the
+   instructor station stays hidden. For a course enter the group with its trainees and its programme on the page
+   *Programmes & records* and open it for the stations: each station then shows the plan of the day and the names, and
+   the trainees mark who is sitting there. Without a group they type their names on the same page.
 2. **Briefing.** Explain the plant state, the task and the time allowed. Every exercise below has a briefing text that is
-   also shown to the trainee on the *Assessment* page, together with the list of objectives.
-3. **Start the exercise** from *Classroom network* (all or selected stations) or, on a single PC, from *Session & exercises*.
-   The matching initial condition is loaded automatically.
+   also shown to the trainee on the *Assessment* page, together with the list of objectives. *Programmes & records* prints
+   a briefing sheet for the trainees, and questions for the debriefing with an observation sheet for you.
+3. **Start the exercise** from the plan of the day on *Programmes & records*, from *Classroom network* (all or selected
+   stations) or, on a single PC, from *Session & exercises*. The matching initial condition is loaded automatically.
+   Started **as an assessment** the exercise runs without hints; the guided procedures, the help page and the replay are
+   closed until it ends, and a trainee who leaves it before its end leaves a marked result behind.
 4. **During the run** watch the station table: score, alarms, engine and switchboard state. You can freeze a station,
    change its time factor, send bridge orders and messages, inject or arm malfunctions, or open a copy of the trainee's
    plant with VIEW.
@@ -20,8 +25,11 @@
    keeps the recording as a file. The *Trends* and *Event log* pages show what happened and when.
 6. **Own exercises.** The *Exercise editor* builds further exercises from timed events and objectives picked from a
    list of plant conditions; see the operation manual. Try every new exercise yourself before using it for assessment.
-7. **Results.** Each finished exercise is stored as a result record (station, name, exercise, score, pass / fail,
-   release). *Classroom network* lists the results of all stations and offers them as a CSV file.
+7. **Results.** Each finished exercise is stored as a result record (station, people, exercise, score, time at the
+   simulator, release). *Classroom network* lists the results of all stations and offers them as a CSV file. *Programmes &
+   records* shows the progress of a group by exercise and competence, keeps the attendance and the sheets of the
+   assessor and prints a record of the course for each trainee. For an assessment the score is a help: the decision is
+   the assessor's.
 8. **Trainee stations** should be opened with `?kiosk=1` at the end of the address (full screen, no instructor
    functions). See `docs/dnv-st-0033/operation-manual.md` for the complete set-up.
 
@@ -1625,7 +1633,7 @@
 | | |
 |---|---|
 | Level | Operational |
-| STCW / model course | A-III/1 · operate electrical, electronic and control systems · maintain a safe engineering watch · A-III/2 · detect and identify the cause of machinery malfunctions |
+| STCW / model course | A-III/1 · operate electrical, electronic and control systems · maintain a safe engineering watch · A-III/2 · detect and identify the cause of machinery malfunctions · A-III/6 · operate generators and distribution systems |
 | Initial condition | In port - plant warm |
 | Time allowed | 75 min (simulated) |
 
@@ -1817,7 +1825,7 @@
 | | |
 |---|---|
 | Level | Operational |
-| STCW / model course | A-III/1 · operate electrical, electronic and control systems · operate generators and distribution systems · A-III/6 · operate and maintain power systems in excess of 1000 V (switchboard practice) |
+| STCW / model course | A-III/1 · operate electrical, electronic and control systems · operate generators and distribution systems · A-III/6 · operate generators and distribution systems |
 | Initial condition | In port - plant warm |
 | Time allowed | 90 min (simulated) |
 
@@ -1849,7 +1857,7 @@
 | | |
 |---|---|
 | Level | Operational |
-| STCW / model course | A-III/1 · operate generators and distribution systems · operate electrical, electronic and control systems · A-III/2 · manage the operation of electrical and electronic control equipment |
+| STCW / model course | A-III/1 · operate generators and distribution systems · operate electrical, electronic and control systems · A-III/2 · manage the operation of electrical and electronic control equipment · A-III/6 · operate generators and distribution systems |
 | Initial condition | Stand-by for departure |
 | Time allowed | 40 min (simulated) |
 
@@ -2166,7 +2174,7 @@
 | | |
 |---|---|
 | Level | Operational / Management |
-| STCW / model course | A-III/1 · operate main and auxiliary machinery and associated control systems · A-III/2 · manage the operation of propulsion plant machinery · detect and identify the cause of machinery malfunctions |
+| STCW / model course | A-III/1 · operate main and auxiliary machinery and associated control systems · A-III/2 · manage the operation of propulsion plant machinery · detect and identify the cause of machinery malfunctions · A-III/6 · monitor and maintain the automatic control systems of the propulsion machinery |
 | Initial condition | Full away at sea |
 | Time allowed | 60 min (simulated) |
 
@@ -2194,7 +2202,7 @@
 | | |
 |---|---|
 | Level | Operational |
-| STCW / model course | A-III/1 · operate electrical, electronic and control systems · operate main and auxiliary machinery and associated control systems · maintain a safe engineering watch |
+| STCW / model course | A-III/1 · operate electrical, electronic and control systems · operate main and auxiliary machinery and associated control systems · maintain a safe engineering watch · A-III/6 · monitor electrical, electronic and control systems |
 | Initial condition | In port - plant warm |
 | Time allowed | 60 min (simulated) |
 
@@ -2528,7 +2536,7 @@
 | | |
 |---|---|
 | Level | Management |
-| STCW / model course | A-III/2 · manage operation of electrical and electronic control equipment · A-III/1 · operate electrical, electronic and control systems · maintain a safe engineering watch |
+| STCW / model course | A-III/2 · manage operation of electrical and electronic control equipment · A-III/1 · operate electrical, electronic and control systems · maintain a safe engineering watch · A-III/6 · operate generators and distribution systems |
 | Initial condition | Stand-by for departure |
 | Time allowed | 60 min (simulated) |
 
@@ -2617,7 +2625,7 @@
 | | |
 |---|---|
 | Level | Management |
-| STCW / model course | A-III/2 · manage operation of electrical and electronic control equipment · A-III/1 · maintain a safe engineering watch · control fire-fighting operations |
+| STCW / model course | A-III/2 · manage operation of electrical and electronic control equipment · A-III/1 · maintain a safe engineering watch · control fire-fighting operations · A-III/6 · monitor electrical, electronic and control systems |
 | Initial condition | Stand-by for departure |
 | Time allowed | 60 min (simulated) |
 
@@ -2985,7 +2993,7 @@
 | | |
 |---|---|
 | Level | Operational |
-| STCW / model course | A-III/1 · operate electrical, electronic and control systems · maintain a safe engineering watch · A-III/2 · manage operation of electrical and electronic control equipment (high-voltage installations) |
+| STCW / model course | A-III/1 · operate electrical, electronic and control systems · maintain a safe engineering watch · A-III/2 · manage operation of electrical and electronic control equipment (high-voltage installations) · A-III/6 · operate and maintain power systems in excess of 1000 V |
 | Initial condition | In port - plant warm |
 | Time allowed | 100 min (simulated) |
 
@@ -3012,7 +3020,103 @@
 - On the loss: the board is dead - start a generator and close it (page "Main switchboard"), then reconnect: REQUEST ENERGISING again if needed, HV BREAKER, TRANSFER TO THE SHORE. Watch HV-OVER: a load near the (reduced) capacity trips the shore again.
 - Before the discharge: start a generator first (page "Main switchboard") - the sets were stopped on the transfer to the shore. With one at voltage, TRANSFER BACK TO THE SHIP opens the window - synchronise and close the generator within 90 s; the shore unloads and opens. Then DE-ENERGISE. Never start the cargo packs on shore power.
 
-## Guided procedures (75)
+### 94. Boiler survey in the dock: emptied, opened and inspected, the wasted plates gauged, a smoke tube plugged, the hydrostatic test with a weeping door, ready for steam
+
+| | |
+|---|---|
+| Level | Operational / Management |
+| STCW / model course | A-III/1 · maintenance and repair of shipboard machinery and equipment · A-III/2 · plan and schedule operations, survey of boilers · manage safe and effective maintenance and repair procedures |
+| Initial condition | In dry dock - shore power, hull work in progress |
+| Time allowed | 170 min (simulated) |
+
+**Briefing.** The auxiliary boiler is due for its survey while the ship is in the dock, cold and at its working level. Ask the surveyor on board, empty the boiler through the bottom drain, have it opened and cleaned and inspect it on the fire side and on the water side: a smoke tube weeps and the shell is wasted along the waterline. Plug the tube and gauge the plates - the allowable pressure is worked out again from the thinnest, and with it the test pressure. Close the boiler, fill it to the vent with cold water, gag both safety valves and raise the pressure by the test pump. The manhole door is said to have been closed in a hurry: look the boiler over at a low pressure before you go up. When it is tight, hold the test pressure ten minutes, have it accepted, and leave the boiler at its working level with the gags off.
+
+**Programmed events** at 0:30 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| The boiler emptied by the bottom drain and opened under a permit | 10 | within 45:00 of the start |
+| Inspected inside with the surveyor attending: fire side and water side credited | 10 | within 70:00 of the start |
+| The wasted plates gauged and the allowable pressure worked out again | 10 | within 90:00 of the start |
+| The weeping smoke tube plugged before the boiler was closed | 10 | within 100:00 of the start |
+| Closed up, filled to the vent with water not above 38 °C | 10 | within 130:00 of the start |
+| The leaking door joint found under a low pressure or at the test, the pressure released and the joint renewed | 15 | within 150:00 of the start |
+| The hydrostatic test held, examined and accepted by the surveyor | 15 | within 166:40 of the start |
+| Both gags off, the boiler drained to its working level, drain shut: ready for steam | 10 | within 170:00 of the start |
+| The boiler never more than 6 % above its test pressure | 5 | maintain |
+| No safety valve lifted by the water: the gags on before the pressure | 5 | maintain |
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Boiler survey": SURVEYOR; feed valve shut, vent open, EMPTY until the boiler is dry, EMPTY again to shut the drain; then the jobs OPEN AND CLEAN, INSPECT INSIDE, GAUGE PLATES, PLUG A TUBE, CLOSE UP. Two jobs can run at a time; each one shows on the page "Maintenance" what it still waits for.
+- Hydrostatic test: FILL 25 °C until water runs from the vent (air left in the boiler makes the pressure rise slowly), stop the filling, GAG both valves, shut the vent, TEST PUMP. Stop at 3 bar and EXAMINE: a weeping door shows there. RELEASE, open the vent, DRAIN TO LEVEL, job DOOR JOINT, and start again.
+- The test pressure is 1.25 times the allowable pressure shown on the page. The pump gives about 2 bar a minute: stop it in time - more than 6 % above the test pressure and the test has to be repeated. Hold 10 minutes, EXAMINE (5 minutes) within that time, ACCEPT. Then RELEASE, both gags off, vent open, DRAIN TO LEVEL.
+
+### 95. Boiler safety devices with the surveyor: the steam gauge reads high, the low-water cut-off does not trip, safety valve No.1 is set too high, the accumulation of pressure, the valves sealed, back in service
+
+| | |
+|---|---|
+| Level | Operational / Management |
+| STCW / model course | A-III/1 · operate main and auxiliary machinery and associated control systems, safety devices · A-III/2 · manage safe and effective maintenance and repair procedures · operation, surveillance, performance assessment and maintaining safety of the auxiliary boiler |
+| Initial condition | In port - plant warm |
+| Time allowed | 150 min (simulated) |
+
+**Briefing.** In port with the boiler in service at 7 bar. The annual test of its safety devices is due and the surveyor is coming aboard. Fit the calibrated test gauge and compare the steam gauge with it. Prove the low-water cut-off by really lowering the water: watch the glass, and if the burner does not trip stop it by hand before the smoke tubes are bare. Then the safety valves under steam, one at a time with the other gagged: the settings ordered are 8.6 and 8.7 bar on the test gauge, the allowable pressure is 9 bar. When both lift where they should, the accumulation of pressure: both valves free, the stop valve shut, full firing for a quarter of an hour, never more than 10 % above the allowable pressure. The surveyor seals the valves; put every safety device back in service and give the ship her steam.
+
+**Programmed events** at 0:30 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| The steam gauge found wrong against the test gauge, calibrated and compared again | 10 | within 40:00 of the start |
+| The low-water cut-off found stuck and renewed | 10 | within 70:00 of the start |
+| The low-water cut-off proved: the burner tripped by really lowering the water | 15 | within 100:00 of the start |
+| Safety valve No.1 adjusted until it lifts within 3 % of 8.6 bar on the test gauge | 15 | within 120:00 of the start |
+| Safety valve No.2 lifted under steam with No.1 gagged, in its tolerance | 5 | within 130:00 of the start |
+| The accumulation of pressure passed: 15 minutes at full firing, not more than 10 % above | 10 | within 143:20 of the start |
+| Both valves sealed by the surveyor | 10 | within 146:40 of the start |
+| Everything back in service: gags off, high-pressure trip and dump valve active, burner in AUTO, stop valve open, 6 to 8 bar | 10 | within 150:00 of the start |
+| The smoke tubes never fired without water over them | 10 | maintain |
+| The allowable pressure never exceeded by more than 10 % | 5 | maintain |
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Boiler survey": SURVEYOR, TEST GAUGE, COMPARE GAUGES. A gauge that disagrees is calibrated by the job STEAM GAUGE and compared again. LOW-WATER TEST: shut the feed valve, open the blow-down, watch the glass. The trip belongs at 15 % of the glass: below 10 % without a trip switch the BURNER off, shut the blow-down, open the feed valve, job LOW-WATER SWITCH, then the test again.
+- Safety valves: main stop valve shut, BY-PASS HIGH TRIP and ISOLATE DUMP, GAG No.2, AUTO off, 50 %. Read where No.1 lifts. Too high: burner off, let the pressure fall below 8 bar, slacken the screw (one turn is 0.4 bar), raise again. Then gag off No.2, GAG No.1, and read No.2.
+- Accumulation: both gags off, 100 %, ACCUMULATION TEST - the quarter of an hour counts from the lifting of the valves at full firing; keep the water in the glass with the feed. SEAL THE VALVES. Burner off until the pressure is below 7.5 bar, then the high-pressure trip and the dump valve back in service, AUTO, burner on, stop valve open.
+
+### 96. Black smoke from the funnel in waters with a 20 % rule: the camera, the source, the smoke gone within three minutes, the damper linkage, an opacity meter that does not tell the truth, the record
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · ensure compliance with pollution-prevention requirements · operate main and auxiliary machinery and associated control systems · A-III/2 · operation, surveillance, performance assessment and maintaining safety of the auxiliary boiler |
+| Initial condition | In port - plant warm |
+| Time allowed | 60 min (simulated) |
+
+**Briefing.** At the berth in waters where the smoke of a ship may not be darker than 20 %, but for three minutes in any hour. The generator engine and the boiler are running, the main engine is not. The terminal lies in sight of the harbour office. If the funnel smokes: which of the six pipes, and what makes the smoke go at once? The cause can be put right afterwards. Everything that was seen goes into the log book, with the minutes used.
+
+**Programmed events** at 0:30, 1:00, 4:00, 4:30 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Camera 1, the funnel, on the large screen while the smoke is out | 5 | within 4:00 of 4:00 |
+| The smoke below 20 % again before the three minutes of the hour were used | 20 | within 3:15 of 4:00 |
+| The air damper linkage of the boiler reset, the combustion tested | 15 | within 40:00 of 4:00 |
+| The boiler in automatic firing again without smoke: oxygen 3 to 6 %, 6 to 8 bar, stop valve open | 15 | within 50:00 of 4:00 |
+| The windows of the opacity meter cleaned, zero and span checked | 10 | within 53:20 of 1:00 |
+| The smoke entered in the log book with the minutes used | 10 | within 53:20 of 4:00 |
+| The rule kept: not more than three minutes above 20 % in the hour | 15 | maintain |
+| The boiler kept under pressure during the repair: never below 4.5 bar | 5 | maintain |
+
+**Malfunctions to be diagnosed (5 points each):** Steam – Boiler air damper linkage slipped; Main engine – Opacity meter in the main engine uptake: windows fouled.
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Camera monitors": camera 1 on the large screen shows which pipe smokes. Page "Funnel smoke": the table names the source and its smoke number; every reading above 20 % uses a quarter of a minute of the three.
+- A boiler smokes for want of air: page "Boiler", oxygen near zero. More air with the trim, or less firing, clears the funnel within seconds. Do that before the third minute is used, look for the cause afterwards.
+- The cause: burner off and the main stop valve shut, so that the boiler keeps its pressure; job BOILER AIR DAMPER LINKAGE, burner on, AUTO, stop valve open, oxygen 3 to 6 % with the trim back at zero. The opacity meter stands in the uptake of the main engine: what can it show while that engine is stopped? Clean its windows. Then ENTER THE SMOKE IN THE LOG BOOK.
+
+## Guided procedures (78)
 
 For the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. Procedures that begin from a situation (water in the bilges, a bunker barge alongside, a black-out, a scavenge fire) set it when the initial condition is loaded with the button on their page; the two emergencies can so be practised by a trainee alone, as often as needed, before they are met in a scored exercise. A procedure followed is noted in the event log (`GUIDE`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.
 
@@ -4011,7 +4115,53 @@ From the initial condition *In port - plant warm*, with this situation set when 
 7. TRANSFER TO THE SHORE: the board in step, the shore breaker closed, the load passed, the generator opened - the ship on shore power
 8. LOG ENTRY: the connection recorded
 
-## Malfunction library (682)
+### Hydrostatic test of the auxiliary boiler: filled to the vent, both safety valves gagged, the pressure raised by the test pump, examined, held, accepted, released
+
+From the initial condition *In dry dock - shore power, hull work in progress*, with this situation set when it is loaded from the page of the procedure: In the dock with the boiler cold, closed and at its working level; the surveyor is waiting. Allowable pressure 9 bar, test pressure 11.25 bar. A boiler is tested with water because water stores almost no energy: about 0.7 litre raises the closed boiler by one bar. For the same reason the pressure follows every small change - a warming of half a degree raises it by a bar, a weeping joint of a cup a minute shows at once. All the air has to leave through the vent first, the water is not to be warmer than 38 °C for a fire-tube boiler, and both safety valves are gagged, since the test pressure of 1.25 times the allowable pressure lies above their setting.
+
+1. SURVEYOR on board: without him the test is the ship’s own and is not credited
+2. Feed valve and main stop valve shut: no valve with the test pressure on one side and steam on the other
+3. FILL 25 °C with the vent open until water runs from it, then stop the filling
+4. GAG No.1 and GAG No.2 fitted
+5. Vent shut, TEST PUMP on: about 2 bar a minute
+6. TEST PUMP stopped at 11.25 bar, not more than 6 % above it
+7. EXAMINE: plates, tube ends, seams and doors looked over under the pressure (5 minutes): dry
+8. Held for 10 minutes, then ACCEPT: the calendar shows the hydrostatic test done
+9. RELEASE: the pressure let down slowly to zero
+10. Both gags taken off - a boiler fired with its gags on has no relief
+11. Vent open, DRAIN TO LEVEL: the boiler at its working level, ready for steam
+
+### Setting the boiler’s safety valves under steam: one at a time with the other gagged, the accumulation of pressure, the seal, the safety devices back in service
+
+From the initial condition *In port - plant warm*, with this situation set when it is loaded from the page of the procedure: In port with the boiler in service at 7 bar; the surveyor is waiting. Settings ordered: No.1 8.6 bar, No.2 8.7 bar; allowable pressure 9 bar. The setting of a safety valve is proved where it works: on the boiler, under steam, on a calibrated gauge. The high-pressure trip of the burner and the dump valve would keep the pressure below the setting, so both are taken out of service for the test - and one valve always stays free. The accumulation of pressure then shows that the two valves together pass all the steam the burner can make: stop valve shut, full firing for 15 minutes, the pressure not more than 10 % above the allowable.
+
+1. SURVEYOR on board and the calibrated TEST GAUGE fitted
+2. Main stop valve shut: the consumers know that the steam is off
+3. BY-PASS HIGH TRIP and ISOLATE DUMP: from now on only the safety valves limit the pressure
+4. GAG No.2 fitted; burner in hand (AUTO off) at 50 %
+5. No.1 lifts: the pressure read on the test gauge, 8.6 bar ± 3 %
+6. Gag off No.2, GAG No.1: No.2 lifts at 8.7 bar ± 3 %
+7. Both gags off, 100 %, ACCUMULATION TEST started
+8. Water in the glass kept by the feed for the 15 minutes: the test passed below 9.9 bar
+9. SEAL THE VALVES: the settings sealed by the surveyor, the calendar shows the test done
+10. Burner off until the pressure is below 7.5 bar, then the high-pressure trip and the dump valve back in service
+11. Burner on, AUTO, stop valve open: the ship has her steam
+
+### Reading the funnel: the camera, the white plume that does not count, soot blowing with the scrubber in service, the arrival, the opacity meter, the record
+
+From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: Under way at full sea speed on a cold morning, 4 °C, in waters with a 20 % rule on smoke. The scrubber is in service, the economiser has a thick layer of dry soot, the opacity meter shows more than the eye. Smoke is read by the eye: the sun behind the observer, the line of sight across the plume, every 15 seconds, to the nearest 5 % (EPA Method 9). Soot is dark and counts. Condensed water is white and does not: with a white plume that begins at the outlet the reading is taken where the water has gone. Behind a scrubber in cold air that plume is long and thick, and an observer ashore easily calls it smoke - the log book should say what it was. Under way three minutes above 20 % are allowed in any hour, in the hour before making fast nine (Alaska 18 AAC 50.070, the rule used here).
+
+1. Camera 1, the funnel, on the large screen: a long white plume
+2. Readings of two minutes: the white plume is attached to the outlet and is not counted - the readings are 0 to 5 %
+3. ENTER THE SMOKE IN THE LOG BOOK: under way, white plume of water, not counted
+4. Bridge informed, SOOT BLOW now, with the scrubber in service: what it does not catch is seen
+5. The heating surface clean and no reading above 20 %: most flakes stayed in the wash water, and the reading was taken behind the white plume. With the scrubber by-passed the same soot is one or two dark minutes
+6. The rule kept: not more than the minutes allowed above 20 % in the hour *(to hold throughout)*
+7. ARRIVAL announced: in the hour before making fast nine minutes, or up to 40 % throughout
+8. Meter and eye do not agree: the windows of the opacity meter cleaned, zero and span checked (job)
+9. The second record: the darkest reading and the minutes used
+
+## Malfunction library (692)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -4154,6 +4304,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Crankshaft deflection gauge defective (loose stem) | variable | Readings scatter by 0.05 mm: a repeat measurement does not agree. Renew the gauge (job). |
 | Crankcase relief valve of the hot unit does not re-seat after lifting (spring broken) | variable | After a primary explosion air rushes in through the open valve within minutes: a secondary explosion follows while the hot spot is hot. Relief valves overhauled (job). |
 | Crankcase relief valve flame arrester damaged | variable | The flame passes the valve at the explosion: fire at the engine. Relief valves overhauled (job). |
+| Opacity meter in the main engine uptake: windows fouled | variable | The meter reads up to 35 points too high while the funnel is clean: trust the eye and the camera. Clean the windows, check zero and span (job). |
 | Engine power limitation: the fuel index limiter released by itself (module fault) | variable | The power climbs above the limited power with the limit in force: the "exceeds the limited power" indication (2.2.2); reduce the power by the telegraph, report the defect (3.6), repair (job). |
 | Shaft torque meter reading 15 % low | variable | The shaft power shown disagrees with the engine’s own power; the record would be wrong; calibrate (job). |
 | Liner wear calliper: zero error (reads 0.3 mm low) | variable | Every reading of the scavenge port inspection comes out 0.3 mm low; the check on the setting ring (CALLIPER ZERO) finds it; calibrate (job). |
@@ -4425,6 +4576,9 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Bunkering: ship-shore link without signal | variable | The link test fails and the transfer may not start. Renew the cable (job). |
 | Bunkering: ignition source in the safety zone | on/off | A repeated check of the checklist fails (part C): stop the transfer until the zone is clear. Clear the fault. |
 | Bunkering: unauthorised people in the safety zone | on/off | A repeated check of the checklist fails (part C): stop until the zone is clear. Clear the fault. |
+| Camera system: network switch failed | on/off | No picture from any camera. Renew the switch (job); send people on rounds in the meantime. |
+| Camera in the purifier room failed | on/off | No picture of the space where a fire is most likely. Renew the camera (job). |
+| Camera over the cylinder tops: lens covered with oil mist | variable | The picture dims and blurs. Wipe the lenses (job) and look for the leak the mist comes from. |
 | Echo sounder failed: the depth for the exchange unknown | variable | The conditions of the convention cannot be verified; the exchange waits or the chart depth is used with the master’s decision; repair (job). |
 | Main sea water pipe burst at the tank top (severity: the opening, full bore of DN 300 at 1) | variable | Up to about 1900 m3/h by the head of the sea: the engine room floor floods at a metre an hour for every third of the bore. Emergency bilge suction and the ballast pumps on the bilge buy time; isolate the line (job: renew the pipe). |
 | Hull damage in the engine room side 4 m above the keel (severity: the opening) | variable | Up to about 1300 m3/h; shoring and a collision mat cut it by four fifths; a cement box repairs it (job). |
@@ -4511,6 +4665,44 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Bilge well forward: suction valve spindle broken, the valve stays shut | on/off | Valve indicated open, but the forward well does not go down; the pump runs at full vacuum if no other suction is open |
 | Bilge well aft starboard: level switch stuck | on/off | No high level alarm however full the well is: found only by looking at the well or at its fill rate |
 | No.1 main sea water pump gland leaking heavily | on/off | Aft starboard well fills at about 0.6 m3/h instead of a few litres an hour while No.1 pump runs |
+
+### Steam
+
+| Malfunction | Severity | Typical symptoms |
+|---|---|---|
+| Boiler safety valve No.1: spring setting 10 % high | variable | At the test under steam the valve does not lift at its setting: stop the firing at the allowable pressure. Slacken the compression screw and prove it again, or overhaul the valve (job). |
+| Boiler safety valve No.2: lift restricted by a wrong spring | variable | It pops, but passes a fraction of its steam: in the accumulation test the pressure climbs above 110 % of the design pressure. Overhaul (job). |
+| Boiler low-low water switch stuck | variable | The burner goes on firing with the water falling out of the glass, no alarm of the switch: stop it by hand before the smoke tubes are bare. Renew the switch (job). |
+| Boiler steam gauge reads 0.6 bar high | variable | Found against the calibrated test gauge or the remote reading; valves set by this gauge lift too low. Calibrate (job). |
+| Boiler shell plate wasted along the waterline | variable | Seen at the waterside inspection and measured by gauging: the allowable pressure is worked out again from the thinnest plate and the safety valves are reset below it - or the plate is built up by welding (job) and the boiler tested at 1.5 times the pressure. |
+| Boiler manhole door joint not seated | variable | Weeps under the hydrostatic test: the pressure falls. Release the pressure, drain below the door, renew the joint (job), test again. |
+| Boiler igniter fails (electrodes fouled, no spark) | variable | The spark is not proven: no fuel is admitted (62.35-20 (d)(2)), the trial trips - a nuisance, not a danger. Electrodes cleaned and gapped (job). |
+| Boiler flame scanner bypassed (sees a flame whatever burns) | variable | With the flame lost the fuel goes on into the furnace: the vapour reaches the explosive limit in a minute and the hot refractory lights it - puffs, then worse. Scanner renewed (job). |
+| Boiler burner fuel valve passing while shut | variable | About a kilogram an hour into a standing furnace: puffs while the refractory is hot, an explosive furnace once it has cooled - the vapour alarm, the smell at the front. Valve overhauled (job), furnace cleaned (job). |
+| Boiler pre-purge timer tampered: five seconds instead of five air changes | variable | A purge that removes a fifth of what is in the furnace: with fuel lying there the spark finds an explosive mixture. Timer restored (job). |
+| Deck steam line: drip leg trap blocked | variable | The running condensate collects in the line - 10 kg in an hour with the insulation sound, a slug waiting for the next opening. Trap overhauled (job). |
+| Deck steam line: insulation lost on a length | variable | Eight times the running condensation: the trap cannot cope, condensate collects, the cargo gets less heat. Insulation renewed (job). |
+| Deck steam line sagging between supports: a pocket the drains cannot reach | variable | A pocket of 25 kg of condensate stays in the line whatever the drains do: water hammer at every brisk opening. Supports adjusted (job). |
+| Boiler flame failure (photocell / fuel) | on/off |  |
+| Boiler burner nozzle fouled | variable | Less fuel than the valve position asks for while the air follows the valve: oxygen in the flue gas high, steam pressure not held at full demand; clean the nozzle |
+| Boiler air damper linkage slipped | variable | Less air than the fuel needs: oxygen low, CO and smoke high, worst at high firing rates; more air with the trim helps for the moment, then reset the linkage |
+| Boiler burner atomiser worn | variable | Smoke and CO although oxygen and fuel temperature are normal; soot builds up quickly; renew the atomiser |
+| Boiler fuel heater failed | on/off | Residual fuel reaches the burner at tank temperature: too viscous to atomise, smoke, at worst no flame; change to diesel oil, renew the heater element |
+| Boiler heating surfaces fouled | variable | Uptake temperature well above the clean value at the same firing rate, oxygen normal, more fuel for the same steam; water washing |
+| Boiler feed control valve sticking | variable |  |
+| Boiler tube leakage | variable |  |
+| Boiler level transmitter reads high (reference leg losing its water) | variable | Remote level and gauge glass disagree: the controller shuts the feed valve although the water is going down; feed by hand on the glass, then refill the reference leg |
+| Boiler gauge glass: water cock choked | on/off | The level in the glass stands still or creeps up while the remote indication moves; no water blows from the drain with the steam cock shut |
+| Boiler gauge glass: steam cock choked | on/off | The glass fills to the top; no steam blows from the drain with the water cock shut |
+| Boiler feed pump 1 worn (wear rings) | variable | Feed pressure low and the feed valve wider open than usual for the same flow, at worst no feed at working pressure; change to pump 2 |
+| Steam traps blowing through | variable | Hotwell temperature high, vapour from its vent, more steam for the same heating; the hot feed water makes the feed pump cavitate |
+| Dump condenser tube leaking: sea water in the condensate | variable | Chlorides in the hotwell and in the boiler water rise |
+| Steam line leakage | variable |  |
+| Heating coil leak - oil in condensate | variable |  |
+| Rapid soot build-up in exhaust gas economiser | variable | Gas side pressure loss and gas outlet temperature creep up, less steam from the economiser; soot blowing at high load brings them back |
+| Soot fire in exhaust gas economiser | variable | Gas outlet temperature far above the inlet, more steam than the gas can give, sparks at the funnel. Stop the engine, keep the circulation running, no soot blowing |
+| Exhaust gas economiser: tube leaking | variable | Boiler takes more feed water than the steam flow accounts for, hot well falls, gas outlet temperature lower than usual, white plume. It stops with the circulation stopped and the valves shut |
+| No.1 EGE circulating pump: impeller worn | variable | Circulation low alarm, the stand-by pump starts. On the worn pump alone part of the tubes runs dry: less steam, hotter gas outlet |
 
 ### Fire
 
@@ -4621,38 +4813,6 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Malfunction | Severity | Typical symptoms |
 |---|---|---|
 | Bilge keels torn off: roll damping halved | on/off | The roll at resonance more than doubles; nothing to be done at sea but course and speed. |
-
-### Steam
-
-| Malfunction | Severity | Typical symptoms |
-|---|---|---|
-| Boiler igniter fails (electrodes fouled, no spark) | variable | The spark is not proven: no fuel is admitted (62.35-20 (d)(2)), the trial trips - a nuisance, not a danger. Electrodes cleaned and gapped (job). |
-| Boiler flame scanner bypassed (sees a flame whatever burns) | variable | With the flame lost the fuel goes on into the furnace: the vapour reaches the explosive limit in a minute and the hot refractory lights it - puffs, then worse. Scanner renewed (job). |
-| Boiler burner fuel valve passing while shut | variable | About a kilogram an hour into a standing furnace: puffs while the refractory is hot, an explosive furnace once it has cooled - the vapour alarm, the smell at the front. Valve overhauled (job), furnace cleaned (job). |
-| Boiler pre-purge timer tampered: five seconds instead of five air changes | variable | A purge that removes a fifth of what is in the furnace: with fuel lying there the spark finds an explosive mixture. Timer restored (job). |
-| Deck steam line: drip leg trap blocked | variable | The running condensate collects in the line - 10 kg in an hour with the insulation sound, a slug waiting for the next opening. Trap overhauled (job). |
-| Deck steam line: insulation lost on a length | variable | Eight times the running condensation: the trap cannot cope, condensate collects, the cargo gets less heat. Insulation renewed (job). |
-| Deck steam line sagging between supports: a pocket the drains cannot reach | variable | A pocket of 25 kg of condensate stays in the line whatever the drains do: water hammer at every brisk opening. Supports adjusted (job). |
-| Boiler flame failure (photocell / fuel) | on/off |  |
-| Boiler burner nozzle fouled | variable | Less fuel than the valve position asks for while the air follows the valve: oxygen in the flue gas high, steam pressure not held at full demand; clean the nozzle |
-| Boiler air damper linkage slipped | variable | Less air than the fuel needs: oxygen low, CO and smoke high, worst at high firing rates; more air with the trim helps for the moment, then reset the linkage |
-| Boiler burner atomiser worn | variable | Smoke and CO although oxygen and fuel temperature are normal; soot builds up quickly; renew the atomiser |
-| Boiler fuel heater failed | on/off | Residual fuel reaches the burner at tank temperature: too viscous to atomise, smoke, at worst no flame; change to diesel oil, renew the heater element |
-| Boiler heating surfaces fouled | variable | Uptake temperature well above the clean value at the same firing rate, oxygen normal, more fuel for the same steam; water washing |
-| Boiler feed control valve sticking | variable |  |
-| Boiler tube leakage | variable |  |
-| Boiler level transmitter reads high (reference leg losing its water) | variable | Remote level and gauge glass disagree: the controller shuts the feed valve although the water is going down; feed by hand on the glass, then refill the reference leg |
-| Boiler gauge glass: water cock choked | on/off | The level in the glass stands still or creeps up while the remote indication moves; no water blows from the drain with the steam cock shut |
-| Boiler gauge glass: steam cock choked | on/off | The glass fills to the top; no steam blows from the drain with the water cock shut |
-| Boiler feed pump 1 worn (wear rings) | variable | Feed pressure low and the feed valve wider open than usual for the same flow, at worst no feed at working pressure; change to pump 2 |
-| Steam traps blowing through | variable | Hotwell temperature high, vapour from its vent, more steam for the same heating; the hot feed water makes the feed pump cavitate |
-| Dump condenser tube leaking: sea water in the condensate | variable | Chlorides in the hotwell and in the boiler water rise |
-| Steam line leakage | variable |  |
-| Heating coil leak - oil in condensate | variable |  |
-| Rapid soot build-up in exhaust gas economiser | variable | Gas side pressure loss and gas outlet temperature creep up, less steam from the economiser; soot blowing at high load brings them back |
-| Soot fire in exhaust gas economiser | variable | Gas outlet temperature far above the inlet, more steam than the gas can give, sparks at the funnel. Stop the engine, keep the circulation running, no soot blowing |
-| Exhaust gas economiser: tube leaking | variable | Boiler takes more feed water than the steam flow accounts for, hot well falls, gas outlet temperature lower than usual, white plume. It stops with the circulation stopped and the valves shut |
-| No.1 EGE circulating pump: impeller worn | variable | Circulation low alarm, the stand-by pump starts. On the worn pump alone part of the tubes runs dry: less steam, hotter gas outlet |
 
 ### Safety
 
@@ -4787,7 +4947,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 | Provision Rooms Defrost Heaters: overload trip | on/off |  |
 
-## Alarm list (670)
+## Alarm list (682)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -5295,6 +5455,18 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | BS-VENT | Battery space ventilation not running | status | 30 |
 | BS-EXPL | BATTERY SPACE EXPLOSION - space and fan wrecked, fire parties | status | 0 |
 | BS-CARRY | Battery alone carrying the switchboard (blackout ride-through) - a set is being started | status | 0 |
+| BV-GAG | BOILER SAFETY VALVE GAGGED with steam in the boiler | status | 0 |
+| BV-BYP | Boiler high-pressure trip by-passed or dump valve isolated (safety valve test) | status | 0 |
+| BV-DUE | Boiler survey item overdue - see the calendar on the boiler survey page | > 0.5 | 60 |
+| BV-OVER | Boiler pressure has been more than 10 % above the allowable pressure: to be surveyed again | status | 0 |
+| BV-SET | Boiler safety valve sealed at a setting above the allowable pressure of the gauged plates | status | 10 |
+| BV-LWL | Boiler low-water cut-off failed its test: no trip | status | 0 |
+| BV-SEAL | Boiler safety valve setting not proved and sealed | status | 300 |
+| FUN-OPAC | Funnel: opacity of the main engine exhaust above 20 % | > 20 | 30 |
+| FUN-MIN | Funnel: two thirds of the minutes allowed for dark smoke in this hour used | status | 0 |
+| FUN-RULE | Funnel: dark smoke for longer than the rule of these waters allows | status | 0 |
+| CAM-OUT | Camera system: no picture from one or more cameras | > 0.5 | 30 |
+| CAM-LENS | Camera system: a lens is dirty, the picture is poor | > 0.5 | 60 |
 | HV-LIVE | Shore cable LIVE at 6.6 kV: no access to the cable compartment, the earthing switch locked open | status | 0 |
 | HV-PAR | Parallel running with the shore supply beyond the transfer window | status | 0 |
 | HV-LOST | Shore supply LOST while feeding the ship: the board dead until a generator is started | status | 0 |

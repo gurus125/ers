@@ -605,6 +605,99 @@ motors, the crankcase doors, the generator flat and the switchboard, the opening
 coefficient, the capacities of the emergency bilge suction (250 m³/h), the ballast pumps (450 m³/h
 each) and the emergency fire pump (60 m³/h), the metacentric heights, the shoring and isolation times.
 
+### Training programmes and records (1.85.0)
+
+Published, paraphrased: the STCW Code in the text of the Manila amendments (resolution 2 of the 2010 conference,
+STCW/CONF.2/34).
+
+- *Section A-I/6*: qualification of instructors and assessors; an assessor who uses a simulator needs experience with it.
+- *Section A-I/8*: evidence that training, assessment and records are monitored under a quality standard.
+- *Section A-I/12*: objectives within an overall programme (6); briefing and time to plan (7.1), time to get to know the simulator
+  (7.2), guidance (7.3), monitoring (7.4), debriefing (7.5), assessment by the trainees themselves (7.6), exercises that have been
+  tested (7.7); explicit criteria, a clear task and careful use of automatic grading in an assessment (8); the qualification
+  of the people (9).
+- *Tables A-III/1, A-III/2, A-III/4 and A-III/6*: the competences, and in column 3 the methods of demonstrating them. The document
+  `training-programmes.md` says for each competence whether approved simulator training is among them.
+- *Table A-III/1, engine-room resource management*: the five principles used on the sheet of the assessor.
+- *46 CFR 10.411* (United States): what an administration asks of simulator training in a course. *Directive 2008/106/EC,
+  article 13* (European Union): use of simulators.
+
+Not reproduced: the IMO model courses, among them 2.07 (engine-room simulator); the exercises name them as orientation only.
+
+The simulator's own: the ten programmes, their hours and order; the minutes of an exercise in the classroom (its simulated
+time shortened where a trainee only waits), of briefing, planning and debriefing; the short titles of the competences; which
+exercise works on which competence, from the STCW reference of the exercise; the questions for the debriefing; the five steps of the
+observations; the pass mark of 70 %.
+
+### Funnel smoke and cameras (1.84.0)
+
+Published, paraphrased.
+
+- *Soot from the smoke number.* Equivalent black carbon in mg/m³ = 1/0.405 × 4.95 × FSN × e^(0.38 FSN),
+  from an engine maker's presentations at the workshops of the International Council on Clean
+  Transportation on marine black carbon (P. Lauer, MAN Diesel & Turbo, 2016 and 2017; copyright, cited only).
+- *Extinction of light by soot.* 8.7 ± 1.1 m²/g for the smoke of flames at 633 nm (Mulholland and Croarkin,
+  as quoted in Fire Technology, doi:10.1007/s10694-023-01470-z).
+- *Reading.* United States EPA, Method 9 (40 CFR part 60, appendix A-4, public domain): the sun in the sector of
+  140° behind the observer, the line of sight across the plume, a reading every 15 seconds to the nearest 5 %,
+  an attached white plume read beyond the visible water and a detached one at the outlet, the average of 24
+  readings, observers certified every six months.
+- *Rule used as an example.* State of Alaska, 18 AAC 50.070: within three miles of the coast the exhaust of a ship,
+  condensed water apart, may not reduce visibility by more than 20 %, except for three minutes in any hour; at berth
+  or at anchor three more minutes during initial startup; in the hour after casting off and in the hour before making
+  fast up to 40 % for the whole hour, or more for not over nine minutes. Other coasts have other rules or none.
+- *Rise of the plume.* United States EPA, User's Guide for the Industrial Source Complex (ISC3) Dispersion Models,
+  vol. II, section 1.1.4 (public domain): the equations of Briggs for buoyancy and momentum, stack-tip downwash.
+- *Wind and sea.* Significant wave height of a fully developed sea 0.21 U²/g (Pierson and Moskowitz, in
+  R. H. Stewart, *Introduction to Physical Oceanography*, 16.4).
+- *Sight in smoke.* 3/K for things that reflect light, 8/K for things that give light (Jin).
+- *Height of flames.* L = 0.235 Q^(2/5) − 1.02 D, Q in kW (Heskestad); 1 MW on one metre gives 2.7 m.
+- *Audible signals.* IMO Code on Alerts and Indicators, 2009, resolution A.1021(26): the general emergency alarm as
+  seven short blasts and a long one; fire bell, siren of the extinguishing gas (distinct from all others) and release of
+  a local application system continuous; machinery alarm, engineers' alarm, personnel alarm and telegraph as pulses or
+  changing tones of 0.5 to 2 Hz; pitches between 200 and 2 500 Hz, bells apart; lights that name the signals where
+  several sound together; signals generated electronically are acceptable. On board the level of a required signal
+  cannot be adjusted; the bell button of the simulator that silences a station is for the classroom.
+
+The simulator's own: which of the waves the code offers belongs to which signal, their pitches and loudness, the sound of
+the circuit breakers; the smoke numbers of the engines, the boiler and the incinerator from their air and their
+faults; diameters of the outlets (1.05, 0.36, 0.45, 0.32 m); size, mass and extinction of the flakes; the droplets
+carried over by the scrubber and the shares it washes out (soot 30 %, flakes 90 %); the limit chosen by the
+instructor; positions, battery and dirt of the cameras; 1.5 MW per square metre of burning oil; the extinction of
+the smoke at each height of the engine room. Results: opacity at the main engine's outlet at 200 °C for smoke numbers
+0.1, 0.3, 0.6, 1, 1.75 and 3 is 0.7, 2.3, 5.2, 9.8, 21 and 48 %; the boiler with a slipped damper linkage 50 to 55 %,
+clear within a minute when it is given more air; the white plume behind the scrubber at 4 °C and 90 % humidity 53 m
+long and not counted; soot blowing with the scrubber by-passed one to one and a half minutes above 20 %.
+
+### Boiler survey and safety devices (1.83.0)
+
+Published, paraphrased. United States Code of Federal Regulations (public domain), 46 CFR part 61,
+subpart 61.05 *Tests and inspections of boilers*: 61.05-5 – the boiler is opened by its manhole and
+handhole doors and washout plugs, the furnace cooled and cleaned; for the hydrostatic test the water is
+between 70 and 160 °F in a water-tube boiler and not above 100 °F in a fire-tube boiler, the safety
+valves are gagged. 61.05-10 with table 61.05-10 – for a fire-tube boiler below 150 psi on a ship other
+than a passenger ship: hydrostatic test 5 years, fireside, waterside and steam gauge 2.5 years, safety
+valves 1 year, valves 5 years, studs, bolts and mountings 10 years; the 2.5-year items twice in five years
+and never more than three years apart; the test at 1.25 times the allowable pressure, at 1.5 times for
+boilers that cannot be entered, after extensive repairs or when the strength is in doubt; the plates
+gauged near the waterline, at the bottom and where the inspector directs, by a method accurate to 5 %; the
+allowable pressure worked out on the thinnest part and never increased. 61.05-15 – mountings, valves,
+studs and gauge examined; 61.05-20 – safety valves; 52.01-120 – valves set at or below the pressure of the
+certificate, the final setting under steam to the satisfaction of the inspector and sealed, the gags
+carried on board. Lloyd's Register, *Rules and Regulations for the Classification of Ships*, Pt 5 Ch 10
+sections 15 and 16 (copyright, cited only): two safety valves, locked or sealed, with easing gear and a
+free drain; set under steam not above the design pressure, lifting at up to 103 % accepted; the
+accumulation of pressure with the stop valves shut and full firing for 15 minutes (7 minutes for a
+water-tube boiler), feed only to hold the level, at most 10 % above the design pressure; two independent
+means of showing the level, one of them a gauge glass; two independent low-water detectors, each with
+alarm and burner cut-off.
+
+The simulator's own: a boiler of 5.4 m³ and 2.4 m diameter with 13.4 mm plates and 9 bar; valves set at
+8.6 and 8.7 bar that pass 0.45 kg/s each (the burner at full load raises 0.73 kg/s), 4 % blow-down, 0.4 bar
+per turn of the screw; the flows, times, thickness readings and faults. Results: 0.72 litre of water per
+bar, about 2 bar per kelvin of the water in a closed full boiler; accumulation at most 8.8 bar with sound
+valves, 9.9 bar (failed) with a wrong spring in one; a plate wasted to 10.9 mm allows 8.4 bar.
+
 ### High-voltage shore connection (1.82.0)
 
 Published, paraphrased (public domain): US Environmental Protection Agency, Shore Power Technology

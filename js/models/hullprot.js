@@ -57,11 +57,11 @@ export function initHullProt(s) {
     on: 1, divers: 0, fc: 0.05, area: HP.area0, jb: 0, demand: 0, rho: HP.rho0, prop: 1, eProp: HP.eSet, alongside: 0,
     z: HP.zones.map(() => ({ on: 1, auto: 1, iSet: 100, ctl: 0, i: 0, v: 0, e: HP.eSet, eRef: [HP.eSet, HP.eSet], refOk: [1, 1], anodes: [1, 1], iA: [0, 0], int: 0, demand: 0, lim: 0, trOk: 1 })),
     log: [],
-    mgps: { on: 1, auto: 1, set: HP.mgps.ppb, chest: HP.mgps.chests.map(() => ({ iCu: 0, iAl: 0, cu: HP.mgps.cuMass, al: HP.mgps.alMass, ppb: 0, flow: 0, inUse: 0, grow: 0 })) },
+    mgps: { on: 1, auto: 1, iSet: 1, set: HP.mgps.ppb, chest: HP.mgps.chests.map(() => ({ iCu: 0, iAl: 0, cu: HP.mgps.cuMass, al: HP.mgps.alMass, ppb: 0, flow: 0, inUse: 0, grow: 0 })) },
   };
   if (!Number.isFinite(s.env.salinity)) s.env.salinity = HP.salinity;
 }
-export function upgradeHullProt(s) { if (!s.hp) initHullProt(s); if (!Number.isFinite(s.env.salinity)) s.env.salinity = HP.salinity; for (const c of s.hp.mgps.chest) if (!Number.isFinite(c.grow)) c.grow = 0; }
+export function upgradeHullProt(s) { if (!s.hp) initHullProt(s); if (!Number.isFinite(s.env.salinity)) s.env.salinity = HP.salinity; for (const c of s.hp.mgps.chest) if (!Number.isFinite(c.grow)) c.grow = 0; if (!Number.isFinite(s.hp.mgps.iSet)) s.hp.mgps.iSet = 1; }
 
 /** Resistivity of the water [ohm m] from salinity [ppt] and temperature [C] (sea water about 0.25 at 35 ppt, 20 C). */
 export const waterRho = (sal, t) => HP.rho0 * (HP.salinity / Math.max(sal, 0.5)) * clamp(1 - 0.02 * (t - 20), 0.6, 1.8);
@@ -119,7 +119,7 @@ export function stepHullProt(s, dt, log) {
     c.inUse = open > 0.01 && sw.flow > 20 ? 1 : 0; c.flow = c.inUse ? sw.flow * share : 0;
     const anodeOk = c.cu > 0 && !f['mgps_anode' + (k + 1)];
     let iCu = 0;
-    if (panelOk && c.inUse && anodeOk) iCu = m.auto ? clamp((m.set * c.flow * 1000) / (HP.mgps.cuRate * 1e6), 0, HP.mgps.iMax) : clamp(m.iSet || 1, 0, HP.mgps.iMax);
+    if (panelOk && c.inUse && anodeOk) iCu = m.auto ? clamp((m.set * c.flow * 1000) / (HP.mgps.cuRate * 1e6), 0, HP.mgps.iMax) : clamp(m.iSet, 0, HP.mgps.iMax);
     c.iCu = lag(c.iCu, iCu, 3, dt); c.iAl = c.al > 0 && panelOk && c.inUse ? c.iCu * HP.mgps.alShare : 0;
     c.cu = Math.max(0, c.cu - (c.iCu * HP.mgps.cuRate * dt) / 3600); c.al = Math.max(0, c.al - (c.iAl * HP.mgps.alRate * dt) / 3600);
     c.ppb = c.flow > 1 ? ((c.iCu * HP.mgps.cuRate) / (c.flow * 1000)) * 1e6 : 0;

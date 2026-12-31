@@ -83,6 +83,7 @@ console.log('Marine growth prevention');
   T('set point 3 ppb: the current follows', Math.abs(c.ppb - 3) < 0.15, `${f2(c.ppb)} ppb, ${f2(c.iCu)} A`);
   sim.set('hp.mgps.auto', 0, null); sim.set('hp.mgps.iSet', 0.5, null); sim.run(120);
   T('manual 0.5 A: the dose falls with it', Math.abs(c.iCu - 0.5) < 0.02 && c.ppb < 1.5, `${f2(c.ppb)} ppb`);
+  sim.set('hp.mgps.iSet', 0, null); sim.run(60); T('manual current turned down to nothing: no dosing', c.iCu < 0.02 && c.ppb < 0.1, `${f2(c.iCu)} A`);
   sim.set('hp.mgps.auto', 1, null); sim.set('hp.mgps.set', 2, null); sim.set('env.tSea', 30, null); const fl0 = s.f.sw_str_low || 0; sim.run(7200);
   T('warm water with the dose: no growth in the strainer', (s.f.sw_str_low || 0) - fl0 < 1e-4);
   sim.fault('mgps_anode2', 1); const tA = until(sim, (q) => al(q, 'MGPS-LOW'), 600, 5); sim.run(3600 * 4);

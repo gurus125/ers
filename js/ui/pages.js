@@ -45,6 +45,8 @@ import { bess } from './pages/bess.js';
 import { vibration } from './pages/vibration.js';
 import { fuelq } from './pages/fuelq.js';
 import { egcwash } from './pages/egcwash.js';
+import { funnel } from './pages/funnel.js';
+import { cctv } from './pages/cctv.js';
 import { odme } from './pages/odme.js';
 import { strength } from './pages/strength.js';
 import { cow } from './pages/cow.js';
@@ -61,6 +63,7 @@ import { compressor } from './pages/compressor.js';
 import { fwg } from './pages/fwg.js';
 import { boiler } from './pages/boiler.js';
 import { feedwater } from './pages/feedwater.js';
+import { boilersurvey } from './pages/boilersurvey.js';
 import { losys } from './pages/losys.js';
 import { jwsys } from './pages/jwsys.js';
 import { fosys } from './pages/fosys.js';
@@ -81,6 +84,7 @@ import { maintenance } from './pages/maint.js';
 import { lab } from './pages/lab.js';
 import { orb } from './pages/orb.js';
 import { guide } from './pages/guide.js';
+import { training } from './pages/training.js';
 
 const P = (id, group, name, build, al = []) => ({ id, group, name, build, alarms: al });
 
@@ -88,6 +92,7 @@ export const PAGES = [
   P('session', 'Training', 'Session & exercises', session),
   P('guide', 'Training', 'Guided procedures', guide),
   P('assess', 'Training', 'Assessment', assess),
+  P('training', 'Training', 'Programmes & records', training),
   { ...P('instructor', 'Training', 'Instructor station', instructor), instr: true },
   P('class', 'Training', 'Classroom network', classroom),
   { ...P('editor', 'Training', 'Exercise editor', editor), instr: true },
@@ -112,6 +117,7 @@ export const PAGES = [
   P('flooding', 'Safety', 'Engine room flooding and damage control', flooding, ['AUX']),
   P('steamline', 'Steam', 'Deck steam line: warming through, water hammer', steamline, ['AUX']),
   P('burner', 'Steam', 'Burner management: purge, ignition, the furnace', burner, ['AUX']),
+  P('blrsurvey', 'Steam', 'Boiler survey: hydrostatic test, safety valves, calendar', boilersurvey, ['STEAM']),
   P('voyage', 'Propulsion', 'Voyage & energy efficiency', voyage),
   P('msb', 'Electrical', 'Main switchboard', msb, ['ELEC']),
   P('esb', 'Electrical', 'Emergency & distribution', esb),
@@ -163,6 +169,7 @@ export const PAGES = [
   P('chyd', 'Systems', 'Cargo hydraulic power & cargo heating', cargohyd, ['AUX']),
   P('emis', 'Systems', 'Exhaust gas cleaning', emission),
   P('egcwash', 'Systems', 'Scrubber wash water: criteria, recorder, residue', egcwash, ['AUX']),
+  P('funnel', 'Systems', 'Funnel smoke: plume, sources, readings, the rule', funnel, ['AUX']),
   P('odme', 'Systems', 'Slop tank decanting & the oil discharge monitor', odme, ['AUX']),
   P('strength', 'Systems', 'Loading computer & ballast water exchange', strength, ['AUX']),
   P('cow', 'Systems', 'Crude oil washing: machines, stripping, inert gas condition', cow, ['AUX']),
@@ -182,6 +189,7 @@ export const PAGES = [
   P('domestic', 'Systems', 'Domestic fresh water', domestic, ['DW']),
   P('provision', 'Systems', 'Provision refrigeration', provision, ['REF']),
   P('alarms', 'Monitoring', 'Alarm list', alarms),
+  P('cctv', 'Monitoring', 'Camera monitors: funnel, engine room, deck', cctv),
   P('trends', 'Monitoring', 'Trends', trends),
   P('log', 'Monitoring', 'Event log', eventLog),
   P('logbook', 'Monitoring', 'Engine log book', logbook),

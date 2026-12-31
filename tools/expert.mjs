@@ -24,6 +24,8 @@ import { fireDetAction } from '../js/models/firedet.js';
 import { cylCondAction } from '../js/models/cylcond.js';
 import { eplAction } from '../js/models/epl.js';
 import { hvscAction } from '../js/models/hvsc.js';
+import { boilerSurveyAction, hydroTarget } from '../js/models/boilersurvey.js';
+import { plumeAction } from '../js/models/plume.js';
 import { lngBunkerAction, loadingLimit, loadingLimitAt, LB } from '../js/models/lngbunker.js';
 import { readFileSync } from 'node:fs';
 import { Sim } from '../js/core/sim.js';
@@ -630,7 +632,8 @@ const PLAYS = {
   lngbunker({ sim, at, wait, report }) {
     const s = sim.s, go = (op, arg, label) => { const why = lngBunkerAction(s, op, arg); if (why) report('refused: ' + why); else sim.log('ACTION ' + label, 'action'); };
     at(90); for (const id of ['a1', 'a2', 'a3', 'a5', 'a7']) go('attest', id, 'Checklist item attested'); go('radiotest', null, 'Radio tested'); go('zone', null, 'Safety zone set');
-    go('agree', { k: 'limit', v: Math.floor(Math.min(loadingLimit(s), loadingLimitAt(LB.truck.tL)) - 2) }, 'Filling limit agreed');   // the tanker's LNG is colder: its loading limit governs go('agree', { k: 'volume', v: 40 }, 'Volume agreed'); go('agree', { k: 'rate', v: 40 }, 'Rate agreed'); go('agree', { k: 'pMax', v: 5.5 }, 'Maximum pressure agreed');
+    go('agree', { k: 'limit', v: Math.floor(Math.min(loadingLimit(s), loadingLimitAt(LB.truck.tL)) - 2) }, 'Filling limit agreed');   // the tanker's LNG is colder: its loading limit governs
+    go('agree', { k: 'volume', v: 40 }, 'Volume agreed'); go('agree', { k: 'rate', v: 40 }, 'Rate agreed'); go('agree', { k: 'pMax', v: 5.5 }, 'Maximum pressure agreed');
     go('signA', null, 'Part A signed'); go('connect', null, 'Hose connected'); go('inspect', null, 'Hose inspected'); go('ssl', null, 'Link connected'); go('ssltest', null, 'Link tested'); go('gastest', null, 'Gas detector tested'); go('esdtest', null, 'Shutdown tested');
     for (const id of ['b2', 'b7', 'b8']) go('attest', id, 'Checklist item attested'); go('purge', null, 'Line purged'); wait((x) => x.lb.line.tested === 1, 400, 5); go('signB', null, 'Part B signed');
     go('manual', null, 'Manual valve open'); go('esdv', null, 'Shutdown valve open'); go('vapour', null, 'Vapour return open'); go('cooldown', null, 'Cool-down started'); wait((x) => x.lb.phase === 'ready', 1500, 5); go('start', null, 'Transfer started');
@@ -765,6 +768,38 @@ const PLAYS = {
     lineUp('fpt', false); wait((x) => x.bal.t.fpt < 30 || x.t - x.scn.t0 > 7000, 7000, 10); stopAll(); sim.run(10);
     lineUp('fpt', true); wait((x) => x.bal.t.fpt > 1480 || x.t - x.scn.t0 > 11000, 11000, 10); stopAll(); sim.run(10); act('log', 'fore peak sequential', 'Record book entry: fore peak');
     act('method', 'flow', 'Exchange method: flow-through'); lineUp('w1p', true); wait((x) => x.t - x.scn.t0 > 14300, 14300, 10); act('log', 'No.1 (P) flow-through under way', 'Record book entry: No.1 (P) flow-through');
+  },
+  blrhydro({ sim, at, wait }) {
+    const s = sim.s, x = s.bv, act = (op, arg, label) => { const why = boilerSurveyAction(s, op, arg, (t, k) => sim.log(t, k)); sim.log(why ? `Boiler survey: ${why}` : 'ACTION ' + label, why ? 'event' : 'action'); return !why; };
+    const job = (id) => { sim.set('mt.req', 'start:' + id, 'Permit to work signed: ' + id); sim.run(3); }, done = (id) => (q) => q.mt.hist.some((h) => h.id === id && h.res === 'done');
+    const fill = () => { sim.valve('stmVent', 1); act('fill', 'cold', 'Filling with fresh water at 25 degC'); wait((q) => q.bv.hy.full === 1, 2000, 2); act('fill', null, 'Filling stopped'); if (!x.sv[0].gag) act('gag', 0, 'Gag on No.1'); if (!x.sv[1].gag) act('gag', 1, 'Gag on No.2'); sim.valve('stmVent', 0); };
+    const raise = (p) => { act('pump', null, 'Test pump started'); wait((q) => q.bv.hy.p >= p, 1500, 1); act('pump', null, 'Test pump stopped'); };
+    const down = () => { act('release', null, 'Pressure released'); wait((q) => q.bv.hy.p < 0.1, 900, 2); sim.valve('stmVent', 1); act('drain', null, 'Drained to the working level'); wait((q) => !q.bv.hy.on, 900, 2); };
+    at(60); act('attend', null, 'Surveyor on board'); sim.valve('blrFeedV', 0); sim.valve('stmVent', 1); act('empty', null, 'Bottom drain opened'); wait((q) => q.stm.mw < 200, 2400, 5); act('empty', null, 'Bottom drain shut');
+    job('bvopen'); wait(done('bvopen'), 1200, 5); job('bvinsp'); job('blrtube'); wait(done('bvinsp'), 1200, 5); job('bvgaug'); wait((q) => done('bvgaug')(q) && done('blrtube')(q), 3000, 5); job('bvclose'); wait(done('bvclose'), 1200, 5);
+    fill(); raise(3); act('examine', null, 'Boiler examined at 3 bar'); wait((q) => !q.bv.hy.exam, 400, 2); if (/DOOR/.test(x.hy.seen)) { down(); job('bvjoint'); wait(done('bvjoint'), 900, 5); fill(); }
+    raise(hydroTarget(s) + 0.05); act('examine', null, 'Boiler examined at the test pressure'); wait((q) => !q.bv.hy.exam && q.bv.hy.tHold > 605, 1200, 2); act('accept', null, 'Hydrostatic test accepted'); down(); act('gag', 0, 'Gag off No.1'); act('gag', 1, 'Gag off No.2');
+  },
+  funsmoke({ sim, wait, report }) {
+    const s = sim.s, b = s.stm.brn, job = (id) => { sim.set('mt.req', 'start:' + id, 'Permit to work signed: ' + id); sim.run(3); wait((q) => q.mt.hist.some((h) => h.id === id && h.res === 'done'), 900, 5); };
+    wait((q) => q.al.st['FUN-OPAC'] && q.al.st['FUN-OPAC'].a, 300, 2); report('fu_opm'); sim.set('mt.req', 'start:fuopm', 'Permit to work signed: opacity meter');   // smoke from an engine that stands still
+    wait((q) => q.fu.over > 0, 600, 2); sim.set('cam.sel', 'fun', 'Camera on the large screen: Funnel'); sim.run(20); sim.set('stm.cmb.trim', 1, 'Boiler air trim: more air'); wait((q) => q.fu.op < 15, 120, 2); report('blr_damper');
+    wait((q) => q.stm.p > 7, 600, 2); sim.set('stm.brn.sw', 0, 'Boiler burner OFF'); sim.valve('stmMain', 0); wait((q) => q.stm.brn.state === 'off', 300, 1); job('blrdamp'); sim.set('stm.brn.sw', 1, 'Boiler burner ON'); wait((q) => q.stm.brn.state === 'fire', 600, 2); if (!b.auto) sim.set('stm.brn.auto', 1, 'Boiler burner AUTO');
+    wait((q) => q.stm.p > 6.8, 1800, 5); sim.valve('stmMain', 1); wait((q) => q.stm.p > 6.2 && q.stm.cmb.o2 > 3 && q.stm.cmb.o2 < 6, 1800, 5); wait((q) => q.mt.hist.some((h) => h.id === 'fuopm' && h.res === 'done'), 900, 5);
+    const why = plumeAction(s, 'record', null, (t, k) => sim.log(t, k)); sim.log(why ? `Funnel: ${why}` : 'ACTION Smoke entered in the log book', why ? 'event' : 'action');
+  },
+  blrvalves({ sim, at, wait }) {
+    const s = sim.s, x = s.bv, b = s.stm.brn, act = (op, arg, label) => { const why = boilerSurveyAction(s, op, arg, (t, k) => sim.log(t, k)); sim.log(why ? `Boiler survey: ${why}` : 'ACTION ' + label, why ? 'event' : 'action'); return !why; };
+    const job = (id) => { sim.set('mt.req', 'start:' + id, 'Permit to work signed: ' + id); sim.run(3); wait((q) => q.mt.hist.some((h) => h.id === id && h.res === 'done'), 900, 5); }, sw = (v) => sim.set('stm.brn.sw', v, v ? 'Boiler burner ON' : 'Boiler burner OFF'), hand = (v) => { if (b.auto) sim.set('stm.brn.auto', 0, 'Boiler burner MANUAL'); sim.set('stm.brn.manLoad', v, 'Boiler manual firing rate'); };
+    const low = () => { act('lwltest', null, 'Low-water cut-off test'); sim.valve('blrFeedV', 0); sim.valve('blrBlow', 1); wait((q) => !q.bv.lw.on || q.stm.lvl < 10, 1800, 1); if (/^passed/.test(x.lw.res)) sim.log('ACTION The cut-off tripped the burner', 'action'); else sw(0); sim.valve('blrBlow', 0); sim.valve('blrFeedV', 1); wait((q) => q.stm.lvl > 40, 1800, 5); };
+    const refire = () => { if (b.state === 'lockout' || b.trip) { burnerAction(s, 'postpurge', (t, k) => sim.log(t, k)); sim.run(100); burnerAction(s, 'reset', (t, k) => sim.log(t, k)); } sw(1); wait((q) => q.stm.brn.state === 'fire', 600, 2); };
+    at(60); act('attend', null, 'Surveyor on board'); act('tgauge', null, 'Test gauge fitted'); act('gauge', null, 'Steam gauge compared'); if (/high/.test(x.sg)) { job('bvgauge'); act('gauge', null, 'Steam gauge compared again'); }
+    low(); if (!/^passed/.test(x.lw.res)) { job('bvlwl'); refire(); wait((q) => q.stm.p > 5.5, 1800, 5); low(); } refire(); wait((q) => q.stm.p > 6.5, 1800, 5);
+    sim.valve('stmMain', 0); act('bypass', null, 'High-pressure trip by-passed'); act('dump', null, 'Dump valve isolated'); act('gag', 1, 'Gag on No.2'); hand(0.5); wait((q) => q.bv.sv[0].pop > 0 || q.stm.p > 9.4, 1800, 1);
+    if (x.sv[0].pop > 8.8) { sw(0); wait((q) => q.stm.p < 7.9, 1800, 2); act('adjust', { i: 0, turns: -1 }, 'No.1 slackened one turn'); act('adjust', { i: 0, turns: -0.25 }, 'No.1 slackened a quarter turn'); sw(1); wait((q) => q.bv.sv[0].pop > 0, 1800, 1); }
+    hand(0.3); act('gag', 1, 'Gag off No.2'); act('gag', 0, 'Gag on No.1'); if (s.stm.p > 8.6) { sw(0); wait((q) => q.stm.p < 8.3, 900, 1); sw(1); hand(0.5); } wait((q) => q.bv.sv[1].pop > 0, 1800, 1); act('gag', 0, 'Gag off No.1');
+    hand(1); if (b.state !== 'fire') { refire(); hand(1); } act('accum', null, 'Accumulation of pressure started'); wait((q) => !q.bv.acc.on, 1800, 2); act('seal', null, 'Safety valves sealed by the surveyor');
+    sw(0); wait((q) => q.stm.p < 7.5, 1800, 2); act('bypass', null, 'High-pressure trip restored'); act('dump', null, 'Dump valve in service'); act('tgauge', null, 'Test gauge taken off'); sim.set('stm.brn.auto', 1, 'Boiler burner AUTO'); refire(); sim.valve('stmMain', 1); wait((q) => q.stm.p > 6.2 && q.stm.p < 7.9, 1800, 5); sim.run(30);
   },
   shorepower({ sim, at, wait }) {
     const s = sim.s, act = (op, arg, label) => { const why = hvscAction(s, op, arg, (t, k) => sim.log(t, k)); sim.log(why ? `Shore connection: ${why}` : 'ACTION ' + label, why ? 'event' : 'action'); return !why; };

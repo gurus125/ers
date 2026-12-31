@@ -27,8 +27,8 @@ because browsers block JavaScript modules on `file://` – for that, make the st
 npm run bundle
 ```
 
-writes `dist/engine-room-simulator.html`: the whole simulator – program, style sheet and the five
-initial conditions – in one file of a little over 1 MB. Copy it to a laptop or a USB stick and open
+writes `dist/engine-room-simulator.html`: the whole simulator – program, style sheet and the six
+initial conditions – in one file of about 4.5 MB. Copy it to a laptop or a USB stick and open
 it by double-click in a current Chrome, Edge or Firefox; nothing is installed and no network is
 needed. It is the same code as the served simulator, joined by `tools/bundle.mjs` without any other
 software; snapshots, the autosave and recordings are kept by the browser as usual, and further
@@ -53,12 +53,35 @@ node tools/serve.mjs 8080 --pin 1234
 Trainees browse to `http://<instructor-pc>:8080/`. On the **Classroom network** page the instructor
 sees every station (exercise, score, alarms, engine and switchboard state), can send initial
 conditions, exercises, malfunctions, bridge orders, freeze / speed and messages to selected
-stations, and can view a trainee's plant. Commands are accepted only with the PIN given on the
+stations, and can view a trainee's plant. The page *Programmes & records* holds the training
+programmes, the groups with their trainees and the records (below). Commands are accepted only with the PIN given on the
 command line, and stations that have not entered the PIN are trainee stations: the Instructor station
 page (malfunction library, active faults) is hidden on them. This keeps honest trainees from
 peeking; it is not a security boundary against someone who opens the browser developer tools. Without the relay (any other static host) the simulator works as a stand-alone
-station and the classroom page is simply inactive. The relay keeps everything in memory, needs no
-database and no internet connection.
+station and the classroom page is simply inactive. The relay keeps the plants in memory, needs no
+database and no internet connection. Results and training data are files on the server, in the folder
+`results/` or in another one given with `--data <folder>`.
+
+### Training programmes and records
+
+The page *Programmes & records* puts the exercises in the order of a course:
+
+- **Ready-made programmes** – operational level (10 days), management level (9 days), electro-technical
+  officer, boiler watch, auxiliary machinery, product tanker, protection of the marine environment,
+  emergencies as a team, gas-fuelled engine, refresher: 51 days, 271 hours with briefing, planning,
+  exercise and debriefing. They are proposals, checked against section A-I/12 of the STCW Code as far
+  as a time-table can show it; the centre copies and changes them (`docs/training-programmes.md`).
+- **At the station** – the plan of the day, the briefing sheet of every exercise, and who sits there:
+  results belong to people, not to a PC. In a watch team the people of all its stations share the result.
+- **Assessment** – an exercise started as an assessment shows no hints; guided procedures, help and
+  replay are closed until it ends. Leaving it early is recorded, and so is an exercise continued from a
+  saved state. The score does not decide: an assessor does, for each trainee, with a sheet for
+  resources, communication, leadership, situational awareness and use of the team's experience.
+- **Records** – attendance, progress by exercise and by competence of tables A-III/1, 2, 4 and 6, hours
+  at the simulator in real time, a printed record of the course for each trainee (a record of training,
+  not a certificate), and the exercises in numbers.
+- **Personal data** stay on the server of the centre. Without a PIN everybody on the network could read
+  them, and the page says so. A person can be taken out of all records with one button.
 
 ### Watch team: several stations, one plant
 
@@ -88,7 +111,7 @@ network or over the internet.
 | Bridge | Navigation bridge page: telegraph handle, bridge panel of the remote control, shaft speed and speed log, steering stand with hand steering and autopilot, calls to the engine room, group alarm panel of the engine room |
 | Ship | Fixed-pitch propeller (four quadrants), hull resistance with weather, fouling, draught, trim and ice, sea state on the propeller (load swings, racing in heavy weather), steering and heading |
 | Voyage and energy | Fuel and CO₂ account by consumer and grade reconciled with the tanks, fuel per mile and fuel cost, heat balance of the main engine, carbon intensity (EEOI, AER against the required CII with rating A–E), clean-ship speed and power curve with power excess and speed loss, best trim and its cost, just-in-time arrival, departure / noon / arrival reports with CSV export |
-| Maintenance | Running hours of every machine, planned maintenance list with work due and overdue, 582 jobs under a permit to work with conditions tested against the plant (lock-off, valves, engine secured), two working parties, repairs that remove the defect found – 622 of the 682 malfunctions (the others are fires, circuits to isolate, and conditions from outside: weather, fuel, harbour, shore) – with cleaning in service and overhaul, work record |
+| Maintenance | Running hours of every machine, planned maintenance list with work due and overdue, 609 jobs under a permit to work with conditions tested against the plant (lock-off, valves, engine secured), two working parties, repairs that remove the defect found – 644 of the 692 malfunctions (the others are fires, circuits to isolate, and conditions from outside: weather, fuel, harbour, shore) – with cleaning in service and overhaul, work record |
 | Electrical | 3 diesel generators with local panels at the engines (control position, start interlocks, emergency stop, exhaust temperature of every cylinder) and their auxiliaries in detail (wet sump with consumption and top-up, engine-driven and pre-lubricating pumps, LO cooler and duplex filter with their thermostat and differential pressure, jacket water with thermostat, expansion tank and electric preheater, charge air cooler, fuel leak-off tank, oil mist; fuel at the engine with the duplex filter and the clean leak fuel, nozzle cooling oil, turbocharger lubrication and turbine fouling, main bearing temperatures, exhaust before the turbocharger), shaft generator with converter, steam turbo generator, emergency generator, shore connection, synchroscope, synchronising lamps and manual synchronising, load-sharing modes, protection relays with adjustable settings and secondary injection test, preferential trips, power management with heavy consumer start request, sequential restart, starting of the large motors (direct on line, star-delta, autotransformer) with their voltage dip, bow thruster with the load limitation and reserve of the power management |
 | Insulation and control supply | Unearthed 450 V and 220 V systems with insulation monitors and earth lamps, earth fault tracing by feeder and motor, 500 V insulation tester with isolation and lock-off rules, 24 V DC battery supply with charger and supply test |
 | Cooling | Sea water system in detail (low and high sea chest against draught and weather, strainers, two pumps on their curve) with two central plate coolers (temperatures, flows and pressure drops of both sides, heat transfer against the clean value, fouled plates, blocked inlet, back-flushing), central LT fresh water with three-way temperature control and its handwheel, jacket (HT) circuit with the water kept as a mass (expansion tank level that follows the temperature, a leak, the make-up and the overflow), static and pump pressure with the boiling point at the cylinder covers, combustion gas from a cracked cover (deaerating tank, swinging pressure, the cylinder found by cutting out its fuel), air left after work and the vent cocks, preheating |
@@ -102,8 +125,8 @@ network or over the internet.
 | Hull and deck | Ballast system with six tanks (soundings, the water over the bellmouths with the trim, an air-bound pump, a stripping eductor on the fire main, gravity ballasting, overflow), filter and UV treatment plant with its dose, the organisms in every tank and the record for the Ballast Water Record Book, draught / trim / heel; deck machinery: the windlass with its anchor and chain against the depth and the wind (scope, holding power, dragging, breaking out, a stalled windlass), four mooring winches in autotension or on their brakes, the hydraulic power pack with its flows, relief valve, oil cooling and trips |
 | Inert gas and cargo | Oil-fired inert gas generator with scrubbing tower, oxygen control, automatic venting, deck water seal and pressure control; test switches for its alarms and shut-downs, oxygen analyser calibration; cargo tank pressure and oxygen; cargo discharge by hydraulic power packs and its load on the power plant |
 | Emissions | Continuous emission monitoring (CO₂, SO₂/CO₂ ratio, NOx), wet SOx scrubber in open or closed loop with wash water monitoring, SCR reactor with urea dosing, sea areas with sulphur and NOx limits |
-| Monitoring | 670 alarms (process limits and motor trips) with delays and inhibits, alarm channel test, dead-man alarm and unattended-machinery (UMS) mode, trend recorder, event log, engine log book and voyage reports with CSV export |
-| Training | 6 initial conditions, 75 guided procedures whose steps are verified against the live plant (the next step stays in view on every page) – eleven routine sequences and operations, bunkering, the first start of a generator engine after work, the start of the air conditioning plant, the air cushion of the hydrophore, the pull-down of the provision rooms after stores, the start of the stand-by fuel purifier, the test run of the stand-by air compressor, the combustion check of the boiler, the tests of the steering gear before departure, the checks of the hydraulic power supply before starting, the change of the stern tube gravity tank for the draught, the washing of the turbocharger compressor in service, the weekly test of the emergency fire pump at a light draught, the performance check and back-flushing of the central coolers, blowing down the boiler gauge glass and finding a false level, cleaning the candles of the automatic LO filter on the by-pass filter, venting the jacket water system after work on a cylinder cover, changing to the clean fuel oil heater without a temperature shock, a slow turning failure with water in a cylinder, soot blowing on a fouled economiser, the oily water separator back in service after an overhaul, the control air lines drained and the reducing station tested, the weekly test of the emergency generator, the waste oil prepared and burned in the incinerator, the sewage plant sampled and changed over to the holding tank, the engine room ventilated in cold weather, the bow thruster made ready and handed over to the bridge, the weekly test of the local water mist pump unit, the ballast water treatment plant from start-up to the flush, the cargo hydraulic power packs made ready for a discharge, the deck hydraulic power ready for anchoring, the monthly test of the deck foam system, a generator engine back to stand-by after work on its cooling water, the duplex fuel filter of a generator engine on heavy fuel, the cylinder pressure measurement and balancing of the main engine, the engine control system with a control unit, a cylinder unit and a power supply failing, the hull protection in port, cargo vapour in a ballast tank, an undocking, the change-over to gas, an LNG bunkering, the passage of the barred speed range, the crankshaft deflections, the crankcase explosion, an enclosed space entry, an engine room flooding, the warming-through of the deck steam line, a short circuit on the switchboard, unburnt fuel in a boiler furnace, heavy weather, a battery module running away, and three emergencies (black-out, scavenge fire, the engine room closed and the CO₂ released), thirty-three of them with their situation set, 93 scored exercises plus an exercise editor for instructor-defined ones, 682 instructor malfunctions (immediate or armed for a later time), snapshots, exercise replay at ¼× to 30× with restart from any moment, printable debriefing report, classroom network with messages and collected results, several screens per station, watch teams on one plant with a bridge station, live instructor access, trainee kiosk mode, engine-room sound |
+| Monitoring | 682 alarms (process limits and motor trips) with delays and inhibits, alarm channel test, dead-man alarm and unattended-machinery (UMS) mode, trend recorder, event log, engine log book and voyage reports with CSV export |
+| Training | 6 initial conditions, 78 guided procedures whose steps are verified against the live plant (the next step stays in view on every page) – eleven routine sequences and operations, bunkering, the first start of a generator engine after work, the start of the air conditioning plant, the air cushion of the hydrophore, the pull-down of the provision rooms after stores, the start of the stand-by fuel purifier, the test run of the stand-by air compressor, the combustion check of the boiler, the tests of the steering gear before departure, the checks of the hydraulic power supply before starting, the change of the stern tube gravity tank for the draught, the washing of the turbocharger compressor in service, the weekly test of the emergency fire pump at a light draught, the performance check and back-flushing of the central coolers, blowing down the boiler gauge glass and finding a false level, cleaning the candles of the automatic LO filter on the by-pass filter, venting the jacket water system after work on a cylinder cover, changing to the clean fuel oil heater without a temperature shock, a slow turning failure with water in a cylinder, soot blowing on a fouled economiser, the oily water separator back in service after an overhaul, the control air lines drained and the reducing station tested, the weekly test of the emergency generator, the waste oil prepared and burned in the incinerator, the sewage plant sampled and changed over to the holding tank, the engine room ventilated in cold weather, the bow thruster made ready and handed over to the bridge, the weekly test of the local water mist pump unit, the ballast water treatment plant from start-up to the flush, the cargo hydraulic power packs made ready for a discharge, the deck hydraulic power ready for anchoring, the monthly test of the deck foam system, a generator engine back to stand-by after work on its cooling water, the duplex fuel filter of a generator engine on heavy fuel, the cylinder pressure measurement and balancing of the main engine, the engine control system with a control unit, a cylinder unit and a power supply failing, the hull protection in port, cargo vapour in a ballast tank, an undocking, the change-over to gas, an LNG bunkering, the passage of the barred speed range, the crankshaft deflections, the crankcase explosion, an enclosed space entry, an engine room flooding, the warming-through of the deck steam line, a short circuit on the switchboard, unburnt fuel in a boiler furnace, heavy weather, a battery module running away, and three emergencies (black-out, scavenge fire, the engine room closed and the CO₂ released), thirty-three of them with their situation set, 96 scored exercises plus an exercise editor for instructor-defined ones, 692 instructor malfunctions (immediate or armed for a later time), snapshots, exercise replay at ¼× to 30× with restart from any moment, printable debriefing report, classroom network with messages and collected results, several screens per station, watch teams on one plant with a bridge station, live instructor access, trainee kiosk mode, engine-room sound |
 
 ## Exercises
 
@@ -200,6 +223,9 @@ network or over the internet.
 91. Cylinder condition at the port call: the calliper, the scavenge port inspection, the unit to overhaul, the piston overhaul and the running-in prepared
 92. The power reserve in a gale: the engine power limit released by the master, the reserve used and recorded, the limit reset, the notification; later the limiter fails and the power exceeds the limit
 93. Shore power at the berth: the cable and its pilot loop, the energising, the transfer to the shore, the supply lost on a port restriction, the ship restored and reconnected, the transfer back before the cargo discharge
+94. Boiler survey in the dock: emptied, opened and inspected, the wasted plates gauged, a smoke tube plugged, the hydrostatic test with a weeping door, ready for steam
+95. Boiler safety devices with the surveyor: the steam gauge reads high, the low-water cut-off does not trip, safety valve No.1 is set too high, the accumulation of pressure, the valves sealed, back in service
+96. Black smoke from the funnel in waters with a 20 % rule: the camera shows which pipe, the boiler starved of air, the smoke gone within the three minutes, the damper linkage, an opacity meter that does not tell the truth, the record
 
 Objectives are checked automatically against the plant state; the Assessment page shows the score,
 penalties (black-outs, shut-downs, wrong fault reports) and the record of events.
@@ -207,7 +233,7 @@ penalties (black-outs, shut-downs, wrong fault reports) and the record of events
 Every exercise is recorded. **REPLAY** in the top bar shows it again at ¼× to 30× speed on all
 pages, jumps from action to action, and can restart the exercise from any moment; recordings can
 be saved to a file. With the bundled server the result of every finished exercise is collected for
-the instructor (Classroom page, CSV download, `results/results.jsonl`).
+the instructor (Classroom page, *Programmes & records*, CSV download, `results/results.jsonl`).
 
 Instructors build further exercises in the **Exercise editor** – initial condition, timed events
 (malfunctions, telegraph orders, messages, environment) and objectives picked from a library of plant
@@ -483,6 +509,32 @@ object, so snapshots are exact.
   flat, the sinkage, the trim by the stern and the free-surface loss of metacentric height, the
   watertight door to the steering gear room, the isolation, the shoring and the emergency seal, the
   repairs; the rule's bilge main and pump capacity from the flag administration's instructions.
+- **Funnel smoke** – how dark the exhaust of each of the six uptakes is, worked out from its smoke
+  number, the gas temperature and the width of the outlet; the white plume of condensed water, attached
+  behind the scrubber or detached in cold air; the rise and the drift of the plume in the wind; the soot
+  blown from the economiser; readings every 15 seconds in steps of 5 % as the United States' EPA
+  describes them, and the minutes of a rule of the 20 % kind (Alaska's, as an example), with the hour
+  before making fast; an opacity meter that can foul; the smoke record.
+- **Camera monitors** – nine fixed cameras in the engine room, at the funnel and over the deck, their
+  pictures drawn by the program itself from the state of the simulation: pistons and flywheel turn with
+  the engine, the tiller stands where the rudder is, the burner's sight glass shows the flame, water
+  stands in the bilge, a fire has the height its heat gives it and fills the space with smoke from the
+  top; an alarm puts the camera of its space on the large screen; in a blackout the pictures turn grey
+  under infrared light and the battery carries them for half an hour. Computed pictures, not photographs.
+- **Audible signals and spoken messages** – general alarm, fire bell, siren of the extinguishing gas,
+  water mist released, dead man alarm, engineers' call, machinery horn and telegraph bell, each with a
+  tone and a rhythm of its own after the IMO Code on Alerts and Indicators (2009); lights under the top
+  bar name what is sounding. The orders of the bridge and the messages of other persons can be spoken by
+  a voice installed on the computer, in words instead of symbols; no text leaves the computer.
+- **Boiler survey and safety devices** – the boiler emptied, opened, inspected on both sides and its
+  plates gauged, the allowable pressure worked out again from the thinnest one; the hydrostatic test,
+  whose pressure follows from the water in the closed boiler, its compressibility, the give of the
+  shell and the temperature – a few cupfuls of water make one bar, and a boiler filled hot loses
+  pressure as it cools; a weeping door joint or smoke tube found in the examination; the two safety
+  valves gagged in turn, set under steam and proved by the accumulation of pressure, then sealed;
+  the low-water cut-off tripped by lowering the water, the gauge glass, the steam gauge against the
+  test gauge; the survey calendar and the record. 46 CFR 61.05 and 52.01-120 and Lloyd's Register
+  Pt 5 Ch 10, paraphrased and cited; dimensions, times and faults are the simulator's own.
 - **High-voltage shore connection** – the berth's 6.6 kV supply, the ship's cable with its pilot loop
   and equipotential bond, the earthing switch, the request to energise answered after the loop is
   proven, the HV breaker and the transformer to the main switchboard, the synchronised transfer of the
@@ -1001,7 +1053,7 @@ node tools/reference.mjs    # main engine and auxiliary systems against the engi
 node tools/cyloil.mjs       # cylinder oil feed rate, oil grades, drain oil analysis
 node tools/guided.mjs       # guided procedures: every step met when the scripted watch-keeper has done the work
 node tools/guideplays.mjs   # the same for the procedures of the newer systems, and that no procedure is left out
-node tools/paths.mjs        # every state field read by exercises, guided procedures and alarms exists in the plant
+node tools/paths.mjs        # every state field read by models, pages, exercises, guided procedures and alarms exists in the plant
 node tools/counts.mjs       # every figure quoted in the documents against the program; no identifier used twice
 node tools/bundle.mjs --check  # standalone file: modules join without cycles, every import is exported, script parses
 npm run dnv                 # functional test programme of the certification file, writes the test report
@@ -1015,10 +1067,10 @@ full sea speed using only normal operator commands, so they are always consisten
 `npm test` runs, without a browser:
 
 - a cross-check of every tag, valve, motor and alarm used by the pages against the plant model,
-- every state field read by an exercise, a guided procedure, an alarm or a library condition looked up in
+- every state field read by a model, a page, an exercise, a guided procedure, an alarm or a library condition looked up in
   the running plant; every identifier used once only; every figure quoted in these documents (exercises,
   alarms, malfunctions, jobs, pages, tests) counted in the program,
-- all 75 guided procedures carried out from the first step to the last with the commands of the pages
+- all 78 guided procedures carried out from the first step to the last with the commands of the pages
   only, each step met, no condition broken and nothing refused on the way,
 - a cold start from dead ship to full away using operator commands only, checked at every stage,
 - large transients: crash astern, black-out recovery, synchronising (good, reverse power, out of
@@ -1026,7 +1078,7 @@ full sea speed using only normal operator commands, so they are always consisten
 - the malfunctions that only show in a particular plant state,
 - insulation monitoring and tester, protection relay settings and tests, 24 V DC supply, alarm
   channel test, inert gas alarm tests,
-- all 93 exercises twice: with an idle trainee (must fail) and with a scripted expert (must pass),
+- all 96 exercises twice: with an idle trainee (must fail) and with a scripted expert (must pass),
 - manual synchronising and local control of the main engine,
 - design requirements: steering gear 35°–30° in 28 s on one pump, emergency generator on load within
   45 s, twelve consecutive main engine starts from the receivers, receivers charged within one hour,
@@ -1262,6 +1314,26 @@ full sea speed using only normal operator commands, so they are always consisten
   loss, the restoration and the reconnection, the transfer back with a generator synchronised in the
   window, the emergency stop, the pilot plug fault, the shore frequency, the failing cable, the dock
   state adopted; states saved by earlier releases,
+- the funnel: soot and opacity from the smoke number, the white plume attached, detached and absent,
+  the rise and the dilution of the plume, the readings and the minutes of the rule under way, at berth,
+  at startup and before making fast, each source with its faults, the opacity meter, soot blowing with
+  and without the scrubber, states saved by earlier releases,
+- the cameras: the renderer (hidden surfaces, projection, haze, the optical depth of a plume, the
+  horizon of a rolling ship), nine pictures in each of the six initial conditions, moving machinery, the
+  sight in smoke, blackout and battery, water in the picture, the alarms that call a camera, the
+  malfunctions and their repair, the time a picture takes,
+- the audible signals: the waves and pitches against the IMO code, which signal sounds in which state of
+  the plant and when it stops; the spoken messages: every message of the program turned into words, only
+  voices installed on the computer, the queue, silence when switched off,
+- the training programmes and records: every session of every programme, the checks of a programme, damaged
+  and hostile data, the evaluation of a group, the decision of the assessor, the assessment that is left
+  early, the server with its PIN, double and late results, a person taken out of every file,
+- the boiler survey: the pressure of the closed boiler as a function of the water, the temperature and
+  the air left in it, the filling and the test pump, the holding time, a boiler filled hot, the gags,
+  a leak seen at low pressure, an acceptance refused too early; the plates and the allowable pressure;
+  the lift, the reseating and the adjustment of the safety valves, the accumulation with a sound and
+  with a restricted valve; the low-water cut-off working and stuck; the gauge glass and the steam
+  gauge; the calendar; every job; states saved by earlier releases,
 - the six initial conditions: finite numbers throughout, no time stamp left behind from before the
   clock was set to zero, the same plant whatever the clock starts at,
 - the starting air receivers: the isentropic expansion and the heat transfer as functions; one
@@ -1437,7 +1509,7 @@ full sea speed using only normal operator commands, so they are always consisten
   control, the water balance in temperate and tropical air, receiver drains, the control air
   drier, every malfunction with its repair, loss of cooling water, shut filling valves, states
   saved by earlier releases, twelve hours without the trainee,
-- the 97 functional tests of the certification test programme.
+- the 100 functional tests of the certification test programme.
 - Not in `npm test`: `node tools/soak.mjs sea 24 7` runs a day of the plant with random operation
   and malfunctions (about ten minutes), checks every number of the state after each action and
   the snapshot round trip every hour; the two seeds used before a release are 7 at sea and 11 in port.

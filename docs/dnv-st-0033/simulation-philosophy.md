@@ -67,7 +67,8 @@ the instructor's interventions, scoring is automatic and the result is sent to t
 - The pass mark is 70 %. The score is computed in the same way for every candidate and the full
   record (objectives, times, event log, recording) is kept as evidence.
 - The automatic score measures the result. The assessor adds what a computer cannot see –
-  communication, use of check-lists, team work – using the centre's own assessment form.
+  communication, leadership, use of check-lists, team work – and decides, on the sheet of the assessor (page
+  *Programmes & records*) or on the centre's own form.
 - In a watch team the score is that of the team. The event log names the role behind every action,
   so that the assessor can follow who did what and when.
 

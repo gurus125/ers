@@ -1,10 +1,13 @@
 // Engine room ambience synthesised with the Web Audio API (no sound files):
 // main engine firing rumble, turbocharger whine, diesel generators, ventilation, starting air
-// and boiler burner. Levels follow the live plant state.
+// and boiler burner. Levels follow the live plant state. The large circuit breakers are heard when they close or open.
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
+/** The positions of the large breakers as a string of 0 and 1: generators, shore, bus tie, emergency generator, shaft and turbine generator, high-voltage shore supply, battery. */
+export const breakers = (s) => { const e = s.el; return [...e.gen.map((g) => g.cb), e.shore.cb, e.tie, e.edg.cb, e.sg ? e.sg.cb : 0, e.tg ? e.tg.cb : 0, s.hv ? s.hv.hvcb : 0, s.bs ? s.bs.cb : 0].map((x) => (x ? 1 : 0)).join(''); };
+
 export const sound = {
-  on: false, level: 0.6, ctx: null, n: null,
+  on: false, level: 0.6, ctx: null, n: null, cbs: '',
   load() { try { this.level = +(localStorage.getItem('ers.vol') ?? 0.6); } catch (e) { /* default */ } },
   /** Must be called from a user gesture. */
   toggle() { if (this.on) { this.on = false; if (this.n) this.n.master.gain.setTargetAtTime(0, this.ctx.currentTime, 0.1); } else { this.on = true; this.build(); if (this.ctx.state === 'suspended') this.ctx.resume(); } return this.on; },
@@ -45,8 +48,16 @@ export const sound = {
     const brn = g(0); this.src(brown).connect(f('lowpass', 500)).connect(brn); brn.connect(master);
     this.n = { master, meG, meMod, meLfo, meLfoG, meTone, meToneG, exG, exMod, tc, tcG, tc2, tc2G, tcN, dg, dgG, dgN, fan, air, cmp, cmpG, brn };
   },
+  /** A breaker closes or opens: the spring's blow and the rattle of the frame. */
+  clunk(at = 0) {
+    const c = this.ctx, t = c.currentTime + at, o = c.createOscillator(), g = c.createGain(), nz = c.createBufferSource(), ng = c.createGain(), f = c.createBiquadFilter();
+    o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(55, t + 0.12); g.gain.setValueAtTime(0.9, t); g.gain.exponentialRampToValueAtTime(1e-3, t + 0.2); o.connect(g); g.connect(this.n.master); o.start(t); o.stop(t + 0.25);
+    nz.buffer = this.noise = this.noise || this.noiseBuffer('white'); f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = 0.7; ng.gain.setValueAtTime(0.5, t); ng.gain.exponentialRampToValueAtTime(1e-3, t + 0.09); nz.connect(f); f.connect(ng); ng.connect(this.n.master); nz.start(t); nz.stop(t + 0.12);
+  },
   update(s, frozen) {
+    const cbs = breakers(s), was = this.cbs; this.cbs = cbs;
     if (!this.on || !this.n) return;
+    if (was && was !== cbs && !frozen) { let k = 0; for (let i = 0; i < cbs.length; i++) if (cbs[i] !== was[i] && k < 3) this.clunk(0.09 * k++); }
     const n = this.n, t = this.ctx.currentTime, set = (p, v, tau = 0.15) => p.setTargetAtTime(v, t, tau);
     set(n.master.gain, frozen ? 0 : this.level * 0.5, 0.1);
     const rpm = Math.abs(s.me.rpm), firing = s.mec.state === 'run' ? 1 : 0, load = clamp(s.me.load / 100, 0, 1.1);

@@ -35,6 +35,7 @@
 //  near-bottom readings 30 degrees either side of the bottom, the vertical deflection T - (B1 + B2)/2
 //  is -1.866 r_g theta. The horizontal plane the same way: P - S = 2 r_g theta_h.
 import { clamp, sat01 } from '../core/util.js';
+import { DK } from './dock.js';
 
 export const CK = {
   L: 0.875, nSpan: 6, nE: 4,                           // cylinder distance [m] (published), spans, elements per span
@@ -143,7 +144,7 @@ export function deflClass(v, j) {
 const rand = (ck) => { ck.seed = (ck.seed * 1664525 + 1013904223) % 4294967296; return ck.seed / 4294967296; };
 const engineTemp = (s) => (s.ht ? s.ht.tOut : 30);
 export const thermalState = (s) => sat01((engineTemp(s) - CK.thermal.tCold) / (CK.thermal.tHot - CK.thermal.tCold));
-const inDock = (s) => !!(s.dock && s.dock.in && s.dock.lvl !== undefined && s.dock.lvl < 1);
+const inDock = (s) => !!(s.dock && s.dock.in && s.dock.level < DK.afloat);
 export const loadState = (s) => (!s.bal ? 'loaded' : s.bal.cargo > 0.8 ? 'loaded' : s.bal.cargo < 0.2 ? 'ballast' : 'part loaded');
 /** The curvature of the engine seating [1/m]: the hull's hog or sag, the blocks in dock. */
 export const seatingCurvature = (s) => (inDock(s) ? CK.hull.dock : CK.hull.kappa * 2 * ((s.bal ? s.bal.cargo : 1) - 0.5));

@@ -29,7 +29,7 @@
 //  resolution's warning); a leak adds vapour; the readings stratify - vapours heavier than air and hydrogen
 //  sulphide read higher at the bottom.
 import { clamp, lag, sat01 } from '../core/util.js';
-import { sample as tankSample } from './tankatm.js';
+import { TA, sample as tankSample, tankAtmAction } from './tankatm.js';
 
 export const ESE = {
   spaces: [
@@ -72,6 +72,7 @@ export function upgradeEse(s) { if (!s.ese) initEse(s); }
 export function atmosphere(s, id, level = 1) {
   const x = s.ese.sp[id], k = clamp(level, 0, 2);
   if (id === 'er' && s.fire) return { o2: s.fire.o2, co2: s.fire.cco2, lfl: 0, co: 0, h2s: 0 };
+  if (id === 'cot1' && s.ta && s.ta.tanks['2p']) { const r = tankSample(s, '2p', Math.round(k)); return { o2: r.o2, co2: r.co2, lfl: Math.min(100, r.lfl), co: x.co, h2s: x.h2s * ESE.strat.h2s[k] }; }   // COT 2P: the layers of the tank model, the same reading on both pages
   return { o2: x.o2, co2: x.co2, lfl: x.lfl * ESE.strat.lfl[k], co: x.co, h2s: x.h2s * ESE.strat.h2s[k] };
 }
 /** What meter k reads of an atmosphere (its faults). */
@@ -122,7 +123,7 @@ export function stepEse(s, dt, log) {
     }
     if (sp.kind === 'pumproom') { x.lfl += ESE.leak.pr * (f.ese_prleak || 0) * dt; x.h2s += ESE.leak.h2s * (f.ese_h2s || 0) * dt; }
     if (sp.kind === 'cargo') { x.h2s += ESE.leak.h2s * 0.3 * (f.ese_h2s || 0) * dt; }
-    if (sp.kind === 'cargo' && s.ta && s.ta.tanks['2p']) { const z = s.ta.tanks['2p']; if (x.fan && !z.fans && !z.igv) z.fans = 1; }   // the fan on the hatch of COT 2P (tankatm.js)
+    if (sp.kind === 'cargo' && s.ta && s.ta.tanks['2p']) x.fan = s.ta.tanks['2p'].fans > 0 ? 1 : 0;   // the fans of COT 2P are those of the cargo tank (tankatm.js)
     x.o2 = lag(x.o2, ESE.air.o2, r > 0 ? 1 / r : 1e12, dt); x.co2 = lag(x.co2, ESE.air.co2, r > 0 ? 1 / r : 1e12, dt);
     x.lfl = lag(x.lfl, 0, r > 0 ? 1 / r : 1e12, dt); x.co = lag(x.co, 0, r > 0 ? 1 / r : 1e12, dt); x.h2s = lag(x.h2s, 0, r > 0 ? 1 / r : 1e12, dt);
     x.lfl = Math.min(x.lfl, 100); x.h2s = Math.min(x.h2s, 500);
@@ -152,7 +153,9 @@ export function eseAction(s, op, arg, log) {
   const x = e.sp[e.sel], sp = SPACE[e.sel], p = e.permit;
   switch (op) {
     case 'select': if (!SPACE[arg]) return 'no such space'; e.sel = arg; return '';
-    case 'fan': if (!sp.fan) return 'this space has no portable fan: the engine room fans are run from the fire control station'; x.fan = arg ? 1 : 0; return '';
+    case 'fan': if (!sp.fan) return 'this space has no portable fan: the engine room fans are run from the fire control station';
+      if (sp.kind === 'cargo' && s.ta && s.ta.tanks['2p']) { const sel = s.ta.sel; s.ta.sel = '2p'; const why = tankAtmAction(s, 'fans', arg ? TA.fan.n : 0); s.ta.sel = sel; if (why) return `${why}: page Cargo tank atmosphere`; }
+      x.fan = arg ? 1 : 0; return '';
     case 'hatch': if (sp.kind === 'er') return 'not a hatch'; x.hatch = arg ? 1 : 0; return '';
     case 'bump': {
       const m = e.meters[arg - 1]; if (!m) return 'no such meter';

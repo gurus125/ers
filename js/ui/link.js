@@ -209,8 +209,8 @@ export const link = {
     const { sim, scn } = this.ui, ui = this.ui;
     switch (c.type) {
       case 'loadIC': if (/^[a-z]+$/.test(c.ic || '')) await ui.loadIC(c.ic); break;
-      case 'start': if (SCENARIOS.some((x) => x.id === c.id)) scn.start(c.id); break;
-      case 'startCustom': scn.startCustom(validate(c.def)); break;
+      case 'start': if (SCENARIOS.some((x) => x.id === c.id)) scn.start(c.id, c.opt); break;
+      case 'startCustom': scn.startCustom(validate(c.def), c.opt); break;
       case 'stop': scn.stop(); break;
       case 'finish': if (scn.active) scn.finish(); break;
       case 'restore': ui.restore(String(c.json)); scn.attach(); break;
@@ -273,7 +273,7 @@ export const link = {
     const r = await post('api/team/check', { host: hostId, ...a }), j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || 'relay ' + r.status);
     if (this.panel) this.leave();
-    this.auth = a;
+    this.auth = a; this.ticket = j.ticket || '';
     this.attach('member', hostId, j.name || '', role || 'Control room');
     ss('ers.team', JSON.stringify({ host: hostId, auth: a, role: this.myRole }));
     this.stream();
@@ -282,7 +282,7 @@ export const link = {
   },
   stream() {
     if (this.es) this.es.close();
-    const p = new URLSearchParams({ host: this.hostId, id: net.id, name: net.name, role: this.myRole, ...this.auth });
+    const p = new URLSearchParams({ host: this.hostId, id: net.id, name: net.name, role: this.myRole, ticket: this.ticket });                 // not the PIN or the team code: an address may end in a log
     const es = this.es = new EventSource('api/team/join?' + p);
     es.addEventListener('hello', (e) => { try { const j = JSON.parse(e.data); this.token = j.token; this.inst = !!j.inst; this.hostName = j.name || this.hostName; this.tries = 0; } catch (x) { /* ignore */ } });
     es.onmessage = (e) => this.onFrame(e.data);
@@ -290,9 +290,11 @@ export const link = {
     es.onerror = () => {
       if (es.readyState !== 2 || this.es !== es) return;                 // the browser reconnects by itself after a network fault
       this.es = null;
-      if (++this.tries > 15) this.leave('The connection to the plant was lost'); else setTimeout(() => { if (this.role === 'member' && !this.es) this.stream(); }, 2000);
+      if (++this.tries > 15) this.leave('The connection to the plant was lost'); else setTimeout(async () => { if (this.role !== 'member' || this.es) return; await this.renew(); if (this.role === 'member' && !this.es) this.stream(); }, 2000);
     };
   },
+  /** A server that was started again does not know the ticket any more. */
+  async renew() { try { const r = await post('api/team/check', { host: this.hostId, ...this.auth }); if (r.ok) this.ticket = (await r.json()).ticket || ''; } catch (e) { /* not back yet: the next attempt */ } },
   /** Back to the own plant of this station. */
   leave(why) {
     if (this.role !== 'member') return;
@@ -320,7 +322,7 @@ export const link = {
     Object.defineProperty(sim, 'speed', { configurable: true, enumerable: true, get: () => this.rx.speed, set: (v) => { this.send({ k: 'ctl', speed: v }); } });
     const st = (c) => this.send({ k: 'station', c });
     for (const n of ['start', 'startCustom', 'stop', 'finish', 'report']) sv.scn[n] = scn[n];
-    scn.start = (id) => st({ type: 'start', id }); scn.startCustom = (def) => st({ type: 'startCustom', def }); scn.stop = () => st({ type: 'stop' });
+    scn.start = (id, opt) => st({ type: 'start', id, opt }); scn.startCustom = (def, opt) => st({ type: 'startCustom', def, opt }); scn.stop = () => st({ type: 'stop' });
     scn.finish = () => st({ type: 'finish' }); scn.report = (id) => { st({ type: 'report', id }); return null; };
     for (const n of ['loadIC', 'restore', 'replay']) sv.ui[n] = ui[n];
     ui.loadIC = async (ic) => st({ type: 'loadIC', ic }); ui.restore = (json) => st({ type: 'restore', json }); ui.replay = () => st({ type: 'replay' });

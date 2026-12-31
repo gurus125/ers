@@ -1,6 +1,6 @@
 # Operation Manual
 
-*Engine Room Simulator 1.82.0. Document required by DNV-ST-0033 [1.8.2.6] and [2.2.1.3], for regular
+*Engine Room Simulator 1.85.0. Document required by DNV-ST-0033 [1.8.2.6] and [2.2.1.3], for regular
 use at the simulator centre. The plant procedures for the trainee are on the* Procedures & model
 *page of every station; exercises, malfunctions and alarms are listed in* `../instructor-guide.md`.
 
@@ -15,10 +15,10 @@ use at the simulator centre. The plant procedures for the trainee are on the* Pr
 
 | Step | Action | Normal indication |
 |---|---|---|
-| 1 | On the server: `node tools/serve.mjs 8080 --pin <PIN of the day>` | The server prints its address and the addresses for the trainee stations, and "instructor PIN is set" |
+| 1 | On the server: `node tools/serve.mjs 8080 --pin <PIN of the day>`; add `--data <folder>` to keep results and training data in another folder than `results/` | The server prints its address, the addresses for the trainee stations, the folder of the data, and "instructor PIN is set" |
 | 2 | Instructor PC: open `http://localhost:8080/`, page *Classroom network*, enter the PIN | Instructor station appears in the navigation |
-| 3 | Trainee PCs: open `http://<server>:8080/?kiosk=1` (section 3) and type the trainee's name on the *Classroom network* page | The station appears in the instructor's station table within a few seconds |
-| 4 | Sound: click the loudspeaker button once on each station; set the volume | Machinery sound; horn on the first alarm |
+| 3 | Trainee PCs: open `http://<server>:8080/?kiosk=1` (section 3) and mark the trainees on the page *Programmes & records* (the names of the group that is open; other names can be typed in). The name of the station itself is on *Classroom network* | The station appears in the instructor's station table within a few seconds |
+| 4 | Sound: click the loudspeaker button once on each station; set the volume. Spoken messages: click the button with the speaking head; it needs an English voice installed in the operating system | Machinery sound; horn on the first alarm; the test sentence is spoken |
 | 5 | Check the release number on the *Session & exercises* page | The same on all stations, as in the change-log |
 
 A station that has just been opened shows the initial condition **Cold ship**: everything stopped,
@@ -51,7 +51,7 @@ simulator folder.
 
 ## 4. Running an exercise
 
-**Instructor-led.** *Classroom network* → select the stations → choose the exercise → SEND. Every
+**Instructor-led.** *Programmes & records* → the session of the day → ALL STATIONS, or *Classroom network* → select the stations → choose the exercise → START (AS ASSESSMENT without hints). Every
 selected station loads the initial condition and shows the briefing. During the run:
 
 | To | Use |
@@ -198,8 +198,49 @@ be exported from the page *Voyage reports* (CSV). The carbon intensity figures a
 for one passage, not the annual rating of a ship.
 
 Keep this file and the saved recordings according to the centre's rules for training records. Without
-the server (simulator opened from a plain web host) results stay in the browser of the student's PC
+the server (simulator opened from a plain web host) results and training data stay in the browser of the student's PC
 and are listed there only.
+
+### Training programmes, groups and records
+
+The page *Programmes & records* has five parts. Trainee stations show the first two; the others need the PIN.
+
+| Part | Use |
+|---|---|
+| Today at this station | Mark who sits here. The plan of the day of the group that is open: BRIEFING shows and prints the sheet with the situation, the objectives and their points; START loads the plant and begins the session; ALL STATIONS does so in the classroom. Without a group: any programme for self-study |
+| Programmes | The ready-made programmes with aims, days, minutes and competences, printed with PRINT THE PLAN. COPY AS OWN PROGRAMME makes one of the centre's own: change the title, aims, days, sessions, minutes and guidance; the check shows at once what section A-I/12 of the STCW Code would miss in it |
+| Groups & trainees | Name, programme, first day, instructor, assessor and trainees (one per line, "name; number"). OPEN FOR THE STATIONS gives the names and the plan to the classroom. Export and import of all data as a file |
+| Progress & records | One row for each exercise, one column for each trainee: best score and state. The day's attendance. Click a field for its attempts and the sheet of the assessor. PRINT COURSE RECORD for one trainee or for all |
+| Exercises in numbers | Attempts, first scores, share that passed at once and real time of every exercise, to judge the exercises and their pass marks |
+
+**Assessment.** Session of the kind *assessment*, START AS AN ASSESSMENT on *Session & exercises*, or AS ASSESSMENT on
+*Classroom network*. The objectives and points are the criteria and are known beforehand from the briefing sheet. While it
+runs there are no hints, and the guided procedures, the help page and the replay are closed. If the trainee abandons it or
+loads another plant, it ends there: the result reached so far is recorded and marked *left before the end*. An exercise
+continued from a saved plant state or from a replay position is marked as well, and it no longer counts as an assessment
+after a replay. The time for which the plant was frozen is recorded. The simulator cannot see what a trainee does beside
+it, for instance with a second browser: supervise the assessment.
+
+The state *waits for the assessor* stays, whatever the score, until the assessor has saved a sheet for that trainee:
+observations in five fields (the principles of engine-room resource management in table A-III/1), a remark and the
+decision. Trust the automatic scores with care until your own experience has confirmed them; *Exercises in numbers* helps.
+
+**Malfunctions** are not named to the trainee while an exercise runs: the event log, its text export and the report leave them
+out. When the exercise has ended, the page *Assessment* and the report list them with the time at which each was set and
+reported. The instructor sees them in the log at any time, after the PIN has been entered.
+
+**The printed course record** lists the exercises, attempts, results, attendance, hours at the simulator in real time and the
+competences worked on. It is a record of training, not a certificate. The name of the centre and the approval of its
+simulator are printed as the centre enters them; leave the approval empty as long as there is none.
+
+**Personal data.** Names, scores and remarks are kept in the data folder of the server (`results.jsonl`, `training.json`,
+each with the copy `.before` of the state before the last change) and, on every PC, in the browser that worked the exercise.
+Nothing leaves the network of the centre. Start the server with a PIN: without one everybody on the network can read the
+records, and the page warns of it. Ten wrong PINs from one address close the PIN for a minute. The connection is not
+encrypted unless the centre puts an HTTPS proxy in front (section 6). Protect the folder on the server, include it in the
+backup, and decide with your administration how long records are kept. TAKE OUT OF ALL RECORDS removes a person from the
+group, the sheets and all results on the server and on that instructor PC; backups, exported files, printed sheets and the
+browsers of other PCs are not reached. On shared PCs clear the browser's site data at the end of a course.
 
 ## 6. Remote and cloud delivery
 
@@ -227,7 +268,7 @@ control.
 |---|---|---|
 | Daily | Start-up table of section 2 | – |
 | After every software update | `npm test`; release number on all stations; entry in `CHANGELOG.md` | Change-log |
-| Annually (to retain a certificate) | `npm run dnv` – the 97 functional tests – and a manual run of tests P-02, P-07, P-09 and I-02 on one station following `test-programme.md`; sound and kiosk mode on every station | Signed copy of `test-report.md` |
+| Annually (to retain a certificate) | `npm run dnv` – the 100 functional tests – and a manual run of tests P-02, P-07, P-09 and I-02 on one station following `test-programme.md`; sound and kiosk mode on every station | Signed copy of `test-report.md` |
 | Before renewal | All of the above; documents brought up to date; change-log since the last certificate | Submission to the certifying body |
 
 A change to the models, alarm limits, malfunctions or exercises is a change to the simulator: it gets
@@ -246,5 +287,6 @@ certifying body.
 | The ⧉ button opens nothing | The browser blocked the new window: allow pop-ups for the address of the simulator |
 | "No classroom relay found" on the Classroom page | The simulator is served by a plain web host. It works stand-alone; start `tools/serve.mjs` for the classroom functions |
 | No sound | Browsers allow sound only after a click: press the loudspeaker button |
+| Messages are not spoken | Only voices installed on the computer are used, never those of a server: add an English voice in the speech settings of the operating system and restart the browser. Messages are not spoken in a second window, with the bell button on silent, or when the time runs faster than 5× |
 | Simulation runs slowly at 30× or 60× | PC too slow for the time factor; use a lower factor. Simulated time stays correct, it only advances more slowly |
 | Warning when opening a recording | It was made with a different release. It can still be viewed; it replays exactly only on the release that made it, which is stored in the file |

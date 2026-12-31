@@ -31,7 +31,7 @@ const logged = (sim, re) => sim.s.log.some((l) => re.test(l.x));
   const s = fresh().s, due = MAINT_JOBS.filter((j) => jobState(s, j) === 'over');
   T('some planned work is overdue at the start, most is not', due.length >= 3 && due.length <= 12, due.map((j) => j.id).join(', '));
   // instruments, hand tools, electronics and the gas plant outside the engine: work that is done with the engine running
-  const outside = new Set(['rcs', 'omd', 'pmical', 'tvtors', 'ckgauge', 'cccal', 'epltorque', 'eplmodule']), open = MAINT_JOBS.filter((j) => j.sys === 'Main engine' && !outside.has(j.id) && !/^(ecs|gf)/.test(j.id) && !permit(s, j).length).map((j) => j.id);
+  const outside = new Set(['rcs', 'omd', 'pmical', 'tvtors', 'ckgauge', 'cccal', 'epltorque', 'eplmodule', 'fuopm']), open = MAINT_JOBS.filter((j) => j.sys === 'Main engine' && !outside.has(j.id) && !/^(ecs|gf)/.test(j.id) && !permit(s, j).length).map((j) => j.id);
   T('work on the main engine cannot get a permit at sea speed', !open.length, open.join(', '));
 }
 

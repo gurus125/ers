@@ -5,6 +5,8 @@ import { SCENARIOS } from '../../core/scenarios.js';
 import { TELEGRAPH, VESSEL, MOTORS } from '../../core/plant.js';
 import { fmt, hms, clamp } from '../../core/util.js';
 import { TREND } from '../trend.js';
+import { net } from '../net.js';
+import { link } from '../link.js';
 import { READINGS, withReading } from '../../core/readings.js';
 import { RELEASE } from '../../core/version.js';
 import { indicators, cargoMass, ciiRating } from '../../models/voyage.js';
@@ -27,6 +29,7 @@ export const ICS = [
 ];
 
 // ============================================================ session
+const AS = { on: false };                                                // how an exercise chosen on this page is started
 export function session(host, ui) {
   const sim = ui.sim;
   const d = page(host, `
@@ -36,6 +39,7 @@ export function session(host, ui) {
     <div class="grid g3" id="ics">${ICS.map(([f, n, t]) => `<div class="card scn" data-ic="${f}"><h4>${n}</h4><p>${t}</p></div>`).join('')}
       <div class="card scn" id="resume"><h4>Resume last session</h4><p>Continue from the automatic save kept in this browser (saved every 20 s).</p></div></div>
     <h3>Exercises (objectives checked automatically, scored for debriefing)</h3>
+    <div class="row" style="margin-bottom:10px"><button id="asm"></button><span id="asmt" style="color:var(--dim)"></span><span class="spacer"></span><a href="#" id="toprog" style="color:var(--accent)">Training programmes, trainees and records</a></div>
     <div class="grid g3">${SCENARIOS.map((x) => `<div class="card scn" data-scn="${x.id}"><h4>${esc(x.title)}</h4><p>${esc(x.brief)}</p>
       <p style="margin-top:8px"><span class="tag">${x.minutes} min</span> <span class="tag">${esc(x.level)}</span> <span class="tag instr">${esc(x.stcw)}</span></p></div>`).join('')}</div>
     <div id="cust"></div>
@@ -50,10 +54,14 @@ export function session(host, ui) {
       <span>Time</span><div>Use 1× … 60× to accelerate slow processes (heating, tank filling). <b>Space</b> freezes the simulation.</div>
       <span>Instructor</span><div>The Instructor page injects faults, changes weather and sea temperature and gives bridge orders. Assessment shows objectives, score and the debriefing record.</div>
     </div></div>`);
+  const opt = () => (AS.on ? { mode: 'assess' } : {});
+  const showAs = () => { d.querySelector('#asm').textContent = AS.on ? 'START AS AN ASSESSMENT' : 'START AS AN EXERCISE'; d.querySelector('#asm').className = AS.on ? 'amber on' : ''; d.querySelector('#asmt').textContent = AS.on ? 'without hints, guided procedures and help; the result is marked as an assessment' : 'with hints; guided procedures and help are open'; };
+  d.querySelector('#asm').onclick = () => { AS.on = !AS.on; showAs(); }; showAs();
+  d.querySelector('#toprog').onclick = (e) => { e.preventDefault(); ui.go('training'); };
   d.querySelectorAll('[data-ic]').forEach((c) => c.addEventListener('click', async () => { await ui.loadIC(c.dataset.ic); ui.go('overview'); }));
   d.querySelectorAll('[data-scn]').forEach((c) => c.addEventListener('click', async () => {
     const sc = SCENARIOS.find((x) => x.id === c.dataset.scn);
-    await ui.loadIC(sc.ic); ui.scn.start(sc.id); ui.go('assess');
+    await ui.loadIC(sc.ic); ui.scn.start(sc.id, opt()); ui.go('assess');
   }));
   // instructor-defined exercises kept in this browser (Exercise editor)
   let custom = []; try { custom = JSON.parse(localStorage.getItem('ers.custom') || '[]') || []; } catch (e) { custom = []; }
@@ -61,10 +69,13 @@ export function session(host, ui) {
     d.querySelector('#cust').innerHTML = `<h3>Exercises of this training centre</h3><div class="grid g3">${custom.map((x, i) => `<div class="card scn" data-cust="${i}"><h4>${esc(x.title)}</h4><p>${esc(x.brief || '')}</p><p style="margin-top:8px"><span class="tag">${esc(x.minutes)} min</span> <span class="tag instr">${esc(x.stcw || 'Instructor-defined')}</span></p></div>`).join('')}</div>`;
     d.querySelectorAll('[data-cust]').forEach((c) => c.addEventListener('click', async () => {
       const def = custom[+c.dataset.cust];
-      try { await ui.loadIC(def.ic); ui.scn.startCustom(def); ui.go('assess'); } catch (e) { ui.toast('Cannot start: ' + e.message, 'bad'); }
+      try { await ui.loadIC(def.ic); ui.scn.startCustom(def, opt()); ui.go('assess'); } catch (e) { ui.toast('Cannot start: ' + e.message, 'bad'); }
     }));
   }
+  // a saved state would take the plant back: not while an assessment runs
+  const busyAssess = () => { if (!ui.assessing()) return false; ui.toast('An assessment is running: finish it first', 'bad'); return true; };
   d.querySelector('#resume').addEventListener('click', () => {
+    if (busyAssess()) return undefined;
     let j = null; try { j = localStorage.getItem('ers.autosave'); } catch (e) { /* unavailable */ }
     if (!j) return ui.toast('No saved session found in this browser', 'bad');
     try { ui.restore(j); ui.scn.attach(); ui.toast('Session resumed'); ui.go('overview'); } catch (e) { ui.toast(e.message, 'bad'); }
@@ -75,7 +86,7 @@ export function session(host, ui) {
     sim.log('INSTR  Snapshot saved', 'instr');
   });
   const file = d.querySelector('#file');
-  d.querySelector('#load').addEventListener('click', () => file.click());
+  d.querySelector('#load').addEventListener('click', () => { if (!busyAssess()) file.click(); });
   file.addEventListener('change', async () => {
     if (!file.files[0]) return;
     try { ui.restore(await file.files[0].text()); ui.scn.attach(); ui.toast('Snapshot loaded: ' + sim.s.name); } catch (e) { ui.toast('Cannot load snapshot: ' + e.message, 'bad'); }
@@ -171,23 +182,37 @@ export function trends(host, ui) {
 }
 
 // ============================================================ event log
+const SET = /^INSTR\s+Fault (\S+) (?:ON (\d+) %|(OFF))/, givesAway = (l) => l.k === 'instr' && /^INSTR\s+Fault /.test(l.x);
+/** A malfunction set by the instructor or by the exercise would give the diagnosis away. A trainee finds it in the log when the
+ *  exercise is over, on a station with the instructor functions closed only those of the exercise; the instructor always. */
+export function logFilter(s) {
+  const st = s.scn, shut = link.locked(); if (net.available === true && net.pinRequired && !shut) return () => true;
+  if (st && !st.ended) return (l) => !givesAway(l);
+  return (l) => !shut || !givesAway(l) || !!(st && l.t >= st.t0 && l.t <= st.ended);
+}
+/** The malfunctions of an exercise that has ended: when they were set, how severe, when they were reported. */
+export function faultsOf(s) {
+  const st = s.scn, r = []; if (!st || !st.ended) return r;
+  for (const l of s.log) { const m = l.t >= st.t0 && l.t <= st.ended && l.k === 'instr' && SET.exec(l.x); if (!m) continue; const x = r.find((y) => y.id === m[1] && y.off === undefined); if (m[3]) { if (x) x.off = l.t - st.t0; } else if (!x) r.push({ id: m[1], name: FAULT_BY_ID[m[1]] ? FAULT_BY_ID[m[1]].name : m[1], on: l.t - st.t0, sev: +m[2], rep: (st.reports.find((y) => y.id === m[1] && y.ok) || {}).t }); }
+  return r;
+}
 export function eventLog(host, ui) {
   const KINDS = [['alarm', 'Alarms'], ['normal', 'Returns'], ['action', 'Operator actions'], ['event', 'Automatic events'], ['bridge', 'Bridge'], ['msg', 'Messages'], ['instr', 'Instructor'], ['score', 'Assessment']];
-  const d = page(host, `<h2>Event Log</h2><p class="lead">Every alarm, automatic action and operator command is recorded for debriefing.</p>
+  const d = page(host, `<h2>Event Log</h2><p class="lead">Every alarm, automatic action and operator command is recorded for debriefing. The malfunctions of an exercise appear here when it has ended.</p>
     <div class="row" style="margin-bottom:10px">${KINDS.map(([k, n]) => `<label><input type="checkbox" data-k="${k}" checked> ${n}</label>`).join('')}<span class="spacer"></span><button id="exp">Export as text</button></div>
     <div class="card log" id="lg" style="max-height:calc(100vh - 230px);overflow:auto"></div>`);
-  const lg = d.querySelector('#lg'); let n = -1, first = null; const on = {};
+  const lg = d.querySelector('#lg'); let n = -1, first = null, was = -1; const on = {};
   KINDS.forEach(([k]) => { on[k] = true; });
   d.querySelectorAll('[data-k]').forEach((c) => c.addEventListener('change', () => { on[c.dataset.k] = c.checked; n = -1; }));
   const line = (l) => `${hms(l.c)}  ${l.x}${l.w ? `   [${l.w}]` : ''}`;      // [station of the watch team that gave the command]
   d.querySelector('#exp').onclick = () => {
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ui.sim.s.log.map(line).join('\n')], { type: 'text/plain' })); a.download = 'ers-event-log.txt'; a.click();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ui.sim.s.log.filter(logFilter(ui.sim.s)).map(line).join('\n')], { type: 'text/plain' })); a.download = 'ers-event-log.txt'; a.click();
   };
   return {
     update(s) {
-      if (s.log.length === n && s.log[0] === first) return;
-      n = s.log.length; first = s.log[0];
-      const rows = s.log.filter((l) => on[l.k] !== false).slice(-600).reverse();
+      const run = !!(s.scn && !s.scn.ended) + 2 * link.locked(); if (s.log.length === n && s.log[0] === first && run === was) return;
+      n = s.log.length; first = s.log[0]; was = run; const open = logFilter(s);
+      const rows = s.log.filter((l) => on[l.k] !== false && open(l)).slice(-600).reverse();
       lg.innerHTML = rows.map((l) => `<div class="${l.k}">${esc(line(l))}</div>`).join('') || '<div>No entries</div>';
     },
   };
@@ -207,6 +232,7 @@ export function instructor(host, ui) {
       <div class="card"><h3 style="margin-top:0">Environment</h3><div class="kv" id="env"></div>
         <div class="row" style="margin-top:10px"><button id="port">IN PORT</button><button id="atsea">AT SEA</button><button id="shore">SHORE POWER AVAILABLE</button><button id="fire">ENGINE ROOM FIRE</button><button id="leak">HULL LEAK (flooding)</button></div>
         <div class="row" style="margin-top:8px"><label>Sea area</label><button data-eca="0">OPEN SEA 0.5 % S</button><button data-eca="1">ECA 0.1 % S</button><button data-eca="2">ECA + NOx TIER III</button></div>
+        <div class="row" style="margin-top:8px"><label>Funnel smoke</label><button data-smz="0">NO LOCAL RULE</button><button data-smz="1">WATERS WITH A 20 % RULE</button><label style="margin-left:10px">Wind</label><button data-wind="-1">BY THE SEA STATE</button><button data-wind="0">CALM</button><button data-wind="5">5 m/s</button><button data-wind="12">12 m/s</button></div>
         <div class="row" style="margin-top:8px"><label>Deck</label><button data-deck="idle">NO OPERATION</button><button data-deck="moor">MOORING</button><button data-deck="anchor">ANCHOR</button><label style="margin-left:10px">Windlass</label><button data-wl="letgo4">LET GO 4 SHACKLES</button><button data-wl="letgo7">LET GO 7</button><button data-wl="heave">HEAVE UP</button><button data-wl="hold">HOLD</button><label style="margin-left:10px">Winches</label><button data-mw="auto">AUTOTENSION</button><button data-mw="brake">ON THE BRAKES</button><label style="margin-left:10px">Cargo</label><button data-cargo="1">LOADED</button><button data-cargo="0.4">PART</button><button data-cargo="0">BALLAST</button><label style="margin-left:10px" title="The water the ballast pumps take in: its UV transmittance, solids and organisms">Water</label><button data-water="-1">BY POSITION</button><button data-water="0">HARBOUR</button><button data-water="1">COASTAL</button><button data-water="2">OCEAN</button><span class="spacer"></span><button id="rply" class="amber">REPLAY EXERCISE</button></div>
         <div class="row" style="margin-top:8px"><label>Cargo control room</label><button data-dis="0">NO DISCHARGE</button><button data-dis="1200">1200 m³/h</button><button data-dis="2400">2400 m³/h</button><button data-dis="2800">2800 m³/h</button><label style="margin-left:10px">Cargo heating</label><button data-heat="0">NONE</button><button data-heat="44">KEEP 44 °C</button><button data-heat="55">KEEP 55 °C</button></div>
         <h3>Active malfunctions</h3><div id="act" style="font-size:13px"></div><div class="row" style="margin-top:8px"><button id="clr" class="red">CLEAR ALL MALFUNCTIONS</button></div></div>
@@ -218,6 +244,8 @@ export function instructor(host, ui) {
     <div id="lib">${Object.entries(groups).map(([g, fs]) => `<details class="card" style="margin-bottom:8px"><summary style="cursor:pointer;font-weight:600">${esc(g)} <span style="color:var(--dim);font-weight:400">(${fs.length})</span></summary>
       <table class="tbl" style="margin-top:8px"><tbody>${fs.map((f) => `<tr data-f="${f.id}" data-t="${esc((f.name + ' ' + g).toLowerCase())}"><td style="width:70px"><button data-tog="${f.id}">OFF</button></td><td>${esc(f.name)}</td><td style="color:var(--dim)">${esc(f.hint || '')}</td><td style="width:60px" data-sv="${f.id}"></td></tr>`).join('')}</tbody></table></details>`).join('')}</div>`);
   const q = (x) => d.querySelector(x);
+  // a label and its buttons stay together when the line breaks
+  q('#env').parentNode.querySelectorAll('.row').forEach((row) => { if (row.querySelectorAll(':scope > label').length < 2) return; let g = null; for (const e of [...row.childNodes]) { if (e.nodeName === 'LABEL') { g = document.createElement('span'); g.className = 'grp'; row.insertBefore(g, e); e.style.marginLeft = ''; } if (g && !(e.classList && e.classList.contains('spacer'))) g.append(e); else g = null; } });
   q('#tg').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => sim.bridge(+b.dataset.i)));
   q('#hand').onclick = () => sim.set('sg.src', 'hand', 'Bridge steering mode');
   q('#auto').onclick = () => { sim.set('sg.course', Math.round(sim.s.ship.heading), null); sim.set('sg.src', 'auto', 'Bridge steering mode'); };
@@ -234,6 +262,7 @@ export function instructor(host, ui) {
   q('#fire').onclick = () => sim.fault('fire_er', sim.s.f.fire_er ? 0 : 1);
   q('#leak').onclick = () => sim.fault('bilge_flood', sim.s.f.bilge_flood ? 0 : 0.6);
   d.querySelectorAll('[data-eca]').forEach((b) => { b.onclick = () => sim.set('env.eca', +b.dataset.eca, 'Sea area (emission control)'); });
+  d.querySelectorAll('[data-smz]').forEach((b) => { b.onclick = () => sim.set('env.smz', +b.dataset.smz, 'Waters with a rule on funnel smoke'); }); d.querySelectorAll('[data-wind]').forEach((b) => { b.onclick = () => sim.set('env.wind', +b.dataset.wind, 'True wind [m/s] (-1: by the sea state)'); });
   d.querySelectorAll('[data-deck]').forEach((b) => { b.onclick = () => sim.set('deck.op', b.dataset.deck, 'Deck operation'); });
   d.querySelectorAll('[data-wl]').forEach((b) => { b.onclick = () => { const o = b.dataset.wl; if (o.startsWith('letgo')) { sim.set('deck.wl.target', +o.slice(5) * 27.5, null); sim.set('deck.wl.ord', 'letgo', `Windlass: let go, ${o.slice(5)} shackles`); } else sim.set('deck.wl.ord', o, `Windlass: ${o === 'heave' ? 'heave up' : 'hold on the brake'}`); }; });
   d.querySelectorAll('[data-mw]').forEach((b) => { b.onclick = () => { if (b.dataset.mw === 'auto' && sim.s.deck.op !== 'moor') sim.set('deck.op', 'moor', null); sim.set('deck.mw.fast', 1, null); sim.set('deck.mw.mode', b.dataset.mw, `Mooring winches ${b.dataset.mw === 'auto' ? 'in autotension' : 'on the brakes'}`); }; });
@@ -266,6 +295,7 @@ export function instructor(host, ui) {
       q('#hand').classList.toggle('on', s.sg.src !== 'auto'); q('#auto').classList.toggle('on', s.sg.src === 'auto');
       if (document.activeElement !== q('#helm')) q('#helm').value = s.sg.helm; q('#helmv').textContent = `${fmt(s.sg.helm, 0)}°`;
       if (document.activeElement !== q('#course')) q('#course').value = Math.round(s.sg.course);
+      d.querySelectorAll('[data-smz]').forEach((b) => b.classList.toggle('on', (s.env.smz || 0) === +b.dataset.smz)); d.querySelectorAll('[data-wind]').forEach((b) => b.classList.toggle('on', s.env.wind === +b.dataset.wind));
       d.querySelectorAll('[data-eca]').forEach((b) => b.classList.toggle('on', (s.env.eca || 0) === +b.dataset.eca)); d.querySelectorAll('[data-deck]').forEach((b) => b.classList.toggle('on', s.deck.op === b.dataset.deck)); d.querySelectorAll('[data-wl]').forEach((b) => b.classList.toggle('on', (b.dataset.wl === 'heave' || b.dataset.wl === 'hold') && s.deck.wl.ord === b.dataset.wl)); d.querySelectorAll('[data-mw]').forEach((b) => b.classList.toggle('on', !!s.deck.mw.fast && s.deck.mw.mode === b.dataset.mw)); d.querySelectorAll('[data-cargo]').forEach((b) => b.classList.toggle('on', s.bal.cargo === +b.dataset.cargo)); d.querySelectorAll('[data-water]').forEach((b) => b.classList.toggle('on', (s.env.water ?? -1) === +b.dataset.water)); d.querySelectorAll('[data-heat]').forEach((b) => b.classList.toggle('on', (s.chy ? s.chy.tSet : 0) === +b.dataset.heat)); d.querySelectorAll('[data-dis]').forEach((b) => b.classList.toggle('on', (s.env.cargoRate || 0) === +b.dataset.dis));
       for (const [k] of ENV) { const r = d.querySelector(`[data-env="${k}"]`); if (document.activeElement !== r) r.value = s.env[k] || 0; d.querySelector(`[data-envv="${k}"]`).textContent = fmt(s.env[k] || 0, 1); }
       q('#port').classList.toggle('on', !!s.env.inPort); q('#atsea').classList.toggle('on', !s.env.inPort); q('#shore').classList.toggle('on', !!s.el.shore.avail);
@@ -280,19 +310,21 @@ export function instructor(host, ui) {
 }
 
 // ============================================================ assessment
+const faultTable = (l) => `<table class="tbl"><tr><th>Set at</th><th>Malfunction</th><th>Severity</th><th>Reported</th></tr>${l.map((x) => `<tr><td>${hms(x.on)}</td><td>${esc(x.name)}${x.off !== undefined ? ` <span style="color:var(--dim)">(withdrawn ${hms(x.off)})</span>` : ''}</td><td>${x.sev} %</td><td>${x.rep !== undefined ? hms(x.rep) : 'not reported'}</td></tr>`).join('')}</table>`;
 export function assess(host, ui) {
   const sim = ui.sim, scn = ui.scn;
   const d = page(host, `<h2>Exercise & Assessment</h2><div id="body"></div>`);
   const body = d.querySelector('#body');
   let built = null, el = {};
+  const key = (sc) => (sc ? sc.id + (ui.assessing() ? '!' : '') : '');            // the hints open when an assessment ends
   const build = (sc) => {
-    built = sc ? sc.id : '';
+    built = key(sc);
     if (!sc) { body.innerHTML = `<p class="lead">No exercise is running. Start one from the Session page; free practice is not scored.</p><button id="gos" class="on">Go to exercises</button>`; body.querySelector('#gos').onclick = () => ui.go('session'); return; }
     const sysOf = {}; for (const f of FAULTS) (sysOf[f.sys] = sysOf[f.sys] || []).push(f);
     body.innerHTML = `<p class="lead">${esc(sc.title)} · ${esc(sc.level)} · ${esc(sc.stcw)}</p>
       <div class="grid g2"><div>
         <div class="card"><h3 style="margin-top:0">Briefing</h3><p style="margin:0 0 8px">${esc(sc.brief)}</p>
-          <details><summary style="cursor:pointer;color:var(--dim)">Procedure hints</summary><ol style="margin:8px 0 0;padding-left:20px">${(sc.hints || []).map((h) => `<li>${esc(h)}</li>`).join('')}</ol></details></div>
+          ${ui.assessing() ? '<p style="margin:0"><span class="tag stby">ASSESSMENT</span> The objectives and their points are the criteria. Hints, guided procedures, the help page and the replay are closed until the end.</p>' : `<details><summary style="cursor:pointer;color:var(--dim)">Procedure hints</summary><ol style="margin:8px 0 0;padding-left:20px">${(sc.hints || []).map((h) => `<li>${esc(h)}</li>`).join('')}</ol></details>`}</div>
         <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Objectives</h3><div id="objs"></div><p style="margin:10px 0 0;color:var(--dim);font-size:12px">● objectives must be maintained for the whole exercise; their points count in proportion to the action objectives (○) achieved. Pass mark 70 %.</p></div>
       </div><div>
         <div class="card"><div class="row"><div><div style="color:var(--dim);font-size:12px">ELAPSED / ALLOWED</div><div style="font-size:24px;font-weight:700" id="tm"></div></div><span class="spacer"></span>
@@ -302,6 +334,7 @@ export function assess(host, ui) {
         <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Fault report (diagnosis)</h3>
           <p style="margin:0 0 8px;color:var(--dim);font-size:12.5px">When you have identified the cause of an abnormal condition, report it. Correct reports score, wrong reports cost 3 points.</p>
           <div class="row"><select id="fsys">${Object.keys(sysOf).map((g) => `<option>${esc(g)}</option>`).join('')}</select><select id="fid" style="max-width:340px"></select><button id="rep" class="on">REPORT</button></div><div id="reps" style="margin-top:8px;font-size:13px"></div></div>
+        <div class="card" id="fltc" style="margin-top:14px;display:none"><h3 style="margin-top:0">Malfunctions of this exercise</h3><div id="flt" style="font-size:13px"></div></div>
         <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Record of events</h3><div class="log" id="rec" style="max-height:300px;overflow:auto"></div></div>
       </div></div>`;
     const q = (x) => body.querySelector(x);
@@ -309,18 +342,18 @@ export function assess(host, ui) {
     q('#fsys').onchange = fill; fill();
     q('#rep').onclick = () => { const ok = scn.report(q('#fid').value); if (ok !== null && ok !== undefined) ui.toast(ok ? 'Fault report confirmed' : 'Fault report not confirmed', ok ? '' : 'bad'); };   // on a team station the answer comes from the plant station
     q('#fin').onclick = () => scn.finish();
-    q('#quit').onclick = () => ui.confirm('Abandon the exercise? The score will be lost.', () => { scn.stop(); });
+    q('#quit').onclick = () => ui.confirm(ui.assessing() ? 'Leave the assessment before its end? The result reached so far is recorded.' : 'Abandon the exercise? The score will be lost.', () => { scn.stop(); });
     q('#prt').onclick = () => report(sc);
     q('#rpl').onclick = () => ui.replay();
-    el = { objs: q('#objs'), tm: q('#tm'), sc: q('#sc'), pen: q('#pen'), reps: q('#reps'), rec: q('#rec') };
+    el = { objs: q('#objs'), tm: q('#tm'), sc: q('#sc'), pen: q('#pen'), reps: q('#reps'), rec: q('#rec'), fltc: q('#fltc'), flt: q('#flt') };
   };
   const report = (sc) => {
     const s = sim.s, st = s.scn, r = scn.score(), w = window.open('', '_blank');
     if (!w) return ui.toast('Pop-up blocked: allow pop-ups to print the report', 'bad');
     const t = (x) => (x === undefined ? '' : hms(x));
-    let trainee = ''; try { trainee = sessionStorage.getItem('ers.name') || localStorage.getItem('ers.name') || ''; } catch (e) { /* storage blocked */ }
+    let trainee = ui.people ? ui.people() : ''; try { trainee = trainee || sessionStorage.getItem('ers.name') || localStorage.getItem('ers.name') || ''; } catch (e) { /* storage blocked */ }
     // watch team: who acted how often (entries of other stations carry their role)
-    const evs = s.log.filter((l) => l.t >= st.t0), by = {};
+    const evs = s.log.filter((l) => l.t >= st.t0).filter(logFilter(s)), fl = faultsOf(s), by = {};
     evs.forEach((l) => { if (l.w) by[l.w] = (by[l.w] || 0) + 1; else if (l.k === 'action') by['Plant station'] = (by['Plant station'] || 0) + 1; });
     const team = evs.some((l) => l.w) ? `<h2>Watch team</h2><p>Actions and orders by station: ${Object.entries(by).map(([k, n]) => `${esc(k)} ${n}`).join(' · ')}<br>Names: ______________________________________________</p>` : '';
     // fuel and voyage account of the passage counters (they start with the departure report)
@@ -334,18 +367,18 @@ export function assess(host, ui) {
     const tests = s.chem.res.filter((x) => x.t >= st.t0), cu = s.chem.used;
     const labr = tests.length ? `<h2>Laboratory tests and treatment</h2><table><tr><th>Time</th><th>Sample</th><th>Results</th><th>Outside the recommended limits</th></tr>${tests.map((x) => { const out = SAMPLES[x.id][1].filter(([k]) => LIMITS[x.id] && LIMITS[x.id][k] && (x.v[k] < LIMITS[x.id][k][0] || x.v[k] > LIMITS[x.id][k][1])).map(([, n]) => n); return `<tr><td>${hms(x.c)}</td><td>${esc(SAMPLES[x.id][0])}</td><td>${SAMPLES[x.id][1].map(([k, n, u, dec]) => `${esc(n)} ${x.v[k].toFixed(dec)}${u ? ' ' + esc(u) : ''}`).join(' · ')}</td><td>${out.length ? esc(out.join(', ')) : 'none'}</td></tr>`; }).join('')}</table><p>Chemicals used since the start of the simulation: ${cu.alk.toFixed(1)} kg alkalinity and ${cu.po4.toFixed(1)} kg phosphate product to the boiler, ${cu.ht.toFixed(0)} l inhibitor to the jacket water and ${cu.lt.toFixed(0)} l to the LT water · boiler blown down ${Math.round(s.chem.bdTotal)} kg.</p>` : '';
     w.document.write(`<title>Debriefing report</title><style>body{font:13px Arial;margin:30px;color:#111}h1{font-size:20px}h2{font-size:15px;margin-top:22px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px 8px;text-align:left}pre{font-size:11px;white-space:pre-wrap}</style>
-      <h1>Engine Room Simulator – Debriefing Report</h1><p><b>${esc(sc.title)}</b><br>${esc(sc.level)} · ${esc(sc.stcw)}<br>Trainee / station: ${trainee ? esc(trainee) : '____________________'} &nbsp; Assessor: ____________________ &nbsp; Date: ${new Date().toLocaleDateString()}<br>Simulator release ${RELEASE.version} · ${esc(RELEASE.model)}</p>
-      <h2>Result: ${r.pct} % (${r.got} of ${r.max} points, penalties ${r.pen})</h2>
+      <h1>Engine Room Simulator – Debriefing Report${st.mode === 'assess' ? ' of an assessment' : ''}</h1><p><b>${esc(sc.title)}</b><br>${esc(sc.level)} · ${esc(sc.stcw)}<br>Trainee / station: ${trainee ? esc(trainee) : '____________________'} &nbsp; Assessor: ____________________ &nbsp; Date: ${new Date().toLocaleDateString()}<br>Simulator release ${RELEASE.version} · ${esc(RELEASE.model)}</p>
+      <h2>Result${st.ended ? '' : ' so far – the exercise is still running'}: ${r.pct} % (${r.got} of ${r.max} points, penalties ${r.pen})</h2>
       <table><tr><th>Objective</th><th>Points</th><th>Result</th><th>Time</th></tr>${sc.tasks.map((k, i) => `<tr><td>${esc(k.text)}</td><td>${k.pts}</td><td>${st.failed[i] ? 'NOT MET' : st.done[i] !== undefined ? 'Achieved' : 'Open'}</td><td>${t(st.failed[i] || st.done[i])}</td></tr>`).join('')}</table>
       <p>Black-outs: ${st.pen.blackout} · ME shut-downs: ${st.pen.sd} · ME slow-downs: ${st.pen.sld} · wrong fault reports: ${st.pen.wrong}</p>
-      <h2>Fault reports</h2><p>${st.reports.map((x) => `${t(x.t)} ${esc(FAULT_BY_ID[x.id] ? FAULT_BY_ID[x.id].name : x.id)}: ${x.ok ? 'correct' : 'not confirmed'}`).join('<br>') || 'none'}</p>
+      <h2>Fault reports</h2><p>${st.reports.map((x) => `${t(x.t)} ${esc(FAULT_BY_ID[x.id] ? FAULT_BY_ID[x.id].name : x.id)}: ${x.ok ? 'correct' : 'not confirmed'}`).join('<br>') || 'none'}</p>${fl.length ? `<h2>Malfunctions of this exercise</h2>${faultTable(fl)}` : ''}
       ${voy}${mnt}${labr}${orbr}${team}<h2>Event record</h2><pre>${esc(evs.map((l) => `${hms(l.c)}  ${l.x}${l.w ? '  [' + l.w + ']' : ''}`).join('\n'))}</pre>`);
     w.document.close(); w.focus(); w.print();
   };
   return {
     update(s) {
       const sc = scn.active;
-      if ((sc ? sc.id : '') !== built) build(sc);
+      if (key(sc) !== built) build(sc);
       if (!sc || !s.scn) return;
       const st = s.scn, t = (st.ended || s.t) - st.t0, r = scn.score();
       el.tm.textContent = `${hms(t)} / ${hms(sc.minutes * 60)}${st.ended ? '  FINISHED' : ''}`; el.sc.textContent = r.pct + ' %';
@@ -356,6 +389,7 @@ export function assess(host, ui) {
       }).join(''));
       setHtml(el.pen, `<span>Points</span><b>${r.got} / ${r.max}</b><span>Black-outs</span><b>${st.pen.blackout}</b><span>ME shut-downs / slow-downs</span><b>${st.pen.sd} / ${st.pen.sld}</b><span>Penalty points</span><b>${r.pen}</b>`);
       setHtml(el.reps, st.reports.map((x) => `<div><span class="tag ${x.ok ? 'run' : 'trip'}">${x.ok ? 'correct' : 'not confirmed'}</span> ${esc(FAULT_BY_ID[x.id] ? FAULT_BY_ID[x.id].name : x.id)}</div>`).join(''));
+      const fl = faultsOf(s); el.fltc.style.display = fl.length ? '' : 'none'; if (fl.length) setHtml(el.flt, faultTable(fl));
       const rows = s.log.filter((l) => l.t >= st.t0 && (l.k === 'score' || l.k === 'bridge' || l.k === 'msg' || l.k === 'alarm')).slice(-80).reverse();
       setHtml(el.rec, rows.map((l) => `<div class="${l.k}">${esc(hms(l.c) + '  ' + l.x)}</div>`).join(''));
     },
@@ -469,6 +503,8 @@ export function help(host) {
   ${P('100 \u00b7 Cylinder condition: the liner wear of each unit and its rate, the rings and the deposits, the scavenge port inspection with the calliper, the drain oil per unit, the overhaul and the liner renewal, the running-in programme', ['Page "Cylinder condition": the six units with wear, share of the limit, rate, hours to the limit, ring grade, deposits, iron and base number of the drain oil, hours since the overhaul, the running-in and the last inspection; CALLIPER ZERO, SCAVENGE PORT INSPECTION (engine stopped, turning gear), DRAIN OIL SAMPLES (running), PLAN OVERHAUL, the hours scale; the inspection records; the running-in line; the wear trend against the hours; the log. The piston overhaul and the liner renewal are maintenance jobs.', 'Inspect every 2 500 h with the calliper checked on the setting ring; grade the rings and the liner; plan the overhaul of the unit with C rings or a broken ring, or the liner renewal of a unit near the limit; after new rings or a liner keep the load on the running-in programme for a day with the feed at 125 % - a liner loaded too early scuffs; trend the iron per unit between inspections.'])}
   ${P('101 \u00b7 Engine power limitation for the EEXI: the limit held by the fuel index limiter, the power reserve, the override by the master or the OICNW with the PIN, the record page, the notification, the confirmation, the defect', ['Page "Engine power limitation": the engine power, the limited power, MCR, the shaft power and torque, the speed; the lamps (limit in force, limiter holding, unlimited mode, power exceeds the limit); the override panel (BY, REASON, ENTER PIN, RELEASE THE LIMIT, RESET THE LIMIT, RECORD PAGE SIGNED, NOTIFY, RO CONFIRMATION, REPORT DEFECT); the load diagram with MCR, the limited power, the propeller curve and the operating point; the record page and the events.', 'Release the limit only as the master or the OICNW, for the safety of the ship, with the PIN and a reason; reset it as soon as the risk is past; complete and sign the record page with position, time, reason and weather; notify the Administration/RO and the port without delay when the reserve was used; have the reactivation confirmed; report a limiter that lets the power exceed the limit.'])}
   ${P('102 \u00b7 High-voltage shore connection: the cable, the bond, the earthing switch and the pilot loop, the energising, the HV breaker, the synchronised transfer with its parallel window, the capacity, the loss of the supply', ['Page "High-voltage shore connection": the connection lamps (cable, bond, earthing switch, pilot loop, safety loop, cable live, HV breaker, emergency stop) and buttons (CABLE, BOND, EARTHING SWITCH, PILOT TEST, REQUEST ENERGISING, DE-ENERGISE, HV BREAKER, E-STOP); the transfer box (board load, shore share, board and shore frequency, parallel seconds, kWh, losses; TRANSFER TO THE SHORE, TRANSFER BACK TO THE SHIP, LOG ENTRY, RESET); the log box with the source notes.', 'Plug in with the earthing switch closed, bond, open the earthing switch, prove the pilot loop, request; the shore energises after 20 s; close the HV breaker; transfer only with the ship on her generators, in step and with the load under 90 % of the capacity - the parallel running lasts seconds; never start the cargo discharge on shore power; transfer back: start a generator first, then open the window and synchronise it; an open loop or an overload drops the supply and blacks the ship out.'])}
+  ${P('103 \u00b7 Boiler survey: opening and inspection, the hydrostatic test, the safety valves under steam and the accumulation, the low-water cut-off, the gauges, the plates and the allowable pressure', ['Page "Boiler survey". Before: the surveyor informed, the last reports at hand, burner off, no pressure, below 60 \u00b0C, stop and feed valves shut and secured, vent open, water out by the bottom drain, then the jobs (open, inspect, gauge the plates, plug a tube, close up).', 'Hydrostatic test: fill with cold water (not above 38 \u00b0C) until it runs from the vent - air left inside makes the pressure rise slowly; gag both safety valves; vent shut; raise the pressure slowly, look the boiler over at some 3 bar, go on to 1.25 times the allowable pressure (1.5 times after extensive repairs) and not more than 6 % above; hold 10 minutes, examine, accept; release slowly, gags off, vent open, drain to the working level.', 'A pressure that falls: a leak - or water that cools: half a degree is one bar. Look at the thermometer before you look for the leak.', 'Safety valves: calibrated gauge, consumers warned, stop valve shut, high-pressure trip by-passed and dump valve isolated, one valve gagged at a time and never both under steam; read where each lifts; one turn of the screw is 0.4 bar and is made with the pressure below the setting. Accumulation of pressure: both valves free, full firing for 15 minutes, water kept in the glass, never more than 10 % above the allowable pressure - above it stop the firing.', 'Low-water cut-off: feed shut, blow-down open, watch the glass; the burner has to trip by itself at 15 %; below 10 % without a trip switch it off by hand.', 'After: gags off, trip and dump valve back in service below 7.5 bar, valves sealed, calendar and record complete.'])}
+  ${P('104 \u00b7 Funnel smoke and the camera monitors: reading the plume, finding the source, the minutes of the rule, soot blowing, the record, the care of the cameras', ['Reading: the sun behind you, the line of sight across the plume, every 15 seconds, to the nearest 5 %. The white vapour of water is not smoke: with a white plume that begins at the outlet read where the water has gone, with a detached one read at the outlet.', 'Which pipe: camera 1, then the table on the page "Funnel smoke". Boiler: oxygen near zero - more air or less firing at once, then look at damper linkage, burner and fan. Main engine: short of air at low speed or at a load step, a dripping injector, a fouled turbocharger, a scavenge fire. Generator engine: a puff at a load step is ordinary, lasting smoke is a fouled turbocharger. Blue-white: unburnt oil of a cold engine or of a flame that has gone out.', 'In waters with a rule: the limit and the minutes known before the arrival; no soot blowing, no burner trials, no sudden load steps there. Soot is blown at sea, with the scrubber in service.', 'Every reading above the limit is a quarter of a minute. With two thirds of the minutes used act first and search afterwards; the page shows what is left in the hour.', 'Record: time, place, what was read, the source, the cause, what was done, the minutes used - and a white plume written down as what it is.', 'Cameras: the nine pictures looked at in every watch; an alarm puts the camera of its space on the large screen; smoke takes the picture from the top of the space downwards, lamps and flames are seen farther than walls; lenses wiped by plan and at once after oil mist; the battery carries the system for half an hour.'])}
   </div>
   <h3>Using the simulator</h3>
   <div class="card" style="line-height:1.65">

@@ -65,9 +65,9 @@ export function hullprot(host, ui) {
   m.button(430, 568, 36, 26, '−', () => sim.set('hp.mgps.set', Math.max(0.5, +(sim.s.hp.mgps.set - 0.5).toFixed(1)), 'MGPS dosing set point'), { active: () => false });
   m.button(470, 568, 36, 26, '+', () => sim.set('hp.mgps.set', Math.min(4, +(sim.s.hp.mgps.set + 0.5).toFixed(1)), 'MGPS dosing set point'), { active: () => false });
   m.dyn(514, 586, (s) => `set ${fmt(M(s).set, 1)} ppb copper`, { cls: 'mid' });
-  m.button(680, 568, 36, 26, '−', () => sim.set('hp.mgps.iSet', Math.max(0, +((sim.s.hp.mgps.iSet || 1) - 0.5).toFixed(1)), 'MGPS manual current'), { active: () => false });
-  m.button(720, 568, 36, 26, '+', () => sim.set('hp.mgps.iSet', Math.min(HP.mgps.iMax, +((sim.s.hp.mgps.iSet || 1) + 0.5).toFixed(1)), 'MGPS manual current'), { active: () => false });
-  m.dyn(764, 586, (s) => `manual ${fmt(M(s).iSet || 1, 1)} A per copper anode`, { cls: 'mid' });
+  m.button(680, 568, 36, 26, '−', () => sim.set('hp.mgps.iSet', Math.max(0, +(sim.s.hp.mgps.iSet - 0.5).toFixed(1)), 'MGPS manual current'), { active: () => false });
+  m.button(720, 568, 36, 26, '+', () => sim.set('hp.mgps.iSet', Math.min(HP.mgps.iMax, +(sim.s.hp.mgps.iSet + 0.5).toFixed(1)), 'MGPS manual current'), { active: () => false });
+  m.dyn(764, 586, (s) => `manual ${fmt(M(s).iSet, 1)} A per copper anode`, { cls: 'mid' });
   for (let k = 0; k < 2; k++) {
     const x = 40 + k * 520, c = (s) => M(s).chest[k], key = k === 0 ? 'sw_str_high' : 'sw_str_low';
     m.text(x, 626, `${['HIGH', 'LOW'][k]} SEA CHEST`, { cls: 'mid' });

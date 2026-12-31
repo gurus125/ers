@@ -1,6 +1,6 @@
 # Performance Description and STCW Cross-Reference
 
-*Engine Room Simulator 1.82.0 (2026-12-31) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.85.0 (2026-12-31) · MT TRAINING STAR · two-stroke diesel product tanker*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.3]. It states what the simulator can be used for, within which limits,
@@ -14,22 +14,25 @@ and which STCW competences its exercises address.
 | Simulator class aimed at | **Class C (ENG)** – limited task, interactive, instructor-led (synchronous), in the classroom or remote; and **Class D (ENG)** – detached, student-led (asynchronous) with automated instructor functions |
 | Simulated plant | Low-speed two-stroke diesel engine with fixed-pitch propeller (Table 4-3 item 1.1.1, principle "diesel combustion" of item 1.1.5) |
 | Training objectives | Procedures, system understanding, watch-keeping routines, response to alarms and malfunctions, at operational and management level |
-| Not intended for | Maker-specific type training, maintenance and repair tasks, high-voltage training, team training in a physical control room (class A and B) |
+| Not intended for | Maker-specific type training, manual skills of maintenance and repair, qualification for work on high voltage or on ships using fuels with a low flashpoint, liquid cargo handling, team training in a physical control room (class A and B) |
 
 ## 2. Capabilities
 
-- Complete plant operation from dead ship to full sea speed and back, with 90 motor starters, 670 alarm points and 104 operating pages.
+- Complete plant operation from dead ship to full sea speed and back, with 90 motor starters, 682 alarm points and 108 operating pages.
 - Deterministic, first-principles models (mass, energy and momentum balances; see the software description) computed with a fixed time step of 0.05 s; time factor 1× to 60×, freeze.
-- 682 malfunctions, with severity where physically meaningful, activated at once, at a set time or from the exercise programme.
-- 93 exercises with briefing, objectives, automatic scoring and debriefing report; 6 initial conditions; snapshots.
+- 692 malfunctions, with severity where physically meaningful, activated at once, at a set time or from the exercise programme.
+- 96 exercises with briefing, objectives, automatic scoring and debriefing report; 6 initial conditions; snapshots.
 - Recording of every exercise with replay at ¼× to 30×, restart from any replay position, recordings saved to a file.
 - Exercise editor: instructors define further exercises (events, objectives, scoring) from a library of 175 plant conditions; they are scored, recorded and reported like the built-in ones.
 - Classroom network: monitoring and control of all stations by the instructor, text communication, collection of results.
 - Watch team: several stations operate one plant together with roles (control room, engine room, switchboard, bridge, observer); the instructor can join the plant of any station live. Several monitors per station: further windows show and operate the same plant.
 - Bridge end of the propulsion plant: telegraph with reply, sub-telegraph, bridge panel of the remote control, steering stand, group alarm panel; wrong-way alarm; local (emergency) control stand with emergency telegraph for manoeuvring without the remote control.
 - Environment: sea water temperature 0–34 °C, air temperature −10 to +45 °C, weather with sea state acting on the propeller (load fluctuation, racing in heavy weather), ice concentration, electrical hotel load, cargo discharge rate asked by the cargo control room, sea area with its sulphur and NOx limits.
-- Exhaust gas cleaning (scrubber, SCR) with emission monitoring; unattended-machinery mode and dead-man alarm.
-- Inert gas generator with scrubbing tower, deck water seal and pressure control, cargo tank pressure and oxygen content, cargo discharge by hydraulic power packs with its demand on the electrical plant.
+- Exhaust gas cleaning (scrubber, SCR) with emission monitoring, visible smoke of the main engine, the generator engines and the boiler; unattended-machinery mode and dead-man alarm.
+- Main engine on gas in addition to oil: tank, gas supply, double-walled pipes, change-over, safety shutdowns, bunkering from a truck. Battery energy storage on the main switchboard. High-voltage shore connection with the transfer of the load.
+- Short circuit on the 450 V system: fault current of the generators and the running motors, selectivity of the breakers, damage by the arc.
+- Heavy weather: roll, pitch and heave of the ship and what they do in the engine room.
+- Inert gas generator with scrubbing tower, deck water seal and pressure control; six cargo tanks with their temperature and atmosphere, discharge by hydraulic power packs with its demand on the electrical plant, tank washing with crude oil, inerting, purging and gas-freeing, the slop tank decanted with the oil discharge monitor, loading computer with the ballast water exchange.
 - Electrical testing: insulation monitoring and earth fault tracing on the unearthed 450 V and 220 V systems, insulation tester with isolation rules, generator protection relays with adjustable settings and secondary injection test, 24 V DC supply on its battery, synchronising by lamps when the synchroscope is defective, alarm channel test, test switches of the inert gas alarms and shut-downs with oxygen analyser calibration.
 
 ## 3. Limitations
@@ -37,9 +40,10 @@ and which STCW competences its exercises address.
 - The plant is generic. Values are representative for a ship of this size and are not those of a particular engine maker or ship.
 - Panels are emulated on screens (graphics); there is no physical console, no machinery-space mock-up and no 3D walk-through.
 - Control is by mouse or touch. Sound is synthesised and its level is not calibrated.
-- Not simulated: gas or other low-flashpoint fuels, exhaust gas recirculation, emissions of the diesel generators and the boiler, high voltage (the plant is 450 V), batteries for propulsion or energy storage. Of the cargo system only what concerns the engine room is simulated: the inert gas plant, the atmosphere of the cargo tanks as one volume, and the discharge as a rate with the hydraulic power it takes; individual cargo tanks, lines, stripping and tank washing belong to a liquid cargo handling simulator.
-- Electrical faults are represented at system level: insulation resistance to earth, protection relay characteristics and r.m.s. quantities. Fault currents, harmonics, switching transients and the internal circuits of electronic equipment are not computed, and no fault-finding inside an apparatus (circuit diagrams, component level) is offered.
-- The sea state acts on the propeller as a periodic load with emergence in heavy weather; ship motions themselves (six degrees of freedom, slamming, sloshing in tanks) are not computed.
+- Not simulated: methanol, ammonia and other fuels besides oil and natural gas, generator engines and boiler on gas, exhaust gas recirculation, measurement of the gaseous emissions of the generator engines and the boiler, high-voltage switchboards and machines of the ship (the plant is 450 V; only the shore connection is above), electric propulsion.
+- The cargo system is that of the engineer: tanks, pumps with their hydraulic power, heating, inert gas, washing, gas-freeing and the slops. Cargo lines and valves, loading, segregation and the cargo plan are not simulated; they belong to a liquid cargo handling simulator.
+- Electrical faults are represented at system level: insulation resistance to earth, protection relay characteristics, r.m.s. quantities and, for a short circuit, the decaying current by the usual reactances and time constants. Harmonics, switching transients and the internal circuits of electronic equipment are not computed, and no fault-finding inside an apparatus (circuit diagrams, component level) is offered.
+- The sea state acts on the propeller as a periodic load with emergence in heavy weather. Roll, pitch and heave are simple responses to a regular sea; surge, sway and yaw in waves, slamming and the movement of the water in the tanks are not computed.
 - Communication between stations is by text; voice communication is arranged by the training centre.
 - A watch team is a group of screen stations sharing one plant through the classroom relay (five updates per second, a delay of a fraction of a second on a local network). It is not a full-mission control room with physical consoles. The bridge station shows what concerns the engine: there is no visual scene, no radar and no chart.
 - The team code keeps the stations of other groups out of a plant; like the instructor PIN it is not a security boundary.
@@ -142,20 +146,23 @@ and which STCW competences its exercises address.
 | 91. Cylinder condition at the port call: the calliper, the scavenge port inspection, the unit to overhaul, the piston overhaul and the running-in prepared | Management | 120 min | ● |  |  |  |  |
 | 92. The power reserve in a gale: the engine power limit released by the master, the reserve used and recorded, the limit reset, the notification; later the limiter fails and the power exceeds the limit | Management | 100 min | ● |  | ○ |  |  |
 | 93. Shore power at the berth: the cable and its pilot loop, the energising, the transfer to the shore, the supply lost on a port restriction, the ship restored and reconnected, the transfer back before the cargo discharge | Operational | 100 min | ○ |  | ● |  |  |
+| 94. Boiler survey in the dock: emptied, opened and inspected, the wasted plates gauged, a smoke tube plugged, the hydrostatic test with a weeping door, ready for steam | Operational / Management | 170 min | ● |  |  |  | ○ |
+| 95. Boiler safety devices with the surveyor: the steam gauge reads high, the low-water cut-off does not trip, safety valve No.1 is set too high, the accumulation of pressure, the valves sealed, back in service | Operational / Management | 150 min | ○ |  |  |  | ● |
+| 96. Black smoke from the funnel in waters with a 20 % rule: the camera, the source, the smoke gone within three minutes, the damper linkage, an opacity meter that does not tell the truth, the record | Operational | 60 min | ● | ○ |  |  |  |
 
 ● main competence of the exercise · ○ also exercised
 
 ### Exercises per competence
 
-**Table A-III/1.4 Operate main and auxiliary machinery and associated control systems.** 80 exercises: 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 48, 49, 50, 51, 53, 54, 55, 56, 57, 59, 60, 61, 62, 63, 64, 65, 66, 67, 69, 70, 72, 73, 74, 75, 76, 77, 78, 80, 81, 82, 83, 84, 85, 88, 89, 90, 91, 92, 93.
+**Table A-III/1.4 Operate main and auxiliary machinery and associated control systems.** 83 exercises: 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 48, 49, 50, 51, 53, 54, 55, 56, 57, 59, 60, 61, 62, 63, 64, 65, 66, 67, 69, 70, 72, 73, 74, 75, 76, 77, 78, 80, 81, 82, 83, 84, 85, 88, 89, 90, 91, 92, 93, 94, 95, 96.
 
-**Table A-III/1.5 Operate fuel, lubrication, ballast and other pumping systems and associated control systems.** 60 exercises: 2, 3, 5, 6, 10, 13, 14, 15, 17, 18, 21, 22, 24, 25, 26, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 50, 51, 52, 53, 54, 58, 59, 60, 62, 64, 68, 71, 74, 75, 76, 78, 79, 80, 81, 83, 84, 85, 86, 87, 88, 89.
+**Table A-III/1.5 Operate fuel, lubrication, ballast and other pumping systems and associated control systems.** 61 exercises: 2, 3, 5, 6, 10, 13, 14, 15, 17, 18, 21, 22, 24, 25, 26, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 50, 51, 52, 53, 54, 58, 59, 60, 62, 64, 68, 71, 74, 75, 76, 78, 79, 80, 81, 83, 84, 85, 86, 87, 88, 89, 96.
 
 **Table A-III/1.6 Operate electrical, electronic and control systems.** 21 exercises: 1, 7, 8, 11, 16, 18, 19, 27, 48, 49, 55, 56, 57, 59, 61, 63, 64, 67, 90, 92, 93.
 
 **Table A-III/2.4 Manage fuel, lubrication and ballast operations.** 20 exercises: 5, 14, 15, 21, 26, 58, 63, 64, 66, 68, 69, 70, 71, 72, 73, 82, 83, 84, 86, 87.
 
-**Table A-III/4.2 For keeping a boiler watch: maintain the correct water levels and steam pressures.** 7 exercises: 2, 12, 23, 52, 62, 77, 79.
+**Table A-III/4.2 For keeping a boiler watch: maintain the correct water levels and steam pressures.** 9 exercises: 2, 12, 23, 52, 62, 77, 79, 94, 95.
 
 ### Knowledge, understanding and proficiency covered
 
@@ -273,5 +280,23 @@ and are not part of the class C / D claim.
 | 91. Cylinder condition at the port call: the calliper, the scavenge port inspection, the unit to overhaul, the piston overhaul and the running-in prepared | In port - plant warm | 9 | 100 | – |
 | 92. The power reserve in a gale: the engine power limit released by the master, the reserve used and recorded, the limit reset, the notification; later the limiter fails and the power exceeds the limit | Full away at sea | 10 | 100 | – |
 | 93. Shore power at the berth: the cable and its pilot loop, the energising, the transfer to the shore, the supply lost on a port restriction, the ship restored and reconnected, the transfer back before the cargo discharge | In port - plant warm | 10 | 100 | – |
+| 94. Boiler survey in the dock: emptied, opened and inspected, the wasted plates gauged, a smoke tube plugged, the hydrostatic test with a weeping door, ready for steam | In dry dock - shore power, hull work in progress | 10 | 100 | – |
+| 95. Boiler safety devices with the surveyor: the steam gauge reads high, the low-water cut-off does not trip, safety valve No.1 is set too high, the accumulation of pressure, the valves sealed, back in service | In port - plant warm | 10 | 100 | – |
+| 96. Black smoke from the funnel in waters with a 20 % rule: the camera, the source, the smoke gone within three minutes, the damper linkage, an opacity meter that does not tell the truth, the record | In port - plant warm | 8 | 105 | 2 |
 
 The pass mark is 70 %. Briefings, objectives and guidance of every exercise are printed in the instructor guide.
+
+10 ready-made training programmes put the exercises in order (../training-programmes.md, provided in addition):
+
+| Programme | Level | Tables of the STCW Code | Days | Hours |
+|---|---|---|---|---|
+| Engine-room simulator · operational level | Operational | A-III/1 | 10 | 54.4 |
+| Engine-room simulator · management level | Management | A-III/2 | 9 | 51.4 |
+| Electro-technical officer · power, control and high voltage | Electro-technical | A-III/6 | 5 | 23.4 |
+| Boiler watch and boiler survey | Operational | A-III/4, A-III/1 | 4 | 21.5 |
+| Auxiliary machinery in depth | Operational | A-III/1, A-III/4 | 5 | 25.8 |
+| Product tanker · cargo, ballast and tank atmosphere from the engine room | Operational / Management | A-III/1, A-III/2 | 6 | 31.8 |
+| Protection of the marine environment from the engine room | Operational / Management | A-III/1, A-III/2 | 5 | 25.8 |
+| Engine-room emergencies as a team | Operational / Management | A-III/1, A-III/2 | 4 | 23.2 |
+| Gas-fuelled main engine and LNG bunkering | Operational / Management | A-III/1, A-III/2 | 2 | 8.3 |
+| Refresher · one day | Operational / Management | A-III/1, A-III/2 | 1 | 5.7 |

@@ -11,7 +11,7 @@ const MARK = {
 };
 
 export function guide(host, ui) {
-  const sim = ui.sim, G = ui.guide;
+  const G = ui.guide;
   if (!GUIDE_BY_ID[G.sel]) G.sel = G.follow || GUIDES[0].id;       // the selection outlives a rebuild of the page
   let sel = G.sel;
   const d = document.createElement('div'); d.className = 'hpage';
@@ -31,11 +31,7 @@ export function guide(host, ui) {
     if (t.dataset.act === 'follow') ui.guideStart(sel);
     else if (t.dataset.act === 'stop') ui.guideStop();
     else if (t.dataset.act === 'again') ui.guideStart(sel);
-    else if (t.dataset.act === 'ic') ui.confirm(`Load "${icName(g.ic)}"${g.prepare ? ' and set the situation of this procedure' : ''}? The present plant state is replaced.`, async () => {
-      await ui.loadIC(g.ic);
-      if (g.prepare) { g.prepare(sim); sim.log(`GUIDE  Situation set: ${g.situation}`, 'event'); }
-      ui.guideStart(sel);
-    });
+    else if (t.dataset.act === 'ic') ui.confirm(`Load "${icName(g.ic)}"${g.prepare ? ' and set the situation of this procedure' : ''}? The present plant state is replaced.`, () => ui.guidePrepare(sel));
   });
   return {
     update(s) {

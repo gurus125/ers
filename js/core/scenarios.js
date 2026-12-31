@@ -44,6 +44,8 @@ import { dgStandbyBlock } from '../models/dgaux.js';
 const run = (s) => s.mec.state === 'run';
 const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
 import { loadingLimit } from '../models/lngbunker.js';
+import { BV, dueIn, hydroTarget } from '../models/boilersurvey.js';
+import { PL } from '../models/plume.js';
 const msg = (text) => (sim) => sim.log('BRIDGE ' + text, 'msg');
 const order = (i) => (sim) => sim.bridge(i);
 const fault = (id, sev = 1) => (sim) => sim.fault(id, sev);
@@ -1273,7 +1275,7 @@ export const SCENARIOS = [
   },
   {
     id: 'edgready', title: '49. In port: weekly test of the emergency generator', level: 'Operational', ic: 'inport', minutes: 75,
-    stcw: 'A-III/1 · operate electrical, electronic and control systems · maintain a safe engineering watch · A-III/2 · detect and identify the cause of machinery malfunctions',
+    stcw: 'A-III/1 · operate electrical, electronic and control systems · maintain a safe engineering watch · A-III/2 · detect and identify the cause of machinery malfunctions · A-III/6 · operate generators and distribution systems',
     brief: 'In port, cargo work going on. The weekly test of the emergency generator is due and it is yours. Last week there was a drill on the quick-closing valves, and the batteries of the generator are the ones the ship was delivered with. Go through the check-list, start the engine by each of its two means, run it under load on the emergency switchboard for at least five minutes, and leave it ready for a black-out. Whatever you find is to be put right before you sign for the test.',
     hints: [
       'Page "Emergency generator". Look before you start: fuel valve, tank, battery voltage, accumulator pressure, jacket heater.',
@@ -1450,7 +1452,7 @@ export const SCENARIOS = [
   },
   {
     id: 'hcstart', title: '55. In port: starting the cargo hydraulic power packs', level: 'Operational', ic: 'inport', minutes: 90,
-    stcw: 'A-III/1 · operate electrical, electronic and control systems · operate generators and distribution systems · A-III/6 · operate and maintain power systems in excess of 1000 V (switchboard practice)',
+    stcw: 'A-III/1 · operate electrical, electronic and control systems · operate generators and distribution systems · A-III/6 · operate generators and distribution systems',
     brief: 'Alongside the discharge berth, one generator on line. The cargo control room will soon ask for both cargo hydraulic power packs, 280 kW each, for the deepwell pumps. Yesterday the duty electrician wrote "lights dim badly when No.1 pack starts" in the log. Get both packs running without disturbing the switchboard, find out what is wrong and put it right.',
     hints: [
       'Page "Motor starting & heavy consumers": state of each large motor, the record of the last start, the heavy consumer start request.',
@@ -1474,7 +1476,7 @@ export const SCENARIOS = [
   },
   {
     id: 'btarr', title: '56. Arrival: the bow thruster and the power management', level: 'Operational', ic: 'standby', minutes: 40,
-    stcw: 'A-III/1 · operate generators and distribution systems · operate electrical, electronic and control systems · A-III/2 · manage the operation of electrical and electronic control equipment',
+    stcw: 'A-III/1 · operate generators and distribution systems · operate electrical, electronic and control systems · A-III/2 · manage the operation of electrical and electronic control equipment · A-III/6 · operate generators and distribution systems',
     brief: 'Stand-by for arrival, main engine stopped, waiting for the pilot. Two generators on line, the third on stand-by. The bridge will use the bow thruster (1000 kW) for berthing in about twenty minutes, and the mooring stations will need the deck hydraulics. Make the thruster ready, see that the switchboard can carry it whatever happens, and deal with what goes wrong.',
     hints: [
       'Page "Bow thruster": start interlocks, the load limitation and reserve of the power management, the generators on line. The bridge has its own thruster panel.',
@@ -1754,7 +1756,7 @@ export const SCENARIOS = [
   },
   {
     id: 'ecsfail', title: '66. Engine control system: a control unit fails, a cylinder unit fails, a power supply on battery', level: 'Operational / Management', ic: 'sea', minutes: 60,
-    stcw: 'A-III/1 · operate main and auxiliary machinery and associated control systems · A-III/2 · manage the operation of propulsion plant machinery · detect and identify the cause of machinery malfunctions',
+    stcw: 'A-III/1 · operate main and auxiliary machinery and associated control systems · A-III/2 · manage the operation of propulsion plant machinery · detect and identify the cause of machinery malfunctions · A-III/6 · monitor and maintain the automatic control systems of the propulsion machinery',
     brief: 'At sea at navigation full on the electronically controlled engine. Engine control unit A fails: unit B takes over without the engine noticing, and A is replaced running. Then cylinder control unit 3 fails: the system cuts its cylinder out and the five others run hot at the full order - bring the order down until the liner temperatures are inside their limit, replace the unit, and the cylinder comes back. Last the AC input fuse of control power supply A blows: the supply runs on its batteries for half an hour; renew the fuse before they are flat, and the engine never knows.',
     hints: [
       'Page "Engine control system": the unit in control, every controller with its state, the two power supplies with their batteries. Any controller is replaced with the engine running (maintenance page, jobs "ECS: ...").',
@@ -1779,7 +1781,7 @@ export const SCENARIOS = [
   },
   {
     id: 'hullcare', title: '67. Hull protection in port: a reference electrode fails, divers for a hull inspection, the copper anode of a sea chest gone', level: 'Operational', ic: 'inport', minutes: 60,
-    stcw: 'A-III/1 · operate electrical, electronic and control systems · operate main and auxiliary machinery and associated control systems · maintain a safe engineering watch',
+    stcw: 'A-III/1 · operate electrical, electronic and control systems · operate main and auxiliary machinery and associated control systems · maintain a safe engineering watch · A-III/6 · monitor electrical, electronic and control systems',
     brief: 'In port alongside. The primary reference electrode of the aft zone of the impressed current cathodic protection fails: the controller regulates its output to zero and the hull drifts towards its corrosion potential - make the auxiliary electrode controlling. Divers come for a hull inspection: the system must be off while they are in the water and on again when they are out. The copper anode of the low sea chest loses contact: dosing stops - carry the sea water on the high chest and renew the anodes with the low chest isolated. Take the daily readings.',
     hints: [
       'Page "Hull protection": the zones with their electrodes, the readings log, the MGPS. Alarm "controlling reference electrode failed": CONTROL: REF 2 on that zone brings the current back; the electrode is renewed with the zone off (job).',
@@ -2075,7 +2077,7 @@ export const SCENARIOS = [
   },
   {
     id: 'scfault', title: '78. Short circuit in a starter at manoeuvring: the generator breaker settings a service engineer left behind, selectivity or blackout', level: 'Management', ic: 'standby', minutes: 60,
-    stcw: 'A-III/2 \u00b7 manage operation of electrical and electronic control equipment \u00b7 A-III/1 \u00b7 operate electrical, electronic and control systems \u00b7 maintain a safe engineering watch',
+    stcw: 'A-III/2 \u00b7 manage operation of electrical and electronic control equipment \u00b7 A-III/1 \u00b7 operate electrical, electronic and control systems \u00b7 maintain a safe engineering watch · A-III/6 · operate generators and distribution systems',
     brief: 'Stand-by for manoeuvring with two sets on the board. A service engineer tested the generator breakers in port and left their instantaneous elements at 4 x In; the hand-over note says only \u201cbreaker tests done\u201d. Within a quarter of an hour the starter of No.1 main sea water pump is going to flash over at the load terminals of its breaker - nobody knows that yet. Review the protection on the short-circuit page against the cases of 46 CFR 111.51 (the fault at the load terminals of each device, cleared by the nearest device alone) and set the instantaneous elements right: above the most any one set can give (about 10 x In asymmetrical) so that a consumer fault is left to the motor breaker, and on, so that a generator fault is cleared by its own breaker. Then deal with the fault: the stand-by pump, the faulted circuit isolated and its insulation tested, the job raised. The work runs at twenty times real time.',
     hints: [
       'Page "Short circuit": the table shows what each generator breaker sees for a fault at the starter\u2019s breaker terminals - about 6 x In, 9 x In asymmetrical. An instantaneous element at 4 x In trips on that with the motor breaker: both sets off the board, blackout. Use the + button to 10.5 or 11 x In; the verdict lines turn to "selective".',
@@ -2150,7 +2152,7 @@ export const SCENARIOS = [
   },
   {
     id: 'bessfault', title: '81. A battery module warming up at manoeuvring: the cooling unit, the management\u2019s trip, the gas alarm, the water mist', level: 'Management', ic: 'standby', minutes: 60,
-    stcw: 'A-III/2 \u00b7 manage operation of electrical and electronic control equipment \u00b7 A-III/1 \u00b7 maintain a safe engineering watch \u00b7 control fire-fighting operations',
+    stcw: 'A-III/2 \u00b7 manage operation of electrical and electronic control equipment \u00b7 A-III/1 \u00b7 maintain a safe engineering watch \u00b7 control fire-fighting operations · A-III/6 · monitor electrical, electronic and control systems',
     brief: 'Stand-by for departure with the battery on the board in peak shaving, the bow thruster in use. A cell in module 3 has an internal short and the battery cooling unit trips as the manoeuvre begins. The module warms a degree a minute: the temperature alarm, then the management\u2019s disconnection at 55 \u00b0C - and, if the cooling is not back, the runaway at 150 \u00b0C with hydrogen and carbon monoxide into the battery space. Have the cooling unit repaired at once (job, the converter open), keep the ventilation running, and if the gas alarm comes release the water mist into the rack and keep everyone out. The power management starts a set for the thruster when the battery drops out. The work runs at ten times real time.',
     hints: [
       'Page "Battery energy storage": the modules\u2019 temperatures, the cooling-unit lamp (off: the fault), the COOLING UNIT job (4 h, the converter open). Open the converter yourself - the management would trip it at 55 \u00b0C anyway.',
@@ -2490,7 +2492,7 @@ export const SCENARIOS = [
   },
   {
     id: 'shorepower', title: '93. Shore power at the berth: the cable and its pilot loop, the energising, the transfer to the shore, the supply lost on a port restriction, the ship restored and reconnected, the transfer back before the cargo discharge', level: 'Operational', ic: 'inport', minutes: 100, allowBlackouts: 1,
-    stcw: 'A-III/1 \u00b7 operate electrical, electronic and control systems \u00b7 maintain a safe engineering watch \u00b7 A-III/2 \u00b7 manage operation of electrical and electronic control equipment (high-voltage installations)',
+    stcw: 'A-III/1 \u00b7 operate electrical, electronic and control systems \u00b7 maintain a safe engineering watch \u00b7 A-III/2 \u00b7 manage operation of electrical and electronic control equipment (high-voltage installations) · A-III/6 · operate and maintain power systems in excess of 1000 V',
     brief: 'Alongside on one generator; the port requires shore power at the berth. The cable comes aboard: plugged in with the earthing switch closed, the bond made, the earthing switch opened, the pilot loop tested - it fails on a plug contact and is repaired before the shore will energise; the HV breaker closed and the board synchronised with the shore, the load passed over and the generator opened. Half an hour in, the port restricts the berth\u2019s capacity while the galley and the reefers come on: the shore protection trips and the ship blacks out - a generator is brought back and the ship reconnected. Then the cargo discharge is announced: the hydraulic packs need the generators, so the ship transfers back to her own power before the pumps start, and the cable is de-energised.',
     hints: [
       'Page "High-voltage shore connection": CABLE (earthing switch closed), BOND, EARTHING SWITCH open, PILOT TEST. A failed test: job "Shore cable plug: pilot contacts" (page "Maintenance"), then PILOT TEST again, REQUEST ENERGISING, after 20 s HV BREAKER, TRANSFER TO THE SHORE (the load must be under 90 % of the capacity).',
@@ -2521,6 +2523,88 @@ export const SCENARIOS = [
       { text: 'No blackout other than the loss of the shore supply', pts: 5, maintain: true, check: (s) => s.el.boCount <= 1 },
     ],
   },
+  {
+    id: 'blrhydro', title: '94. Boiler survey in the dock: emptied, opened and inspected, the wasted plates gauged, a smoke tube plugged, the hydrostatic test with a weeping door, ready for steam', level: 'Operational / Management', ic: 'dock', minutes: 170,
+    stcw: 'A-III/1 \u00b7 maintenance and repair of shipboard machinery and equipment \u00b7 A-III/2 \u00b7 plan and schedule operations, survey of boilers \u00b7 manage safe and effective maintenance and repair procedures',
+    brief: 'The auxiliary boiler is due for its survey while the ship is in the dock, cold and at its working level. Ask the surveyor on board, empty the boiler through the bottom drain, have it opened and cleaned and inspect it on the fire side and on the water side: a smoke tube weeps and the shell is wasted along the waterline. Plug the tube and gauge the plates - the allowable pressure is worked out again from the thinnest, and with it the test pressure. Close the boiler, fill it to the vent with cold water, gag both safety valves and raise the pressure by the test pump. The manhole door is said to have been closed in a hurry: look the boiler over at a low pressure before you go up. When it is tight, hold the test pressure ten minutes, have it accepted, and leave the boiler at its working level with the gags off.',
+    hints: [
+      'Page "Boiler survey": SURVEYOR; feed valve shut, vent open, EMPTY until the boiler is dry, EMPTY again to shut the drain; then the jobs OPEN AND CLEAN, INSPECT INSIDE, GAUGE PLATES, PLUG A TUBE, CLOSE UP. Two jobs can run at a time; each one shows on the page "Maintenance" what it still waits for.',
+      'Hydrostatic test: FILL 25 \u00b0C until water runs from the vent (air left in the boiler makes the pressure rise slowly), stop the filling, GAG both valves, shut the vent, TEST PUMP. Stop at 3 bar and EXAMINE: a weeping door shows there. RELEASE, open the vent, DRAIN TO LEVEL, job DOOR JOINT, and start again.',
+      'The test pressure is 1.25 times the allowable pressure shown on the page. The pump gives about 2 bar a minute: stop it in time - more than 6 % above the test pressure and the test has to be repeated. Hold 10 minutes, EXAMINE (5 minutes) within that time, ACCEPT. Then RELEASE, both gags off, vent open, DRAIN TO LEVEL.',
+    ],
+    setup: (sim) => { const s = sim.s; s.mt.rate = 30; sim.set('mec.loc', 'ecr', null); sim.fault('blr_tube_leak', 0.2); sim.fault('bv_thin', 1); sim.run(5); },
+    events: [
+      { at: 30, run: msg('Chief engineer: the boiler survey is yours today. The surveyor is at the gangway - water out, open her up, and tell me what you find.') },
+    ],
+    // the door is closed in a hurry: its joint does not seat
+    tick: (sim, st) => { const x = sim.s.bv; if (x.open) st.x = 1; else if (st.x === 1) { st.x = 2; sim.fault('bv_joint', 1); sim.log('Fitter: boiler closed up. The manhole door went on in a hurry, have an eye on its joint.', 'event'); } },
+    tasks: [
+      { text: 'The boiler emptied by the bottom drain and opened under a permit', pts: 10, from: 0, within: 2700, check: (s) => s.mt.hist.some((h) => h.id === 'bvopen' && h.res === 'done') },
+      { text: 'Inspected inside with the surveyor attending: fire side and water side credited', pts: 10, from: 0, within: 4200, check: (s) => dueIn(s, 'fire') > 2.4 * BV.hYear && dueIn(s, 'water') > 2.4 * BV.hYear },
+      { text: 'The wasted plates gauged and the allowable pressure worked out again', pts: 10, from: 0, within: 5400, check: (s) => s.bv.th.length > 0 && s.bv.mawp < BV.mawp },
+      { text: 'The weeping smoke tube plugged before the boiler was closed', pts: 10, from: 0, within: 6000, check: (s) => s.mt.hist.some((h) => h.id === 'blrtube' && h.res === 'done') },
+      { text: 'Closed up, filled to the vent with water not above 38 \u00b0C', pts: 10, from: 0, within: 7800, check: (s) => s.bv.hy.on && s.bv.hy.full && s.stm.t <= BV.hy.tMax },
+      { text: 'The leaking door joint found under a low pressure or at the test, the pressure released and the joint renewed', pts: 15, from: 0, within: 9000, check: (s) => s.mt.hist.some((h) => h.id === 'bvjoint' && h.res === 'done') },
+      { text: 'The hydrostatic test held, examined and accepted by the surveyor', pts: 15, from: 0, within: 10000, check: (s) => dueIn(s, 'hydro') > 4.9 * BV.hYear },
+      { text: 'Both gags off, the boiler drained to its working level, drain shut: ready for steam', pts: 10, from: 0, within: 10200, check: (s) => dueIn(s, 'hydro') > 4.9 * BV.hYear && !s.bv.hy.on && !s.bv.open && !s.bv.stop && s.bv.sv.every((v) => !v.gag) && s.stm.mw > 3500 },
+      { text: 'The boiler never more than 6 % above its test pressure', pts: 5, maintain: true, check: (s) => !s.bv.hy.on || s.bv.hy.pMax <= BV.hy.over * hydroTarget(s) },
+      { text: 'No safety valve lifted by the water: the gags on before the pressure', pts: 5, maintain: true, check: (s) => !s.bv.hy.lifted },
+    ],
+  },
+  {
+    id: 'blrvalves', title: '95. Boiler safety devices with the surveyor: the steam gauge reads high, the low-water cut-off does not trip, safety valve No.1 is set too high, the accumulation of pressure, the valves sealed, back in service', level: 'Operational / Management', ic: 'inport', minutes: 150,
+    stcw: 'A-III/1 \u00b7 operate main and auxiliary machinery and associated control systems, safety devices \u00b7 A-III/2 \u00b7 manage safe and effective maintenance and repair procedures \u00b7 operation, surveillance, performance assessment and maintaining safety of the auxiliary boiler',
+    brief: 'In port with the boiler in service at 7 bar. The annual test of its safety devices is due and the surveyor is coming aboard. Fit the calibrated test gauge and compare the steam gauge with it. Prove the low-water cut-off by really lowering the water: watch the glass, and if the burner does not trip stop it by hand before the smoke tubes are bare. Then the safety valves under steam, one at a time with the other gagged: the settings ordered are 8.6 and 8.7 bar on the test gauge, the allowable pressure is 9 bar. When both lift where they should, the accumulation of pressure: both valves free, the stop valve shut, full firing for a quarter of an hour, never more than 10 % above the allowable pressure. The surveyor seals the valves; put every safety device back in service and give the ship her steam.',
+    hints: [
+      'Page "Boiler survey": SURVEYOR, TEST GAUGE, COMPARE GAUGES. A gauge that disagrees is calibrated by the job STEAM GAUGE and compared again. LOW-WATER TEST: shut the feed valve, open the blow-down, watch the glass. The trip belongs at 15 % of the glass: below 10 % without a trip switch the BURNER off, shut the blow-down, open the feed valve, job LOW-WATER SWITCH, then the test again.',
+      'Safety valves: main stop valve shut, BY-PASS HIGH TRIP and ISOLATE DUMP, GAG No.2, AUTO off, 50 %. Read where No.1 lifts. Too high: burner off, let the pressure fall below 8 bar, slacken the screw (one turn is 0.4 bar), raise again. Then gag off No.2, GAG No.1, and read No.2.',
+      'Accumulation: both gags off, 100 %, ACCUMULATION TEST - the quarter of an hour counts from the lifting of the valves at full firing; keep the water in the glass with the feed. SEAL THE VALVES. Burner off until the pressure is below 7.5 bar, then the high-pressure trip and the dump valve back in service, AUTO, burner on, stop valve open.',
+    ],
+    setup: (sim) => { const s = sim.s; s.mt.rate = 20; sim.set('mec.loc', 'ecr', null); sim.fault('bv_gauge', 1); sim.fault('bv_lwl', 1); sim.fault('bv_svhigh', 0.6); sim.run(5); },
+    events: [
+      { at: 30, run: msg('Chief engineer: the surveyor is on board for the boiler\u2019s safety devices. Gauge first, then the low-water cut-off, then the safety valves. Deck and purifiers know that the steam will be off for an hour.') },
+    ],
+    tasks: [
+      { text: 'The steam gauge found wrong against the test gauge, calibrated and compared again', pts: 10, from: 0, within: 2400, check: (s) => /agrees/.test(s.bv.sg) && dueIn(s, 'gauge') > 2.4 * BV.hYear },
+      { text: 'The low-water cut-off found stuck and renewed', pts: 10, from: 0, within: 4200, check: (s) => s.mt.hist.some((h) => h.id === 'bvlwl' && h.res === 'done') },
+      { text: 'The low-water cut-off proved: the burner tripped by really lowering the water', pts: 15, from: 0, within: 6000, check: (s) => /^passed/.test(s.bv.lw.res) },
+      { text: 'Safety valve No.1 adjusted until it lifts within 3 % of 8.6 bar on the test gauge', pts: 15, from: 0, within: 7200, check: (s) => s.bv.tg === 1 && s.bv.sv[0].pop > 0 && Math.abs(s.bv.sv[0].pop - BV.sv.set[0]) <= BV.sv.tol * BV.sv.set[0] },
+      { text: 'Safety valve No.2 lifted under steam with No.1 gagged, in its tolerance', pts: 5, from: 0, within: 7800, check: (s) => s.bv.tg === 1 && s.bv.sv[1].pop > 0 && Math.abs(s.bv.sv[1].pop - BV.sv.set[1]) <= BV.sv.tol * BV.sv.set[1] },
+      { text: 'The accumulation of pressure passed: 15 minutes at full firing, not more than 10 % above', pts: 10, from: 0, within: 8600, check: (s) => /^passed/.test(s.bv.acc.res) },
+      { text: 'Both valves sealed by the surveyor', pts: 10, from: 0, within: 8800, check: (s) => dueIn(s, 'sv') > 0.99 * BV.hYear && s.bv.sv.every((v) => v.sealed) },
+      { text: 'Everything back in service: gags off, high-pressure trip and dump valve active, burner in AUTO, stop valve open, 6 to 8 bar', pts: 10, from: 0, within: 9000, check: (s) => dueIn(s, 'sv') > 0.99 * BV.hYear && s.bv.sv.every((v) => !v.gag) && !s.bv.byp && !s.bv.dumpIso && s.stm.brn.auto && s.stm.brn.sw && s.v.stmMain > 0 && s.stm.p > 6 && s.stm.p < 8 },
+      { text: 'The smoke tubes never fired without water over them', pts: 10, maintain: true, check: (s) => !s.f.blr_tube_leak },
+      { text: 'The allowable pressure never exceeded by more than 10 %', pts: 5, maintain: true, check: (s) => !s.bv.over },
+    ],
+  },
+  {
+    id: 'funsmoke', title: '96. Black smoke from the funnel in waters with a 20 % rule: the camera, the source, the smoke gone within three minutes, the damper linkage, an opacity meter that does not tell the truth, the record', level: 'Operational', ic: 'inport', minutes: 60,
+    stcw: 'A-III/1 \u00b7 ensure compliance with pollution-prevention requirements \u00b7 operate main and auxiliary machinery and associated control systems \u00b7 A-III/2 \u00b7 operation, surveillance, performance assessment and maintaining safety of the auxiliary boiler',
+    brief: 'At the berth in waters where the smoke of a ship may not be darker than 20 %, but for three minutes in any hour. The generator engine and the boiler are running, the main engine is not. The terminal lies in sight of the harbour office. If the funnel smokes: which of the six pipes, and what makes the smoke go at once? The cause can be put right afterwards. Everything that was seen goes into the log book, with the minutes used.',
+    hints: [
+      'Page "Camera monitors": camera 1 on the large screen shows which pipe smokes. Page "Funnel smoke": the table names the source and its smoke number; every reading above 20 % uses a quarter of a minute of the three.',
+      'A boiler smokes for want of air: page "Boiler", oxygen near zero. More air with the trim, or less firing, clears the funnel within seconds. Do that before the third minute is used, look for the cause afterwards.',
+      'The cause: burner off and the main stop valve shut, so that the boiler keeps its pressure; job BOILER AIR DAMPER LINKAGE, burner on, AUTO, stop valve open, oxygen 3 to 6 % with the trim back at zero. The opacity meter stands in the uptake of the main engine: what can it show while that engine is stopped? Clean its windows. Then ENTER THE SMOKE IN THE LOG BOOK.',
+    ],
+    setup: (sim) => { const s = sim.s; s.mt.rate = 20; s.env.smz = 1; s.cam.sel = 'sgr'; s.cam.auto = 0; sim.run(5); },
+    events: [
+      { at: 30, run: msg('Chief engineer: we lie in waters with a rule on smoke, 20 % and three minutes in the hour. The harbour office can see our funnel. Keep an eye on camera 1.') },
+      { at: 60, run: (sim) => sim.fault('fu_opm', 1) },
+      { at: 240, run: (sim) => sim.fault('blr_damper', 0.8) },
+      { at: 270, run: msg('Duty officer: black smoke from the funnel, the harbour office is on the telephone. They are counting the minutes.') },
+    ],
+    tasks: [
+      { text: 'Camera 1, the funnel, on the large screen while the smoke is out', pts: 5, from: 240, within: 240, check: (s) => s.cam.sel === 'fun' && s.fu.over > 0 },
+      { text: 'The smoke below 20 % again before the three minutes of the hour were used', pts: 20, from: 240, within: 195, check: (s) => s.fu.over > 0 && s.fu.op < PL.lim },
+      { text: 'The air damper linkage of the boiler reset, the combustion tested', pts: 15, from: 240, within: 2400, check: (s) => s.mt.hist.some((h) => h.id === 'blrdamp' && h.res === 'done') },
+      { text: 'The boiler in automatic firing again without smoke: oxygen 3 to 6 %, 6 to 8 bar, stop valve open', pts: 15, from: 240, within: 3000, check: (s) => s.mt.hist.some((h) => h.id === 'blrdamp' && h.res === 'done') && s.stm.brn.auto && s.stm.brn.state === 'fire' && s.stm.cmb.o2 > 3 && s.stm.cmb.o2 < 6 && s.fu.st.blr.op < 5 && s.v.stmMain > 0 && s.stm.p > 6 && s.stm.p < 8 },
+      { text: 'The windows of the opacity meter cleaned, zero and span checked', pts: 10, from: 60, within: 3200, check: (s) => s.mt.hist.some((h) => h.id === 'fuopm' && h.res === 'done') },
+      { text: 'The smoke entered in the log book with the minutes used', pts: 10, from: 240, within: 3200, check: (s) => s.fu.over > 0 && s.fu.log.some((l) => /^smoke record/.test(l.text) && l.t > s.scn.t0 + 250) },
+      { text: 'The rule kept: not more than three minutes above 20 % in the hour', pts: 15, maintain: true, check: (s) => !s.fu.viol },
+      { text: 'The boiler kept under pressure during the repair: never below 4.5 bar', pts: 5, maintain: true, check: (s) => s.stm.p > 4.5 },
+    ],
+    diag: ['blr_damper', 'fu_opm'],
+  },
 ];
 
 const cmpGood = (s, i) => { const c = s.air.c[i]; return !!c.ld && c.tOn > 120 && c.pI > 4 && c.pI < 6 && c.tHp < 185 && c.tHp > 120; };
@@ -2529,23 +2613,31 @@ const sepGood = (s, i) => { const p = s.fo.pur[i]; return p.ok === 1 && p.ri > S
 
 export class ScenarioEngine {
   constructor(sim) { this.sim = sim; this.active = null; this.acc = 0; sim.hooks.push((sm, dt) => this.hook(dt)); }
-  /** Start an exercise on the currently loaded initial condition. */
-  start(id) {
+  /** Start an exercise on the currently loaded initial condition. opt: { mode: 'assess', prog: programme } */
+  start(id, opt) {
     const sc = SCENARIOS.find((x) => x.id === id); if (!sc) return;
     const s = this.sim.s;
     this.active = sc;
     s.scn = { id, t0: s.t, fired: 0, done: {}, failed: {}, x: 0, reports: [], pen: { blackout: 0, sd: 0, sld: 0, wrong: 0 }, bo0: s.el.boCount, sd: 0, sld: 0, ended: 0 };
     if (sc.setup) sc.setup(this.sim);
-    this.sim.log(`SCORE  Exercise started: ${sc.title}`, 'score');
+    this.mark(opt); this.sim.log(`SCORE  ${s.scn.mode ? 'Assessment' : 'Exercise'} started: ${sc.title}`, 'score');
   }
   /** Start an instructor-defined exercise (see custom.js); the definition is kept in the plant state. */
-  startCustom(def) {
+  startCustom(def, opt) {
     const sc = compile(def), s = this.sim.s;
     this.active = sc;
     s.scn = { id: sc.id, def: sc.def, t0: s.t, fired: 0, done: {}, failed: {}, x: 0, reports: [], pen: { blackout: 0, sd: 0, sld: 0, wrong: 0 }, bo0: s.el.boCount, sd: 0, sld: 0, ended: 0 };
-    this.sim.log(`SCORE  Exercise started: ${sc.title}`, 'score');
+    this.mark(opt); this.sim.log(`SCORE  ${s.scn.mode ? 'Assessment' : 'Exercise'} started: ${sc.title}`, 'score');
     return sc;
   }
+  /** What the exercise is carried out as. Kept in the plant state: it survives a snapshot and reaches the result. */
+  mark(opt) {
+    const st = this.sim.s.scn; if (!opt || typeof opt !== 'object') return;
+    if (opt.mode === 'assess') st.mode = 'assess';
+    if (/^[a-z0-9-]{1,40}$/i.test(opt.prog || '')) st.prog = opt.prog;
+  }
+  /** While an assessment runs the hints, the guided procedures and the procedures of the help page stay closed. */
+  assessing() { const st = this.sim.s.scn; return !!(this.active && st && !st.ended && st.mode === 'assess'); }
   stop() { this.active = null; this.sim.s.scn = null; }
   /** Re-attach after a snapshot restore. */
   attach() {
@@ -2586,13 +2678,15 @@ export class ScenarioEngine {
     return ok;
   }
   wasInjected(id) { return this.sim.s.log.some((l) => l.k === 'instr' && l.x.includes(`Fault ${id} ON`)); }
-  finish() {
+  /** End the exercise. left = the trainee left it before its end (another plant state was loaded, the exercise abandoned). */
+  finish(left) {
     const st = this.sim.s.scn; if (!st || st.ended) return;
+    if (left === 1) st.left = 1;
     const sc = this.active;
     // maintained objectives that were never violated count as achieved
     sc.tasks.forEach((k, i) => { if (k.maintain && !st.failed[i]) st.done[i] = this.sim.s.t - st.t0; });
     st.ended = this.sim.s.t;
-    this.sim.log(`SCORE  Exercise finished. Score ${this.score().pct} %`, 'score');
+    this.sim.log(`SCORE  ${st.mode === 'assess' ? 'Assessment' : 'Exercise'} ${st.left ? 'left before its end' : 'finished'}. Score ${this.score().pct} %`, 'score');
   }
   score() {
     const sc = this.active, st = this.sim.s.scn;

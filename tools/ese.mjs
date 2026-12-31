@@ -4,6 +4,7 @@
 // with and without breathing apparatus, the pump room leak and its fan, the crankcase after an explosion, the
 // engine room after a CO2 release, the jobs, saved states.  node tools/ese.mjs
 import { readFileSync } from 'node:fs';
+import { sample } from '../js/models/tankatm.js';
 import { Sim } from '../js/core/sim.js';
 import { ESE, SPACE, PERMIT, atmosphere, meterRead, safe, permitOk, eseAction, drillOverdue } from '../js/models/ese.js';
 
@@ -58,8 +59,11 @@ console.log('The other spaces');
   go(s, 'select', 'pr'); go(s, 'fan', 1); sim.run(900); T('the pump room fan (20 changes an hour) brings the vapour down to a few per cent with the leak still on', pr.lfl < 8 && pr.lfl > 2, `${f1(pr.lfl)} % LFL`);
   sim.fault('ese_prleak', 0); sim.fault('ese_h2s', 0); sim.run(900); go(s, 'bump', 2); T('leak stopped: tested safe', testAll(s, 2));
   const c = e.sp.cot1; go(s, 'select', 'cot1'); T('the cargo tank inerted: not safe', !testAll(s, 2) && c.o2 < 10);
-  go(s, 'fan', 1); const tG = until(sim, (q) => q.ese.sp.cot1.o2 > 20.85 && q.ese.sp.cot1.lfl < 1 && q.ese.sp.cot1.co2 < 0.5, 20000, 60);
-  T('gas-freeing with the fans: 20.9 % oxygen, under 1 % LFL and under 0.5 % CO2 after some hours', tG > 3600 && tG < 18000 && testAll(s, 2), `${(tG / 3600).toFixed(1)} h`);
+  const rF = go(s, 'fan', 1), ct = s.ta.tanks['2p']; T('the fan on the cargo tank refused while the tank is open to the inert gas main', /inert gas main/.test(rF) && !c.fan && !ct.fans, rF);
+  Object.assign(ct.a, { o2: 3, co2: 12.5, hc: 1.5 }); Object.assign(ct.b, { o2: 3, co2: 12.5, hc: 1.5 }); Object.assign(ct, { va: 0.85, inv: 12, igv: 0, out: 'purge' }); s.chy.v['2p'] = 250; s.bal.cargo = 0.025; Object.assign(s.cw.tanks['2p'], { rob: 3, rinse: 60 });      // discharged, washed, purged with inert gas to under 2 % hydrocarbon, then taken off the main (as in tools/tankatm.mjs)
+  const same = [0, 1, 2].every((k) => { const m = atmosphere(s, 'cot1', k), r = sample(s, '2p', k); return m.o2 === r.o2 && m.lfl === Math.min(100, r.lfl); }); T('the same atmosphere at each level as on the page of the cargo tanks', same);
+  const rG = go(s, 'fan', 1); const tG = until(sim, (q) => q.ese.sp.cot1.o2 > 20.85 && q.ese.sp.cot1.lfl < 1 && q.ese.sp.cot1.co2 < 0.5, 40000, 60);
+  T('gas-freeing with the fans: 20.9 % oxygen, under 1 % LFL and under 0.5 % CO2 after some hours', rG === '' && c.fan === 1 && ct.fans === 2 && tG > 3600 && tG < 36000 && testAll(s, 2), `${(tG / 3600).toFixed(1)} h${rG}`);
   const sim2 = load('sea'), q = sim2.s; sim2.fault('omd_fail', 1); sim2.fault('xhd4', 0.5); until(sim2, (z) => !!z.lo.ccx, 3000, 10); sim2.run(60); go(q, 'select', 'cc'); go(q, 'bump', 2); testAll(q, 2);
   T('the crankcase after an explosion: little oxygen, CO and CO2 - not safe', q.ese.sp.cc.test.o2 < 10 && q.ese.sp.cc.test.co > 100 && !safe(q.ese.sp.cc.test), JSON.stringify(q.ese.sp.cc.test));
   const sim3 = load('sea'), z = sim3.s; sim3.fault('fire_er', 1); until(sim3, (y) => y.fire.er > 0, 600, 5); sim3.set('fire.cab', 1, null); const r0 = (await import('../js/models/erfire.js')).fireCmd;

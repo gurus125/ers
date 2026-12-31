@@ -7,6 +7,136 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.85.0 – 2026-12-31
+
+Training programmes, assessment and the records of the trainees. No new system of the plant; the corrections below concern it.
+
+- **Page *Programmes & records*** (108 pages). Ten ready-made programmes of together 51 days and 271 hours, from a ten-day course
+  at operational level to a one-day refresher, with briefing, planning, exercise and debriefing for every session, the
+  guidance that is withdrawn step by step, and the competences of tables A-III/1, 2, 4 and 6. A check against section A-I/12 of the
+  STCW Code. Own programmes of the centre. Printed plan, briefing sheet, debriefing questions, observation sheet.
+- **Trainees instead of stations.** The people at a station are marked by name; a result belongs to them, in a watch team to
+  the people of all its stations. Groups with attendance, progress by exercise and competence, hours in real time.
+- **Assessment.** An exercise can be started as an assessment: no hints, guided procedures, help or replay until it ends. An
+  assessment that is left early is recorded with a mark, and so is an exercise continued from a saved state or a replay
+  position; before, loading another plant left no trace. The assessor decides with a sheet for each trainee.
+- **Malfunctions stay closed until the exercise has ended.** The event log, its export as a text file and the printed report of a
+  trainee station named the malfunctions that the instructor or the exercise had set, while they were still to be found. Now they
+  appear when the exercise is over: on the page *Assessment* and in the report as a table with the times when they were set and
+  reported, and in the log. On an open instructor station the log shows them at any time. The scores and the number of
+  malfunctions of the other stations are no longer sent to a trainee station.
+- **Printed course record** for each trainee: a record of training, not a certificate.
+- **Exercises in numbers**: first scores, share that passed at once and real time, to judge the exercises themselves.
+- **Server** (`tools/serve.mjs`): training data and results in a folder of choice (`--data`), written so that a power failure
+  does not damage them; double results are recognised, and results are sent again until they are confirmed; two instructor
+  stations cannot overwrite each other; names are given to trainee stations only for the open group; the results folder is
+  not served as files; texts in the CSV file cannot act as formulas; a person can be taken out of all records.
+- **PIN and team code**: compared in constant time (PIN), no longer part of an address that a proxy could log, and closed
+  for a minute after ten wrong attempts from one PC. Until now a team code could be tried without limit.
+- Guided procedures carried out to the last step are recorded.
+- The copy of a trainee's plant that the instructor opens with VIEW no longer reports a result of its own.
+- STCW references of eight exercises completed or corrected: exercise 56 named the competence for systems above 1000 V, which it does
+  not touch; the electro-technical exercises now name table A-III/6.
+- `npm run test:parallel` starts the longest checks first, by the times of the last run.
+- `docs/training-programmes.md` (generated), functional test I-05 (100 tests), `tools/training.mjs` in `npm test`, browser
+  checks of the whole way from the group to the printed record.
+
+Corrected, errors of releases 1.58 to 1.82 found by the complete test of this release:
+
+- **LNG bunkering: a fire alarm stops the transfer.** The emergency shutdown on a fire signal, described since 1.61, never acted: it
+  read a field that does not exist. Now it trips on a signal of the engine room zones or of the detection panel, and
+  cannot be reset while the fire alarm stands.
+- **Crankshaft deflections taken in dry dock** are computed with the hull on the blocks and marked "in dock" in the record;
+  the ship had been taken as afloat.
+- **Fans of cargo tank 2P on the page *Enclosed spaces*:** accepted without any effect while the tank was open to the inert gas
+  main. They are refused now, with the reason, and are the same fans as on the page of the cargo tanks; the readings at the
+  three levels are the same on both pages.
+- **Marine growth protection:** the manual current can be turned down to zero.
+- **Initial conditions:** without the records of their own start-up (passages of the barred speed range, burner events, wash
+  water records, dated later than the clock of the condition); the closed spaces with the oxygen that the exercises describe
+  (18.5 % in the ballast tank, fresh air in the others) instead of 8 to 14 %.
+- `tools/paths.mjs` looks up every state field that a model or a page reads as well, also through a short name; `tools/ics.mjs`
+  finds records dated after the clock. The checks of the provision plant and of the battery wait for the alarm and for the
+  carbon monoxide limit of the repair permit.
+
+## 1.84.0 – 2026-12-31
+
+Funnel smoke, the camera monitors, audible signals and spoken messages.
+
+- **Funnel smoke** (`js/models/plume.js`). How dark each of the six uptakes is, from its smoke number, the
+  temperature of the gas and the width of the outlet; the white plume of condensed water, attached behind the
+  scrubber, detached or absent behind a dry uptake; the plume's rise and drift; the flakes blown out of the
+  economiser. Readings every 15 seconds to the nearest 5 %, taken where no condensed water is present, and a
+  rule of the 20 % kind with its minutes under way, at berth, at startup and before making fast. The instructor
+  chooses waters with or without the rule and the wind.
+- **Camera monitors** (`js/models/cctv.js`, `js/ui/raster.js`, `js/ui/scenes.js`). Nine cameras; the pictures are
+  computed in the browser from the state of the simulation by a small renderer of the program's own, without any
+  graphics library: moving machinery, lamps, flames, smoke, water, daylight, the horizon of a rolling ship. An
+  alarm puts the camera of its space on the large screen. This is the item "CCTV view of engine room and funnel"
+  that the standard asks of class A only: provided in addition, as computed pictures.
+- **Audible signals** (`js/ui/signals.js`). One horn sounded for everything. Now eight signals after the IMO Code on
+  Alerts and Indicators, 2009: general alarm (seven short blasts and a long one), fire bell, siren of the
+  extinguishing gas, water mist released, dead man alarm, engineers' call, machinery horn, telegraph bell until the
+  order is answered. The most urgent is the loudest; lights under the top bar name what is sounding.
+- **Spoken messages** (`js/ui/voice.js`). With the new button in the top bar a station speaks the orders of the bridge
+  and the messages of other persons, symbols and units as words, each speaker with a pitch of their own. Only voices
+  installed on the computer are used; no text is sent to a server. Off until switched on.
+- **Circuit breakers** are heard when they close or open, as part of the machinery sound.
+- The labels on the instructor's page stay with their buttons when the line wraps; on the page of the fire detection
+  system the lamps no longer cover the numbers of the detectors.
+- New pages *Camera monitors* and *Funnel smoke* (107 pages); 5 alarms (682); 4 malfunctions (692): opacity meter
+  fouled, network switch, one camera, a lens with oil mist; 4 jobs (609).
+- Exercise 96 *Black smoke from the funnel in waters with a 20 % rule* (60 min); guided procedure *Reading the
+  funnel* (78); check-list 104.
+- **Alarm scan in turns.** The alarm system evaluated all its points in every step of 0.05 s. Now only those that act on
+  the engine and those without a delay are; delayed points and motor trips are scanned four times a second, slow
+  quantities once a second. Delays count the same time as before. Compared with the old scan over a minute for each
+  of the 692 malfunctions: the same 622 alarms, none more than a quarter of a second apart (one fell on the end of the
+  minute), the plant equal to the last bit; and over ten minutes for 99 of them, 124 alarms, no difference.
+- **LNG bunkering check-list.** The item "weather within the agreed limits" looked for a wind that no model
+  supplied and was always fulfilled; it now reads the true wind.
+- Functional test B-76 (99 tests). `tools/plume.mjs`, `tools/cctv.mjs` and `tools/signals.mjs` in `npm test`; end-to-end
+  checks of both pages, of the signals and of the voice.
+
+States saved by earlier releases get clean funnels and cameras in service. Sources and the simulator's own values:
+`docs/reference-data.md`.
+
+## 1.83.0 – 2026-12-31
+
+Survey of the auxiliary boiler and its safety devices.
+
+- **Boiler survey** (`js/models/boilersurvey.js`). The boiler emptied, opened, inspected on the fireside
+  and waterside and gauged at eight points; the allowable pressure worked out again from the thinnest
+  plate and the safety valves reset below it, or the plate built up. The hydrostatic test: the pressure
+  is not prescribed but follows from the mass of water in the closed boiler, its density, the
+  compressibility of water and shell and the air left under the vent – 0.7 litre raises it one bar, half a
+  degree of warming does the same, and a boiler filled hot loses pressure as if it leaked. A weeping door
+  joint or smoke tube is found in the examination, acceptance is refused before the holding time.
+- **Safety valves.** Two spring-loaded valves with pop, full lift, reseating, easing gear, adjusting screw,
+  gag and seal; set under steam one at a time with the other gagged; the accumulation of pressure for 15
+  minutes with the stop valve shut and full firing. A wrong spring lets a valve pop and still fail the
+  accumulation test.
+- **Low-water cut-off, gauge glass, steam gauge.** The cut-off is proved by lowering the water with the
+  burner on; a stuck switch leaves the burner firing until it is stopped by hand, and tubes left bare are
+  damaged. The steam gauge is compared with the test gauge.
+- New page *Boiler survey* with the calendar of 46 CFR table 61.05-10, the plates, the pressure of the last
+  half hour and the record (105 pages); 7 alarms (677); 6 malfunctions (688); 11 jobs.
+- **Repairs that were missing.** Twelve malfunctions of the ship's own equipment had no repair: the reverse
+  power relay of DG2 and the overcurrent relay of DG3, the DG2 stator, the circuits LP3 and LP4, the SCR
+  catalyst, the inert gas oxygen analyser, the ODME power supply, the jammed watertight door, the portable
+  fan, the gland of a cargo pump, the bilge keels (in dry dock). 605 jobs now remove 640 of the 688
+  malfunctions; the others are fires, circuits to isolate and conditions from outside.
+- **Wash water needed.** The wash-water page of the exhaust gas cleaning names the flow the pH limit asks for
+  at the present load, and what to do when less is running.
+- Exercises 94 *Boiler survey in the dock* (170 min) and 95 *Boiler safety devices with the surveyor*
+  (150 min); two guided procedures, the hydrostatic test and the setting of the safety valves (77);
+  check-list 103.
+- Functional test B-75 (98 tests). `tools/boilersurvey.mjs` in `npm test`; an end-to-end check of the page.
+
+States saved by earlier releases get the model with the boiler closed, the valves sealed and the calendar of
+a ship between two surveys. The regulations are paraphrased and cited in `docs/reference-data.md`; the
+boiler's dimensions, the flows and the times are the simulator's own.
+
 ## 1.82.0 – 2026-12-31
 
 High-voltage shore connection: the cable and its loop, the energising, the synchronised transfer, the

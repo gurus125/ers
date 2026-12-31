@@ -31,6 +31,8 @@ import { cylCondAction, runInLoadMax } from '../js/models/cylcond.js';
 import { eplAction } from '../js/models/epl.js';
 import { hvscAction } from '../js/models/hvsc.js';
 import { shortCircuitAction } from '../js/models/shortcircuit.js';
+import { boilerSurveyAction, hydroTarget } from '../js/models/boilersurvey.js';
+import { plumeAction } from '../js/models/plume.js';
 
 const wanted = process.argv.slice(2).filter((a) => !a.startsWith('-'));
 const [shardI, shardN] = (process.env.SHARD || '0/1').split('/').map(Number);
@@ -202,6 +204,28 @@ const PLAYS = {
   bweplan({ sim, wait }) {
     const act = doer(sim, strengthAction); sim.run(5); act('whatifpair', { ids: ['w1p', 'w1s'], level: 0 }, 'What-if: No.1 pair empty'); sim.run(5); act('whatifpair', { ids: ['w1p', 'w1s', 'w2p', 'w2s'], level: 0 }, 'What-if: No.1 and No.2 pairs empty'); sim.run(5); act('method', 'flow', 'Method: flow-through');
     for (const v of ['balSea', 'balDis', 'balByp', 'bal_w1p']) sim.valve(v, 1); for (const v of ['balSuc', 'balOvb', 'bal_w1s', 'bal_fpt', 'bal_w2p', 'bal_w2s', 'bal_apt']) sim.valve(v, 0); sim.motor('bap1', 'start'); sim.run(5); sim.motor('bap2', 'start'); wait((s) => s.str.bwe.thru.w1p > 0.06, 3600, 5); act('log', 'No.1 (P) flow-through', 'Record book entry'); sim.run(5);
+  },
+  // ---------------------------------------------------------------- the boiler survey
+  blrhydro({ sim, wait }) {
+    const x = sim.s.bv, act = doer(sim, boilerSurveyAction), job = (id) => { sim.set('mt.req', 'start:' + id, 'Permit to work signed'); wait(jobDone(id), 3600, 5); };
+    act('attend'); sim.valve('blrFeedV', 0); sim.valve('stmVent', 1); if (sim.s.stm.mw > 200) { act('empty'); wait((s) => s.stm.mw < 200, 5400, 5); act('empty'); }
+    job('bvopen'); job('bvinsp'); job('bvgaug'); job('bvclose');
+    act('fill', 'cold'); wait((s) => s.bv.hy.full === 1, 3000, 2); act('fill', null); act('gag', 0); act('gag', 1); sim.valve('stmVent', 0); act('pump'); wait((s) => s.bv.hy.p >= hydroTarget(s) + 0.05, 1800, 1); act('pump');
+    act('examine'); wait((s) => !s.bv.hy.exam && s.bv.hy.tHold > 610, 1800, 2); act('accept'); act('release'); wait((s) => s.bv.hy.p < 0.1, 900, 2); sim.valve('stmVent', 1); act('drain'); wait((s) => !s.bv.hy.on, 1800, 2); act('gag', 0); act('gag', 1); sim.valve('blrFeedV', 1); sim.run(5); void x;
+  },
+  blrvalves({ sim, wait }) {
+    const s = sim.s, x = s.bv, b = s.stm.brn, act = doer(sim, boilerSurveyAction), bms = doer(sim, burnerAction), sw = (v) => sim.set('stm.brn.sw', v, v ? 'Boiler burner ON' : 'Boiler burner OFF'), hand = (v) => { if (b.auto) sim.set('stm.brn.auto', 0, 'Boiler burner MANUAL'); sim.set('stm.brn.manLoad', v, 'Boiler manual firing rate'); };
+    const refire = () => { if (b.state === 'lockout' || b.trip) { bms('postpurge'); sim.run(100); bms('reset'); } sw(1); wait((q) => q.stm.brn.state === 'fire', 600, 2); };
+    act('attend'); act('tgauge'); act('gauge');
+    if (b.state !== 'fire') { hand(0.3); refire(); } act('lwltest'); sim.valve('blrFeedV', 0); sim.valve('blrBlow', 1); wait((q) => !q.bv.lw.on || q.stm.lvl < 10, 3600, 1); sim.valve('blrBlow', 0); sim.valve('blrFeedV', 1); wait((q) => q.stm.lvl > 40, 3600, 5); refire(); wait((q) => q.stm.p > 6.5, 3600, 5);
+    sim.valve('stmMain', 0); act('bypass'); act('dump'); act('gag', 1); hand(0.5); wait((q) => q.bv.sv[0].pop > 0, 3600, 1); hand(0.3); act('gag', 1); act('gag', 0); if (s.stm.p > 8.6) { sw(0); wait((q) => q.stm.p < 8.3, 1800, 1); sw(1); hand(0.5); } wait((q) => q.bv.sv[1].pop > 0, 3600, 1); act('gag', 0);
+    hand(1); if (b.state !== 'fire') { refire(); hand(1); } act('accum'); wait((q) => !q.bv.acc.on, 2400, 2); act('seal'); sw(0); wait((q) => q.stm.p < 7.5, 3600, 2); act('bypass'); act('dump'); act('tgauge'); sim.set('stm.brn.auto', 1, 'Boiler burner AUTO'); sim.valve('stmMain', 1); refire(); wait((q) => q.stm.p > 6.2 && q.stm.p < 7.9, 3600, 5); sim.run(30); void x;
+  },
+  // ---------------------------------------------------------------- the funnel
+  funread({ sim, wait }) {
+    const act = doer(sim, plumeAction); sim.set('cam.sel', 'fun', 'Camera on the large screen: Funnel'); wait((s) => s.fu.rd.length >= 8 && s.fu.white.kind === 'attached', 300, 2); act('record');
+    sim.set('stm.sootBlow', 60, 'EGE soot blowing started'); sim.run(5); wait((s) => s.stm.sootBlow <= 0 && s.stm.ege.dry < 0.05, 600, 2); act('arrival');
+    sim.set('mt.req', 'start:fuopm', 'Permit to work signed'); wait(jobDone('fuopm'), 1800, 5); act('record');
   },
 };
 

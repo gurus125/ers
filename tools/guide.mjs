@@ -17,12 +17,17 @@ o.push(`# Instructor Guide
 ## Running a session
 
 1. **Start the classroom.** On the instructor PC run \`node tools/serve.mjs 8080 --pin <PIN>\`. Trainees open
-   \`http://<instructor-pc>:8080/\` in Chrome, Edge or Firefox and type their name on the *Classroom network* page.
-   Enter the PIN on the instructor PC; on trainee PCs the instructor station stays hidden.
+   \`http://<instructor-pc>:8080/\` in Chrome, Edge or Firefox. Enter the PIN on the instructor PC; on trainee PCs the
+   instructor station stays hidden. For a course enter the group with its trainees and its programme on the page
+   *Programmes & records* and open it for the stations: each station then shows the plan of the day and the names, and
+   the trainees mark who is sitting there. Without a group they type their names on the same page.
 2. **Briefing.** Explain the plant state, the task and the time allowed. Every exercise below has a briefing text that is
-   also shown to the trainee on the *Assessment* page, together with the list of objectives.
-3. **Start the exercise** from *Classroom network* (all or selected stations) or, on a single PC, from *Session & exercises*.
-   The matching initial condition is loaded automatically.
+   also shown to the trainee on the *Assessment* page, together with the list of objectives. *Programmes & records* prints
+   a briefing sheet for the trainees, and questions for the debriefing with an observation sheet for you.
+3. **Start the exercise** from the plan of the day on *Programmes & records*, from *Classroom network* (all or selected
+   stations) or, on a single PC, from *Session & exercises*. The matching initial condition is loaded automatically.
+   Started **as an assessment** the exercise runs without hints; the guided procedures, the help page and the replay are
+   closed until it ends, and a trainee who leaves it before its end leaves a marked result behind.
 4. **During the run** watch the station table: score, alarms, engine and switchboard state. You can freeze a station,
    change its time factor, send bridge orders and messages, inject or arm malfunctions, or open a copy of the trainee's
    plant with VIEW.
@@ -32,8 +37,11 @@ o.push(`# Instructor Guide
    keeps the recording as a file. The *Trends* and *Event log* pages show what happened and when.
 6. **Own exercises.** The *Exercise editor* builds further exercises from timed events and objectives picked from a
    list of plant conditions; see the operation manual. Try every new exercise yourself before using it for assessment.
-7. **Results.** Each finished exercise is stored as a result record (station, name, exercise, score, pass / fail,
-   release). *Classroom network* lists the results of all stations and offers them as a CSV file.
+7. **Results.** Each finished exercise is stored as a result record (station, people, exercise, score, time at the
+   simulator, release). *Classroom network* lists the results of all stations and offers them as a CSV file. *Programmes &
+   records* shows the progress of a group by exercise and competence, keeps the attendance and the sheets of the
+   assessor and prints a record of the course for each trainee. For an assessment the score is a help: the decision is
+   the assessor's.
 8. **Trainee stations** should be opened with \`?kiosk=1\` at the end of the address (full screen, no instructor
    functions). See \`docs/dnv-st-0033/operation-manual.md\` for the complete set-up.
 

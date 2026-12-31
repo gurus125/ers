@@ -72,6 +72,9 @@ import { fireDetAction, initFireDet, stepFireDet, upgradeFireDet, zoneSwitch } f
 import { initCylCond, stepCylCond, upgradeCylCond } from '../models/cylcond.js';
 import { initEpl, stepEpl, upgradeEpl } from '../models/epl.js';
 import { initHvsc, stepHvsc, upgradeHvsc } from '../models/hvsc.js';
+import { initBoilerSurvey, stepBoilerSurvey, upgradeBoilerSurvey } from '../models/boilersurvey.js';
+import { initPlume, stepPlume, upgradePlume } from '../models/plume.js';
+import { initCctv, stepCctv, upgradeCctv } from '../models/cctv.js';
 import { initThruster, stepThruster, upgradeThruster, thrusterBlock } from '../models/thruster.js';
 import { initWaterMist, stepWaterMist, upgradeWaterMist } from '../models/watermist.js';
 import { initInsul, stepInsul } from '../models/insul.js';
@@ -97,14 +100,14 @@ const PAIRS = [
 export function coldState() {
   const s = {
     ver: VERSION, t: 0, clock: 8 * 3600, seed: 12345,
-    env: { tSea: 22, tAir: 28, rh: 60, tER: 30, pAmb: 1.013, weather: 0, ice: 0, deckLoad: 0.2, inPort: 1, accHeat: 0.5, depth: 40, hs: -1, tw: -1, seaFrom: -1 },
+    env: { tSea: 22, tAir: 28, rh: 60, tER: 30, pAmb: 1.013, weather: 0, ice: 0, deckLoad: 0.2, inPort: 1, accHeat: 0.5, depth: 40, hs: -1, tw: -1, seaFrom: -1, wind: -1, windFrom: -1, smz: 0 },
     f: {}, v: {}, m: {}, ctl: {}, sb: {}, log: [], scn: null, name: 'Cold ship',
   };
   for (const id in MOTORS) s.m[id] = newMotor();
   s.al = initAlarms(); initWatch(s);
   s.me = initME(); s.mec = initMEC(); s.ship = initShip(); s.el = initEL(); s.el.edg.auto = 0; initEmGen(s); initMotorStart(s);
   initSteam(s); initAux(s); initOws(s); initWaste(s); initCooling(s); initLube(s); initFuel(s); initAir(s); initPTO(s); initHull(s); initEmission(s); initInertGas(s); initCargoHyd(s); initFoam(s); initThruster(s); initWaterMist(s); initInsul(s); initHvac(s); initDomestic(s); initProvision(s); initVoyage(s); initMaint(s); initChem(s); initOrb(s);
-  initDgAux(s); initDgFuel(s); initMop(s); initEcs(s); initHullProt(s); initGasDet(s); initDock(s); initGasFuel(s); initLngBunker(s); initTorsion(s); initCrank(s); initCrankcase(s); initEse(s); initFlooding(s); initSteamLine(s); initShortCircuit(s); initBurner(s); initSeakeeping(s); initBess(s); initVibration(s); initFuelQ(s); initEgcWash(s); initOdme(s); initStrength(s); initCow(s); initTankAtm(s); initFireDet(s); initCylCond(s); initEpl(s); initHvsc(s);
+  initDgAux(s); initDgFuel(s); initMop(s); initEcs(s); initHullProt(s); initGasDet(s); initDock(s); initGasFuel(s); initLngBunker(s); initTorsion(s); initCrank(s); initCrankcase(s); initEse(s); initFlooding(s); initSteamLine(s); initShortCircuit(s); initBurner(s); initSeakeeping(s); initBess(s); initVibration(s); initFuelQ(s); initEgcWash(s); initOdme(s); initStrength(s); initCow(s); initTankAtm(s); initFireDet(s); initCylCond(s); initEpl(s); initHvsc(s); initBoilerSurvey(s); initPlume(s); initCctv(s);
   s.hps = newHps();
   initShaft(s);
   initFiremain(s);
@@ -148,13 +151,14 @@ export class Sim {
     stepFuelQ(s, dt, this.log);
     stepEgcWash(s, dt, this.log);
     stepOdme(s, dt, this.log);
-    if (turn === 1) stepStrength(s, dt5, this.log);
+    if (turn === 1) { stepStrength(s, dt5, this.log); stepPlume(s, dt5, this.log); }
     stepCow(s, dt, this.log);
-    if (turn === 2) stepTankAtm(s, dt5, this.log);
+    if (turn === 2) { stepTankAtm(s, dt5, this.log); stepCctv(s, dt5, this.log); }
     if (turn === 3) stepFireDet(s, dt5, this.log);
     if (turn === 4) stepCylCond(s, dt5, this.log);
     stepEpl(s, dt, this.log);
     stepHvsc(s, dt, this.log);
+    stepBoilerSurvey(s, dt, this.log);
     stepDgAux(s, dt, this.log);
     stepDgFuel(s, dt, this.log);
     stepMop(s, dt, this.log);
@@ -395,7 +399,7 @@ export class Sim {
     upgradeDgFuel(s);
     upgradeMop(s);
     upgradeEcs(s);
-    upgradeHullProt(s); upgradeGasDet(s); upgradeDock(s); upgradeGasFuel(s); upgradeLngBunker(s); upgradeTorsion(s); upgradeCrank(s); upgradeCrankcase(s); upgradeEse(s); upgradeFlooding(s); upgradeSteamLine(s); upgradeShortCircuit(s); upgradeBurner(s); upgradeSeakeeping(s); upgradeBess(s); upgradeVibration(s); upgradeFuelQ(s); upgradeEgcWash(s); upgradeOdme(s); upgradeStrength(s); upgradeCow(s); upgradeTankAtm(s); upgradeFireDet(s); upgradeCylCond(s); upgradeEpl(s); upgradeHvsc(s);
+    upgradeHullProt(s); upgradeGasDet(s); upgradeDock(s); upgradeGasFuel(s); upgradeLngBunker(s); upgradeTorsion(s); upgradeCrank(s); upgradeCrankcase(s); upgradeEse(s); upgradeFlooding(s); upgradeSteamLine(s); upgradeShortCircuit(s); upgradeBurner(s); upgradeSeakeeping(s); upgradeBess(s); upgradeVibration(s); upgradeFuelQ(s); upgradeEgcWash(s); upgradeOdme(s); upgradeStrength(s); upgradeCow(s); upgradeTankAtm(s); upgradeFireDet(s); upgradeCylCond(s); upgradeEpl(s); upgradeHvsc(s); upgradeBoilerSurvey(s); upgradePlume(s); upgradeCctv(s);
     if (!s.watch) initWatch(s);
     if (s.al.test === undefined) { s.al.test = ''; s.al.testT = 0; s.al.tests = 0; }
     upgradeEL(s.el); upgradeMEC(s.mec);

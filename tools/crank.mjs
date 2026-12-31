@@ -4,7 +4,7 @@
 // temperature deviation, saved states.  node tools/crank.mjs
 import { readFileSync } from 'node:fs';
 import { Sim } from '../js/core/sim.js';
-import { CK, NB, beamSolve, crankStatics, deflClass, deflectionsNow, takeDeflections } from '../js/models/crank.js';
+import { CK, NB, beamSolve, crankStatics, deflClass, deflectionsNow, seatingCurvature, takeDeflections } from '../js/models/crank.js';
 
 const load = (ic) => { const sim = new Sim(); sim.restore(readFileSync(new URL(`../ics/${ic}.json`, import.meta.url), 'utf8')); sim.s.log = []; sim.s.mt.rate = 30; sim.run(5); return sim; };
 let fails = 0;
@@ -78,6 +78,11 @@ console.log('In port: the worn bearing found and renewed under the permit');
   T('shaft line corrected by the job', t6 > 0 && !s.f.ck_shaftline);
   sim.fault('brg2', 1); sim.run(10); const t7 = job(sim, 'crank', 2000); sim.run(5);
   T('the crankcase inspection records the clearances too and leaves bearing 2 as new', t7 > 0 && !s.f.brg2 && s.ck.clrT > 0 && s.ck.clr[1] < 0.48, s.ck.clr.map(f2).join(' '));
+}
+console.log('In dry dock');
+{
+  const sim = load('dock'), s = sim.s; secure(sim); const t = job(sim, 'ckdefl'), r = s.ck.hist[0], k = seatingCurvature(s); s.dock.level = 1; const k1 = seatingCurvature(s); s.dock.level = 0.5; const k2 = seatingCurvature(s);
+  T('on the blocks: the record says so, the seating bent as the blocks hold the hull; afloat when the dock is flooded', t > 0 && !!r && r.afloat === 0 && k === CK.hull.dock && k1 !== CK.hull.dock && k2 === CK.hull.dock, r ? `${V(r)}, curvature ${(k * 1e5).toFixed(1)} on the blocks, ${(k1 * 1e5).toFixed(1)} afloat [1e-5/m]` : 'no record');
 }
 console.log('At sea: a shell wearing');
 {

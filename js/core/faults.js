@@ -139,6 +139,18 @@ add('ck_gauge', 'Main engine', 'Crankshaft deflection gauge defective (loose ste
 // ---- the crankcase explosion (crankcase.js)
 add('ccx_valve_stuck', 'Main engine', 'Crankcase relief valve of the hot unit does not re-seat after lifting (spring broken)', true, 'After a primary explosion air rushes in through the open valve within minutes: a secondary explosion follows while the hot spot is hot. Relief valves overhauled (job).');
 add('ccx_arrester', 'Main engine', 'Crankcase relief valve flame arrester damaged', true, 'The flame passes the valve at the explosion: fire at the engine. Relief valves overhauled (job).');
+// ---- the boiler survey (boilersurvey.js)
+add('bv_svhigh', 'Steam', 'Boiler safety valve No.1: spring setting 10 % high', true, 'At the test under steam the valve does not lift at its setting: stop the firing at the allowable pressure. Slacken the compression screw and prove it again, or overhaul the valve (job).');
+add('bv_svcap', 'Steam', 'Boiler safety valve No.2: lift restricted by a wrong spring', true, 'It pops, but passes a fraction of its steam: in the accumulation test the pressure climbs above 110 % of the design pressure. Overhaul (job).');
+add('bv_lwl', 'Steam', 'Boiler low-low water switch stuck', true, 'The burner goes on firing with the water falling out of the glass, no alarm of the switch: stop it by hand before the smoke tubes are bare. Renew the switch (job).');
+add('bv_gauge', 'Steam', 'Boiler steam gauge reads 0.6 bar high', true, 'Found against the calibrated test gauge or the remote reading; valves set by this gauge lift too low. Calibrate (job).');
+add('bv_thin', 'Steam', 'Boiler shell plate wasted along the waterline', true, 'Seen at the waterside inspection and measured by gauging: the allowable pressure is worked out again from the thinnest plate and the safety valves are reset below it - or the plate is built up by welding (job) and the boiler tested at 1.5 times the pressure.');
+add('bv_joint', 'Steam', 'Boiler manhole door joint not seated', true, 'Weeps under the hydrostatic test: the pressure falls. Release the pressure, drain below the door, renew the joint (job), test again.');
+// ---- the funnel and the cameras (plume.js, cctv.js)
+add('fu_opm', 'Main engine', 'Opacity meter in the main engine uptake: windows fouled', true, 'The meter reads up to 35 points too high while the funnel is clean: trust the eye and the camera. Clean the windows, check zero and span (job).');
+add('cam_net', 'Auxiliaries', 'Camera system: network switch failed', false, 'No picture from any camera. Renew the switch (job); send people on rounds in the meantime.');
+add('cam_pur', 'Auxiliaries', 'Camera in the purifier room failed', false, 'No picture of the space where a fire is most likely. Renew the camera (job).');
+add('cam_lens', 'Auxiliaries', 'Camera over the cylinder tops: lens covered with oil mist', true, 'The picture dims and blurs. Wipe the lenses (job) and look for the leak the mist comes from.');
 // ---- the high-voltage shore connection (hvsc.js)
 add('hv_pilot', 'Electrical', 'Shore cable: pilot circuit open (plug contact)', true, 'The pilot loop test fails; the shore will not energise the cable; repair the plug (job).');
 add('hv_cable', 'Electrical', 'Shore cable: insulation failing (earth fault)', true, 'The insulation falls after connection; the shore protection trips on the earth fault; renew the cable (job).');
