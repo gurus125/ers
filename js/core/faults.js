@@ -98,6 +98,22 @@ add('gd_clog_w1p', 'Cargo', 'Gas detection: sampling line of No.1 WBT (P) clogge
 add('gd_clog_w2p', 'Cargo', 'Gas detection: sampling line of No.2 WBT (P) clogged', true, 'Low-flow alarm when that line is sampled, no reading; clean the line (job).');
 add('gd_drift', 'Cargo', 'Gas detection: sensor drifting low (reads half)', true, 'Every reading half the true concentration: a leak is seen late. Found by the calibration with span gas (job).');
 add('gd_unit', 'Cargo', 'Gas detection: analysing unit failed', true, 'No readings; after 30 minutes the alarm to monitor with portable instruments. Repair the unit (job).');
+// ---- gas fuel (gasfuel.js)
+add('gf_leak_inner', 'Main engine', 'Gas: inner gas pipe leaking into the double wall', true, 'Hydrocarbons in the extractor duct rise with the gas pressure: alarm at 30 % LEL, gas shutdown at 60 %. Stop the gas and purge; repair the pipe (job) with the engine stopped.');
+add('gf_vent_fan', 'Main engine', 'Gas: double-wall extractor fan failed', true, 'No flow in the double wall: the flow switch stops the gas at once. Overhaul the fan (job); no gas without the ventilation.');
+add('gf_vent_filter', 'Main engine', 'Gas: extractor inlet filter clogging', true, 'The air changes fall with the severity; below 15 an hour the flow switch stops the gas. Clean the filter (job).');
+add('gf_flowsw', 'Main engine', 'Gas: ventilation flow switch stuck (no flow signal)', true, 'The safety system sees no ventilation and stops the gas though the fan runs. Renew the switch (job).');
+add('gf_seal_pump', 'Main engine', 'Gas: sealing oil pump failing', true, 'The sealing oil falls below the gas pressure: gas would enter the control oil, so the gas is shut down. Overhaul the pump (job).');
+add('gf_hpp_trip', 'Main engine', 'Gas: high-pressure fuel gas pump tripped', true, 'The supply pressure collapses: pressure deviation, gas shutdown, fuel oil. Overhaul the pump (job).');
+add('gf_glycol_pump', 'Main engine', 'Gas: glycol water pump of the vaporiser failed', true, 'The vaporiser cools and the gas arrives cold: temperature low alarm, shutdown below 0 C. Overhaul the pump (job).');
+add('gf_hc_sensor', 'Main engine', 'Gas: hydrocarbon sensor of the double wall drifting high', true, 'Reads 50 % LEL too high at full severity: an alarm without a leak. Calibrate with span gas (job).');
+add('gf_hc_fault', 'Main engine', 'Gas: hydrocarbon detector failed (fault signal)', true, 'Without the detection the gas is not allowed: shutdown and no start. Calibrate / repair (job).');
+add('gf_fvt_leak', 'Main engine', 'Gas: fuel valve train leaking (leak test fails)', true, 'The leak test during the pressurising fails and the start is abandoned. Overhaul the valve train (job).');
+add('gf_giv_leak3', 'Main engine', 'Gas: gas injection valve of cylinder 3 leaking', true, 'The exhaust temperature of cylinder 3 rises on gas; the cylinder safety unit sees the gas block pressure and cuts the cylinder\u2019s gas within 20 s. Renew the valve (job) with the engine stopped and purged.');
+add('gf_misfire2', 'Main engine', 'Gas: cylinder 2 misfiring on gas (pilot injection poor)', true, 'The cylinder safety unit cuts the gas of cylinder 2 within a few cycles; on fuel oil the cylinder fires. Renew its fuel injection valves (job).');
+add('gf_control', 'Main engine', 'Gas: plant control unit failed', true, 'Every failure of the control stops the gas; no start until the unit is renewed (job).');
+add('gf_tank_p_sensor', 'Main engine', 'Gas: LNG tank pressure transmitter reading 3 bar high', true, 'A high-pressure alarm without the pressure. Renew the transmitter (job).');
+add('gf_n2_leak', 'Main engine', 'Gas: nitrogen bank leaking', true, 'The bank drains about a per cent a minute; below 20 % the alarm, below 5 % no purging and so no gas. Renew the bottles (job).');
 for (let k = 1; k <= 6; k++) add('xhd' + k, 'Main engine', `Unit ${k}: crosshead bearing running hot`, true, 'No temperature sensor there: only the oil mist of that crankcase compartment rises, and it goes on rising while the engine turns');
 add('omd_fail', 'Main engine', 'Oil mist detector failure (measuring track dirty)', false, 'The detector reports nothing and the crankcase is not protected: watch the bearing temperatures, clean the measuring track');
 add('lo_leak', 'Lubrication', 'LO sump leakage (level falling)');

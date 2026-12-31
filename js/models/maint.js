@@ -211,6 +211,23 @@ J('dockcoat', 'Hull', 'Docking: hull cleaned and coating renewed', 6, [DOCK_DRY]
 J('dockprop', 'Hull', 'Docking: propeller polished', 2, [DOCK_DRY], ['prop_foul']);
 J('dockchest', 'Hull', 'Docking: sea chests and strainers cleaned', 3, [DOCK_DRY, BLANKED], ['sw_str_low', 'sw_str_high']);
 J('dockvalves', 'Hull', 'Docking: sea valves overhauled (valves open meanwhile)', 4, [DOCK_DRY, BLANKED], []);
+// ---- gas fuel (gasfuel.js)
+const GAS_OFF = ['Gas operation stopped and the gas pipes purged', (s) => !s.gf || s.gf.st === 'off'];
+const gfCutBack = (i) => (s) => { const c = s.gf && s.gf.cyl[i]; if (c && c.auto) { c.cut = 0; c.auto = 0; c.why = ''; } };
+J('gfleak', 'Main engine', 'Gas: repair the inner gas pipe (double wall opened)', 4, [ME_STOP, GAS_OFF], ['gf_leak_inner']);
+J('gfvent', 'Main engine', 'Gas: overhaul the double-wall extractor fan', 2, [GAS_OFF], ['gf_vent_fan']);
+J('gfventfilt', 'Main engine', 'Gas: clean the extractor inlet filter', 0.5, [GAS_OFF], ['gf_vent_filter'], { int: 1000, key: 'me' });
+J('gfflowsw', 'Main engine', 'Gas: renew the ventilation flow switch', 1, [GAS_OFF], ['gf_flowsw']);
+J('gfseal', 'Main engine', 'Gas: overhaul the sealing oil pump', 2, [GAS_OFF], ['gf_seal_pump']);
+J('gfhpp', 'Main engine', 'Gas: overhaul the high-pressure fuel gas pump', 6, [GAS_OFF], ['gf_hpp_trip']);
+J('gfglycol', 'Main engine', 'Gas: overhaul the glycol water pump of the vaporiser', 2, [GAS_OFF], ['gf_glycol_pump']);
+J('gfhccal', 'Main engine', 'Gas: calibrate the hydrocarbon detectors with span gas', 1, [], ['gf_hc_sensor', 'gf_hc_fault'], { int: 2000, key: 'me' });
+J('gffvt', 'Main engine', 'Gas: overhaul the fuel valve train (double block and bleed)', 3, [GAS_OFF], ['gf_fvt_leak']);
+J('gfgiv3', 'Main engine', 'Gas: renew the gas injection valve of cylinder 3', 3, [ME_STOP, GAS_OFF], ['gf_giv_leak3'], { done: gfCutBack(2) });
+J('gfpilot2', 'Main engine', 'Gas: renew the fuel injection valves of cylinder 2 (the pilot)', 2, [ME_STOP], ['gf_misfire2'], { done: gfCutBack(1) });
+J('gfcontrol', 'Main engine', 'Gas: renew the gas plant control unit', 1, [GAS_OFF], ['gf_control']);
+J('gftankp', 'Main engine', 'Gas: renew the LNG tank pressure transmitter', 1, [], ['gf_tank_p_sensor']);
+J('gfn2', 'Main engine', 'Gas: renew the nitrogen bottles of the purging bank', 1, [], ['gf_n2_leak'], { done: (s) => { if (s.gf) s.gf.n2.bank = 100; } });
 const EDG_OFF = ['Emergency generator stopped, automatic start off', (s) => s.el.edg.phase === 'stop' && !s.el.edg.auto];
 J('edg', 'Electrical', 'Emergency generator: overhaul the starter motor', 1.5, [EDG_OFF], ['edg_fail']);
 J('edgbatt', 'Electrical', 'Emergency generator: renew the starting batteries', 1, [EDG_OFF], ['edg_batt'], { done: (s) => { s.el.edg.soc = 1; } });

@@ -1837,6 +1837,33 @@ export const SCENARIOS = [
       { text: 'Hull protection never on with the hull dry', pts: 5, maintain: true, check: (s) => !(s.hp.on && s.hp.dry) },
     ],
   },
+  {
+    id: 'gaschange', title: '70. Gas fuel at sea: the change-over to dual fuel, a leak into the double wall, the gas stopped by hand and restored after the repair', level: 'Operational / Management', ic: 'sea', minutes: 90,
+    stcw: 'A-III/1 \u00b7 operate main and auxiliary machinery and associated control systems \u00b7 maintain a safe engineering watch \u00b7 A-III/2 \u00b7 manage fuel, lubrication and ballast operations',
+    brief: 'At sea at service speed on fuel oil, the LNG tank 60 % full and the gas plant gas-safe. The chief engineer wants the engine on gas for the passage: select dual fuel on the operating panel, warm the vaporiser heating, start the gas sequence and watch the change-over - the speed must not drop. Later a leak develops in an inner gas pipe and the hydrocarbon alarm of the double wall comes at 30 % LEL: stop the gas yourself before the safety system does at 60 %, let the plant purge and continue on fuel oil. The fitter re-makes the joint; then put the engine back on gas.',
+    hints: [
+      'Page "Gas fuel": the tank, the glycol pump (the vaporiser needs it warm), the fuel modes and GAS START. The sequence purges, leak-tests, pressurises and starts the sealing oil by itself; the injection starts within the load range.',
+      'Hydrocarbon alarm 30 % LEL: GAS STOP, not the emergency button - the stop changes over to fuel oil without a jolt and purges the pipes. At 60 % the safety system shuts the gas down and latches; a latched shutdown needs RESET after the purge.',
+      'After the repair: RESET if a shutdown latched, dual fuel still selected, GAS START again. The gas-safe state is the one to leave the plant in whenever gas is not wanted.',
+    ],
+    setup: (sim) => { const g = sim.s.gf; g.mode = 'fo'; g.st = 'off'; g.trip = ''; g.esd = 0; g.tank.lng = 300; g.n2.bank = 100; },
+    events: [
+      { at: 120, run: msg('Chief engineer: put the engine on gas for the passage - dual fuel - and tell me when the change-over is complete.') },
+      { at: 2400, run: (sim) => sim.fault('gf_leak_inner', 0.6) },
+      { at: 3000, run: (sim) => { if (sim.s.gf.st === 'running') sim.fault('gf_leak_inner', 1.0); } },
+      { at: 3600, run: (sim) => { sim.fault('gf_leak_inner', 0); msg('Fitter: the leak was the flange joint at the gas block of cylinder 4 - re-made and tested, the double wall closed again. The chief wants the engine back on gas.')(sim); } },
+    ],
+    tasks: [
+      { text: 'Dual fuel selected and the gas sequence started within 15 minutes', pts: 10, from: 0, within: 900, check: (s) => s.gf.mode === 'df' && s.gf.st !== 'off' },
+      { text: 'Engine on gas within 25 minutes: gas share above 90 % of the fuel energy', pts: 15, from: 0, within: 1500, check: (s) => s.gf.share > 0.9 },
+      { text: 'Gas stopped by hand within 5 minutes of the hydrocarbon alarm, before the 60 % shutdown', pts: 15, from: 2400, within: 300, check: (s) => s.gf.st !== 'running' && s.gf.st !== 'ready' && !s.gf.trip },
+      { text: 'Pipes purged and gas-safe within 15 minutes of the alarm', pts: 10, from: 2400, within: 900, check: (s) => s.gf.st === 'off' && s.gf.hc.lel < 5 },
+      { text: 'Back on gas within 25 minutes of the fitter\u2019s report (share above 90 %)', pts: 15, from: 3600, within: 1500, check: (s) => s.gf.share > 0.9 },
+      { text: 'Speed kept: never more than 5 r/min below the service speed', pts: 15, maintain: true, check: (s) => Math.abs(s.me.rpm) > 110 },
+      { text: 'No gas shutdown by the safety system', pts: 10, maintain: true, check: (s) => !s.gf.trip },
+      { text: 'Main engine never stopped', pts: 10, maintain: true, check: (s) => Math.abs(s.me.rpm) > 50 },
+    ],
+  },
 ];
 
 const cmpGood = (s, i) => { const c = s.air.c[i]; return !!c.ld && c.tOn > 120 && c.pI > 4 && c.pI < 6 && c.tHp < 185 && c.tHp > 120; };

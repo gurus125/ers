@@ -875,6 +875,23 @@ export const GUIDES = [
       { text: 'Hull protection off while the hull is dry', page: 'hullprot', keep: true, done: (s) => !(s.hp.on && s.hp.dry) },
     ],
   },
+  {
+    id: 'gasstart', ic: 'sea', title: 'Changing the main engine over to gas (dual fuel)',
+    situation: 'At sea at service speed on fuel oil; the gas plant gas-safe, the LNG tank 60 % full, the nitrogen bank full.',
+    prepare: (sim) => { const g = sim.s.gf; g.mode = 'fo'; g.st = 'off'; g.trip = ''; g.esd = 0; },
+    intro: 'The change-over to gas is a sequence of the plant control started from the operating panel: the pipes are purged of air with nitrogen, the fuel valve train is leak-tested, the gas pressure is raised in steps while the sealing oil comes up above it, and the injection starts within the load range. The vaporiser heating must be warm before the start and the double wall is ventilated throughout. The engine keeps its speed: the gas takes over the fuel energy and the oil falls back to the 5 % pilot.',
+    steps: [
+      { text: 'LNG tank: level above 5 %, pressure between 2 and 6 bar; nitrogen bank above 20 %', page: 'gasfuel', once: true, done: (s) => s.gf.tank.lvl > 5 && s.gf.tank.p > 2 && s.gf.tank.p < 6 && s.gf.n2.bank > 20 },
+      { text: 'Glycol water pump started, the glycol above 40 \u00b0C (vaporiser heating)', page: 'gasfuel', once: true, done: (s) => !!s.gf.gly.on && s.gf.gly.t > 40 },
+      { text: 'Dual fuel selected on the operating panel', page: 'gasfuel', once: true, done: (s) => s.gf.mode === 'df' },
+      { text: 'Gas sequence started: extractor running with its flow switch made, pipes purged of air', page: 'gasfuel', once: true, done: (s) => ['purge_air', 'press', 'ready', 'running'].includes(s.gf.st) && !!s.gf.vent.flow },
+      { text: 'Leak test passed, sealing oil above the gas pressure, gas pressure at its set point', page: 'gasfuel', once: true, done: (s) => s.gf.fvt.test === 'ok' && s.gf.seal.dp > 25 && s.gf.pGas > 0.9 * s.gf.hpp.pSet && (s.gf.st === 'ready' || s.gf.st === 'running') },
+      { text: 'Gas injection running: gas share above 90 %, the speed unchanged', page: 'gasfuel', once: true, done: (s) => s.gf.share > 0.9 && Math.abs(s.me.rpm) > 110 },
+      { text: 'Gas temperature 35-55 \u00b0C at the engine, hydrocarbons in the double wall below 5 % LEL', page: 'gasfuel', once: true, done: (s) => s.gf.st === 'running' && s.gf.vap.t > 35 && s.gf.vap.t < 55 && s.gf.hc.lel < 5 },
+      { text: 'Hydrocarbons in the double wall below 30 % LEL', page: 'gasfuel', keep: true, done: (s) => s.gf.hc.lel < 30 },
+      { text: 'Sealing oil above the gas pressure whenever gas is at the engine', page: 'gasfuel', keep: true, done: (s) => !(s.gf.st === 'running' || s.gf.st === 'ready') || s.gf.seal.dp > 15 },
+    ],
+  },
 ];
 const cushionOk = (s) => levelAtCutOut(s.dw.pV) >= 0.62 && levelAtCutOut(s.dw.pV) <= 0.78;
 export const GUIDE_BY_ID = Object.fromEntries(GUIDES.map((g) => [g.id, g]));

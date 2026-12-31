@@ -24,7 +24,7 @@ import { shopRef } from '../core/perf.js';
 
 export const VOY = {
   dwt: 50000,                         // deadweight at summer draught [t]
-  cfH: 3.114, cfD: 3.206,             // t CO2 per t of fuel
+  cfH: 3.114, cfD: 3.206, cfG: 2.750, // t CO2 per t of fuel (LNG: the IMO carbon factor)
   ciiA: 5247, ciiC: 0.61,             // reference line of tankers
   ciiZ: { 2023: 5, 2024: 7, 2025: 9, 2026: 11, 2027: 13.625, 2028: 16.25, 2029: 18.875, 2030: 21.5 },
   ciiD: [0.82, 0.93, 1.08, 1.28],     // rating boundaries of tankers: attained / required
@@ -40,7 +40,7 @@ export function initVoyage(s) {
   for (const k of TOTALS) { y[k] = 0; y.p0[k] = 0; }
   y.p0.t = s.t;
   // present values (smoothed over half a minute)
-  Object.assign(y, { fH: 0, fD: 0, co2h: 0, perNm: 0, aer: 0, eeoi: 0, pProp: 0, vF: 0, vP: 0, acc: 0, steady: 0, sLoss: 0, pEx: 0, kW: 0 });
+  Object.assign(y, { fH: 0, fD: 0, fG: 0, co2h: 0, perNm: 0, aer: 0, eeoi: 0, pProp: 0, vF: 0, vP: 0, acc: 0, steady: 0, sLoss: 0, pEx: 0, kW: 0 });
   s.voy = y;
 }
 
@@ -77,7 +77,7 @@ export function fuelFlows(s) {
   const fo = s.fo, x = fo.eng.x, e = s.el.edg;                         // x: diesel oil fraction of the blend in the circulation loop
   const dg = s.el.dgFuel || 0, bl = s.stm.mFuel || 0, onLoop = fo.dgSel === 1;
   return {
-    meH: s.me.mFuel * (1 - x), meD: s.me.mFuel * x,
+    meH: s.me.mFuel * (1 - x), meD: s.me.mFuel * x, meG: s.me.mGasF || 0,
     dgH: onLoop ? dg * (1 - x) : 0, dgD: onLoop ? dg * x : dg,
     blH: fo.blrSel === 1 ? bl : 0, blD: fo.blrSel === 1 ? 0 : bl,
     igD: s.igg.mf || 0, inD: s.wst.inc.mf || 0,
@@ -86,8 +86,8 @@ export function fuelFlows(s) {
 }
 /** Sums of a set of counters (present flows, passage totals or one report): fuel by grade and by consumer, carbon dioxide. */
 export function fuelSums(q) {
-  const hfo = q.meH + q.dgH + q.blH, mdo = q.meD + q.dgD + q.blD + q.igD + q.inD + q.edD;
-  return { hfo, mdo, all: hfo + mdo, me: q.meH + q.meD, dg: q.dgH + q.dgD, bl: q.blH + q.blD, other: q.igD + q.inD + q.edD, co2: hfo * VOY.cfH + mdo * VOY.cfD };
+  const hfo = q.meH + q.dgH + q.blH, mdo = q.meD + q.dgD + q.blD + q.igD + q.inD + q.edD, gas = q.meG || 0;
+  return { hfo, mdo, gas, all: hfo + mdo + gas, me: q.meH + q.meD + gas, dg: q.dgH + q.dgD, bl: q.blH + q.blD, other: q.igD + q.inD + q.edD, co2: hfo * VOY.cfH + mdo * VOY.cfD + gas * VOY.cfG };
 }
 /** Indicators of a set of counters: fuel per mile [kg/nm], AER [g/(dwt nm)], EEOI [g/(t nm)], mean speed and slip. */
 export function indicators(q, cargo) {
@@ -123,6 +123,7 @@ export function stepVoyage(s, dt, log) {
   const y = s.voy, sh = s.ship, me = s.me, el = s.el;
   // ---------------- counters ----------------
   const q = fuelFlows(s);
+  if (!Number.isFinite(y.meG)) y.meG = 0;                              // counter added with the gas fuel (older states)
   for (const k in q) y[k] += q[k] * dt;
   const f = fuelSums(q);
   y.co2 += f.co2 * dt;
@@ -136,11 +137,11 @@ export function stepVoyage(s, dt, log) {
   y.eSh += (me.power / 1000) * h; y.eEl += el.bus.p * h; y.eSg += el.sg.p * h; y.eTg += el.tg.p * h;
 
   // ---------------- present values ----------------
-  y.fH = lag(y.fH, f.hfo * 3600, 30, dt); y.fD = lag(y.fD, f.mdo * 3600, 30, dt);     // kg/h
+  y.fH = lag(y.fH, f.hfo * 3600, 30, dt); y.fD = lag(y.fD, f.mdo * 3600, 30, dt); y.fG = lag(y.fG || 0, f.gas * 3600, 30, dt);     // kg/h
   y.co2h = lag(y.co2h, f.co2 * 3600, 30, dt);
   y.vF = lag(y.vF, sh.v, 30, dt);
   const kn = y.vF / KN, way = kn > 3;
-  y.perNm = way ? (y.fH + y.fD) / kn : 0;
+  y.perNm = way ? (y.fH + y.fD + y.fG) / kn : 0;
   y.aer = way ? (y.co2h * 1000) / (VOY.dwt * kn) : 0;
   const cargo = cargoMass(s);
   y.eeoi = way && cargo > 100 ? (y.co2h * 1000) / (cargo * kn) : 0;
@@ -197,7 +198,7 @@ export function passagePlan(s) {
   return {
     left, req, rpm: way && s.me.rpm > 20 ? (s.me.rpm * req) / kn : 0,
     late: way ? y.toGo / kn - left : null,                             // hours late (+) or early (-) at the present speed
-    fuelNow: way ? ((y.fH + y.fD) * y.toGo) / kn / 1000 : null,        // t for the rest of the passage at the present speed
+    fuelNow: way ? ((y.fH + y.fD + y.fG) * y.toGo) / kn / 1000 : null,        // t for the rest of the passage at the present speed
     fuelReq: (fReq.all * left) / 1000, pReq: fReq.pEng,
   };
 }

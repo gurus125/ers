@@ -11,7 +11,7 @@ export const READINGS = [
   ['LO inlet press.', 'bar', 2, (s) => s.lo.pIn], ['LO inlet temp', '°C', 1, (s) => s.lo.tIn], ['Thrust brg', '°C', 1, (s) => s.lo.tThrust], ['Piston cool. out', '°C', 1, (s) => mean(s.me.cyl.map((c) => c.tPco))],
   ['LT supply', '°C', 1, (s) => s.lt.tSup], ['SW press.', 'bar', 2, (s) => s.sw.p], ['Sea temp', '°C', 1, (s) => s.env.tSea],
   ['FO press.', 'bar', 1, (s) => s.fo.eng.p], ['FO temp', '°C', 0, (s) => s.fo.eng.temp], ['FO visc.', 'cSt', 1, (s) => s.fo.viscMeas], ['MDO in loop', '%', 0, (s) => s.fo.eng.x * 100],
-  ['ME fuel', 'kg/h', 0, (s) => s.me.mFuel * 3600], ['SFOC', 'g/kWh', 0, (s) => s.me.sfoc],
+  ['ME fuel', 'kg/h', 0, (s) => s.me.mFuel * 3600], ['SFOC', 'g/kWh', 0, (s) => s.me.sfoc], ['ME gas', 'kg/h', 0, (s) => (s.gf ? s.gf.mGas : 0)], ['Gas share', '%', 0, (s) => (s.gf ? s.gf.share * 100 : 0)],
   ['Start air', 'bar', 1, (s) => s.air.pMain], ['Control air', 'bar', 1, (s) => s.air.pCtl],
   ['Steam press.', 'bar', 1, (s) => s.stm.p], ['Boiler level', '%', 0, (s) => s.stm.level],
   ['Bus load', 'kW', 0, (s) => s.el.bus.p], ['Frequency', 'Hz', 2, (s) => s.el.bus.f], ['Generators', '', 0, (s) => s.el.gen.filter((g) => g.cb).length],

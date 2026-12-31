@@ -5,6 +5,7 @@ import { levelAtCutOut } from '../js/models/domestic.js';
 import { takeReadings as hpReadings } from '../js/models/hullprot.js';
 import { gasDetAction } from '../js/models/gasdet.js';
 import { dockAction } from '../js/models/dock.js';
+import { gasFuelAction } from '../js/models/gasfuel.js';
 import { readFileSync } from 'node:fs';
 import { Sim } from '../js/core/sim.js';
 import { SCENARIOS, ScenarioEngine } from '../js/core/scenarios.js';
@@ -598,6 +599,14 @@ const PLAYS = {
     sim.valve('swLow', 1); sim.motor('swp1', 'start'); sim.run(60); dockAction(s, 'cw', null); sim.log('ACTION Dock cooling water disconnected', 'action'); sim.run(30);
     sim.set('hp.on', 1, 'ICCP system ON'); sim.set('hp.mgps.on', 1, 'MGPS ON'); wait((x) => x.hp.z.every((z) => z.e < -0.75), 2400, 10);
     dockAction(s, 'leave', null); sim.log('ACTION Ship out of the dock', 'action');
+  },
+  gaschange({ sim, at, wait, report }) {
+    const s = sim.s, go = (op, arg, label) => { const why = gasFuelAction(s, op, arg); if (why) report('refused: ' + why); else sim.log('ACTION ' + label, 'action'); };
+    at(60); go('mode', 'df', 'Fuel mode: dual fuel'); go('gly', null, 'Glycol water pump started'); wait((x) => x.gf.gly.t > 40, 900, 5);
+    go('start', null, 'Gas operation START'); wait((x) => x.gf.share > 0.9, 900, 5); sim.log('ACTION Chief told: change-over to gas complete', 'action');
+    wait((x) => x.gf.hc.lel >= 30, 3300, 5); sim.ack(); go('stop', null, 'Gas operation STOP on the hydrocarbon alarm'); wait((x) => x.gf.st === 'off', 600, 5);
+    wait((x) => !x.f.gf_leak_inner, 2400, 10); sim.run(30); if (s.gf.trip) go('reset', null, 'Gas shutdown reset');
+    go('start', null, 'Gas operation START after the repair'); wait((x) => x.gf.share > 0.9, 900, 5);
   },
   btarr({ sim, at, wait, report }) {
     const s = sim.s, done = (j) => (x) => x.mt.hist.some((r) => r.id === j && r.res === 'done');

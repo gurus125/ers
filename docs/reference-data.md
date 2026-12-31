@@ -428,6 +428,34 @@ has no electrolyte while the hull is dry and is switched on afloat; the hull wor
 coating, polishes the propeller, cleans the chests and strainers, overhauls the sea valves and
 renews the anodes and reference electrodes. The levels, times and flows are the simulator's own.
 
+### Gas-fuelled main engine (1.60.0)
+
+Published (the engine maker's ME-GI project guide for the 50-bore engine, cited by chapter; the
+text is not reproduced): the four fuel modes – dual fuel with the minimum pilot oil, specified dual
+fuel with a fixed second-fuel amount, fuel-oil-only (the gas-safe condition) and gas cylinder
+cut-out – and the start of gas operation by hand from the operating panel (ch. 1.00); the pilot oil
+amount of the 50- and 60-bore engines, 1.5 % with pilot injection valves or 5 % with fuel
+injection valves (ch. 1.00); the double-walled second-fuel pipes with a separate extractor giving
+30 air changes an hour, the space kept below the engine room pressure and the hydrocarbon sensors
+at the outlet (ch. 1.06); the lower calorific values the consumptions refer to, 42,700 kJ/kg for
+the oil and 50,000 for methane (table 2.05.01); the control system's gas extension with its plant
+and safety units and the window valve closing on a failure (ch. 16.00); the plant control's
+purging of air before gas, the supply in pressure steps with a leak check, the sealing oil started
+as gas enters the cylinder cover, the shutdown sequence – valve train and window valves shut,
+injection disabled, the pipes blown out and purged with inert gas – and every failure ending gas
+running with a change-over to fuel oil, the extension itself without redundancy (ch. 16.02); the
+hydrocarbon alarm at 30 % LEL and the shutdown at 60 % in the vented duct, the sealing oil
+differential pressure stopping the gas when low, the flow switches of the ventilation, a leaking
+gas injection valve showing as a high exhaust temperature on its cylinder and the exhaust receiver
+designed for about 15 bar (ch. 18.08); the shop test items – automatic change-over to gas from
+standby when the load exceeds the lowest limit for gas operation and back to fuel oil below it,
+and the second-fuel shutdown at 110 % load (ch. 19, shop test). The simulator's own: the deck
+tank and its boil-off (type C, 500 m³, 0.3 % a day on the saturation curve of methane), the
+supply pressure following the load from 150 to 300 bar, the glycol-heated vaporiser and the
+45 °C gas temperature, the 50 bar sealing oil margin, the timing of the sequence, the lowest load
+for gas (10 %; the guide names the limit without a figure), the nitrogen bank, the sizes of the
+leaks; the carbon factor of LNG, 2.750 t CO2 per t, is that of the IMO carbon intensity guidelines.
+
 ## 7. Cylinder lubrication and cylinder condition (1.14.0)
 
 The project guide of the engine type describes the cylinder lubrication as load-dependent and

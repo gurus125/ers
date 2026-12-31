@@ -7,6 +7,43 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.60.0 – 2026-12-28
+
+Gas-fuelled main engine: the main engine as a dual-fuel engine of the ME-GI type, with the LNG
+tank, the fuel gas supply, the double-walled pipes and the gas safety system.
+
+- **Gas fuel** (`js/models/gasfuel.js`). The LNG deck tank as a saturated liquid on the methane
+  saturation curve – the insulation's heat warms it about 0.2 bar a day, a pressure build-up unit
+  adds heat for the pump, the relief valve lifts at 7.5 bar; the high-pressure pump follows a
+  load-dependent set point to 300 bar and the glycol-heated vaporiser delivers the gas at about
+  45 °C; the fuel valve train with its leak test; the double-walled pipes with their extractor
+  (30 air changes an hour), flow switch and hydrocarbon detection – alarm at 30 % LEL, gas
+  shutdown at 60 %; the sealing oil above the gas pressure; the nitrogen purging before and after
+  gas. The change-over as the published sequence from the operating panel – purge of air, leak
+  test, pressure steps, sealing oil, standby, injection within 10–110 % load – with the speed
+  unchanged: the gas takes the fuel energy and the oil falls back to the 5 % pilot. Every failure
+  (ventilation, sealing oil, supply pressure, gas temperature, detector, control, the engine
+  stopped, 110 % load, the tank empty, the emergency button) stops the gas at once and the engine
+  continues on fuel oil; below 10 % load the engine changes over to fuel oil by itself and back.
+  The cylinder safety unit cuts out a leaking gas valve (its exhaust temperature rising) or a
+  misfiring cylinder, which run on oil. Specified dual fuel with a fixed gas share, gas cylinder
+  cut-out by hand.
+- The gas in the engine (`mainengine.js`: each cylinder's energy split into gas and pilot oil,
+  methane 50,000 kJ/kg), in the emissions (`emission.js`: the CO2 a quarter lower, the SO2/CO2
+  ratio with the oil share of the carbon – a pilot oil that is not compliant keeps the ratio above
+  the limit of an emission control area) and in the voyage account (`voyage.js`: the LNG with the
+  carbon factor 2.750); the log book reads the gas flow and share.
+- New page *Gas fuel: LNG tank, fuel gas supply, dual fuel* (82 pages); 19 alarms (532);
+  15 malfunctions (573); 15 jobs (490).
+- Exercise 70 *Gas fuel at sea* (90 min); guided procedure *Changing the main engine over to gas*
+  (53); check-list 80.
+- Functional test B-52 (75 tests). `tools/gasfuel.mjs` in `npm test`; an end-to-end check of the
+  page.
+
+States saved by earlier releases get the gas plant gas-safe in fuel-oil mode with the tank 60 %
+full. Published facts from the engine maker's ME-GI project guide are paraphrased and cited by
+chapter in `docs/reference-data.md`; the supply system around the engine is the simulator's own.
+
 ## 1.59.0 – 2026-12-28
 
 Dry-docking: the ship on the blocks as a sixth initial condition, the docking list under its

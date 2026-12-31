@@ -10,6 +10,7 @@ import { HP } from '../js/models/hullprot.js';
 import { GD, gasDetAction } from '../js/models/gasdet.js';
 import { TANK } from '../js/models/ballast.js';
 import { DK as DOCK, dockAction, dockWater } from '../js/models/dock.js';
+import { gasFuelAction } from '../js/models/gasfuel.js';
 import { umsReady } from '../js/core/alarms.js';
 import { Sim } from '../js/core/sim.js';
 import { orbAudit, opText, posAt, posText } from '../js/models/orb.js';
@@ -1432,6 +1433,25 @@ test('B-51', 'Table 4-4 (provided in addition: dry-docking - the ship in dock, t
     const r7 = dockAction(s, 'leave', null); sim.run(5); const out = { inDock: s.dock.in, inPort: s.env.inPort, blocked: s.mec.blocked.includes('Ship in dry dock') };
     const pass = Math.abs(a.flow - DOCK.cwFlow) < 3 && a.p > 1.5 && a.blocked && a.dry === 1 && a.shore === 1 && /blanks/.test(r1) && /overhaul/.test(r2) && r3 !== '' && jobs.every((t) => t > 0) && work.fc <= 0.025 && !work.foul && !work.str && !work.ref && work.cu > 39000 && /sea valves/.test(r4) && r5 === '' && tLow > 0 && tLow < 1200 && tA > 0 && fl.gate === 1 && fl.dry === 0 && /shore|dock cooling/.test(r6) && sw.flow > 300 && sw.gen === 1 && sw.shore === 0 && hp.e.every((e) => e < -0.75) && r7 === '' && out.inDock === 0 && out.inPort === 1 && !out.blocked;
     return { pass: !!pass, obs: `in dock: ${f0(a.flow)} m3/h at ${f2(a.p)} bar from the dock\u2019s supply, engine ${a.blocked ? 'blocked' : 'NOT blocked'}, hull ${a.dry ? 'dry' : 'wet'}, shore ${a.shore ? 'on' : 'off'}; flooding refused: "${r1}", blanks with the valves open: "${r2}", flooding then: ${r3 ? 'refused' : 'ACCEPTED'}, with a sea valve open: "${r4}", then ${r5 === '' ? 'accepted' : 'refused: ' + r5}; work: coating ${f1(work.fc * 100)} %, fouling ${work.foul}, strainer ${work.str}, electrode fault ${work.ref}, anode ${f0(work.cu)} g; low chest under water after ${f0(tLow)} s, afloat after ${f0(tLow + tA)} s with the gate ${fl.gate ? 'open' : 'shut'}; leaving refused: "${r6}"; own sea water ${f0(sw.flow)} m3/h at ${f2(sw.p)} bar, generator ${sw.gen ? 'on' : 'off'}, shore ${sw.shore ? 'on' : 'off'}; hull protection afloat ${hp.e.map((e) => e.toFixed(3)).join(' / ')} V; out of the dock: ${r7 === '' ? 'yes' : r7}, in port ${out.inPort}, engine ${out.blocked ? 'still blocked' : 'free'}` };
+  });
+
+test('B-52', 'Table 4-4 (provided in addition: the gas-fuelled main engine - fuel gas supply, the double-walled pipes, the gas safety system)', 'Gas fuel: the change-over to dual fuel without power loss, a leak into the double wall alarmed at 30 % and shut down at 60 % LEL with the engine continuing on fuel oil, the purge and the restart, the cylinder cut out by its safety unit',
+  'At sea on fuel oil: select dual fuel, warm the vaporiser heating, start the gas sequence and wait for the gas share; read oil and gas flows, consumption, CO2 and the SO2/CO2 ratio, the speed. Leak the inner pipe at 0.6 and read the hydrocarbons; raise it to 1.0 and wait for the shutdown; purge, repair, reset and restart. Leak the gas valve of cylinder 3 and wait for the cut-out.',
+  'The sequence purges of air, leak-tests and pressurises; within 5 minutes the injection runs and the gas share reaches 95 % with the oil at the 5 % pilot; the speed holds within 1 r/min; the gas consumption lies at 130-150 g/kWh and the CO2 falls by about a quarter. The leak alarms between 30 and 60 % LEL and shuts the gas down at 60 % with no loss of speed; after the purge the plant is gas-safe and restarts once reset. The leaking gas valve cuts out its cylinder within 20 s and the rest stays on gas.',
+  'The gas-fuelled engine is the modern tanker\u2019s main engine; the published safety concept (ventilated double walls, hydrocarbon levels, every failure to fuel oil without power loss, purging) is what the engineer trains for, with the simulator\u2019s own supply system around it.',
+  () => {
+    const wait = (sim, cond, max, step = 1) => { for (let t = 0; t < max; t += step) { if (cond(sim.s)) return t; sim.run(step); } return cond(sim.s) ? max : -1; };
+    const sim = ic('sea'), s = sim.s, g = s.gf; s.mt.rate = 30; sim.run(60); const al = (k) => !!(s.al.st[k] && s.al.st[k].a);
+    const mf0 = s.me.mFuel * 3600, rpm0 = Math.abs(s.me.rpm), co20 = s.egc.co2, ratio0 = s.egc.ratio;
+    gasFuelAction(s, 'mode', 'df'); gasFuelAction(s, 'gly', null); wait(sim, (q) => q.gf.gly.t > 40, 900, 5); const r1 = gasFuelAction(s, 'start', null);
+    const tRun = wait(sim, (q) => q.gf.share > 0.9, 600, 2); sim.run(120); const on = { share: g.share, mf: s.me.mFuel * 3600, mg: g.mGas, sgc: g.sgc, rpm: Math.abs(s.me.rpm), co2: s.egc.co2, ratio: s.egc.ratio, t: g.vap.t, p: g.pGas };
+    sim.fault('gf_leak_inner', 0.6); sim.run(90); const lel1 = g.hc.lel, al1 = al('GF-HC-HI'), sd1 = al('GF-HC-SD');
+    sim.fault('gf_leak_inner', 1.0); const tSd = wait(sim, (q) => !!q.gf.trip, 120, 1); const trip = g.trip, rpmSd = Math.abs(s.me.rpm); const tOff = wait(sim, (q) => q.gf.st === 'off', 300, 1);
+    sim.fault('gf_leak_inner', 0); wait(sim, (q) => q.gf.hc.lel < 5, 300, 5); const rR = gasFuelAction(s, 'reset', null), r2 = gasFuelAction(s, 'start', null); const tRun2 = wait(sim, (q) => q.gf.share > 0.9, 900, 5);
+    const tx0 = s.me.cyl[2].texh; sim.fault('gf_giv_leak3', 1); let tMax = 0; const tCut = wait(sim, (q) => { tMax = Math.max(tMax, q.me.cyl[2].texh - tx0); return q.gf.cyl[2].cut === 1; }, 60, 1); const rest = g.gi[0];
+    const pass = r1 === '' && tRun > 0 && tRun < 300 && Math.abs(on.share - 0.95) < 0.01 && on.mf > 0.04 * mf0 && on.mf < 0.065 * mf0 && Math.abs(on.rpm - rpm0) < 1 && on.sgc > 130 && on.sgc < 150 && on.co2 < 0.8 * co20 && on.co2 > 0.7 * co20 && on.ratio < 0.12 * ratio0 &&
+      lel1 > 30 && lel1 < 60 && al1 && !sd1 && tSd > 0 && /hydrocarbons/.test(trip) && Math.abs(rpmSd - rpm0) < 1 && tOff > 0 && rR === '' && r2 === '' && tRun2 > 0 && tCut > 0 && tCut <= 22 && tMax > 15 && rest > 0.9;
+    return { pass: !!pass, obs: `gas share ${f2(on.share)} after ${tRun} s: oil ${f0(mf0)} -> ${f0(on.mf)} kg/h, gas ${f0(on.mg)} kg/h (${f0(on.sgc)} g/kWh) at ${f0(on.p)} bar, ${f0(on.t)} C; rpm ${f1(rpm0)} -> ${f1(on.rpm)}; CO2 ${f2(co20)} -> ${f2(on.co2)} %, SO2/CO2 ${f1(ratio0)} -> ${f2(on.ratio)}; leak 0.6: ${f1(lel1)} % LEL ${al1 ? 'alarmed' : 'NOT alarmed'}${sd1 ? ', SHUT DOWN' : ''}; leak 1.0: shutdown after ${tSd} s (${trip}), rpm ${f1(rpmSd)}, gas-safe after ${tOff} s; reset ${rR === '' ? 'accepted' : 'refused: ' + rR}, restart ${tRun2 > 0 ? 'on gas after ' + tRun2 + ' s' : 'FAILED'}; gas valve of cylinder 3 leaking: +${f0(tMax)} C, cut out after ${tCut} s, cylinder 1 share ${f2(rest)}` };
   });
 
 // ------------------------------------------------------------------ Table 4-5 operating environment

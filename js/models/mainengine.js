@@ -13,6 +13,7 @@
 //                friction mean effective pressure; cylinder energy balance gives exhaust temperature
 //  Shaft         J dw/dt = Q_engine + Q_start-air - Q_propeller - Q_friction
 import { clamp, lag, psi, sat01 } from '../core/util.js';
+import { GF } from './gasfuel.js';
 import { mopAdj } from './mop.js';
 import { CP_AIR, CP_GAS, R_AIR } from '../core/props.js';
 import { propLoad } from './ship.js';
@@ -100,7 +101,7 @@ export function initME() {
   }
   return {
     rpm: 0, ntc: 0, tcRpm: 0, pScav: 1.013, pExh: 1.013, tScav: 25, tComp: 25, tExh: 25, tTcOut: 25,
-    mAir: 0, mGas: 0, mFuel: 0, idx: 0, idxCmd: 0, startAir: 0, slow: 0, airFlow: 0, egb: 0, egbCmd: 0,
+    mAir: 0, mGas: 0, mFuel: 0, mGasF: 0, gasTotal: 0, idx: 0, idxCmd: 0, startAir: 0, slow: 0, airFlow: 0, egb: 0, egbCmd: 0,
     power: 0, torque: 0, imep: 0, bmep: 0, sfoc: 0, load: 0, smoke: 0, lam: 9,
     tMetal: 25, qJw: 0, qLo: 0, qSac: 0, pFric: 0, surge: 0, hours: 0, fuelTotal: 0,
     tcX: 1, tcNc: 0, tcPhi: 0, tcXs: 0.5, pic: 1, etaC: 0, dpFilt: 0, tSurge: 0, nSurge: 0,
@@ -238,6 +239,7 @@ export function stepME(s, dt, log) {
   // ---------------- cylinders ----------------
   let wi = 0, mfTot = 0, qWall = 0, eExh = 0, lamMin = 99, pmaxAvg = 0;
   const mAirCyc = rps > 0.05 ? me.mAir / (P.z * rps) : 0;
+  const gfc = s.gf ? s.gf.cyl : null;                                  // dual fuel: a leaking gas valve heats its cylinder's exhaust (gasfuel.js)
   const wallF = P.fw * clamp(1 + P.fwLow * (P.idxR / Math.max(me.idx, 5) - 1), 1, 2.4);   // a larger share at low load: more time per cycle
   for (let i = 0; i < P.z; i++) {
     const c = me.cyl[i], k = i + 1;
@@ -260,7 +262,7 @@ export function stepME(s, dt, log) {
     // air that passes straight through at a high delivery ratio (auxiliary blower operation at low load).
     const mSens = mfi + Math.min(mAirCyc, 1.4 * r.mref);
     // ... and reads a time average of the pulsating flow, which lies below the mass average in the receiver
-    const tEx = mTot > 1e-4 ? tScavK + (0.94 * Eex) / (mSens * CP_GAS) + exv * 70 + fire * 60 + inj * 28 + fiva * 18 - adj.tim * 4 + cv.t * sat01(mfi / (0.3 * P.mfMax)) : tScavK;
+    const tEx = mTot > 1e-4 ? tScavK + (0.94 * Eex) / (mSens * CP_GAS) + (gfc ? gfc[i].dT : 0) + exv * 70 + fire * 60 + inj * 28 + fiva * 18 - adj.tim * 4 + cv.t * sat01(mfi / (0.3 * P.mfMax)) : tScavK;
     c.pcomp = lag(c.pcomp, rps > 0.1 ? r.pcomp : me.pScav, 0.5, dt);
     c.pmax = lag(c.pmax, rps > 0.1 ? r.pmax : me.pScav, 0.5, dt);
     c.imep = r.imep; c.lam = r.lam; c.mf = mfi; c.L = r.L;
@@ -279,6 +281,12 @@ export function stepME(s, dt, log) {
     pmaxAvg += r.pmax / P.z;
   }
   me.mFuel = mfTot * rps;                                   // kg/s (two-stroke: one injection per rev)
+  // dual fuel (gasfuel.js): the share of each cylinder's energy injected as gas, the rest is the pilot oil
+  let gE = 0; if (s.gf && s.gf.share > 0) for (let i = 0; i < P.z; i++) gE += me.cyl[i].mf * (s.gf.gi[i] || 0);
+  const gShare = mfTot > 1e-9 ? gE / mfTot : 0;
+  me.mGasF = me.mFuel * gShare * (fo.lhv / (GF.lhvGas * 1e3));
+  me.mFuel *= 1 - gShare;
+  me.gasTotal = (me.gasTotal || 0) + me.mGasF * dt;
   me.lam = lamMin;
   me.smoke = lag(me.smoke, rps > 0.1 && mfTot > 0 ? clamp((2.0 - lamMin) / 0.9, 0, 1) * 100 : 0, 1.5, dt);
   me.fuelTotal += me.mFuel * dt;

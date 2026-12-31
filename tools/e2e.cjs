@@ -385,6 +385,14 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
       return { a, b: document.querySelector('#page').textContent, blanks: x.s.dock.blanks, fill: x.s.dock.fill, level: x.s.dock.level };
     });
     check('dry dock page: both blanks removed and the dock master flooding from the buttons, the level rising', /DOCKING LIST/.test(ddA.a) && /dry on the blocks/.test(ddA.a) && ddA.blanks.high === 0 && ddA.blanks.low === 0 && ddA.fill === 1 && ddA.level > 0.1 && /FLOODING/.test(ddA.b), `blanks ${JSON.stringify(ddA.blanks)}, fill ${ddA.fill}, level ${ddA.level.toFixed(2)}`);
+    const gfA = await ins.evaluate(async () => {
+      const x = ers.sim; x.restore(await (await fetch('ics/sea.json')).text()); x.run(5); ers.ui.go('gasfuel'); await new Promise((r) => setTimeout(r, 400));
+      const a = document.querySelector('#page').textContent, btns = (t) => [...document.querySelectorAll('#page g.btn')].filter((g) => g.textContent.trim() === t);
+      const click = (t) => { const b = btns(t)[0]; if (b) b.dispatchEvent(new MouseEvent('click', { bubbles: true })); return !!b; };
+      const c1 = click('DUAL FUEL'), c2 = click('GLYCOL PUMP'); x.run(600); const c3 = click('GAS START'); x.run(400); await new Promise((r) => setTimeout(r, 600));
+      return { a, b: document.querySelector('#page').textContent, c1, c2, c3, mode: x.s.gf.mode, gly: x.s.gf.gly.on, st: x.s.gf.st, share: x.s.gf.share };
+    });
+    check('gas fuel page: dual fuel and the glycol pump taken from the buttons, the sequence started and the gas share rising', /LNG TANK/.test(gfA.a) && /gas-safe/.test(gfA.a) && gfA.c1 && gfA.c2 && gfA.c3 && gfA.mode === 'df' && gfA.gly === 1 && (gfA.st === 'running' || gfA.st === 'ready') && /dual fuel|gas standby/.test(gfA.b), JSON.stringify({ st: gfA.st, share: gfA.share, mode: gfA.mode }));
     const frA = await ins.evaluate(async () => {
       const x = ers.sim; x.restore(await (await fetch('ics/sea.json')).text()); x.run(5); ers.ui.go('erfire'); await new Promise((r) => setTimeout(r, 600));
       const a = document.querySelector('#page').textContent, btn = (re) => [...document.querySelectorAll('#page g')].filter((g) => g.querySelector('text') && re.test(g.textContent.trim()) && g.classList.contains('btn'));

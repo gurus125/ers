@@ -46,16 +46,16 @@ export const ratioLimit = (s) => ((s.env.eca || 0) >= 1 ? EGC.ratioEca : EGC.rat
 
 export function stepEmission(s, dt) {
   const g = s.egc, me = s.me, f = s.f, m = s.m, v = s.v, E = EGC;
-  const firing = me.mFuel > 0.005 && me.mGas > 0.5;
+  const firing = me.mFuel + (me.mGasF || 0) > 0.005 && me.mGas > 0.5;
   const gas = me.mGas / E.gasNom;                                        // relative exhaust gas flow
   const load = clamp(me.load / 100, 0, 1.1);
 
   // ======================= raw emissions =======================
   const x = s.fo.eng.x;                                                  // MDO fraction of the fuel at the engine
   g.sFuel = E.sHfo * (1 - x) + E.sMdo * x;
-  const co2 = firing ? ((3.114 * me.mFuel) / 44) / (me.mGas / 28.9) * 100 : 0;   // vol % (wet)
+  const co2 = firing ? ((3.114 * me.mFuel + 2.75 * (me.mGasF || 0)) / 44) / (me.mGas / 28.9) * 100 : 0;   // vol % (wet); methane 2.75 kg CO2/kg (gasfuel.js)
   g.co2 = lag(g.co2, co2, 4, dt);
-  g.ratioRaw = firing ? 43.3 * g.sFuel : 0;
+  g.ratioRaw = firing ? 43.3 * g.sFuel * ((3.114 * me.mFuel) / (3.114 * me.mFuel + 2.75 * (me.mGasF || 0))) : 0;   // the sulphur comes with the oil share of the carbon
   // specific NOx: higher at part load, with hot scavenge air and with early / hard combustion
   const noxRaw = firing ? clamp(13.2 + 4.2 * (1 - load) ** 2 + 0.035 * (me.tScav - 46) - 0.02 * me.smoke, 6, 22) : 0;
   g.noxRaw = lag(g.noxRaw, noxRaw, 5, dt);

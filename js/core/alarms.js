@@ -10,6 +10,7 @@ import { LS } from '../models/losys.js';
 import { JW } from '../models/jacket.js';
 import { ECS } from '../models/ecs.js';
 import { HP } from '../models/hullprot.js';
+import { GF, gasInLine } from '../models/gasfuel.js';
 import { GD, gasDetMax } from '../models/gasdet.js';
 import { DGE, dgExhDev } from '../models/electrical.js';
 import { DGA } from '../models/dgaux.js';
@@ -437,6 +438,27 @@ for (const k of [0, 1]) {
 }
 def('HP-PROP', 'ICCP: propeller without protection (shaft earthing device)', 'AUX', (s) => (s.hp ? -s.hp.eProp : 0.85), 'lo', -HP.eUnder, 600, (s) => !s.hp || !s.hp.on || !!s.hp.dry);
 def('DOCK-WATER', 'Dry dock: water into the engine room through the sea valves open for overhaul', 'AUX', (s) => (s.dock && s.dock.wet > 0.05 ? 1 : 0), 'on', 1, 0);
+// ---- gas fuel (gasfuel.js): the published 30 / 60 % LEL levels, the rest the simulator's own limits
+const gfOn = (s) => !!s.gf && gasInLine(s.gf);
+def('GF-TK-P-HI', 'LNG tank pressure high', 'AUX', (s) => (s.gf ? s.gf.tank.pInd : 0), 'hi', GF.tank.pHi, 5);
+def('GF-TK-P-LO', 'LNG tank pressure low for the fuel gas pump', 'AUX', (s) => (s.gf ? s.gf.tank.pInd : 9), 'lo', GF.tank.pLo, 5, (s) => !gfOn(s));
+def('GF-TK-LVL-LO', 'LNG tank level low', 'AUX', (s) => (s.gf ? s.gf.tank.lvl : 99), 'lo', GF.tank.lvlLo, 5);
+def('GF-P-DEV', 'Fuel gas supply pressure deviating from its set point', 'ME', (s) => (s.gf && s.gf.st === 'running' ? Math.abs(s.gf.pGas - s.gf.hpp.pSet) : 0), 'hi', GF.pDev, 5);
+def('GF-T-LO', 'Fuel gas temperature at the engine low', 'ME', (s) => (gfOn(s) ? s.gf.vap.t : 99), 'lo', GF.tLo, 5, (s) => !gfOn(s));
+def('GF-T-HI', 'Fuel gas temperature at the engine high', 'ME', (s) => (gfOn(s) ? s.gf.vap.t : 0), 'hi', GF.tHi, 5);
+def('GF-HC-HI', 'Hydrocarbons in the double-wall gas pipe duct above 30 % LEL', 'ME', (s) => (s.gf ? s.gf.hc.lel : 0), 'hi', GF.hc.alarm, 0);
+def('GF-HC-SD', 'Hydrocarbons in the duct reached 60 % LEL: gas shutdown', 'ME', (s) => (s.gf && /hydrocarbons/.test(s.gf.trip) ? 1 : 0), 'on', 1, 0);
+def('GF-HC-FAULT', 'Hydrocarbon detector of the double wall failed', 'ME', (s) => (s.gf ? s.gf.hc.fault : 0), 'on', 1, 0);
+def('GF-VENT-FLOW', 'No ventilation flow in the double-wall gas pipes with gas in the line', 'ME', (s) => (gfOn(s) && !s.gf.vent.flow ? 1 : 0), 'on', 1, 0);
+def('GF-SEAL-DP', 'Sealing oil pressure above the gas pressure low', 'ME', (s) => (s.gf && (s.gf.st === 'running' || s.gf.st === 'ready') ? s.gf.seal.dp : 99), 'lo', GF.seal.dpLo, 3);
+def('GF-N2-LO', 'Nitrogen bank for the purging low', 'AUX', (s) => (s.gf ? s.gf.n2.bank : 99), 'lo', GF.n2.lo, 5);
+def('GF-GLY-T-LO', 'Vaporiser glycol water temperature low with gas in the line', 'AUX', (s) => (gfOn(s) ? s.gf.gly.t : 99), 'lo', GF.gly.min, 10);
+def('GF-HPP', 'High-pressure fuel gas pump: no pressure with the pump ordered', 'AUX', (s) => (s.gf && s.gf.hpp.on && s.gf.hpp.p < 20 ? 1 : 0), 'on', 1, 20);
+def('GF-GIV-LEAK', 'Gas injection valve leaking: the cylinder\u2019s gas cut out', 'ME', (s) => (s.gf && s.gf.cyl.some((c) => c.why === 'leak') ? 1 : 0), 'on', 1, 0);
+def('GF-MISFIRE', 'Misfiring on gas: the cylinder\u2019s gas cut out', 'ME', (s) => (s.gf && s.gf.cyl.some((c) => c.why === 'misfire') ? 1 : 0), 'on', 1, 0);
+def('GF-STOP', 'Gas shutdown by the safety system - engine on fuel oil', 'ME', (s) => (s.gf && s.gf.trip ? 1 : 0), 'on', 1, 0);
+def('GF-ESD', 'Fuel gas emergency shutdown pushed', 'ME', (s) => (s.gf && s.gf.esd ? 1 : 0), 'on', 1, 0);
+def('GF-FVT', 'Fuel valve train leak test failed', 'ME', (s) => (s.gf && s.gf.fvt.test === 'fail' ? 1 : 0), 'on', 1, 0);
 def('MGPS-LOW', 'MGPS: copper dosing of the sea chest in use below 1 ppb', 'AUX', (s) => { if (!s.hp || !s.hp.mgps.on) return 9; const u = s.hp.mgps.chest.filter((c) => c.inUse); return u.length ? Math.min(...u.map((c) => c.ppb)) : 9; }, 'lo', 1.0, 120, (s) => !s.hp || !s.hp.mgps.on);
 def('MGPS-ANODE', 'MGPS: anode consumed - renew (below 10 %)', 'AUX', (s) => (s.hp ? Math.min(...s.hp.mgps.chest.map((c) => Math.min(c.cu / HP.mgps.cuMass, c.al / HP.mgps.alMass))) : 1), 'lo', HP.mgps.lifeAl, 60);
 def('GD-LEL', 'Gas detection: flammable vapour in a ballast tank or void space above the set point', 'AUX', (s) => (s.gd ? gasDetMax(s).lel - s.gd.set : -99), 'hi', 0, 0);

@@ -2278,7 +2278,37 @@
 - Never start the sea water pump on shore power: start a generator first (its cooling is on the dock water), then open the shore breaker and close the generator.
 - The hull protection stays off while the hull is dry; on afloat it needs about 20 minutes to polarise both zones below -0.75 V.
 
-## Guided procedures (52)
+### 70. Gas fuel at sea: the change-over to dual fuel, a leak into the double wall, the gas stopped by hand and restored after the repair
+
+| | |
+|---|---|
+| Level | Operational / Management |
+| STCW / model course | A-III/1 · operate main and auxiliary machinery and associated control systems · maintain a safe engineering watch · A-III/2 · manage fuel, lubrication and ballast operations |
+| Initial condition | Full away at sea |
+| Time allowed | 90 min (simulated) |
+
+**Briefing.** At sea at service speed on fuel oil, the LNG tank 60 % full and the gas plant gas-safe. The chief engineer wants the engine on gas for the passage: select dual fuel on the operating panel, warm the vaporiser heating, start the gas sequence and watch the change-over - the speed must not drop. Later a leak develops in an inner gas pipe and the hydrocarbon alarm of the double wall comes at 30 % LEL: stop the gas yourself before the safety system does at 60 %, let the plant purge and continue on fuel oil. The fitter re-makes the joint; then put the engine back on gas.
+
+**Programmed events** at 2:00, 40:00, 50:00, 60:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| Dual fuel selected and the gas sequence started within 15 minutes | 10 | within 15:00 of the start |
+| Engine on gas within 25 minutes: gas share above 90 % of the fuel energy | 15 | within 25:00 of the start |
+| Gas stopped by hand within 5 minutes of the hydrocarbon alarm, before the 60 % shutdown | 15 | within 5:00 of 40:00 |
+| Pipes purged and gas-safe within 15 minutes of the alarm | 10 | within 15:00 of 40:00 |
+| Back on gas within 25 minutes of the fitter’s report (share above 90 %) | 15 | within 25:00 of 60:00 |
+| Speed kept: never more than 5 r/min below the service speed | 15 | maintain |
+| No gas shutdown by the safety system | 10 | maintain |
+| Main engine never stopped | 10 | maintain |
+
+**Guidance for the trainee (shown on request):**
+
+- Page "Gas fuel": the tank, the glycol pump (the vaporiser needs it warm), the fuel modes and GAS START. The sequence purges, leak-tests, pressurises and starts the sealing oil by itself; the injection starts within the load range.
+- Hydrocarbon alarm 30 % LEL: GAS STOP, not the emergency button - the stop changes over to fuel oil without a jolt and purges the pipes. At 60 % the safety system shuts the gas down and latches; a latched shutdown needs RESET after the purge.
+- After the repair: RESET if a shutdown latched, dual fuel still selected, GAS START again. The gas-safe state is the one to leave the plant in whenever gas is not wanted.
+
+## Guided procedures (53)
 
 For the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. Procedures that begin from a situation (water in the bilges, a bunker barge alongside, a black-out, a scavenge fire) set it when the initial condition is loaded with the button on their page; the two emergencies can so be practised by a trainee alone, as often as needed, before they are met in a scored exercise. A procedure followed is noted in the event log (`GUIDE`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.
 
@@ -3001,7 +3031,21 @@ From the initial condition *In dry dock - shore power, hull work in progress*, w
 8. No sea water pump on the shore supply *(to hold throughout)*
 9. Hull protection off while the hull is dry *(to hold throughout)*
 
-## Malfunction library (558)
+### Changing the main engine over to gas (dual fuel)
+
+From the initial condition *Full away at sea*, with this situation set when it is loaded from the page of the procedure: At sea at service speed on fuel oil; the gas plant gas-safe, the LNG tank 60 % full, the nitrogen bank full. The change-over to gas is a sequence of the plant control started from the operating panel: the pipes are purged of air with nitrogen, the fuel valve train is leak-tested, the gas pressure is raised in steps while the sealing oil comes up above it, and the injection starts within the load range. The vaporiser heating must be warm before the start and the double wall is ventilated throughout. The engine keeps its speed: the gas takes over the fuel energy and the oil falls back to the 5 % pilot.
+
+1. LNG tank: level above 5 %, pressure between 2 and 6 bar; nitrogen bank above 20 %
+2. Glycol water pump started, the glycol above 40 °C (vaporiser heating)
+3. Dual fuel selected on the operating panel
+4. Gas sequence started: extractor running with its flow switch made, pipes purged of air
+5. Leak test passed, sealing oil above the gas pressure, gas pressure at its set point
+6. Gas injection running: gas share above 90 %, the speed unchanged
+7. Gas temperature 35-55 °C at the engine, hydrocarbons in the double wall below 5 % LEL
+8. Hydrocarbons in the double wall below 30 % LEL *(to hold throughout)*
+9. Sealing oil above the gas pressure whenever gas is at the engine *(to hold throughout)*
+
+## Malfunction library (573)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
@@ -3113,6 +3157,21 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | Control power supply B: AC input fuse blown | variable | The UPS carries the supply on its batteries for about half an hour, with the alarm; supply A feeds every controller as well. Renew the fuse (job). |
 | Control power supply A: batteries not available (fuse) | variable | The supply has no back-up: an AC failure takes it out at once; supply B alone then keeps the system alive. Renew the fuse and the batteries (job). |
 | Control power supply B: batteries not available (fuse) | variable | The supply has no back-up: an AC failure takes it out at once; supply A alone then keeps the system alive. Renew the fuse and the batteries (job). |
+| Gas: inner gas pipe leaking into the double wall | variable | Hydrocarbons in the extractor duct rise with the gas pressure: alarm at 30 % LEL, gas shutdown at 60 %. Stop the gas and purge; repair the pipe (job) with the engine stopped. |
+| Gas: double-wall extractor fan failed | variable | No flow in the double wall: the flow switch stops the gas at once. Overhaul the fan (job); no gas without the ventilation. |
+| Gas: extractor inlet filter clogging | variable | The air changes fall with the severity; below 15 an hour the flow switch stops the gas. Clean the filter (job). |
+| Gas: ventilation flow switch stuck (no flow signal) | variable | The safety system sees no ventilation and stops the gas though the fan runs. Renew the switch (job). |
+| Gas: sealing oil pump failing | variable | The sealing oil falls below the gas pressure: gas would enter the control oil, so the gas is shut down. Overhaul the pump (job). |
+| Gas: high-pressure fuel gas pump tripped | variable | The supply pressure collapses: pressure deviation, gas shutdown, fuel oil. Overhaul the pump (job). |
+| Gas: glycol water pump of the vaporiser failed | variable | The vaporiser cools and the gas arrives cold: temperature low alarm, shutdown below 0 C. Overhaul the pump (job). |
+| Gas: hydrocarbon sensor of the double wall drifting high | variable | Reads 50 % LEL too high at full severity: an alarm without a leak. Calibrate with span gas (job). |
+| Gas: hydrocarbon detector failed (fault signal) | variable | Without the detection the gas is not allowed: shutdown and no start. Calibrate / repair (job). |
+| Gas: fuel valve train leaking (leak test fails) | variable | The leak test during the pressurising fails and the start is abandoned. Overhaul the valve train (job). |
+| Gas: gas injection valve of cylinder 3 leaking | variable | The exhaust temperature of cylinder 3 rises on gas; the cylinder safety unit sees the gas block pressure and cuts the cylinder’s gas within 20 s. Renew the valve (job) with the engine stopped and purged. |
+| Gas: cylinder 2 misfiring on gas (pilot injection poor) | variable | The cylinder safety unit cuts the gas of cylinder 2 within a few cycles; on fuel oil the cylinder fires. Renew its fuel injection valves (job). |
+| Gas: plant control unit failed | variable | Every failure of the control stops the gas; no start until the unit is renewed (job). |
+| Gas: LNG tank pressure transmitter reading 3 bar high | variable | A high-pressure alarm without the pressure. Renew the transmitter (job). |
+| Gas: nitrogen bank leaking | variable | The bank drains about a per cent a minute; below 20 % the alarm, below 5 % no purging and so no gas. Renew the bottles (job). |
 | Unit 1: crosshead bearing running hot | variable | No temperature sensor there: only the oil mist of that crankcase compartment rises, and it goes on rising while the engine turns |
 | Unit 2: crosshead bearing running hot | variable | No temperature sensor there: only the oil mist of that crankcase compartment rises, and it goes on rising while the engine turns |
 | Unit 3: crosshead bearing running hot | variable | No temperature sensor there: only the oil mist of that crankcase compartment rises, and it goes on rising while the engine turns |
@@ -3633,7 +3692,7 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | No.2 Provision Ref. Compressor: overload trip | on/off |  |
 | Provision Rooms Defrost Heaters: overload trip | on/off |  |
 
-## Alarm list (513)
+## Alarm list (532)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -4052,6 +4111,25 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | HP-AFT-LIM | ICCP aft zone: output at its voltage limit - current short (fresh water?) | status | 300 |
 | HP-PROP | ICCP: propeller without protection (shaft earthing device) | < 0.75 | 600 |
 | DOCK-WATER | Dry dock: water into the engine room through the sea valves open for overhaul | status | 0 |
+| GF-TK-P-HI | LNG tank pressure high | > 6 | 5 |
+| GF-TK-P-LO | LNG tank pressure low for the fuel gas pump | < 2 | 5 |
+| GF-TK-LVL-LO | LNG tank level low | < 5 | 5 |
+| GF-P-DEV | Fuel gas supply pressure deviating from its set point | > 30 | 5 |
+| GF-T-LO | Fuel gas temperature at the engine low | < 10 | 5 |
+| GF-T-HI | Fuel gas temperature at the engine high | > 60 | 5 |
+| GF-HC-HI | Hydrocarbons in the double-wall gas pipe duct above 30 % LEL | > 30 | 0 |
+| GF-HC-SD | Hydrocarbons in the duct reached 60 % LEL: gas shutdown | status | 0 |
+| GF-HC-FAULT | Hydrocarbon detector of the double wall failed | status | 0 |
+| GF-VENT-FLOW | No ventilation flow in the double-wall gas pipes with gas in the line | status | 0 |
+| GF-SEAL-DP | Sealing oil pressure above the gas pressure low | < 25 | 3 |
+| GF-N2-LO | Nitrogen bank for the purging low | < 20 | 5 |
+| GF-GLY-T-LO | Vaporiser glycol water temperature low with gas in the line | < 40 | 10 |
+| GF-HPP | High-pressure fuel gas pump: no pressure with the pump ordered | status | 20 |
+| GF-GIV-LEAK | Gas injection valve leaking: the cylinder’s gas cut out | status | 0 |
+| GF-MISFIRE | Misfiring on gas: the cylinder’s gas cut out | status | 0 |
+| GF-STOP | Gas shutdown by the safety system - engine on fuel oil | status | 0 |
+| GF-ESD | Fuel gas emergency shutdown pushed | status | 0 |
+| GF-FVT | Fuel valve train leak test failed | status | 0 |
 | MGPS-LOW | MGPS: copper dosing of the sea chest in use below 1 ppb | < 1 | 120 |
 | MGPS-ANODE | MGPS: anode consumed - renew (below 10 %) | < 0.1 | 60 |
 | GD-LEL | Gas detection: flammable vapour in a ballast tank or void space above the set point | > 0 | 0 |

@@ -30,6 +30,7 @@ import { ecs } from './pages/ecs.js';
 import { hullprot } from './pages/hullprot.js';
 import { gasdet } from './pages/gasdet.js';
 import { dock } from './pages/dock.js';
+import { gasfuel } from './pages/gasfuel.js';
 import { hvac } from './pages/hvac.js';
 import { domestic } from './pages/domestic.js';
 import { provision } from './pages/provision.js';
@@ -79,6 +80,7 @@ export const PAGES = [
   P('perf', 'Propulsion', 'Load diagram & performance', perf),
   P('mop', 'Propulsion', 'ME-C operating panel: adjustments, PMI, auto-tuning', mop, ['ME']),
   P('ecs', 'Propulsion', 'Engine control system: controllers, redundancy, power supplies', ecs, ['ME']),
+  P('gasfuel', 'Propulsion', 'Gas fuel: LNG tank, fuel gas supply, dual fuel', gasfuel, ['ME']),
   P('voyage', 'Propulsion', 'Voyage & energy efficiency', voyage),
   P('msb', 'Electrical', 'Main switchboard', msb, ['ELEC']),
   P('esb', 'Electrical', 'Emergency & distribution', esb),
