@@ -1,7 +1,7 @@
 // Maintenance: planned maintenance list, permits to work, work in progress, work record, running hours.
-import { MOTORS } from '../../core/plant.js';
+import { MOTORS, motorIds } from '../../core/plant.js';
 import { FAULT_BY_ID } from '../../core/faults.js';
-import { MAINT_JOBS, JOB_BY_ID, JOB_SYSTEMS, MACHINES, hoursLeft, jobState, jobMinutes, parties } from '../../models/maint.js';
+import { JOB_BY_ID, MACHINES, hoursLeft, jobState, jobMinutes, jobsOf, machineName, machinesOf, parties } from '../../models/maint.js';
 import { hms } from '../../core/util.js';
 import { link } from '../link.js';
 
@@ -14,7 +14,7 @@ const num = (v) => Math.round(v).toLocaleString('en-US');
 const mmss = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 
 export function maintenance(host, ui) {
-  const sim = ui.sim;
+  const sim = ui.sim, JOBS = jobsOf(sim.s), SYS = [...new Set(JOBS.map((j) => j.sys))];
   const d = page(host, `<h2>Maintenance &amp; Running Hours</h2>
     <p class="lead">Planned maintenance and repairs are done by the engine crew under a permit to work. Open the permit of a job, fulfil every condition (change over to the stand-by unit, stop, isolate and lock off, shut the valves, secure the main engine) and start the work. The conditions must stay fulfilled until the work is finished. Finished work rectifies what was found; work on the wrong machine finds nothing. Return the machine to service afterwards and test it.</p>
     <div class="row" style="gap:14px;align-items:stretch;flex-wrap:wrap">
@@ -22,7 +22,7 @@ export function maintenance(host, ui) {
         <div id="rateRow" style="margin-top:8px">Time scale of the work <select id="rate">${[1, 3, 6, 12, 30].map((r) => `<option value="${r}">${r === 1 ? 'real time' : r + ' times faster'}</option>`).join('')}</select> &nbsp; Working parties <select id="crewN">${[1, 2, 3].map((r) => `<option>${r}</option>`).join('')}</select></div></div>
       <div class="card" style="flex:1 1 460px;min-width:340px"><h3 style="margin:0 0 8px">Permit to work</h3><div id="permit" style="color:var(--dim)">Select a job in the list below.</div></div>
     </div>
-    <div class="row" style="margin:14px 0 8px;gap:10px;flex-wrap:wrap"><select id="fsys"><option value="">All systems</option>${JOB_SYSTEMS.map((x) => `<option>${esc(x)}</option>`).join('')}</select>
+    <div class="row" style="margin:14px 0 8px;gap:10px;flex-wrap:wrap"><select id="fsys"><option value="">All systems</option>${SYS.map((x) => `<option>${esc(x)}</option>`).join('')}</select>
       <select id="fst"><option value="">All jobs</option><option value="due" selected>Due, overdue and in work</option><option value="cond">Repairs on condition</option></select>
       <input id="fq" placeholder="search" style="width:180px"><span class="spacer"></span><span id="cnt" style="color:var(--dim)"></span></div>
     <div class="card" style="padding:0;overflow:auto;max-height:420px"><table class="tbl" id="jobs"></table></div>
@@ -89,11 +89,11 @@ export function maintenance(host, ui) {
       }
       // job list
       const fs = q('#fsys').value, ft = q('#fst').value, fq = q('#fq').value.trim().toLowerCase();
-      const list = MAINT_JOBS.filter((x) => {
+      const list = JOBS.filter((x) => {
         const st = jobState(s, x);
         return (!fs || x.sys === fs) && (!fq || x.name.toLowerCase().includes(fq)) && (!ft || (ft === 'due' ? st === 'work' || st === 'over' || st === 'due' : !x.int)) || x.id === sel;
       });
-      q('#cnt').textContent = `${list.length} of ${MAINT_JOBS.length} jobs`;
+      q('#cnt').textContent = `${list.length} of ${JOBS.length} jobs`;
       setHtml(q('#jobs'), `<thead><tr><th>Job</th><th>System</th><th style="text-align:right">Work</th><th style="text-align:right">Interval</th><th style="text-align:right">Hours left</th><th>State</th><th></th></tr></thead><tbody>` +
         (list.length ? list.map((x) => {
           const st = jobState(s, x), l = hoursLeft(s, x), [txt, col] = STATE[st];
@@ -107,7 +107,7 @@ export function maintenance(host, ui) {
       // running hours
       const row = (name, k, on) => `<tr><td>${esc(name)}</td><td style="text-align:right">${num(mt.h[k])}</td><td style="color:${on ? '#34d17a' : 'var(--dim)'}">${on ? 'running' : 'stopped'}</td></tr>`;
       setHtml(q('#hrs'), `<thead><tr><th>Machine</th><th style="text-align:right">Running hours</th><th>State</th></tr></thead><tbody>` +
-        Object.entries(MACHINES).map(([k, m]) => row(m[0], k, m[1](s))).join('') + Object.entries(MOTORS).map(([k, m]) => row(m.name, k, !!s.m[k].on)).join('') + '</tbody>');
+        machinesOf(s).map((k) => row(machineName(s, k), k, MACHINES[k][1](s))).join('') + motorIds(s).map((k) => row(MOTORS[k].name, k, !!s.m[k].on)).join('') + '</tbody>');
     },
   };
 }

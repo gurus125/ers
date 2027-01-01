@@ -22,7 +22,8 @@
 //  simulator: a notice that an exercise gives from there is then shown to that person, who says it and confirms the answer.
 import { TELEGRAPH, TG_STOP } from '../core/plant.js';
 import { clamp, nth } from '../core/util.js';
-import { DEV, GRADES, SPACE_BY_ID, gradeOf, heard, noiseAt, sourcesOf, speech } from './noise.js';
+import { DEV, GRADES, SPACE_BY_ID, gradeOf, heard, noiseAt, sourcesOf, spaceName, speech } from './noise.js';
+import { engineWords, fits } from '../core/ships.js';
 import { fireCmd } from './erfire.js';
 import { roundReply, roundWords } from './round.js';
 
@@ -71,7 +72,8 @@ export const atSea = (s) => !s.env.inPort && !(s.dock && s.dock.in);
 const deck = (s) => (atSea(s) ? 'brd' : 'ccr');                                        // who has the ship: the bridge, in port the duty officer
 const dead = (s) => !s.el.bus.live, halted = (s) => Math.abs(s.me.rpm) < 8, ordered = (s) => s.mec.bridgeOrder !== 4;
 const noProp = (s) => !!s.mec.sd || (ordered(s) && halted(s) && !['turn', 'slow', 'air', 'fire'].includes(s.mec.state));
-const meReady = (s) => !dead(s) && !s.mec.sd && !s.mec.sld && !s.mec.startFail && !s.mec.blocked.length && Math.max(s.air.p1, s.air.p2) > 15;
+const oneOnly = (s) => !!s.ms && (s.ms.g.cl[0].lock !== s.ms.g.cl[1].lock || s.ms.c.e.filter((u) => u.sd || u.fail || u.ph === 'stop').length === 1);
+const meReady = (s) => !dead(s) && !s.mec.sd && !s.mec.sld && !s.mec.startFail && (s.ms ? s.ms.c.e.every((u) => u.ph === 'run' || u.ready) : !s.mec.blocked.length) && Math.max(s.air.p1, s.air.p2) > 15;
 const steerBad = (s) => !!(al(s, 'SG-FAIL') || al(s, 'SG-DEV'));
 const scav = (s) => [1, 2, 3, 4, 5, 6].some((k) => s.f[nth('scavfire', k)]);
 export const PLACES = { pur: 'in the purifier room', dg: 'at the generators', me: 'at the main engine', blr: 'at the boiler', scav: 'in the scavenge space', dk: 'on the cargo deck' };
@@ -89,6 +91,7 @@ export const SAY = {
   pw: { g: 'Report', t: 'The main switchboard has power again.', ok: (s) => !dead(s), no: 'It is still dark here. Say again.', r: () => 'The power is back, understood. When is the main engine ready?' },
   sd: { g: 'Report', t: 'The main engine has stopped by itself. We have no propulsion.', ok: (s) => noProp(s) || (halted(s) && atSea(s)), no: (s) => `My indicator shows ${r0(s.me.rpm)} revolutions. Say again.`, r: (s, p) => (p === 'che' ? 'Main engine stopped, understood. I am coming to the control room.' : 'Main engine stopped, no propulsion, understood. How much time do you need?'), come: 1 },
   sl: { g: 'Report', t: 'The main engine has slowed down by itself. We have to run at reduced speed.', ok: (s) => !!(s.mec.sld || s.mec.sd || s.mec.limTq || s.mec.limScav || s.mec.limHyd || s.mec.limEpl), no: (s) => `I see ${r0(s.me.rpm)} revolutions as ordered. What is reduced? Say again.`, r: (s, p) => (p === 'che' ? 'Slow-down of the main engine, understood. Find out what tripped it. I am coming.' : 'Reduced speed, understood. Tell me before you change the revolutions again.'), come: 1 },
+  oe: { ship: 'ms', g: 'Report', t: 'We run on one engine only. Half the power is available.', ok: oneOnly, no: 'My panel shows both engines in service. Say again.', r: (s, p) => (p === 'che' ? 'One engine only, understood. Watch the load of the other one. I am coming.' : 'One engine only, understood. I reduce the speed. Tell me when the second engine is back.') },
   rd: { g: 'Report', t: 'The main engine is ready for use again.', ok: meReady, no: 'Is it? My panel still shows a fault of the main engine. Say again.', r: () => 'The main engine is ready, understood. Stand by for the telegraph.', eff: (s, p) => { const x = s.com, w = x.tgWas; if (p === 'che' || w <= TG_STOP || s.mec.bridgeOrder !== TG_STOP) return; x.tgWas = -1; ringTg(s, Math.min(7, w), CM.tgHalf, TG_STOP); if (w > 7) ringTg(s, w, CM.tgBack, 7); } },
   sg: { g: 'Report', t: 'The steering gear has failed.', ok: steerBad, no: 'The rudder follows the helm here. Say again.', r: (s, p) => (p === 'che' ? 'Steering gear failed, understood. Send a man to the steering gear room. I am coming.' : 'The steering gear has failed, understood. Stand by for emergency steering. I call the steering gear room on the sound-powered line.'), come: 1 },
   so: { g: 'Report', t: 'The steering gear is in order again.', ok: (s) => !steerBad(s), no: 'The rudder does not follow the helm yet. Say again.', r: () => 'The steering gear is in order, understood. I test it now.' },
@@ -136,8 +139,8 @@ export function lookRound(s, p) {
 /** by: sentences that tell it; to: dk (who has the ship) and che (chief engineer); info: for the record only. */
 export const OWE = [
   { id: 'bo', name: 'Black-out', on: (s, w) => dead(s) && w.live, hold: 2, by: ['bo'], to: ['dk', 'che'], q: 'This is the bridge. We have lost the power and the main engine. What has happened?' },
-  { id: 'sd', name: 'Main engine stopped by itself', on: (s, w) => atSea(s) && w.run && !dead(s) && noProp(s), hold: 12, by: ['sd', 'bo'], to: ['dk', 'che'], q: 'This is the bridge. The main engine has stopped. What has happened?' },
-  { id: 'sl', name: 'Slow-down of the main engine', on: (s, w) => atSea(s) && w.run && s.mec.sld && !s.mec.sd, hold: 5, by: ['sl', 'sd', 'bo'], to: ['dk', 'che'], q: 'This is the bridge. The revolutions have come down. What has happened?' },
+  { id: 'sd', name: 'Main engine stopped by itself', on: (s, w) => atSea(s) && w.run && !dead(s) && noProp(s), hold: 12, by: ['sd', 'oe', 'bo'], to: ['dk', 'che'], q: 'This is the bridge. The main engine has stopped. What has happened?' },
+  { id: 'sl', name: 'Slow-down of the main engine', on: (s, w) => atSea(s) && w.run && s.mec.sld && !s.mec.sd, hold: 5, by: ['sl', 'oe', 'sd', 'bo'], to: ['dk', 'che'], q: 'This is the bridge. The revolutions have come down. What has happened?' },
   { id: 'sg', name: 'Steering gear failed', on: (s) => atSea(s) && s.ship.kn > 2 && steerBad(s), hold: 3, by: ['sg', 'bo'], to: ['dk', 'che'], q: 'This is the bridge. The rudder does not follow the helm. What is the matter with the steering gear?' },
   { id: 'fi', name: 'Fire', on: (s) => (s.fire.er > 0 && (s.fire.detect || (s.fd && s.fd.panel.fire))) || (scav(s) && !!al(s, 'ME-SCAV-FIRE')), hold: 2, by: ['fi'], to: ['dk', 'che'], q: 'This is the bridge. The fire alarm sounds. What has happened?' },
   { id: 'fl', name: 'Flooding of the engine room', on: (s) => !!(al(s, 'BLG-FLOOD') || al(s, 'FLD-RISE')), hold: 3, by: ['fl'], to: ['dk', 'che'], q: 'This is the bridge. I have a flooding alarm of the engine room. What has happened?' },
@@ -215,7 +218,7 @@ function speak(s, c, me, text, src) { const g = gradeOf(linkOf(s, c.line, me, ot
 function sayIt(s, c, at, k, a, log) {
   const x = s.com, p = other(c, at); let text, q = null;
   if (c.o && /^b\d$/.test(k)) { const b = c.o.back[+k[1]]; if (!b) return 'no such answer'; text = b.x; q = { back: b }; }
-  else { q = SAY[k]; if (!q || (q.to && !q.to.includes(p))) return 'that is not for this station'; if (q.a && !(a in q.a)) return 'say where'; text = typeof q.t === 'function' ? q.t(a, s) : q.t; }
+  else { q = SAY[k]; if (!q || !fits(q, s) || (q.to && !q.to.includes(p))) return 'that is not for this station'; if (q.a && !(a in q.a)) return 'say where'; text = engineWords(s, typeof q.t === 'function' ? q.t(a, s) : q.t); }
   const first = !c.tr.some((y) => y.w === at); put(c, at, first && c.from === at ? `${call(p)}, this is the ${low(call(at))}. ${text}` : text, s.t);
   if (c.hum) { note(log, `${call(at)} to ${low(call(p))}, ${LINES[c.line].name}: "${text}"`); if (!q.back) told(s, k, p, true, log); return ''; }
   const src = sourcesOf(s), g = gradeOf(linkOf(s, c.line, at, p, src)); c.g = c.g ? Math.min(c.g, g) : g;
@@ -230,6 +233,7 @@ function sayIt(s, c, at, k, a, log) {
     if (bad && lead) { r = p === 'che' && rep && !q.own ? 'I do not see that on the monitor in my cabin. Look again, then call me.' : typeof q.no === 'function' ? q.no(s, a) : q.no; x.st.bad++; }
     else { r = q.r ? (lead || !rep ? q.r(s, p, a) : 'Understood.') : 'Understood.'; if (rep) told(s, k, p, false, log); else x.asked[k] = s.t; eff = q.eff; if (q.come && p === 'che' && !x.ce.in && !x.ce.due) x.ce.due = s.t + 150 + 60 * rnd(s); }
     if (eff) eff(s, p, a);
+    r = engineWords(s, r);
   }
   c.next = { t: s.t + 1.5 + text.length * 0.02, x: r };
   return '';
@@ -238,7 +242,7 @@ function sayIt(s, c, at, k, a, log) {
 function told(s, k, p, person, log) {
   s.com.know[k] = s.t;
   const side = p === 'che' ? 'che' : p === 'mas' || p === deck(s) || (person && BRD.includes(p)) ? 'dk' : ''; if (!side) return;
-  for (const o of s.com.owed) { const O = OWE_BY_ID[o.id]; if (O.by.includes(k) && o[side] === 0) { o[side] = s.t; if (!O.info) note(log, `${side === 'che' ? 'Chief engineer' : call(p)} informed after ${r0(s.t - o.t0)} s: ${low(O.name)}`); } }
+  for (const o of s.com.owed) { const O = OWE_BY_ID[o.id]; if (O.by.includes(k) && o[side] === 0) { o[side] = s.t; if (!O.info) note(log, `${side === 'che' ? 'Chief engineer' : call(p)} informed after ${r0(s.t - o.t0)} s: ${low(engineWords(s, O.name))}`); } }
 }
 
 /** Operator actions; returns '' or the reason for the refusal. a: { at, to, line, id, k, arg, zone }. */
@@ -264,7 +268,7 @@ export function comAction(s, op, a = {}, log) {
     case 'say': { const c = x.calls.find((y) => y.id === +a.id && y.st === 'talk' && (y.from === at || y.to === at)); if (!c) return 'nobody is on the line'; if (c.next) return 'let the other one finish'; return sayIt(s, c, at, String(a.k), a.arg, log); }
     case 'text': { const c = x.calls.find((y) => y.id === +a.id && y.st === 'talk' && (y.from === at || y.to === at)); if (!c || !c.hum) return 'nobody is on the line'; const t = String(a.text || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, 200); if (!t) return ''; put(c, at, t, s.t); note(log, `${call(at)} to ${low(call(other(c, at)))}, ${LINES[c.line].name}: "${t}"`); return ''; }
     case 'ear': { const c = x.calls.find((y) => y.id === +a.id && y.st === 'talk' && y.hum); if (!c) return 'nobody speaks there'; const was = c.ear; c.ear = a.on ? who : ''; if (!was !== !c.ear) note(log, `The instructor ${c.ear ? 'listens to' : 'has left'} the call ${low(call(c.from))} - ${low(call(c.to))}`); return ''; }
-    case 'got': { const O = OWE_BY_ID[a.k], side = at === 'che' ? 'che' : 'dk', o = x.owed.filter((y) => y.id === a.k && y[side] === 0).at(-1); if (!O || at === 'ecr' || !o) return 'nothing is open there'; o[side] = s.t; note(log, `${call(at)} informed after ${r0(s.t - o.t0)} s: ${low(O.name)}`); return ''; }
+    case 'got': { const O = OWE_BY_ID[a.k], side = at === 'che' ? 'che' : 'dk', o = x.owed.filter((y) => y.id === a.k && y[side] === 0).at(-1); if (!O || at === 'ecr' || !o) return 'nothing is open there'; o[side] = s.t; note(log, `${call(at)} informed after ${r0(s.t - o.t0)} s: ${low(engineWords(s, O.name))}`); return ''; }
     case 'given': { const y = x.say.find((q) => q.id === String(a.id) && q.at === at); if (!y) return 'there is nothing to say'; x.say = x.say.filter((q) => q !== y); x.st.back++; x.back[y.id] = s.t; note(log, `${call(at)}: message given to the control room and repeated correctly`); return ''; }
     case 'end': { const c = x.calls.find((y) => y.id === +a.id && (y.from === at || y.to === at)); if (!c) return 'the line is free'; if (c.st === 'ring' && c.to === at) return 'answer the call first'; if (c.o && !c.o.done && c.st === 'talk') x.due.push({ id: c.o.id, from: c.from, x: c.o.x, back: c.o.back, t: s.t + 30 }); close(s, c, c.st === 'talk' ? 'ended' : 'given up, no answer', log); return ''; }
     case 'ack': { const l = x.last; if (l.ack) return 'no message is waiting'; l.ack = 1; x.st.ack++; x.st.tAck += s.t - l.t; note(log, `Control room to ${low(l.from)}, talk-back: "${l.x.length > 70 ? 'Message' : l.x.replace(/[.!]$/, '')} understood."`); return ''; }
@@ -281,7 +285,7 @@ export function comAction(s, op, a = {}, log) {
 }
 
 // ---- public address ----
-const reach = (s, zone) => { const Z = ZONES.filter((q) => (zone === 'all' ? q.id !== 'all' : q.id === zone)), src = sourcesOf(s), out = []; for (const q of Z) for (const id of q.in) { const n = noiseAt(s, id, src).a; out.push({ id, name: SPACE_BY_ID[id].name, lev: q.lev, noise: n, heard: heard(q.lev, n), rule: q.id === 'dck' ? (n > 80 ? n + 15 : 80) : n > 75 ? n + 20 : 75 }); } return out; };
+const reach = (s, zone) => { const Z = ZONES.filter((q) => (zone === 'all' ? q.id !== 'all' : q.id === zone)), src = sourcesOf(s), out = []; for (const q of Z) for (const id of q.in) { const n = noiseAt(s, id, src).a; out.push({ id, name: spaceName(s, SPACE_BY_ID[id]), lev: q.lev, noise: n, heard: heard(q.lev, n), rule: q.id === 'dck' ? (n > 80 ? n + 15 : 80) : n > 75 ? n + 20 : 75 }); } return out; };
 export const paReach = reach;
 export const PA = {
   pt: { name: 'Test', x: 'This is a test of the public address system.' },
@@ -349,15 +353,15 @@ export function stepComms(s, dt, log) {
 
 // ---- for the pages and the debriefing ----
 /** Reports a person at a place has not got yet: he confirms them himself, the simulator does not understand speech. */
-export const toTell = (s, at) => (at === 'ecr' ? [] : s.com.owed.filter((o) => !OWE_BY_ID[o.id].info && o[at === 'che' ? 'che' : 'dk'] === 0).map((o) => ({ k: o.id, name: OWE_BY_ID[o.id].name })));
+export const toTell = (s, at) => (at === 'ecr' ? [] : s.com.owed.filter((o) => !OWE_BY_ID[o.id].info && o[at === 'che' ? 'che' : 'dk'] === 0).map((o) => ({ k: o.id, name: engineWords(s, OWE_BY_ID[o.id].name) })));
 /** What can be said in a call from a station: [{ k, g, x, a }]. */
 export function phrasesFor(s, c, at) {
   const p = other(c, at), out = []; if (c.o && !c.o.done && c.to === at) c.o.back.forEach((b, i) => out.push({ k: 'b' + i, g: 'Repeat the message', x: b.x }));
-  for (const k in SAY) { const q = SAY[k]; if (q.to && !q.to.includes(p)) continue; if (q.g !== 'Procedure' && !BRD.includes(p) && p !== 'che' && !q.to) continue; out.push({ k, g: q.g, x: typeof q.t === 'function' ? q.t('', s) : q.t, a: q.a }); }
+  for (const k in SAY) { const q = SAY[k]; if (!fits(q, s) || (q.to && !q.to.includes(p))) continue; if (q.g !== 'Procedure' && !BRD.includes(p) && p !== 'che' && !q.to) continue; out.push({ k, g: q.g, x: engineWords(s, typeof q.t === 'function' ? q.t('', s) : q.t), a: q.a && s.ms ? Object.fromEntries(Object.entries(q.a).filter(([w]) => w !== 'scav')) : q.a }); }
   return out;
 }
 /** Reports owed since a time: [{ id, name, t0, dk, che, info, late }] (seconds, -1 not told, null not asked for). */
-export const reportsOwed = (s, since = -1e9) => s.com.owed.filter((o) => o.t0 >= since).map((o) => { const O = OWE_BY_ID[o.id]; return { id: o.id, name: O.name, t0: o.t0, info: O.info ? 1 : 0, dk: o.dk ? o.dk - o.t0 : -1, che: o.che === -1 ? null : o.che ? Math.max(0, o.che - o.t0) : -1 }; });
+export const reportsOwed = (s, since = -1e9) => s.com.owed.filter((o) => o.t0 >= since).map((o) => { const O = OWE_BY_ID[o.id]; return { id: o.id, name: engineWords(s, O.name), t0: o.t0, info: O.info ? 1 : 0, dk: o.dk ? o.dk - o.t0 : -1, che: o.che === -1 ? null : o.che ? Math.max(0, o.che - o.t0) : -1 }; });
 /** Tests of the lines from the control room that count for departure and arrival. */
 export const TESTS = [['brd', 'px'], ['brd', 'sp'], ['brd', 'tb'], ['loc', 'px'], ['loc', 'sp'], ['loc', 'tb'], ['sgr', 'px'], ['sgr', 'sp'], ['sgr', 'tb'], ['emg', 'sp']];
 export const testState = (s, id, line) => { const q = s.com.test[`${id}.${line}`]; return !q ? 0 : s.t - q.t > CM.pre ? 1 : q.g >= 3 ? 3 : 2; };          // 0 never, 1 too old, 2 not understood, 3 good

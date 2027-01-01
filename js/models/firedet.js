@@ -27,7 +27,7 @@
 //  normal, alarm, acknowledged, fault and silenced; 2.5.1.7: automatic reset to normal when the conditions clear;
 //  2.5.2: detectors periodically tested with suitable equipment. The simulator's own: the sections and their
 //  detectors, the thresholds within the certified bands, the nuisance sources, the battery, the isolation timer.
-import { clamp, sat01 } from '../core/util.js';
+import { sat01 } from '../core/util.js';
 import { ERF, ZONES, SEAT, SPREAD } from './erfire.js';
 
 export const FD = {

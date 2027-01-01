@@ -1,6 +1,6 @@
 # Questions for the oral and practical examination at the simulator
 
-*Generated from `js/core/exam.js` and `js/core/exam-data.js` by `node tools/questions.mjs` – do not edit by hand. Engine Room Simulator 1.91.0.*
+*Generated from `js/core/exam.js` and `js/core/exam-data.js` by `node tools/questions.mjs` – do not edit by hand. Engine Room Simulator 1.92.0.*
 
 The page *Examination* asks these questions: for self-study, and for an examination a person holds at the simulator. Questions and key
 points are written for this simulator and its ship. They are **not the questions of an administration**, and passing here is not a

@@ -66,6 +66,11 @@ export function upgradeFuelQ(s) { if (!s.fq) initFuelQ(s); for (const k of TANKS
 const note = (s, text, kind, log) => { const x = s.fq; x.events.push({ t: s.t, text }); if (x.events.length > 10) x.events.shift(); if (log) log(`FUEL ${text}`, kind); };
 const mixInto = (tk, dv, b, sed, t, cat) => { const V = Math.max(tk.vol, 0.01); tk.b = (tk.b * V + b * dv) / (V + dv); tk.sed = (tk.sed * V + sed * dv) / (V + dv); if (t !== undefined) tk.t = (tk.t * V + t * dv) / (V + dv); if (cat !== undefined) tk.cat = (tk.cat * V + cat * dv) / (V + dv); tk.vol += dv; };
 
+/** Malfunctions by which the fuel pumps of the propulsion engines of this ship stick: six units, or one pump shown for each of the two engines. */
+const PUMPS = { ls: [1, 2, 3, 4, 5, 6].map((k) => 'fpw' + k), ms: ['ms1_pump', 'ms2_pump'] };
+/** The malfunctions that stand for the sticking fuel pumps of this ship's engines, and what the pumps are called. */
+export const pumpsOf = (s) => (s.ms ? PUMPS.ms : PUMPS.ls);
+export const pumpName = (id) => (id.startsWith('ms') ? `ME${id[2]} cyl 5` : 'cyl ' + id.slice(3));
 export function stepFuelQ(s, dt, log) {
   const x = s.fq, fo = s.fo, f = s.f; if (!x) return;
   x.next = stemOf(s);
@@ -91,15 +96,15 @@ export function stepFuelQ(s, dt, log) {
   const excess = Math.max(0, L.sed - FQ.sedBase) / 0.1, burning = fo.mCons > 0.01 ? 1 : 0;
   if (excess > 0 && burning) {
     fo.filt = clamp(fo.filt + FQ.filtK * excess * (dt / 3600), 0, 1);
-    for (let k = 1; k <= 6; k++) f['fpw' + k] = Math.min(0.9, (f['fpw' + k] || 0) + (FQ.stickK / 6) * excess * (dt / 3600));
+    for (const k of pumpsOf(s)) f[k] = Math.min(0.9, (f[k] || 0) + (FQ.stickK / 6) * excess * (dt / 3600));
   }
   // ---- the distillate below its cold filter plugging point: wax in the filters
   const mgo = mgoOf(s); x.mgo = mgo;
   if (burning && xSrc > 0.5 && fo.doServ.t < mgo.cfpp + 1) fo.filt = clamp(fo.filt + FQ.cfppFilt * sat01((mgo.cfpp + 1 - fo.doServ.t) / 3) * (dt / 3600), 0, 1);
   // ---- the thermal shock of the change-over: the excess over 2 °C/min accumulates; every so much a fuel pump sticks
   const ex = Math.max(0, Math.abs(fo.dTdt) - FQ.dtLimit); x.shock += ex * (dt / 60); x.shockMax = Math.max(x.shockMax, Math.abs(fo.dTdt));
-  if (x.nStick && [1, 2, 3, 4, 5, 6].every((k) => (f['fpw' + k] || 0) < 0.1)) { x.nStick = 0; x.shock = 0; }   // the pumps overhauled: the count and the index start again
-  if (x.shock >= FQ.shockEvent * (x.nStick + 1)) { const k = 1 + ((x.nStick * 5 + 2) % 6); f['fpw' + k] = Math.min(0.9, (f['fpw' + k] || 0) + FQ.stick); x.nStick++; note(s, `fuel pump cyl ${k} sticking after the thermal shock (${x.shockMax.toFixed(1)} °C/min at the pumps)`, 'alarm', log); }
+  const fp = pumpsOf(s); if (x.nStick && fp.every((k) => (f[k] || 0) < 0.1)) { x.nStick = 0; x.shock = 0; }   // the pumps overhauled: the count and the index start again
+  if (x.shock >= FQ.shockEvent * (x.nStick + 1)) { const i = (x.nStick * 5 + 2) % fp.length, k = fp[i]; f[k] = Math.min(0.9, (f[k] || 0) + FQ.stick); x.nStick++; note(s, `${s.ms ? `ME${i + 1} fuel pump cyl 5` : `fuel pump cyl ${i + 1}`} sticking after the thermal shock (${x.shockMax.toFixed(1)} °C/min at the pumps)`, 'alarm', log); }
   // ---- the spot test's hour
   const T = x.test;
   if (T.on && s.t - T.t0 >= FQ.tTest) { T.on = 0; T.rating = ratingOf(T.tsp); T.log.push({ t: s.t, a: T.a, b: T.b, ratio: T.ratio, rating: T.rating, tsp: +T.tsp.toFixed(3) }); if (T.log.length > 8) T.log.shift(); note(s, `spot test ${TANK_NAME[T.a]} : ${TANK_NAME[T.b]} ${T.ratio}:${100 - T.ratio} - rating ${T.rating} (${verdictOf(T.rating)})`, T.rating >= 4 ? 'alarm' : 'event', log); }

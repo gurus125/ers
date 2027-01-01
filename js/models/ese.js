@@ -28,7 +28,7 @@
 //  used up by rust at a rate when the space is closed, faster with the ventilation just stopped (the
 //  resolution's warning); a leak adds vapour; the readings stratify - vapours heavier than air and hydrogen
 //  sulphide read higher at the bottom.
-import { clamp, lag, sat01 } from '../core/util.js';
+import { clamp, lag } from '../core/util.js';
 import { TA, sample as tankSample, tankAtmAction } from './tankatm.js';
 
 export const ESE = {

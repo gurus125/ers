@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { Sim } from '../js/core/sim.js';
 import { ROOMS, PRV, compCap } from '../js/models/provision.js';
-import { tR134, pR134 } from '../js/models/hvac.js';
+import { tR134 } from '../js/models/hvac.js';
 import { until as untilT } from '../js/core/procedures.js';
 
 const until = (sim, cond, sec, chunk = 1) => untilT(sim, cond, sec, chunk) >= 0;

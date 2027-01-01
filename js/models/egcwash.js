@@ -23,7 +23,7 @@
 //  incinerated, their storage and disposal logged with date, time and location. The simulator's own: the acid
 //  load per mol of SO2, the titration curve, the plume's mixing ratio, the PAH and turbidity of this scrubber,
 //  the nitrate, the treatment unit, the residue, the port's rule.
-import { clamp, lag, sat01 } from '../core/util.js';
+import { lag } from '../core/util.js';
 import { EGC } from './emission.js';
 import { ME } from './mainengine.js';
 

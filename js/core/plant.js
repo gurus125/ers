@@ -1,5 +1,7 @@
 // Static plant definition: vessel particulars, electric motor list, telegraph table.
-// Generic 50 000 dwt product tanker with a 6-cylinder two-stroke crosshead main engine, fixed pitch propeller.
+// Generic 50 000 dwt product tanker with a 6-cylinder two-stroke crosshead main engine, fixed pitch propeller;
+// the second ship has two medium-speed engines and a controllable-pitch propeller instead (ships.js).
+import { fits, shipOf } from './ships.js';
 
 export const VESSEL = {
   name: 'MT TRAINING STAR',
@@ -36,8 +38,8 @@ export const MOTORS = {
   swp2: { name: 'No.2 Main SW Cooling Pump', kW: 55, bus: 'msb', seq: 6 },
   ltp1: { name: 'No.1 LT FW Cooling Pump', kW: 45, bus: 'msb', seq: 9 },
   ltp2: { name: 'No.2 LT FW Cooling Pump', kW: 45, bus: 'msb', seq: 9 },
-  jwp1: { name: 'No.1 Jacket CW Pump', kW: 22, bus: 'msb', seq: 12 },
-  jwp2: { name: 'No.2 Jacket CW Pump', kW: 22, bus: 'msb', seq: 12 },
+  jwp1: { name: 'No.1 Jacket CW Pump', kW: 22, bus: 'msb', seq: 12, ship: 'ls' },
+  jwp2: { name: 'No.2 Jacket CW Pump', kW: 22, bus: 'msb', seq: 12, ship: 'ls' },
   php: { name: 'JW Preheating Pump', kW: 4, bus: 'msb', seq: 0 },
   dgpl1: { name: 'DG1 Pre-lubricating Pump', kW: 1.5, bus: 'msb', seq: 20 },
   dgpl2: { name: 'DG2 Pre-lubricating Pump', kW: 1.5, bus: 'msb', seq: 20 },
@@ -46,8 +48,8 @@ export const MOTORS = {
   dgph2: { name: 'DG2 Jacket Water Preheater', kW: 12, bus: 'msb', seq: 30, ne: 1 },
   dgph3: { name: 'DG3 Jacket Water Preheater', kW: 12, bus: 'msb', seq: 30, ne: 1 },
   dgdop: { name: 'Generator Diesel Oil Pump', kW: 2.2, bus: 'esb', seq: 4 },
-  lop1: { name: 'No.1 Main LO Pump', kW: 90, bus: 'msb', seq: 3 },
-  lop2: { name: 'No.2 Main LO Pump', kW: 90, bus: 'msb', seq: 3 },
+  lop1: { name: 'No.1 Main LO Pump', kW: 90, bus: 'msb', seq: 3, ship: 'ls' },
+  lop2: { name: 'No.2 Main LO Pump', kW: 90, bus: 'msb', seq: 3, ship: 'ls' },
   lopur: { name: 'LO Purifier', kW: 9, bus: 'msb', seq: 0 },
   stlo: { name: 'Stern Tube LO Pump', kW: 2, bus: 'msb', seq: 15 },
   fsp1: { name: 'No.1 FO Supply Pump', kW: 3, bus: 'msb', seq: 4 },
@@ -62,11 +64,11 @@ export const MOTORS = {
   mac1: { name: 'No.1 Main Air Compressor', kW: 45, bus: 'msb', seq: 20 },
   mac2: { name: 'No.2 Main Air Compressor', kW: 45, bus: 'msb', seq: 20 },
   eac: { name: 'Emergency Air Compressor', kW: 9, bus: 'esb', seq: 0 },
-  blw1: { name: 'No.1 Auxiliary Blower', kW: 40, bus: 'msb', seq: 14 },
-  blw2: { name: 'No.2 Auxiliary Blower', kW: 40, bus: 'msb', seq: 16 },
+  blw1: { name: 'No.1 Auxiliary Blower', kW: 40, bus: 'msb', seq: 14, ship: 'ls' },
+  blw2: { name: 'No.2 Auxiliary Blower', kW: 40, bus: 'msb', seq: 16, ship: 'ls' },
   erf1: { name: 'No.1 ER Supply Fan', kW: 22, bus: 'msb', seq: 18 },
   erf2: { name: 'No.2 ER Supply Fan', kW: 22, bus: 'msb', seq: 18 },
-  tg: { name: 'Turning Gear', kW: 5, bus: 'msb', seq: 0 },
+  tg: { name: 'Turning Gear', kW: 5, bus: 'msb', seq: 0, ship: 'ls' },
   bfd: { name: 'Boiler FD Fan', kW: 11, bus: 'msb', seq: 0 },
   bfp: { name: 'Boiler FO Pump', kW: 2, bus: 'msb', seq: 0 },
   bfw1: { name: 'No.1 Boiler Feed Pump', kW: 7, bus: 'msb', seq: 10 },
@@ -91,8 +93,8 @@ export const MOTORS = {
   firep: { name: 'Fire & GS Pump', kW: 55, bus: 'msb', seq: 0 },
   efp: { name: 'Emergency Fire Pump', kW: 30, bus: 'esb', seq: 0 },
   foamp: { name: 'Deck Foam Pump', kW: 11, bus: 'esb', seq: 0 },
-  hsp1: { name: 'No.1 ME Hydraulic Start-up Pump', kW: 15, bus: 'msb', seq: 0 },
-  hsp2: { name: 'No.2 ME Hydraulic Start-up Pump', kW: 15, bus: 'msb', seq: 0 },
+  hsp1: { name: 'No.1 ME Hydraulic Start-up Pump', kW: 15, bus: 'msb', seq: 0, ship: 'ls' },
+  hsp2: { name: 'No.2 ME Hydraulic Start-up Pump', kW: 15, bus: 'msb', seq: 0, ship: 'ls' },
   sgp1: { name: 'No.1 Steering Gear Pump', kW: 30, bus: 'msb', seq: 2 },
   sgp2: { name: 'No.2 Steering Gear Pump', kW: 30, bus: 'esb', seq: 2 },
   tgvp: { name: 'TG Condenser Vacuum / Condensate Pump', kW: 7, bus: 'msb', seq: 0 },
@@ -122,6 +124,18 @@ export const MOTORS = {
   refc1: { name: 'No.1 Provision Ref. Compressor', kW: 11, bus: 'msb', seq: 25, ne: 2 },
   refc2: { name: 'No.2 Provision Ref. Compressor', kW: 11, bus: 'msb', seq: 25, ne: 2 },
   refdh: { name: 'Provision Rooms Defrost Heaters', kW: 3, bus: 'msb', seq: 0, ne: 2 },
+  // ---- second ship only: two medium-speed engines, gear, controllable-pitch propeller ----
+  mls1: { name: 'ME1 Stand-by LO Pump', kW: 37, bus: 'msb', seq: 5, ship: 'ms' },
+  mls2: { name: 'ME2 Stand-by LO Pump', kW: 37, bus: 'msb', seq: 5, ship: 'ms' },
+  mpl1: { name: 'ME1 Pre-lubricating Pump', kW: 5.5, bus: 'msb', seq: 8, ship: 'ms' },
+  mpl2: { name: 'ME2 Pre-lubricating Pump', kW: 5.5, bus: 'msb', seq: 8, ship: 'ms' },
+  mht1: { name: 'ME1 HT Stand-by Pump', kW: 11, bus: 'msb', seq: 12, ship: 'ms' },
+  mht2: { name: 'ME2 HT Stand-by Pump', kW: 11, bus: 'msb', seq: 12, ship: 'ms' },
+  mtg1: { name: 'ME1 Turning Gear', kW: 2.2, bus: 'msb', seq: 0, ship: 'ms' },
+  mtg2: { name: 'ME2 Turning Gear', kW: 2.2, bus: 'msb', seq: 0, ship: 'ms' },
+  glp: { name: 'Reduction Gear LO Stand-by Pump', kW: 18, bus: 'msb', seq: 5, ship: 'ms' },
+  cph1: { name: 'No.1 CPP Hydraulic Pump', kW: 15, bus: 'msb', seq: 3, ship: 'ms' },
+  cph2: { name: 'No.2 CPP Hydraulic Pump', kW: 15, bus: 'msb', seq: 3, ship: 'ms' },
 };
 
 /** Non-motor feeders [kW]. */
@@ -149,6 +163,11 @@ export const newMotor = () => ({ cmd: 0, on: 0, stby: 0, trip: 0, lost: 0, tSeq:
 
 /** The motors as a list, with the name of each one's trip malfunction; and the motor records of a state in the same order
  *  (the records are made once and never replaced, so they are looked up by name only once). */
-export const MOTOR_LIST = Object.keys(MOTORS).map((id) => ({ id, D: MOTORS[id], trip: 'trip_' + id }));
+const fitted = (k) => Object.keys(MOTORS).filter((id) => fits(MOTORS[id], { plant: k }));
+const IDS = { ls: fitted('ls'), ms: fitted('ms') };
+const LISTS = Object.fromEntries(Object.entries(IDS).map(([k, l]) => [k, l.map((id) => ({ id, D: MOTORS[id], trip: 'trip_' + id }))]));
+/** The names of the motors fitted on the ship of a state. */
+export const motorIds = (s) => IDS[shipOf(s)];
+export const motorList = (s) => LISTS[shipOf(s)];
 const RECORDS = new WeakMap();
-export const motorRecords = (s) => { let L = RECORDS.get(s.m); if (!L) RECORDS.set(s.m, (L = MOTOR_LIST.map((e) => s.m[e.id]))); return L; };
+export const motorRecords = (s) => { let L = RECORDS.get(s.m); if (!L) RECORDS.set(s.m, (L = motorList(s).map((e) => s.m[e.id]))); return L; };

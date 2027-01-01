@@ -20,7 +20,6 @@
 //  gives it 1/2 m v_slug^2, at most a share of the steam speed; stopped at the bend: dp = rho_w c v_slug.
 //  Above the flange's limit the joint blows: a steam leak until the gasket is renewed. The condensation of
 //  the wall and the drains' blow-off are charged to the boiler as a steam demand.
-import { clamp, lag, sat01 } from '../core/util.js';
 import { tSat, hfg } from '../core/props.js';
 
 export const SL = {

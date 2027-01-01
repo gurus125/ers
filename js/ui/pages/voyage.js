@@ -1,9 +1,10 @@
 // Voyage and energy efficiency: fuel and carbon account of the ship, carbon intensity indicators,
 // hull and propeller performance against the clean ship, trim, just-in-time arrival, voyage reports.
 import { Mimic } from '../svg.js';
-import { VOY, REPORT_KINDS, fuelFlows, fuelSums, indicators, ciiRequired, ciiRating, cargoMass, fuelOnBoard, passagePlan } from '../../models/voyage.js';
-import { SHIP, hullFactors, powerAt, trimOpt } from '../../models/ship.js';
+import { VOY, fuelFlows, fuelSums, indicators, ciiRequired, ciiRating, cargoMass, fuelOnBoard, passagePlan } from '../../models/voyage.js';
+import { hullFactors, powerAt, trimOpt } from '../../models/ship.js';
 import { fmt, hms, clamp } from '../../core/util.js';
+import { engineWords } from '../../core/ships.js';
 
 const KN = 0.514444;
 const RATE_COL = { A: '#34d17a', B: '#9ad13a', C: '#ffd24a', D: '#ffb347', E: '#ff5a4d' };
@@ -60,7 +61,7 @@ export function voyage(host, ui) {
 
   // heat balance of the main engine
   m.text(50, 520, 'HEAT BALANCE OF THE MAIN ENGINE', { cls: 'eqlabel' });
-  const HB = [['Shaft work', '#34d17a'], ['Exhaust gas and radiation', '#ff7a5c'], ['Scavenge air cooler', '#35b8ff'], ['Jacket cooling water', '#ffd24a'], ['Lubricating oil', '#b48cff']];
+  const two = !!sim.s.ms, HB = [['Shaft work', '#34d17a'], ['Exhaust gas and radiation', '#ff7a5c'], [two ? 'Charge air cooler, LT stage' : 'Scavenge air cooler', '#35b8ff'], [two ? 'HT water: cylinders and charge air' : 'Jacket cooling water', '#ffd24a'], ['Lubricating oil', '#b48cff']];
   const hbx = 50, hbw = 460, hby = 532;
   m.el('rect', { x: hbx, y: hby, width: hbw, height: 26, class: 'barbg' });
   const seg = HB.map(([, c]) => m.el('rect', { x: hbx, y: hby, width: 0, height: 26, fill: c }));
@@ -86,7 +87,7 @@ export function voyage(host, ui) {
       seg[i].setAttribute('x', x.toFixed(1)); seg[i].setAttribute('width', Math.max(0, w).toFixed(1)); x += w;
       hbT[i][0].textContent = on ? fmt(p / 1000, 0) + ' kW' : '–'; hbT[i][1].textContent = on ? fmt((100 * p) / qf, 1) + ' %' : '';
     });
-    hbState.textContent = on ? `Fuel energy ${fmt(qf / 1000, 0)} kW · economiser takes ${fmt(Math.max(s.stm.egeQ, 0) / 1000, 0)} kW back from the exhaust gas` : 'Main engine not firing.';
+    hbState.textContent = on ? `Fuel energy ${fmt(qf / 1000, 0)} kW · economiser takes ${fmt(Math.max(s.stm.egeQ, 0) / 1000, 0)} kW back from the exhaust gas` : engineWords(s, 'Main engine not firing.');
     // whole plant: useful output against all fuel energy
     const q = fuelFlows(s), f = fuelSums(q);
     const qAll = (f.hfo * 40.4e6 + f.mdo * 42.7e6) / 1000;                                 // kW
@@ -252,7 +253,7 @@ export function voyage(host, ui) {
     'More power for the speed and more slip: hull harder to push – weather, growth, trim.',
     'More power at the same rpm, slip unchanged: propeller blades rough or damaged.',
     'Judge the hull in calm water at steady speed; the curve is for the present draught.',
-    'Engine side of the same: page Load diagram & performance (heavy propeller, limits).',
+    sim.s.ms ? 'Engine side of the same: page Load diagram, combinator & performance.' : 'Engine side of the same: page Load diagram & performance (heavy propeller, limits).',
   ].forEach((t, i) => m.text(1090, 804 + i * 18, '• ' + t, { cls: 'note' }));
   return m;
 }
@@ -292,7 +293,7 @@ export function reports(host, ui) {
     update(s) {
       const rows = s.voy.rep || [];
       d.querySelector('#n').textContent = `${rows.length} report${rows.length === 1 ? '' : 's'}`;
-      setHtml(tb, `<thead><tr>${COLS.map((c) => `<th style="text-align:${c[1] || c[0] === 'Rating' ? 'right' : 'left'};white-space:nowrap">${c[0]}${c[1] ? `<br><span style="color:var(--dim);font-weight:400">${c[1]}</span>` : ''}</th>`).join('')}</tr></thead><tbody>` +
+      setHtml(tb, `<thead><tr>${COLS.map((c) => `<th style="text-align:${c[1] || c[0] === 'Rating' ? 'right' : 'left'};white-space:nowrap">${engineWords(s, c[0])}${c[1] ? `<br><span style="color:var(--dim);font-weight:400">${c[1]}</span>` : ''}</th>`).join('')}</tr></thead><tbody>` +
         (rows.length ? rows.map((r) => `<tr>${COLS.map((c) => { const v = c[2](r); return `<td style="text-align:${c[1] || c[0] === 'Rating' ? 'right' : 'left'};white-space:nowrap${c[0] === 'Rating' && RATE_COL[v] ? ';font-weight:700;color:' + RATE_COL[v] : ''}">${typeof v === 'string' ? esc(v) : v}</td>`; }).join('')}</tr>`).join('') : `<tr><td colspan="${COLS.length}" style="color:var(--dim)">No report yet. Take a departure report at full away.</td></tr>`) + '</tbody>');
     },
   };

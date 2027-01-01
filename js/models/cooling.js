@@ -5,8 +5,7 @@
 import { actuate } from './ctlair.js';
 import { DK } from './dock.js';
 import { clamp, lag, pid, newCtl, pumpSys, hxEff, sat01 } from '../core/util.js';
-import { CP_W, CP_SW, CP_LO, hfg, tSat } from '../core/props.js';
-import { MOTORS } from '../core/plant.js';
+import { CP_W, CP_SW, tSat } from '../core/props.js';
 import { stepJacket, stepBoiling, upgradeJacket } from './jacket.js';
 
 /** Sea water system and central coolers. All figures are the simulator's own, typical for a plant of this size. */
@@ -19,6 +18,7 @@ export const CC = {
   zLow: 1.2, zHigh: 3.4,                         // centre of the low and of the high sea chest above the keel [m]
   subMin: 0.5, subSea: 2.0,                      // water needed above the high chest: calm, and more in heavy weather [m]
   tFlush: 90, tOutHigh: 42,                      // back-flushing clears the inlet in this time [s]; sea water outlet temperature limit [°C]
+  part: [0.40, 0.22, 0.14, 0.14, 0.10], partMs: [0.34, 0.20, 0.24, 0.12, 0.10],      // shares of the LT water with all valves open: charge air, oil, jacket water, generators, auxiliaries
 };
 /** Film coefficients of both sides in series with the fouling layer: UA of one cooler [W/K] at the flows qs, qf [m3/h]. */
 export function coolerUA(qs, qf, foul = 0) {
@@ -107,7 +107,8 @@ export function stepCooling(s, dt) {
   // ======================= LT fresh water =======================
   const nLt = m.ltp1.on + m.ltp2.on;
   const expOk = lt.exp > 0.05 ? 1 : 0.3;
-  const open = 0.40 * v.ltSac + 0.22 * v.ltLoc + 0.14 * v.ltJwc + 0.14 * v.ltDg + 0.10 * v.ltAux;
+  const ms = s.plant === 'ms', [kSac, kLoc, kJwc, kDg, kAux] = ms ? CC.partMs : CC.part;                   // shares of the consumers: the second ship needs more for the jacket water (msplant.js)
+  const open = kSac * v.ltSac + kLoc * v.ltLoc + kJwc * v.ltJwc + kDg * v.ltDg + kAux * v.ltAux;
   let ql = 0, dpl = 0;
   if (nLt > 0 && open > 0.05) ({ q: ql, dp: dpl } = pumpSys(nLt, 4.0, 650, 7e-6 / (open * open)));
   ql *= expOk;
@@ -116,9 +117,9 @@ export function stepCooling(s, dt) {
   const mLt = (lt.flow * 990) / 3600;
   const cLt = mLt * CP_W;
   const share = (k, valve) => (open > 0.05 ? (cLt * k * valve) / open : 0);     // W/K to each consumer
-  lt.fSac = sat01((share(0.40, v.ltSac) / CP_W) / 55);
-  lt.cLoc = share(0.22, v.ltLoc);
-  lt.cJwc = share(0.14, v.ltJwc);
+  lt.fSac = ms ? share(kSac, v.ltSac) / CP_W / 47 : sat01((share(kSac, v.ltSac) / CP_W) / 55);
+  lt.cLoc = share(kLoc, v.ltLoc);
+  lt.cJwc = share(kJwc, v.ltJwc);
 
   // three-way valve: share of the LT water sent through the coolers. With a failed actuator it stays where it is,
   // until it is moved by its handwheel.
@@ -173,6 +174,8 @@ export function stepCooling(s, dt) {
   lt.exp = clamp(lt.exp - ((f.lt_leak || 0) * 2.0 / 3600 / 1.5) * dt + (v.ltMake && s.fw.p > 2 ? 0.004 * dt : 0), 0, 1);
 
   // ======================= HT jacket water =======================
+  m.swp1.lf = m.swp2.lf = 0.55 + 0.45 * sat01(sw.flow / Math.max(nSw, 1) / 550);          // electrical load factor of the pumps follows the flow
+  if (ms) return;                                                                            // each of the two engines has its own circuit: msaux.js
   const nHt = m.jwp1.on + m.jwp2.on;
   const jk = stepJacket(s, dt, nHt > 0 || !!m.php.on), hExp = jk.loss;      // water, gas and air in the system: see jacket.js
   let qh = 0, dph = 0;
@@ -207,6 +210,4 @@ export function stepCooling(s, dt) {
   ht.tIn = clamp(ht.tIn, 0, 130); ht.tOut = clamp(ht.tOut, 0, 130);
   stepBoiling(s, dt, dph * hExp);                                             // steam in the covers when the pressure is lost
 
-  // electrical load factor of pumps follows flow
-  m.swp1.lf = m.swp2.lf = 0.55 + 0.45 * sat01(sw.flow / Math.max(nSw, 1) / 550);
 }

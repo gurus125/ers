@@ -54,12 +54,12 @@ export function cylcond(host, ui) {
   m.el('rect', { x: x0, y: y0 - h, width: w, height: h, fill: '#0b1620', stroke: '#2a3a4a' });
   for (let g = 0; g <= 4; g++) { const yy = y0 - (g / 4) * h; m.el('line', { x1: x0, y1: yy, x2: x0 + w, y2: yy, stroke: '#1d2b38' }); m.text(x0 - 34, yy + 4, fmt((lim * 1.1 * g) / 4, 1), { cls: 'note' }); }
   m.el('line', { x1: x0, y1: y0 - (lim / (lim * 1.1)) * h, x2: x0 + w, y2: y0 - (lim / (lim * 1.1)) * h, stroke: '#ff5c5c', 'stroke-dasharray': '5 4' }); m.text(x0 + 6, y0 - (lim / (lim * 1.1)) * h - 6, 'wear limit', { cls: 'note' });
-  m.text(x0 + w / 2 - 50, y0 + 18, 'engine running hours', { cls: 'gnum' }); m.text(x0 - 56, y0 - h - 8, 'mm', { cls: 'gnum' });
+  m.text(x0 + w / 2 - 50, y0 + 18, 'engine running hours', { cls: 'gnum' }); m.text(x0 - 34, y0 - h - 8, 'mm', { cls: 'gnum' });
   const COL = ['#35b8ff', '#9bd64a', '#ffb347', '#ff5c5c', '#c8d6e5', '#d58cff'];
   const paths = COL.map((c) => m.el('path', { d: '', fill: 'none', stroke: c, 'stroke-width': 1.5 }));
-  const hLab = m.dyn(x0, y0 + 34, () => '', { cls: 'note' });
-  m.on((s) => { const T = X(s).trend; if (T.length < 2) { paths.forEach((p) => p.setAttribute('d', '')); hLab.textContent = `${COL.map((c, k) => `unit ${k + 1}`).join(' \u00b7 ')} \u00b7 the trend fills as the engine runs (the hours scale speeds it up)`; return; } const h0 = T[0].h, h1 = Math.max(T[T.length - 1].h, h0 + 100); const Xh = (hh) => x0 + ((hh - h0) / (h1 - h0)) * w, Yw = (ww) => y0 - (Math.min(ww, lim * 1.1) / (lim * 1.1)) * h; paths.forEach((p, k) => p.setAttribute('d', T.map((e, i) => (i ? 'L' : 'M') + Xh(e.h).toFixed(1) + ' ' + Yw(e.w[k]).toFixed(1)).join(''))); hLab.textContent = `${h0} h to ${h1} h \u00b7 ` + COL.map((c, k) => `unit ${k + 1}`).join(' \u00b7 '); });
-  COL.forEach((c, k) => { m.el('rect', { x: x0 + 90 * k, y: y0 + 40, width: 12, height: 4, fill: c }); });
+  const hLab = m.dyn(x0 + 446, y0 + 33, () => '', { cls: 'note' });
+  m.on((s) => { const T = X(s).trend; if (T.length < 2) { paths.forEach((p) => p.setAttribute('d', '')); hLab.textContent = 'the trend fills as the engine runs (the hours scale speeds it up)'; return; } const h0 = T[0].h, h1 = Math.max(T[T.length - 1].h, h0 + 100); const Xh = (hh) => x0 + ((hh - h0) / (h1 - h0)) * w, Yw = (ww) => y0 - (Math.min(ww, lim * 1.1) / (lim * 1.1)) * h; paths.forEach((p, k) => p.setAttribute('d', T.map((e, i) => (i ? 'L' : 'M') + Xh(e.h).toFixed(1) + ' ' + Yw(e.w[k]).toFixed(1)).join(''))); hLab.textContent = `${h0} h to ${h1} h`; });
+  COL.forEach((c, k) => { m.el('rect', { x: x0 + 72 * k, y: y0 + 27, width: 12, height: 4, fill: c }); m.text(x0 + 72 * k + 17, y0 + 33, `unit ${k + 1}`, { cls: 'note' }); });
   // ---------------------------------------------------------------- the log
   m.box(900, 410, 680, 330, 'THE LOG (inspections, samples, overhauls, the running-in, the alarms)');
   for (let r = 0; r < 16; r++) { const yy = 436 + r * 18; m.dyn(920, yy, (s) => { const L = X(s).log, k = L.length - 1 - r; if (k < 0) return r === 0 ? 'no entry' : ''; return `${clock(L[k].clock)}  ${L[k].text.slice(0, 100)}`; }, { cls: 'note' }); }

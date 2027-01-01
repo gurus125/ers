@@ -4,7 +4,7 @@
 // insulation of the faulted circuit, saved states.  node tools/shortcircuit.mjs
 import { readFileSync } from 'node:fs';
 import { Sim } from '../js/core/sim.js';
-import { SC, sourceCurrent, prospective, selectivity, allSelective, shortCircuitAction, maxOneGen, cableFor, motorIn, asym, CHECK_SITES } from '../js/models/shortcircuit.js';
+import { SC, sourceCurrent, prospective, selectivity, allSelective, shortCircuitAction, maxOneGen, cableFor, asym, CHECK_SITES } from '../js/models/shortcircuit.js';
 import { EL } from '../js/models/electrical.js';
 import { circuitR } from '../js/models/insul.js';
 

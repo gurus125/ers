@@ -218,6 +218,7 @@ export const link = {
     const { sim, scn } = this.ui, ui = this.ui;
     switch (c.type) {
       case 'loadIC': if (/^[a-z]+$/.test(c.ic || '')) await ui.loadIC(c.ic); break;
+      case 'guide': if (/^[a-z0-9]+$/i.test(c.id || '')) await ui.guideLoad(c.id); break;
       case 'start': if (SCENARIOS.some((x) => x.id === c.id)) scn.start(c.id, c.opt); break;
       case 'startCustom': scn.startCustom(validate(c.def), c.opt); break;
       case 'stop': scn.stop(); break;
@@ -346,8 +347,8 @@ export const link = {
     for (const n of ['start', 'startCustom', 'stop', 'finish', 'report']) sv.scn[n] = scn[n];
     scn.start = (id, opt) => st({ type: 'start', id, opt }); scn.startCustom = (def, opt) => st({ type: 'startCustom', def, opt }); scn.stop = () => st({ type: 'stop' });
     scn.finish = () => st({ type: 'finish' }); scn.report = (id) => { st({ type: 'report', id }); return null; };
-    for (const n of ['loadIC', 'restore', 'replay', 'examAsk']) sv.ui[n] = ui[n];
-    ui.loadIC = async (ic) => st({ type: 'loadIC', ic }); ui.restore = (json) => st({ type: 'restore', json }); ui.replay = () => st({ type: 'replay' }); ui.examAsk = async (a, prep) => st({ type: 'examAsk', a, prep });
+    for (const n of ['loadIC', 'guideLoad', 'restore', 'replay', 'examAsk']) sv.ui[n] = ui[n];
+    ui.loadIC = async (ic) => st({ type: 'loadIC', ic }); ui.guideLoad = (id) => { const w = this.newPlant(); st({ type: 'guide', id }); return w; }; ui.restore = (json) => st({ type: 'restore', json }); ui.replay = () => st({ type: 'replay' }); ui.examAsk = async (a, prep) => st({ type: 'examAsk', a, prep });
   },
   detach() {
     const { sim, scn } = this.ui, ui = this.ui, sv = this.saved;
@@ -375,6 +376,8 @@ export const link = {
     finally { this.sending = false; if (this.out.length) this.flush(); }
   },
   ask(force) { const now = performance.now(); if (!force && now - this.lastAsk < 700) return; this.lastAsk = now; this.send({ k: 'sync' }); },
+  /** Resolves with true when a plant that was loaded anew has arrived at this window, with false when none has come: the plant station has refused it or does not answer. */
+  newPlant(ms = 8000) { return new Promise((ok) => { const w = (v) => { clearTimeout(t); this.waiting.delete(w); ok(v); }, t = setTimeout(() => w(false), ms); this.waiting = new Set([...(this.waiting || []), w]); }); },
   /** A frame from the host: complete state or the parts that changed. */
   onFrame(text) {
     let m; try { m = harmless(JSON.parse(text)); } catch (e) { return; }
@@ -395,7 +398,7 @@ export const link = {
     sim.s = s; this.synced = true;
     this.rx = { frozen: !!m.frozen, speed: m.speed || 1, replay: !!m.replay, locked: !!m.locked, pin: !!m.pin };
     if (m.name) this.hostName = m.name;
-    if (m.epoch !== this.rEpoch) { this.rEpoch = m.epoch; this.app.TREND.reset(); this.app.rebuild(); }
+    if (m.epoch !== this.rEpoch) { this.rEpoch = m.epoch; this.app.TREND.reset(); this.app.rebuild(); for (const w of this.waiting || []) w(true); }
     for (const r of m.res || []) if (r.to === this.me()) this.ui.toast(r.text, r.cls || '');
   },
   panelTick(now) {

@@ -28,9 +28,9 @@
 //  Vapour in the furnace:  dm_v/dt = m_ev - (Q_air / V) m_v,  m_ev = k m_oil f(T_ref),  f = 1/(1 + e^(-(T - T_ev)/w))
 //  Explosion: E = m_v LHV eta, a vented deflagration (crankcase.js) in V with the uptake as the vent;
 //  the casing holds p_limit; a puff below it.
-import { clamp, lag, sat01 } from '../core/util.js';
+import { lag } from '../core/util.js';
 import { deflagration } from './crankcase.js';
-import { BLR, fuelOf } from './boiler.js';
+import { BLR } from './boiler.js';
 
 export const BM = {
   V: 6, vent: 0.3, pOpen: 0.02e5,                         // furnace and convecting spaces [m3]; the uptake as the vent [m2]; its "opening" (always open) [Pa]

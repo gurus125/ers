@@ -5,9 +5,10 @@
 import { readFileSync } from 'node:fs';
 import { Sim } from '../js/core/sim.js';
 import { ScenarioEngine } from '../js/core/scenarios.js';
-import { FAULTS, FAULT_BY_ID } from '../js/core/faults.js';
+import { FAULT_BY_ID } from '../js/core/faults.js';
 import { MOTORS } from '../js/core/plant.js';
-import { drill, pool, LEVELS, FIELDS, CONDS } from '../js/core/drill.js';
+import { LEAST, drill, drillOf, pool, fits, LEVELS, FIELDS, CONDS } from '../js/core/drill.js';
+import { SHIPS, icShip } from '../js/core/ships.js';
 import { signs, SIGN } from '../js/core/signs.js';
 import { validate, compile } from '../js/core/custom.js';
 import { JOB_BY_ID, permit } from '../js/models/maint.js';
@@ -66,13 +67,17 @@ const isMain = process.argv[1] && import.meta.url.endsWith(process.argv[1].split
 if (isMain) {
   // ---- the generator
   { let n = 0, same = 0, err = ''; const all = new Set(), ids = new Set();
-    for (const L of LEVELS) for (const F of FIELDS) for (const [ic] of CONDS) for (let k = 1; k <= 25; k++) { try { const o = { n: k * 37, level: L.id, field: F.id, ic }, a = drill(o), b = drill(o); n++; if (JSON.stringify(a) === JSON.stringify(b)) same++; all.add(JSON.stringify(a.events)); a.events.forEach((e) => ids.add(e.id)); validate(a); compile(a); const F2 = F.sys; if (F2 && a.events.some((e) => !F2.includes(FAULT_BY_ID[e.id].sys))) err = err || `${a.title}: a malfunction of another group`; if (a.events.length !== L.n) err = err || `${a.title}: ${a.events.length} malfunctions`; if (new Set(a.events.map((e) => e.id)).size !== a.events.length) err = err || `${a.title}: the same twice`; if (a.events.some((e) => e.at + 60 > a.minutes * 60)) err = err || `${a.title}: after the end`; } catch (e) { err = err || `level ${L.id} ${F.id} ${ic}: ${e.message}`; } }
+    for (const L of LEVELS) for (const F of FIELDS) for (const [ic] of CONDS) for (let k = 1; fits(L.id, F.id, ic) && k <= 25; k++) { try { const o = { n: k * 37, level: L.id, field: F.id, ic }, a = drill(o), b = drill(o); n++; if (JSON.stringify(a) === JSON.stringify(b)) same++; all.add(JSON.stringify(a.events)); a.events.forEach((e) => ids.add(e.id)); validate(a); compile(a); const F2 = F.sys; if (F2 && a.events.some((e) => !F2.includes(FAULT_BY_ID[e.id].sys))) err = err || `${a.title}: a malfunction of another group`; if (a.events.length !== L.n) err = err || `${a.title}: ${a.events.length} malfunctions`; if (new Set(a.events.map((e) => e.id)).size !== a.events.length) err = err || `${a.title}: the same twice`; if (a.events.some((e) => e.at + 60 > a.minutes * 60)) err = err || `${a.title}: after the end`; } catch (e) { err = err || `level ${L.id} ${F.id} ${ic}: ${e.message}`; } }
     T('the same number, level, machinery and condition give the same drill', same === n && !err, err || `${n} drills`); T('different numbers give different drills', all.size > 0.9 * n, `${all.size} of ${n}, ${ids.size} different malfunctions`); }
-  for (const L of LEVELS) for (const [ic, t] of CONDS) { const p = pool(L.id, 'any', ic), k = Object.fromEntries(FIELDS.slice(1).map((F) => [F.id, pool(L.id, F.id, ic).length])); T(`level ${L.id}, ${t}: every group of machinery has something to find`, Object.values(k).every((x) => x >= 4) && p.length >= 30, `${p.length} malfunctions: ${Object.entries(k).map(([a, b]) => `${a} ${b}`).join(', ')}`); }
+  for (const L of LEVELS) for (const [ic, t] of CONDS) { const p = pool(L.id, 'any', ic), k = Object.fromEntries(FIELDS.slice(1).filter((F) => fits(L.id, F.id, ic)).map((F) => [F.id, pool(L.id, F.id, ic).length])); T(`level ${L.id}, ${SHIPS[icShip(ic)].short.toLowerCase()}, ${t}: every group of machinery has something to find`, Object.values(k).every((x) => x >= 4) && p.length >= 30, `${p.length} malfunctions: ${Object.entries(k).map(([a, b]) => `${a} ${b}`).join(', ')}`); }
   T('level 1 has alarms only and no slow-down; level 3 more than level 2', CONDS.every(([ic]) => pool(1, 'any', ic).every((q) => q.x.a.length && !q.x.sld && !q.x.sd && !q.x.bo) && pool(3, 'any', ic).length > pool(2, 'any', ic).length && pool(2, 'any', ic).length > pool(1, 'any', ic).length));
+  T('no round drill on the ship without an engine room to walk through: the whole plant instead', drill({ n: 12, level: 2, field: 'round', ic: 'mssea' }).title === drill({ n: 12, level: 2, field: 'any', ic: 'mssea' }).title && !pool(3, 'round', 'msinport').length);
+  { const few = LEVELS.flatMap((L) => FIELDS.flatMap((F) => CONDS.filter(([ic]) => !fits(L.id, F.id, ic)).map(([ic]) => [L.id, F.id, ic]))), ok = few.every(([l, f, ic]) => pool(l, f, ic).length < LEAST && !drillOf(`drill-${l}-${f}-${ic}`) && drill({ n: 12, level: l, field: f, ic }).title === drill({ n: 12, level: l, field: 'any', ic }).title);
+    T('a kind with too little to choose from is not offered: the whole plant instead', ok && few.length > 0 && few.length < 12 && !few.some(([, , ic]) => icShip(ic) === 'ls'), few.map((x) => x.join(' ')).join(', ')); }
+  { const cut = []; for (const L of LEVELS) for (const F of FIELDS) for (const [ic] of CONDS) if (fits(L.id, F.id, ic)) { const t = drill({ n: 999999, level: L.id, field: F.id, ic }).title; if (!t.startsWith('Watch drill No. 999999') || (F.sys && !t.endsWith(F.name.toLowerCase()))) cut.push(t); } T('no title of a drill is cut off', !cut.length, cut[0] || ''); }
   T('numbers out of range and unknown choices are put right', drill({ n: -5, level: 9, field: 'nonsense', ic: 'moon' }).title === drill({ n: 1, level: 3 }).title);
   // ---- the trainee who does nothing, and the one who works
-  const list = [[4711, 1, 'any', 'sea'], [4711, 1, 'any', 'inport'], [2041, 2, 'aux', 'sea'], [2042, 2, 'any', 'inport'], [3001, 3, 'any', 'sea'], [3002, 3, 'power', 'inport'], [5001, 1, 'round', 'sea'], [5002, 2, 'round', 'sea'], [5003, 3, 'round', 'inport']].map(([n, level, field, ic]) => ({ n, level, field, ic }));
+  const list = [[4711, 1, 'any', 'sea'], [4711, 1, 'any', 'inport'], [2041, 2, 'aux', 'sea'], [2042, 2, 'any', 'inport'], [3001, 3, 'any', 'sea'], [3002, 3, 'power', 'inport'], [5001, 1, 'round', 'sea'], [5002, 2, 'round', 'sea'], [5003, 3, 'round', 'inport'], [6001, 1, 'engine', 'mssea'], [6002, 2, 'any', 'mssea'], [6003, 3, 'engine', 'mssea'], [6004, 3, 'any', 'msinport']].map(([n, level, field, ic]) => ({ n, level, field, ic }));
   for (const o of list) {
     const d = drill(o), a = idle(d), b = o.field === 'round' ? walker(d) : expert(d), st = b.sim.s.scn;
     T(`${d.title}: nothing done fails, nothing given away`, a.sc.pct < 50 && !a.given.length, `${a.sc.pct} %${a.given.length ? ' ' + a.given[0] : ''}`);

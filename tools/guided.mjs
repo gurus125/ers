@@ -10,6 +10,7 @@ import { STAGES, until } from '../js/core/procedures.js';
 import { GUIDES, GUIDE_BY_ID, guideProgress } from '../js/core/guided.js';
 import { demoSteps } from '../js/core/exam-run.js';
 import { TELEGRAPH } from '../js/core/plant.js';
+import { icShip } from '../js/core/ships.js';
 
 // SHARD=i/n runs every n-th part only (tools/test-all.mjs spreads a long check over the processor cores)
 const [shardI, shardN] = (process.env.SHARD || '0/1').split('/').map(Number); let shardK = 0; const mine = () => shardK++ % shardN === shardI;
@@ -29,8 +30,8 @@ if (mine()) {
   T('a procedure that sets a situation says which', GUIDES.every((g) => !g.prepare === !g.situation) && GUIDES.filter((g) => g.prepare).length >= 4, GUIDES.filter((g) => g.prepare).map((g) => g.id).join(' '));
   T('every procedure has an introduction and at least five steps to carry out', GUIDES.every((g) => g.intro.length > 80 && g.steps.filter((x) => !x.keep).length >= 5));
   let bad = '';
-  for (const ic of ['cold', 'power', 'inport', 'standby', 'sea', 'dock']) { const s = fresh(ic).s; for (const [g, x] of steps) { try { const r = x.done(s); if (r !== true && r !== false && r !== 0 && r !== 1) bad += ` ${ic}/${g.id}: "${x.text.slice(0, 30)}" gives ${String(r)}`; } catch (e) { bad += ` ${ic}/${g.id}: "${x.text.slice(0, 30)}" throws ${e.message}`; } } }
-  T('every step can be evaluated on every initial condition and gives yes or no', !bad, bad.slice(0, 400));
+  for (const ic of ['cold', 'power', 'inport', 'standby', 'sea', 'dock', 'mscold', 'msinport', 'msstandby', 'mssea']) { const s = fresh(ic).s; for (const [g, x] of steps) { if (icShip(g.ic) !== icShip(ic)) continue; try { const r = x.done(s); if (r !== true && r !== false && r !== 0 && r !== 1) bad += ` ${ic}/${g.id}: "${x.text.slice(0, 30)}" gives ${String(r)}`; } catch (e) { bad += ` ${ic}/${g.id}: "${x.text.slice(0, 30)}" throws ${e.message}`; } } }
+  T('every step can be evaluated on every initial condition of its ship and gives yes or no', !bad, bad.slice(0, 400));
   for (const g of GUIDES) {
     const p = guideProgress(g, start(g).s, []);
     T(`"${g.id}" on its initial condition${g.prepare ? ' with its situation' : ''}: work left to do, conditions to hold are met`, !p.complete && p.next >= 0 && !p.st.includes('viol'), `${p.n} of ${p.total} met at the start, next: step ${p.next + 1}`);

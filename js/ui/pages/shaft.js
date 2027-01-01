@@ -27,7 +27,7 @@ export function shaft(host, ui) {
   const tube = m.el('rect', { x: 214, y: CY - 22, width: 396, height: 44, fill: '#2a2110', stroke: '#6f8194', 'stroke-width': 1.5 });
   const bAft = m.el('rect', { x: 226, y: CY - 18, width: 110, height: 36, fill: 'none', stroke: '#34d17a', 'stroke-width': 3 });
   const bFwd = m.el('rect', { x: 530, y: CY - 18, width: 50, height: 36, fill: 'none', stroke: '#34d17a', 'stroke-width': 3 });
-  m.text(281, CY - 30, 'AFT BEARING', { cls: 'devlabel', anchor: 'middle' });
+  m.text(301, CY - 30, 'AFT BEARING', { cls: 'devlabel', anchor: 'end' });
   // shaft
   m.el('rect', { x: 150, y: CY - 7, width: 1110, height: 14, fill: '#8fa3b6' });
   // seals
@@ -65,7 +65,7 @@ export function shaft(host, ui) {
   m.button(624, 452, 80, 24, 'TOP UP', () => sim.set('sft.req', 'fwd', 'Forward seal tank topped up'), {});
   // intermediate shaft bearing
   const ped = m.el('rect', { x: 800, y: CY - 30, width: 90, height: 76, rx: 4, fill: '#16212c', stroke: '#34d17a', 'stroke-width': 2 });
-  m.text(845, CY - 38, 'INTERMEDIATE BEARING', { cls: 'devlabel', anchor: 'middle' });
+  m.text(853, CY - 38, 'INTERMEDIATE BEARING', { cls: 'devlabel' });
   const sump = m.el('rect', { x: 804, y: CY + 20, width: 82, height: 22, fill: '#c98a2b', opacity: 0.8 });
   m.el('rect', { x: 800, y: CY - 7, width: 90, height: 14, fill: '#8fa3b6' });
   m.pipe([[845, 190], [845, CY - 30]], 'fw', (s) => !!s.v.ibCw && !!s.v.ltAux && s.lt.flow > 20, { thin: true });
@@ -92,8 +92,8 @@ export function shaft(host, ui) {
   m.val(1160, 440, { label: 'Thrust', fn: (s) => s.sft.thrust, unit: 'kN', dec: 0, w: 92 });
   // flywheel, thrust bearing, engine
   m.el('rect', { x: 1280, y: 180, width: 280, height: 270, rx: 6, fill: '#121b25', stroke: '#3a4857', 'stroke-width': 1.5 });
-  m.text(1420, 204, 'MAIN ENGINE (AFT END)', { cls: 'devlabel', anchor: 'middle' });
-  m.el('rect', { x: 1258, y: CY - 74, width: 22, height: 148, rx: 3, fill: '#5d6d7e' }); m.text(1269, CY - 82, 'FLYWHEEL', { cls: 'note', anchor: 'middle' });
+  m.text(1420, 204, sim.s.ms ? 'REDUCTION GEAR (OUTPUT SIDE)' : 'MAIN ENGINE (AFT END)', { cls: 'devlabel', anchor: 'middle' });
+  m.el('rect', { x: 1258, y: CY - 74, width: 22, height: 148, rx: 3, fill: '#5d6d7e' }); m.text(1269, CY - 82, sim.s.ms ? 'COUPLING' : 'FLYWHEEL', { cls: 'note', anchor: 'middle' });
   m.el('rect', { x: 1260, y: CY - 7, width: 140, height: 14, fill: '#8fa3b6' });
   m.el('rect', { x: 1350, y: CY - 44, width: 12, height: 88, fill: '#8fa3b6' });
   const pads = [0, 1].map((k) => [-1, 1].map((d) => m.el('rect', { x: k ? 1364 : 1338, y: CY + (d < 0 ? -44 : 14), width: 10, height: 30, fill: '#34d17a' })));

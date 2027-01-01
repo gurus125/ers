@@ -1,7 +1,6 @@
 // System mimics: compressed air, steam plant, bilge & OWS, steering gear, fire & refrigeration.
 import { Mimic } from '../svg.js';
 import { fmt, clamp } from '../../core/util.js';
-import { tSat } from '../../core/props.js';
 import { WASTE } from '../../models/aux.js';
 import { SECTIONS } from '../../models/watermist.js';
 
@@ -46,7 +45,7 @@ export function air(host, ui) {
   m.box(1200, 400, 360, 90, 'DIESEL GENERATORS STARTING AIR');
   m.val(1220, 440, { label: 'Pressure', fn: (s) => s.air.pDg, unit: 'bar', w: 100 });
   m.pipe([[860, 620], [1200, 620]], 'air', null); m.valve(1010, 620, 'airCtl', { label: 'Reducing station 30 / 7 bar', name: 'Control air reducing station inlet' });
-  m.box(1200, 580, 360, 190, 'CONTROL AIR');
+  m.box(1200, 580, 360, 222, 'CONTROL AIR');
   m.val(1220, 620, { label: 'Control air', fn: (s) => s.air.pCtl, unit: 'bar', dec: 2, w: 100, alarm: 'AIR-CTL-L' });
   m.valve(1400, 640, 'meCtlAir', { label: 'To ME manoeuvring system', name: 'Control air to manoeuvring system' });
   m.text(1220, 770, 'Reducing station, filter, water in the lines', { cls: 'note' }); m.text(1220, 788, 'and the consumers: page "Control air".', { cls: 'note' });
@@ -60,7 +59,7 @@ export function air(host, ui) {
   m.pipe([[500, 630], [1100, 630], [1100, 440]], 'air', null, { thin: true }); m.valve(620, 630, 'airEmOut', { label: 'To generators start line', name: 'Emergency receiver to generator start line' });
   m.text(60, 800, 'Compressors need LT cooling water: without it they trip on high temperature. In AUTO the lead compressor cuts in at 25 bar, the lag at 22 bar; both stop at 30 bar.', { cls: 'note' });
   m.text(60, 844, 'The air in a receiver warms while it is charged and cools when it is drawn quickly: after the compressors stop the pressure falls a little as it cools, after starts it comes back a little as the shell warms it.', { cls: 'note' });
-  m.text(60, 822, 'Each main engine start uses roughly 1 bar from one receiver. A generator start needs at least 9 bar on its starting line.', { cls: 'note' });
+  m.text(60, 822, `${m.sim.s.ms ? 'Each start of a main engine takes about 0.4 bar out of the two receivers together' : 'Each start of the main engine takes about 1 bar out of the two receivers together'}, twice as much when only one is open. A generator start needs at least 9 bar on its starting line.`, { cls: 'note' });
   return m;
 }
 
@@ -85,7 +84,7 @@ export function steam(host, ui) {
   tog(m, 640, 635, 90, 36, 'AUTO', 'stm.brn.auto', { name: 'Boiler burner automatic mode' });
   m.button(740, 635, 90, 36, 'RESET', () => sim.burnerReset());
   m.pump(880, 653, 'bfd', { sym: 'fan', label: 'FD fan', r: 15 });
-  m.pump(880, 730, 'bfp', { label: 'FO pump', r: 15 });
+  m.pump(880, 716, 'bfp', { label: 'FO pump', r: 15 });
   m.dyn(540, 700, (s) => 'State: ' + { off: 'STOPPED / STAND-BY', purge: 'PRE-PURGE', ign: 'IGNITION', fire: 'FIRING', post: 'POST-PURGE', lockout: 'LOCK-OUT' }[s.stm.brn.state], { cls: 'mid' });
   m.dyn(540, 722, (s) => (s.stm.brn.trip ? 'Trip: ' + s.stm.brn.trip : ''), { cls: 'state-bad' });
   m.val(540, 760, { label: 'Firing rate', fn: (s) => s.stm.brn.load * 100, unit: '%', dec: 0, w: 90 });

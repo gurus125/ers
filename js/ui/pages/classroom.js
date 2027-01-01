@@ -9,9 +9,10 @@ import { signText } from '../../core/signs.js';
 import { foundBy } from '../../models/senses.js';
 import { MAINT_JOBS } from '../../models/maint.js';
 import { FAULTS, FAULT_BY_ID } from '../../core/faults.js';
+import { SHIPS, icShip, shipOf } from '../../core/ships.js';
 import { TELEGRAPH } from '../../core/plant.js';
 import { hms } from '../../core/util.js';
-import { ICS, drillRow, bindDrill } from './info.js';
+import { icOptions, drillRow, bindDrill } from './info.js';
 import { openKept, replayKept } from './debrief.js';
 import { resultKey } from '../../core/training.js';
 import { arrange, CARE, COLUMNS, DOWN, GROUPS, span, stationRow } from '../stations.js';
@@ -50,7 +51,7 @@ export function classroom(host, ui) {
     <h3>Send to selected stations <span id="nsel" style="color:var(--dim);text-transform:none;letter-spacing:0"></span></h3>
     <div class="grid g2">
       <div class="card">
-        <div class="row"><label style="width:120px">Initial condition</label><select id="ic">${ICS.map(([f, n]) => `<option value="${f}">${esc(n)}</option>`).join('')}</select><button data-do="ic">LOAD</button></div>
+        <div class="row"><label style="width:120px">Initial condition</label><select id="ic">${icOptions()}</select><button data-do="ic">LOAD</button></div>
         <div class="row" style="margin-top:8px"><label style="width:120px">Exercise</label><select id="sc" style="max-width:300px">${SCENARIOS.map((x) => `<option value="${x.id}">${esc(x.title)}</option>`).join('')}${customList().map((x) => `<option value="${esc(x.id)}">★ ${esc(x.title)}</option>`).join('')}</select><button data-do="sc" class="on">START</button><button data-do="sca" title="without hints, guided procedures and help; the result is marked as an assessment">AS ASSESSMENT</button><button data-do="finish">FINISH</button></div>
         <div class="row" style="margin-top:8px"><label style="width:120px">Simulation</label><button data-do="freeze">FREEZE</button><button data-do="run">RUN</button>${[1, 2, 5, 10, 30, 60].map((x) => `<button data-speed="${x}">${x}×</button>`).join('')}</div>
         <div class="row" style="margin-top:8px"><label style="width:120px">My plant state</label><button data-do="push">SEND MY CURRENT STATE</button><span style="color:var(--dim);font-size:12px">all selected stations continue from the plant shown on this PC</span></div>
@@ -64,8 +65,8 @@ export function classroom(host, ui) {
       </div>
     </div>
     <div class="card" id="wd" style="margin-top:14px"><h3 style="margin-top:0">Watch drill for the selected stations</h3>
-      <p style="margin:0 0 8px;color:var(--dim)">A quiet watch with hidden malfunctions. All stations with the same number have the same drill; with EACH ANOTHER NUMBER nobody can look at the neighbour.</p>
-      ${drillRow('<button data-wd="each">EACH ANOTHER NUMBER</button><label><input type="checkbox" data-wd="as"> as an assessment</label><span class="spacer"></span><button data-wd="show">SHOW THE SOLUTION</button><button data-wd="edit" title="Keeps the drill as an exercise of this PC and opens the exercise editor">TO THE EDITOR</button>')}
+      <p style="margin:0 0 8px;color:var(--dim)">A quiet watch with hidden malfunctions. All stations with the same number have the same drill; with EACH ANOTHER NUMBER nobody can look at the neighbour. Rounds through the engine room are offered on ${SHIPS.ls.name}.</p>
+      ${drillRow('<button data-wd="each">EACH ANOTHER NUMBER</button><label><input type="checkbox" data-wd="as"> as an assessment</label><span class="spacer"></span><button data-wd="show">SHOW THE SOLUTION</button><button data-wd="edit" title="Keeps the drill as an exercise of this PC and opens the exercise editor">TO THE EDITOR</button>', shipOf(ui.sim.s))}
       <div data-wd="sol" style="margin-top:8px"></div></div></div>
     <div class="card" id="off" hidden style="margin-top:14px"><b>No classroom relay found.</b><p style="margin:6px 0 0;color:var(--dim)">This copy is running from a plain web host, so each browser works on its own. To link stations, start the bundled server on one PC (<code>node tools/serve.mjs 8080</code>) and open the address it prints on every station. All other functions work without the relay.</p></div>`;
   const q = (x) => d.querySelector(x);
@@ -93,7 +94,7 @@ export function classroom(host, ui) {
     const o = net.stations.filter((s) => s.team && s.online && s.id !== net.id).map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('') || '<option value="">no team open</option>';
     if (o !== hostHtml && document.activeElement !== q('#thost')) { q('#thost').innerHTML = o; hostHtml = o; }
   };
-  const fill = () => { q('#fid').innerHTML = groups[q('#fs').value].map((f) => `<option value="${f.id}">${esc(f.name)}</option>`).join(''); };
+  const fill = () => { q('#fid').innerHTML = groups[q('#fs').value].map((f) => `<option value="${f.id}">${esc(f.name)}${f.ship ? ` (${SHIPS[f.ship].short.toLowerCase()})` : ''}</option>`).join(''); };
   q('#fs').onchange = fill; fill();
   q('#sev').oninput = (e) => { q('#sevv').textContent = e.target.value + ' %'; };
   q('#pin').value = net.pin;
@@ -139,7 +140,7 @@ export function classroom(host, ui) {
     if (closed()) return;
     if (W('sol').innerHTML) { W('sol').innerHTML = ''; return; } const x = def(); if (!x) return;
     const rep = (id) => x.tasks.some((k) => k.cond === 'cured' && k.v === id) ? (MAINT_JOBS.find((j) => j.fix.includes(id)) || {}).name || '' : 'not while the ship goes on';
-    W('sol').innerHTML = `<table class="tbl"><thead><tr><th>Set at</th><th>Malfunction</th><th>What the trainee sees when nothing is done</th><th>Repair</th></tr></thead><tbody>${x.events.map((ev) => `<tr><td>${hms(ev.at)}</td><td>${esc(FAULT_BY_ID[ev.id].sys)}: ${esc(FAULT_BY_ID[ev.id].name)}</td><td>${esc(signText(ev.id, x.ic))}${foundBy(ev.id) ? `<div>${esc(`On the round: ${foundBy(ev.id)}`)}</div>` : ''}<div style="color:var(--dim);font-size:12px">${esc(FAULT_BY_ID[ev.id].hint)}</div></td><td>${esc(rep(ev.id))}</td></tr>`).join('')}</tbody></table>`;
+    W('sol').innerHTML = `<table class="tbl"><thead><tr><th>Set at</th><th>Malfunction</th><th>What the trainee sees when nothing is done</th><th>Repair</th></tr></thead><tbody>${x.events.map((ev) => `<tr><td>${hms(ev.at)}</td><td>${esc(FAULT_BY_ID[ev.id].sys)}: ${esc(FAULT_BY_ID[ev.id].name)}</td><td>${esc(signText(ev.id, x.ic))}${foundBy(ev.id) && icShip(x.ic) === 'ls' ? `<div>${esc(`On the round: ${foundBy(ev.id)}`)}</div>` : ''}<div style="color:var(--dim);font-size:12px">${esc(FAULT_BY_ID[ev.id].hint)}</div></td><td>${esc(rep(ev.id))}</td></tr>`).join('')}</tbody></table>`;
   };
   for (const k of ['level', 'field', 'ic', 'n', 'new']) W(k).addEventListener(k === 'new' ? 'click' : 'change', () => { W('sol').innerHTML = ''; });
   W('edit').onclick = () => { if (closed()) return; const x = def(); if (!x) return; if (keepExercise(x)) { ui.toast('Kept as an exercise of this PC: ' + x.title); ui.go('editor'); } else ui.toast('This browser does not allow storage', 'bad'); };

@@ -37,7 +37,7 @@ export function bwts(host, ui) {
   m.lamp(645, 325, { fn: (s) => s.m.bwts.on && !s.f.bwts_wiper, color: 'green', r: 6 }); m.text(645, 348, 'wipers', { cls: 'devlabel', anchor: 'middle' });
   m.dyn(520, 370, (s) => `sleeves ${fmt(100 * s.bal.slv, 0)} % fouled · reactor ${fmt(s.bal.tR, 0)} °C`, { cls: 'devlabel', anchor: 'middle' });
   // flow control valve
-  m.pipe([[670, 300], [960, 300]], 'sw', flowing); m.arrow(960, 300, 0, 'sw'); m.text(960, 280, 'to the tanks or overboard', { cls: 'devlabel', anchor: 'end' });
+  m.pipe([[670, 300], [960, 300]], 'sw', flowing); m.arrow(960, 300, 0, 'sw'); m.text(960, 322, 'to the tanks or overboard', { cls: 'devlabel', anchor: 'end' });
   m.el('path', { d: 'M747 291 L773 309 L773 291 L747 309 Z', class: 'vbody open' }); m.el('line', { x1: 760, y1: 300, x2: 760, y2: 278, class: 'vstem' }); m.el('rect', { x: 750, y: 264, width: 20, height: 14, rx: 2, class: 'eq' });
   m.dyn(760, 328, (s) => `FCV ${fmt(100 * s.bal.fcv, 0)} % open`, { cls: 'devlabel', anchor: 'middle' });
   m.val(340, 410, { label: 'Reactor temperature', fn: (s) => s.bal.tR, unit: '°C', dec: 0, w: 110, alarm: 'BWTS-TEMP' });

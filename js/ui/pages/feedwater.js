@@ -101,7 +101,7 @@ export function feedwater(host, ui) {
   m.el('rect', { x: QX0, y: QY1, width: QX1 - QX0, height: QY0 - QY1, fill: '#0b1118', stroke: '#3a4857' });
   for (let q = 0; q <= QM; q += 2000) { m.el('line', { x1: qx(q), x2: qx(q), y1: QY1, y2: QY0, stroke: '#1d2a36' }); m.text(qx(q), QY0 + 16, String(q), { cls: 'gnum', anchor: 'middle' }); }
   for (let p = 0; p <= PM; p += 2) { m.el('line', { x1: QX0, x2: QX1, y1: qy(p), y2: qy(p), stroke: '#1d2a36' }); m.text(QX0 - 6, qy(p) + 4, String(p), { cls: 'gnum', anchor: 'end' }); }
-  m.text(QX0 + 6, QY1 + 14, 'bar', { cls: 'gnum' }); m.text(QX1 - 6, QY0 - 8, 'kg/h', { cls: 'gnum', anchor: 'end' });
+  m.text(QX0 + 6, QY1 + 14, 'bar', { cls: 'gnum' }); m.text(QX0 + 6, QY0 - 8, 'kg/h', { cls: 'gnum' });
   { const pts = []; for (let q = 0; q <= QM; q += 200) pts.push(`${qx(q).toFixed(1)},${qy(FW.p0 * (1 - (q / 3600 / FW.qMax) ** 2)).toFixed(1)}`); m.el('polyline', { points: pts.join(' '), fill: 'none', stroke: '#35b8ff', 'stroke-width': 2 }); }
   m.text(qx(5200), qy(FW.p0) - 6, 'one pump as new', { cls: 'gnum' });
   const drumL = m.el('line', { x1: QX0, x2: QX1, y1: 0, y2: 0, stroke: '#ff7a59', 'stroke-width': 1.4, 'stroke-dasharray': '8 5' });
@@ -109,7 +109,7 @@ export function feedwater(host, ui) {
   const sysL = m.el('polyline', { points: '', fill: 'none', stroke: '#ffd23f', 'stroke-width': 1.6 });
   const dot = m.el('circle', { cx: 0, cy: 0, r: 6, fill: '#ffb347', stroke: '#0b1118', 'stroke-width': 1.5 });
   m.on((s) => {
-    const p = st(s).p, y = qy(p); drumL.setAttribute('y1', y); drumL.setAttribute('y2', y); drumT.setAttribute('y', y + 14);
+    const p = st(s).p, y = qy(p); drumL.setAttribute('y1', y); drumL.setAttribute('y2', y); drumT.setAttribute('y', y > QY0 - 20 ? y - 6 : y + 14);
     const on = s.m.bfw1.on || s.m.bfw2.on, q = st(s).feed;
     dot.setAttribute('visibility', on ? 'visible' : 'hidden'); dot.setAttribute('cx', qx(q)); dot.setAttribute('cy', qy(st(s).pFw));
     if (!on || q < 20) { sysL.setAttribute('points', ''); return; }

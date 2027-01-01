@@ -5,7 +5,7 @@ import { levelAtCutOut } from '../js/models/domestic.js';
 import { safe as eseSafe } from '../js/models/ese.js';
 import { FLD } from '../js/models/flooding.js';
 import { SL } from '../js/models/steamline.js';
-import { VM, zoneOf } from '../js/models/vibration.js';
+import { machinesOn, zoneOf } from '../js/models/vibration.js';
 import { waterHead } from '../js/models/odme.js';
 import { purged as taPurged, gasFree as taGasFree, sample as taSample } from '../js/models/tankatm.js';
 import { hydroTarget } from '../js/models/boilersurvey.js';
@@ -24,6 +24,7 @@ import { trimOpt } from '../js/models/ship.js';
 import { walkTime } from '../js/models/arrange.js';
 import { gaugesAt, glassAt, placeOf } from '../js/models/senses.js';
 import { AREAS } from '../js/models/round.js';
+import { MS_PLAYS } from './expert-ms.mjs';
 
 // The operations of the pages go through the command interface of the plant, as they do when a person presses the button (js/core/actions.js).
 let SIM = null; const op = (name) => (s, what, arg) => SIM.act(name, what, arg);
@@ -58,6 +59,7 @@ function orbEnter(sim, k, more = {}) {
 }
 
 export const PLAYS = {
+  ...MS_PLAYS,
   deadship({ sim, wait }) {
     STAGES.power(sim);
     sim.valve('airRec1In', 1); sim.valve('airRec2In', 1); sim.valve('airRec1Out', 1);
@@ -710,11 +712,11 @@ export const PLAYS = {
   vibround({ sim, at, wait }) {
     const s = sim.s, meas = (id) => { const why = sim.act('vibration', 'measure', { id, point: 'de' }); sim.log(why ? `Vibration: ${id} ${why}` : `ACTION Vibration measured: ${id}, drive end`, why ? 'event' : 'action'); };
     at(60);
-    for (const id of Object.keys(VM.list)) {   // the round: running machines read, stand-by machines run for the reading
+    for (const id of machinesOn(s)) {   // the round: running machines read, stand-by machines run for the reading
       if (s.m[id].on) { meas(id); sim.run(30); continue; }
       const stby = s.m[id].stby; sim.motor(id, 'start'); wait((x) => x.m[id].on, 60, 1); sim.run(20); meas(id); sim.run(10); sim.motor(id, 'stop'); sim.run(10); if (stby && !s.m[id].stby) sim.motor(id, 'stby'); sim.run(20);
     }
-    const worst = Object.keys(VM.list).map((id) => ({ id, v: s.vm.m[id].v })).sort((p, q) => q.v - p.v)[0]; sim.log(`Vibration round: worst ${worst.id} ${worst.v.toFixed(2)} mm/s zone ${zoneOf(worst.v)}`, 'event');
+    const worst = machinesOn(s).map((id) => ({ id, v: s.vm.m[id].v })).sort((p, q) => q.v - p.v)[0]; sim.log(`Vibration round: worst ${worst.id} ${worst.v.toFixed(2)} mm/s zone ${zoneOf(worst.v)}`, 'event');
     if (worst.id === 'swp1' && zoneOf(worst.v) >= 'C') {
       if (!s.m.swp2.on) { sim.motor('swp2', 'start'); wait((x) => x.m.swp2.on, 60, 1); sim.run(20); }
       sim.motor('swp1', 'stop'); sim.run(5); if (!s.m.swp2.stby) {} sim.set('m.swp1.iso', 1, 'No.1 Main SW Cooling Pump isolated and locked off'); sim.run(5);

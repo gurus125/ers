@@ -3,6 +3,7 @@
 import { TELEGRAPH } from './plant.js';
 import { sewageInService } from '../models/sewage.js';
 import { TA } from '../models/tankatm.js';
+import { shipOf } from './ships.js';
 
 /** Run until cond(s) is true or timeout [s]; returns elapsed simulated seconds (or -1 on timeout). */
 export function until(sim, cond, timeout, chunk = 1) {
@@ -110,3 +111,56 @@ export const STAGES = {
     sim.run(270);                                 // the scrubber has been in service since stand-by
   },
 };
+
+/** The second ship: the same auxiliary plant, its own engines, clutches, gear and propeller. */
+export const STAGES_MS = {
+  ...STAGES,
+  /** Auxiliaries of the engines: pre-lubrication (automatic), preheating, oil purifier, stern tube, fuel circulation. */
+  auxiliaries(sim) {
+    sim.motor('php', 'start'); sim.valve('stmPre', 1);
+    sim.motor('lopur', 'start'); sim.valve('msPur', 1, 'LO purifier on the sump of main engine');
+    sim.motor('stlo', 'start');
+    sim.motor('fsp1', 'start'); sim.motor('fsp2', 'stby'); sim.motor('fcp1', 'start'); sim.motor('fcp2', 'stby');
+    until(sim, (x) => x.air.p1 > 28 && x.air.p2 > 28, 7200, 5);
+    until(sim, (x) => x.fo.serv.t > 86, 30000, 10);
+    sim.set('fo.sel', 0, 'FO change-over valve to HFO');
+    until(sim, (x) => x.ms.a.every((a) => a.tHt > 58 && a.tIn > 45), 30000, 10);
+  },
+  /** Stand-by: second generator, steering gear, pitch hydraulics, both engines ready to be started, clutches open. */
+  standby(sim) {
+    sim.set('el.pms.minGens', 2, 'PMS minimum generators');
+    until(sim, (x) => x.el.gen.filter((g) => g.cb).length >= 2, 120);
+    sim.motor('sgp1', 'start'); sim.motor('sgp2', 'start');
+    sim.motor('cph1', 'start'); sim.motor('cph2', 'stby');
+    for (const id of ['mls1', 'mls2', 'mht1', 'mht2']) sim.motor(id, 'stby');
+    sim.valve('meStartV', 1); sim.valve('meCtlAir', 1);
+    sim.motor('egc1', 'start'); sim.motor('egc2', 'stby');
+    sim.set('env.inPort', 0, null); sim.set('env.deckLoad', 0.6, null);
+    sim.valve('scrSea', 1); sim.valve('scrOvb', 1); sim.motor('scrp1', 'start'); sim.run(30); sim.set('egc.damper', 1, 'Scrubber damper: gas through scrubber');
+    sim.run(20);
+  },
+  /** One engine started, run for a moment without load and clutched in. */
+  engine(sim, k) {
+    const s = sim.s, i = k - 1, no = sim.act('propulsion', 'start', k, `ME${k} START`); if (no) return no;
+    if (until(sim, (x) => x.ms.c.e[i].ph === 'run' && x.ms.c.e[i].t > 15, 90) < 0) return s.ms.c.e[i].fail || 'not started';
+    const ni = sim.act('propulsion', 'in', k, `Clutch ${k} IN`); if (ni) return ni;
+    return until(sim, (x) => x.ms.g.cl[i].lock && !x.ms.c.e[i].seq, 60) < 0 ? s.ms.c.e[i].fail || 'not clutched in' : '';
+  },
+  /** Both engines on the shaft, manoeuvre out and run up to sea speed. */
+  sea(sim, tg = 9) {
+    for (const k of [1, 2]) { const no = STAGES_MS.engine(sim, k); if (no) throw new Error(`main engine ${k}: ${no}`); }
+    sim.motor('scrp2', 'start');                                                                                // more fuel for the same gas than the first ship: both wash water pumps, or the discharge is too acid
+    for (const i of [5, 6, 7, 8]) { sim.bridge(i); sim.telegraph(i); until(sim, (x) => Math.abs(x.ms.cpp.pct - x.ms.c.pOrd) < 2 && Math.abs(x.me.rpm - x.ms.c.nOrd) < 2, 300); sim.run(60); }
+    if (tg > 8) {
+      until(sim, (x) => x.fo.eng.x < 0.25 && Math.abs(x.fo.viscMeas - x.ctl.visc.sp) < 1.5, 12000, 5);          // as on the first ship: FULL until the fuel loop is heavy fuel
+      sim.bridge(9); sim.telegraph(9); until(sim, (x) => x.me.rpm > 119 && x.ms.cpp.pct > 92, 3600, 5);
+    }
+    sim.set('env.deckLoad', 0.2, null);
+    sim.motor('sgp2', 'stop'); sim.motor('sgp2', 'stby');
+    sim.set('el.pms.minGens', 1, 'PMS minimum generators');
+    sim.valve('sewOvbV', 1, 'Sewage plant overboard discharge valve');
+    sim.run(270);
+  },
+};
+/** The stages of the ship of this state. */
+export const stagesOf = (s) => (shipOf(s) === 'ms' ? STAGES_MS : STAGES);

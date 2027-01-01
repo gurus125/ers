@@ -26,7 +26,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms)), ics = (f) => readFil
   ok('ordinary words pass the gate as they are', same.every((t) => harmless(t) === t), same.filter((t) => harmless(t) !== t).join(' | '));
   const open = (t) => /<[A-Za-z/!?]/.test(t) || /"[\s/]*[A-Za-z_:@][\w:.@-]*\s*=\s*["']?\w/.test(t); ok('words that could open a tag or an attribute are changed', bad.every((t) => open(t) && !open(harmless(t))), bad.filter((t) => open(harmless(t))).join(' | '));
   const o = harmless(JSON.parse('{"__proto__":{"x":1},"a<b>":1,"c\\"d":2,"e":["<i>",{"f":"<b>"},3,null,true],"g":"ok"}')); ok('a whole state passes it: names of fields, lists, numbers', JSON.stringify(o) === '{"e":["\u2039i>",{"f":"\u2039b>"},3,null,true],"g":"ok"}' && {}.x === undefined, JSON.stringify(o));
-  const all = ['cold', 'power', 'inport', 'standby', 'sea', 'dock'].filter((n) => { const t = JSON.stringify(JSON.parse(ics(n))); return harmlessState(t) !== t; }); ok('the initial conditions are not changed by it', !all.length, all.join(' '));
+  const all = ['cold', 'power', 'inport', 'standby', 'sea', 'dock', 'mscold', 'msinport', 'msstandby', 'mssea'].filter((n) => { const t = JSON.stringify(JSON.parse(ics(n))); return harmlessState(t) !== t; }); ok('the initial conditions are not changed by it', !all.length, all.join(' '));
 }
 // ---------------------------------------------------------------- a recording as the station makes it
 const sim = new Sim(); sim.restore(ics('inport')); const scn = new ScenarioEngine(sim), rec = new Recorder(sim); rec.reset(); scn.start('steam'); sim.run(60); sim.set('env.tSea', 24, 'Sea water temperature'); sim.run(140); scn.finish();

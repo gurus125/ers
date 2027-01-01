@@ -13,7 +13,7 @@
 // and the foam blanket keeps it out while it lasts; the spill stays hot for a quarter of an hour and
 // re-ignites when the blanket has gone. The cargo emergency shut-down stops the cargo pumps.
 // Sizes and rates are typical of a tanker of this size; the rest is the simulator's own.
-import { clamp, lag, sat01 } from '../core/util.js';
+import { clamp, lag } from '../core/util.js';
 import { MOTORS, newMotor } from '../core/plant.js';
 
 export const FOAM = {

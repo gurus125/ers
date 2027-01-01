@@ -1,5 +1,6 @@
 // Instructor fault library. sev: true = adjustable severity 0..100 %, false = on/off.
 import { MOTORS } from './plant.js';
+import { faultShip, fits } from './ships.js';
 import { ECS } from '../models/ecs.js';
 import { POINT } from '../models/gasdet.js';
 
@@ -539,7 +540,57 @@ add('igg_sw', 'Cargo', 'Inert gas scrubber: sea water strainer choked', true, 'S
 add('igg_seal', 'Cargo', 'Deck water seal: supply line blocked', true, 'Seal level falls while gas flows; open the emergency supply from the fire main');
 add('igg_leak', 'Cargo', 'Cargo tank pressure / vacuum valve passing', true, 'Tank pressure falls without discharge, more inert gas needed');
 add('igg_o2drift', 'Cargo', 'Inert gas oxygen analyser drifting (reads low)', true, 'Tank oxygen rises although the analyser shows less than 5 %: check with span gas and adjust');
+// the second ship: two medium-speed engines, clutches and gear, controllable-pitch propeller (msengine.js, msaux.js, gearbox.js, cpp.js)
+for (const k of [1, 2]) {
+  const a = (id, sys, name, sev, hint) => add(`ms${k}_${id}`, sys, `ME${k}: ${name}`, sev, hint), o = 3 - k;
+  a('inj', 'Main engine', 'cylinder 5, fuel injection valve dripping', true, 'Exhaust temperature of cylinder 5 above the others (deviation alarm), a little more smoke, more fuel for the same power. The other engine stays as it was.');
+  a('pump', 'Main engine', 'cylinder 5, fuel pump worn or seized', true, 'Exhaust temperature of cylinder 5 far below the others, the rack of this engine higher for the same load, uneven running.');
+  a('brg', 'Main engine', 'main bearing 6 running hot', true, 'The temperature of one bearing leaves the others, later oil mist in the crankcase: shut-down. Take the engine off before that: the other one carries the ship.');
+  a('mist', 'Main engine', 'gas blowing past a piston into the crankcase', true, 'The oil mist detector rises with no bearing warmer than the others; shut-down by oil mist. Open the crankcase only when it has cooled down.');
+  a('sav', 'Main engine', 'main starting valve sticking', true, 'The engine turns too slowly on starting air or not at all, start failure after three attempts; starting air pressure is there. The other engine starts normally.');
+  a('gov', 'Main engine', 'governor hunting (worn linkage of the actuator)', true, 'Rack and load of this engine swing with a period of about 5 s, the other engine answers; quiet when the engine is clutched out.');
+  a('fleak', 'Main engine', 'high-pressure fuel pipe leaking into its sheath', true, 'Leakage alarm of this engine; the sheath keeps the fuel away from hot parts. Clutch the engine out, stop it, change the pipe.');
+  a('filt', 'Turbocharger', 'air intake filter of the turbocharger dirty', true, 'Pressure loss of the air filter several times that of the other engine, charge air pressure lower and exhaust temperature higher at the same load and nearly the same turbocharger speed.');
+  a('comp', 'Turbocharger', 'compressor fouled', true, 'Charge air pressure and turbocharger speed compared with the other engine: less pressure at the same speed, hotter exhaust. Wash in service above half load.');
+  a('nozz', 'Turbocharger', 'nozzle ring of the turbine fouled', true, 'Turbocharger faster, charge air pressure and firing pressure higher, exhaust gas pressure before the turbine high; near the surge limit.');
+  a('turb', 'Turbocharger', 'turbine blades fouled or worn', true, 'Turbocharger slower, less charge air, exhaust temperature up on all cylinders of this engine.');
+  a('tcb', 'Turbocharger', 'bearing of the turbocharger damaged', true, 'Turbocharger slower than that of the other engine, its oil pressure low (alarm); charge air pressure falls, exhaust temperature rises.');
+  a('cac', 'Turbocharger', 'charge air cooler fouled on the air side', true, 'More pressure lost across the cooler, charge air warmer in spite of cold LT water, exhaust temperature up.');
+  a('lop', 'Lubrication', 'engine-driven LO pump worn', true, 'Oil pressure of this engine falls, first at low speed; the stand-by pump starts by itself. Its pressure comes back with the electric pump.');
+  a('prelub', 'Lubrication', 'pre-lubricating pump worn', true, 'The stopped engine has no oil pressure: start blocked, "pre-lubrication failure". The electric stand-by pump can do the work for the start.');
+  a('lofilt', 'Lubrication', 'LO filter clogging', true, 'Differential pressure rises within minutes, then the oil pressure at the engine falls. Change over to the clean side, then clean the dirty one.');
+  a('lostat', 'Lubrication', 'LO thermostatic valve sticks in the by-pass position', true, 'Oil temperature climbs with the load although the cooler is clean and the LT water cold; load reduction at 75 °C. Take the pitch back, or this engine off the shaft.');
+  a('loc', 'Lubrication', 'LO cooler fouled', true, 'Oil temperature high at high load with the thermostatic valve wide open; normal at part load.');
+  a('loleak', 'Lubrication', 'oil leaking from the sump', true, 'Sump level falls steadily and faster than the consumption explains. Fill up, find the leak with the engine stopped.');
+  a('lowater', 'Lubrication', 'water leaking into the sump', true, 'Water content of the oil rises in the samples and on the monitor; expansion tank of the HT water slowly down. Purifier on this sump, then find the leak.');
+  a('htp', 'Cooling', 'engine-driven HT pump worn', true, 'HT water pressure of this engine low, outlet temperature up; the electric stand-by pump starts by itself.');
+  a('htstat', 'Cooling', 'HT thermostatic valve sticks in the by-pass position', true, 'HT outlet temperature climbs at load with cold LT water; the cooler gives no heat away. Load reduction at 98 °C.');
+  a('htc', 'Cooling', 'HT water cooler fouled', true, 'HT outlet temperature high at high load, the thermostatic valve is wide open. Less load, or the evaporator in use, helps until it is cleaned.');
+  a('htleak', 'Cooling', 'HT cooling water leaking', true, `Expansion tank of this engine falls while that of ME${o} stays. Top it up through its filling valve; repair with the engine stopped.`);
+}
+add('mc_share', 'Main engine', 'Load sharing between the two engines failed (signal of one rack wrong)', true, 'One engine carries more than the other, alarm after three quarters of a minute; the sum is right. Reduce the order so that the higher one stays below its limit.');
+for (const k of [1, 2]) {
+  add('cl_valve' + k, 'Clutches and gear', `Clutch ${k}: solenoid valve passing, oil pressure low`, true, 'Oil pressure of this clutch low while the pressure before the valves is normal; it slips as soon as the torque is more than the pressure can carry.');
+  add('cl_slip' + k, 'Clutches and gear', `Clutch ${k}: plates worn`, true, 'The clutch slips at high torque with full oil pressure: slip alarm, plates warm, this engine takes less load than the other. It holds again when the load is reduced.');
+}
+add('gb_pump', 'Clutches and gear', 'Reduction gear: attached oil pump worn', true, 'The electric pump starts by itself and keeps running; without it the gear oil pressure falls.');
+add('gb_filt', 'Clutches and gear', 'Reduction gear: oil filter clogging', true, 'Differential pressure rises, the pressure of gear oil and clutch oil falls. Change over to the clean side, clean the other one.');
+add('gb_cool', 'Clutches and gear', 'Reduction gear: oil cooler fouled', true, 'Gear oil and all bearings slowly warmer, alarm at 62 °C after a long time at high power.');
+add('gb_leak', 'Clutches and gear', 'Reduction gear: oil leaking from the casing', true, 'The oil level of the gear falls steadily; the clutches lose their pressure when the pumps draw air. Fill up, tighten the joint.');
+add('gb_brg', 'Clutches and gear', 'Reduction gear: bearing of the large wheel running hot', true, 'One of five bearing temperatures leaves the others and follows the speed; load reduction at 90 °C. Lower speed, full inspection in port.');
+add('gb_thrust', 'Clutches and gear', 'Thrust bearing in the gear casing running hot', true, 'The thrust bearing temperature rises with the thrust, the other bearings stay normal. Less pitch, less thrust.');
+add('cp_wear', 'Hull & propeller', 'Propeller pitch: hydraulic pump No.1 worn', true, 'Low pressure when the pitch is to move, the blades move slowly or not at all ("pitch does not follow the order"). Start the other pump.');
+add('cp_int', 'Hull & propeller', 'Propeller pitch: seals of the servo piston in the hub leaking', true, 'The pitch creeps back and is corrected again and again, the pressure never falls to idling, the oil gets warm.');
+add('cp_fb', 'Hull & propeller', 'Propeller pitch: feedback of the pitch shows too much', true, 'Indicated pitch agrees with the order, but ship speed, engine load and the scale at the oil distribution box say less. At "zero" the ship moves astern.');
+add('cp_valve', 'Hull & propeller', 'Propeller pitch: proportional valve sticking', true, 'The pitch follows late or not at all although the pressure is normal. By hand at the power pack it moves: local control.');
+add('cp_leak', 'Hull & propeller', 'Propeller pitch: pipe to the oil distribution box leaking', true, 'The level of the hydraulic tank falls fast, oil in the shaft tunnel well. Without oil the pitch stays where it is.');
+add('cp_hub', 'Hull & propeller', 'Propeller pitch: blade seals of the hub leaking', true, 'The tank level falls slowly, no oil in the ship: it goes into the sea. To be reported; repair in dock or with the blades changed afloat.');
+add('cp_filt', 'Hull & propeller', 'Propeller pitch: hydraulic filter clogging', true, 'Differential pressure alarm of the filter. Change over to the clean side and clean the other one.');
+add('cp_cool', 'Hull & propeller', 'Propeller pitch: cooler of the hydraulic oil fouled', true, 'The hydraulic oil gets warmer over the hours, most when the pitch moves often.');
 for (const id in MOTORS) add('trip_' + id, 'Motor trips', MOTORS[id].name + ': overload trip', false);
+for (const x of F) { const ship = x.id.startsWith('trip_') ? MOTORS[x.id.slice(5)].ship : faultShip(x.id); if (ship) x.ship = ship; }      // malfunctions of what is fitted on one of the two ships only
 
 export const FAULTS = F;
+/** The malfunctions that exist on the ship of a state. */
+export const faultsOn = (s) => F.filter((x) => fits(x, s));
 export const FAULT_BY_ID = Object.fromEntries(F.map((x) => [x.id, x]));

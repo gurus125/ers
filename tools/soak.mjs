@@ -3,14 +3,14 @@
 // Not part of npm test: a day of the plant takes about ten minutes.   node tools/soak.mjs [ic] [hours] [seed]
 import { readFileSync } from 'node:fs';
 import { Sim } from '../js/core/sim.js';
-import { MOTORS } from '../js/core/plant.js';
-import { FAULTS } from '../js/core/faults.js';
+import { motorIds } from '../js/core/plant.js';
+import { faultsOn } from '../js/core/faults.js';
 const [ic = 'sea', hoursArg = '24', seedArg = '1'] = process.argv.slice(2);
 let seed = Number(seedArg) || 1;
 const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
 const pick = (a) => a[Math.floor(rnd() * a.length)];
 const sim = new Sim(); sim.restore(readFileSync(new URL(`../ics/${ic}.json`, import.meta.url), 'utf8')); sim.s.log = [];
-const s = sim.s, motors = Object.keys(MOTORS), valves = Object.keys(s.v), faults = FAULTS.map((f) => f.id);
+const s = sim.s, motors = motorIds(s), valves = Object.keys(s.v), faults = faultsOn(s).map((f) => f.id);
 const hist = [];
 function bad(o, path = '', depth = 0) {
   if (depth > 12) return '';
@@ -25,6 +25,7 @@ const act = () => {
   if (r < 0.3) { const id = pick(motors), op = pick(['start', 'stop', 'stby', 'start', 'reset']); hist.push(`motor ${id} ${op}`); sim.motor(id, op); }
   else if (r < 0.55) { const id = pick(valves), v = rnd() < 0.5 ? 0 : rnd() < 0.7 ? 1 : +rnd().toFixed(2); hist.push(`valve ${id} ${v}`); sim.valve(id, v); }
   else if (r < 0.8) { const id = pick(faults), sev = rnd() < 0.3 ? 0 : +(0.2 + 0.8 * rnd()).toFixed(2); hist.push(`fault ${id} ${sev}`); sim.fault(id, sev); }
+  else if (r < 0.86 && s.ms) { const op = pick(['start', 'start', 'stop', 'in', 'in', 'out', 'reset', 'loc', 'lup', 'ldn']), k = pick([1, 2]); hist.push(`propulsion ${op} ${k}`); sim.act('propulsion', op, k); }
   else if (r < 0.92) { const i = Math.floor(rnd() * 3), op = pick(['start', 'stop', 'sync', 'close', 'open', 'reset', 'lstart', 'lstop']); hist.push(`gen ${i} ${op}`); sim.gen(i, op); }
   else { hist.push('ack'); sim.ack(); }
 };

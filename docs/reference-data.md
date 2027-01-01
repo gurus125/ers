@@ -605,6 +605,42 @@ motors, the crankcase doors, the switchboard and the generators, the openings an
 coefficient, the capacities of the emergency bilge suction (250 m³/h), the ballast pumps (450 m³/h
 each) and the emergency fire pump (60 m³/h), the metacentric heights, the shoring and isolation times.
 
+### The second ship: twin medium-speed engines (1.92.0)
+
+**The engine against published figures.** *Project guide L32/40CD of Everllence (formerly MAN Energy Solutions)* ([document](https://www.everllence.com/applications/projectguides/4stroke/Genset/PG_G-II_L3240CD%20NR.pdf)): nine cylinders, 4 500 kW at 720 r/min, distillate fuel,
+air 25 °C. The engine of the simulator alone, as on a test bed (`tools/ms-published.mjs`, checked with every release by `tools/ms.mjs` and functional test B-77):
+
+| Load | Fuel, g/kWh | Charge air, bar abs | After the compressor, °C | Air, kg/kWh | Exhaust after the turbine, °C |
+|---|---|---|---|---|---|
+| 100 % | 185.6 (186) | 4.05 (4.16) | 210 (217) | 7.13 (7.44) | 317 (320) |
+| 85 % | 182.7 (183) | 3.44 (3.65) | 184 (190) | 7.13 (7.70) | 317 (304) |
+| 75 % | 184.6 (190) | 3.14 (3.41) | 170 (181) | 7.37 (8.27) | 318 (308) |
+| 50 % | 192.5 (197) | 2.36 (2.27) | 130 (126) | 8.33 (8.50) | 318 (355) |
+| 25 % | 216.5 (210) | 1.64 (–) | 83 (–) | 11.6 (–) | 285 (–) |
+
+In brackets the published value. Differences that remain: at 75 % load 8 % less charge air and 11 % less air for each kilowatt-hour; at half load the exhaust 37 °C colder, because the published engine has a turbocharger matched for another load. Heat flows at full load, kJ/kWh,
+published in brackets: charge air cooler first stage 782 (859), second stage 414 (481), lubricating oil 398 (416), cylinders 325 (455), radiation 23 (101). The published heat flows are made for choosing coolers: added up with the work and the heat of the exhaust they come to about 5 % more than
+the heat of the fuel. Those of the simulator add up to it exactly.
+
+Taken from the same guide, paraphrased: limits and normal values of oil, water, fuel, starting and control air; oil pumps, water pumps and pre-lubrication by size; the speeds of alarm and overspeed trip (110 % and 115 %); the steps of a protective load reduction; the order of starting and stopping;
+guide values of used oil. Not taken: drawings, tables as such, texts.
+
+**The propeller against published figures.** *Wageningen B-series*, four blades, area ratio 0.55, from the published polynomials (Oosterveld and van Oossanen 1975); the coefficients were checked against the worked examples of a public lecture (MIT OpenCourseWare 2.611, [propeller tests](https://ocw.mit.edu/courses/2-611-marine-power-and-propulsion-fall-2006/a0b75e4570cbaebb07e9862996334217_02propeller_test.pdf),
+[K<sub>T</sub>, K<sub>Q</sub> design](https://ocw.mit.edu/courses/2-611-marine-power-and-propulsion-fall-2006/b921c150102f7aaad1edb11b826e119d_03kt_kq_design.pdf)). At eleven points between P/D 0.70 and 0.85 and between J 0.2 and 0.6 thrust and torque of the blades lie within 2.9 %. Far from the design pitch the deviation is greater: the series has
+propellers made for each pitch, a controllable-pitch propeller turns the same blades, which are then twisted wrongly for the new pitch. At zero pitch and full shaft speed the propeller takes about 1.8 MW, a fifth of the power of both engines; no measurement was at hand to compare this value with.
+
+**Alarm points** after the list of the *IACS Unified Requirement M35* (Rev. 6, table 2, trunk-piston engines in unattended machinery spaces; [text](https://www.turkloydu.org/pdf-files/iacs-karar-ve-csr-degisimleri/iacs-es-gereklilikleri/UR_M35.pdf)), paraphrased: what is indicated, alarmed, starts a stand-by pump, reduces the load or stops the engine. Limits are those of the
+project guide where it names one, typical values otherwise.
+
+**Pitch hydraulics and remote control.** *NAVEDTRA 14113, chapter 8* (public training manual of the United States Navy; [control valves](https://navyaviation.tpub.com/14113/Control-Valves-Manifold-Block-Assembly-243.html), [power module](https://navyaviation.tpub.com/14113/Hydraulic-Oil-Power-Module-245.html)): electric pump and stand-by pump, 200 to 600 psi to the hub, relief at
+1 000 psi, filters, manual valve, hand pump, lock in the emergency ahead position, two feedback signals. *46 CFR 62.35-5 and 62.35-50*: one control for each propeller, local control overrides, when the remote control fails speed and direction of thrust stay as they are; alarms for pressure and temperature of the pitch oil. *46 CFR 113.37-5*: indicators of pitch and
+speed on the bridge and in the control station.
+
+**Exhaust emissions.** Limits at 720 r/min from *40 CFR 1043.60* ([table](https://www.law.cornell.edu/cfr/text/40/1043.60)): 9.7 g/kWh in tier II and 2.4 g/kWh in tier III. **Noise of the gear** from *UFC 3-450-01*, appendix C, equation C-16 ([page](https://buildingcriteria2.tpub.com/ufc_3_450_01/ufc_3_450_010139.htm)).
+
+**The simulator's own**: the map of the compressor and the turbine; the inertias; the combinator curve; sizes, pressures and times of clutches, gear and pitch hydraulics beyond those named above; the wear of bearings and clutch plates; the power the plates can take; the times of the sequences and of the load programme; the
+catalyst behind the turbochargers, its warming up and the temperature at which dosing is released; all malfunctions and how fast they develop. The plant has not been compared with measurements of a real ship.
+
 ### Alarms in the debriefing (1.90.0)
 
 Published, paraphrased. The sources are written for process plants on land; none of them is a rule for ships, and the page says so.
@@ -700,7 +736,7 @@ STCW/CONF.2/34).
 
 Not reproduced: the IMO model courses, among them 2.07 (engine-room simulator); the exercises name them as orientation only.
 
-The simulator's own: the ten programmes, their hours and order; the minutes of an exercise in the classroom (its simulated
+The simulator's own: the eleven programmes, their hours and order; the minutes of an exercise in the classroom (its simulated
 time shortened where a trainee only waits), of briefing, planning and debriefing; the short titles of the competences; which
 exercise works on which competence, from the STCW reference of the exercise; the questions for the debriefing; the five steps of the
 observations; the pass mark of 70 %.

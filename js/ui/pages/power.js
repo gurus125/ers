@@ -2,7 +2,7 @@
 // switchboard, shore connection and the consumer / starter list.
 import { Mimic } from '../svg.js';
 import { fmt, clamp } from '../../core/util.js';
-import { MOTORS, FEEDERS } from '../../core/plant.js';
+import { MOTORS, FEEDERS, motorIds } from '../../core/plant.js';
 import { EL, syncLamps } from '../../models/electrical.js';
 
 const PHASE = { stop: 'STOPPED', start: 'STARTING', run: 'RUNNING', cool: 'COOLING DOWN', trip: 'TRIPPED' };
@@ -191,7 +191,7 @@ export function esb(host, ui) {
   m.button(1488, 120, 70, 30, 'STOP', () => sim.edg('stop'));
   m.button(1412, 156, 146, 30, 'AUTO STAND-BY', () => sim.edg('auto'), { active: (s) => s.el.edg.auto, color: 'green' });
   m.val(1412, 215, { label: 'Load', fn: (s) => s.el.edg.p, unit: 'kW', dec: 0, w: 70 }); m.val(1488, 215, { label: 'Fuel tank', fn: (s) => s.el.edg.fuel * 100, unit: '%', dec: 0, w: 70 });
-  m.text(1120, 345, `${EL.edgPr} kW · auto start 5 s after loss of the main bus · engine: page "Emergency generator"`, { cls: 'note' });
+  m.text(1120, 345, `${EL.edgPr} kW · auto start 5 s after loss of the main bus`, { cls: 'note' }); m.text(1120, 358, 'engine: page "Emergency generator"', { cls: 'note' });
   m.val(1120, 380, { label: 'ESB voltage', fn: (s) => s.el.esb.v * EL.Vn, unit: 'V', dec: 0, w: 96 }); m.val(1230, 380, { label: 'ESB load', fn: (s) => s.el.esb.p, unit: 'kW', dec: 0, w: 96 });
   m.text(1340, 372, 'Fed from', { cls: 'note' }); m.dyn(1340, 396, (s) => ({ msb: 'MAIN SWBD', edg: 'EM. GENERATOR', none: '— DEAD —' }[s.el.esb.src] || s.el.esb.src), { cls: 'mid' });
   m.val(1120, 435, { label: '24 V DC battery', fn: (s) => s.el.batt * 100, unit: '%', dec: 0, w: 96, alarm: 'EL-24V' });
@@ -208,7 +208,7 @@ export function esb(host, ui) {
       m.text(xx + cw - 22, yy + 4, D.kW + ' kW', { cls: 'devlabel', anchor: 'end' });
     });
   };
-  const all = Object.keys(MOTORS);
+  const all = motorIds(sim.s);
   const ess = all.filter((id) => MOTORS[id].bus !== 'esb' && !MOTORS[id].ne), ne1 = all.filter((id) => MOTORS[id].ne === 1), ne2 = all.filter((id) => MOTORS[id].ne === 2), em = all.filter((id) => MOTORS[id].bus === 'esb');
   grp(40, 500, 760, 'ESSENTIAL CONSUMERS (MSB)', [...ess, 'light'], 'msb', null, 3);
   grp(820, 500, 380, 'NON-ESSENTIAL GROUP 1', [...ne1, 'galley'], 'msb', (s) => s.el.ne1, 2);
@@ -219,6 +219,6 @@ export function esb(host, ui) {
   const pe = m.el('path', { d: 'M1500 300 L1500 500', class: 'pipe p-el thin' }); m.on((s) => live(pe, s.el.esb.live));
   m.lamp(805, 400, { label: 'NE1 breaker', fn: (s) => s.el.ne1 }); m.lamp(975, 430, { label: 'NE2 breaker', fn: (s) => s.el.ne2 });
   m.button(1220, 740, 150, 30, 'RESET NE TRIPS', () => { sim.set('el.ne1', 1, null); sim.set('el.ne2', 1, null); sim.log('ACTION Non-essential consumer breakers reset', 'action'); });
-  m.text(1220, 750, 'Click a consumer name to open its starter.', { cls: 'note' }); m.text(1220, 772, 'Lamp = running / energised.', { cls: 'note' });
+  m.text(1220, 790, 'Click a consumer name to open its starter.', { cls: 'note' }); m.text(1220, 808, 'Lamp = running / energised.', { cls: 'note' });
   return m;
 }

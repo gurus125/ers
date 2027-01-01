@@ -13,7 +13,7 @@
 //  them. The standard itself (IEC/ISO/IEEE 80005-1) is not reproduced; the usual practice it describes - the pilot
 //  circuit proven before the shore energises the cable, the earthing switch, the equipotential bond, the parallel
 //  running limited to the transfer, the emergency stop - is modelled with the simulator's own figures.
-import { clamp, lag } from '../core/util.js';
+import { lag } from '../core/util.js';
 
 export const HV = {
   cap: 2500, kV: 6.6, f: 60,              // the berth's supply [kW], voltage and frequency (own; EPA 3.4 for the voltages and 60 Hz)

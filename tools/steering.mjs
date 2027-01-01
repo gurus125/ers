@@ -2,7 +2,7 @@
 // speed, relief valves, the two systems and their automatic isolation, oil, malfunctions and repairs.
 import { readFileSync } from 'node:fs';
 import { Sim } from '../js/core/sim.js';
-import { SG, waterTorque, gearK, rudderRate, sweptOil, raceSq } from '../js/models/steering.js';
+import { SG, waterTorque, gearK, rudderRate, sweptOil } from '../js/models/steering.js';
 import { ALARMS } from '../js/core/alarms.js';
 import { JOB_BY_ID } from '../js/models/maint.js';
 import { until as untilT } from '../js/core/procedures.js';

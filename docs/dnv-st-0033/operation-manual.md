@@ -1,6 +1,6 @@
 # Operation Manual
 
-*Engine Room Simulator 1.91.0. Document required by DNV-ST-0033 [1.8.2.6] and [2.2.1.3], for regular
+*Engine Room Simulator 1.92.0. Document required by DNV-ST-0033 [1.8.2.6] and [2.2.1.3], for regular
 use at the simulator centre. The plant procedures for the trainee are on the* Procedures & model
 *page of every station; exercises, malfunctions and alarms are listed in* `../instructor-guide.md`.
 
@@ -23,9 +23,13 @@ use at the simulator centre. The plant procedures for the trainee are on the* Pr
 | 4 | Sound: click the loudspeaker button once on each station; set the volume. Spoken messages: click the button with the speaking head; it needs an English voice installed in the operating system | Machinery sound; horn on the first alarm; the test sentence is spoken |
 | 5 | Check the release number on the *Session & exercises* page | The same on all stations, as in the change-log |
 
-A station that has just been opened shows the initial condition **Cold ship**: everything stopped,
+A station that has just been opened shows the initial condition **Cold ship** of MT TRAINING STAR: everything stopped,
 emergency generator on automatic, no alarms acknowledged. This is the baseline. Each exercise loads
 its own initial condition.
+
+**Two ships.** The page *Session & exercises* lists the initial conditions and the exercises of each ship under its name: MT TRAINING STAR with the two-stroke engine, MT TRAINING MOON with two medium-speed engines and a controllable-pitch propeller. The ship
+changes with the initial condition; there is no other switch. The list of pages, the alarm list, the malfunctions and the check-lists are then those of that ship. Exercises 99 to 106 and all guided procedures whose title begins with "Medium-speed ship" belong to
+MT TRAINING MOON, all others to MT TRAINING STAR. Malfunctions of the other ship are refused with the words "not fitted on this ship". The walk through the engine room with the round, and the examination, exist for MT TRAINING STAR only.
 
 **Shut-down.** Save the results (section 5), close the browsers, stop the server with Ctrl+C. Nothing
 else needs to be saved; every start is from the baseline.
@@ -63,7 +67,7 @@ selected station loads the initial condition and shows the briefing. During the 
 | Play the bridge | Telegraph orders and messages from *Classroom network* or *Instructor station*. The *Navigation bridge* page is the bridge end of one plant: telegraph handle with the reply of the engineers, stand by / full away / finished with engines, request for bridge control, emergency stop and cancel functions, steering stand, calls. In a watch team a trainee station can take the bridge role |
 | Talk with trainees | Communication panel (text). By voice: LIVE at the station in the table, then ☎: take over the bridge, the chief engineer or another station ("I am at …") and call the control room, or answer when it calls. While a person is at a station the simulator does not answer for it. When two trainees speak with each other, the bar shows it and LISTEN lets you hear both; they see THE INSTRUCTOR LISTENS |
 | Introduce a malfunction | *Instructor station*: find it in the library, set the severity, switch it ON or arm it with a delay; or send it to selected stations from *Classroom network*. Under each name stand the signs measured at sea or in port when nothing is done against it; the list can be narrowed to malfunctions with an early alarm, a late one, none at all, or with a slow-down, shut-down or black-out |
-| Give a watch with a surprise | *Classroom network*, card *Watch drill*: level, machinery, condition and number. START gives all selected stations the same drill, EACH ANOTHER NUMBER every station its own. SHOW THE SOLUTION lists the malfunctions with their times, signs and repairs. A trainee alone starts one from *Session & exercises* |
+| Give a watch with a surprise | *Classroom network*, card *Watch drill*: level, machinery, ship with its condition, and number. START gives all selected stations the same drill, EACH ANOTHER NUMBER every station its own. SHOW THE SOLUTION lists the malfunctions with their times, signs and repairs. A trainee alone starts one from *Session & exercises* |
 | Change sea or air temperature, humidity of the air, weather, ice, hotel load, sea area (emission limits) | *Instructor station*, Environment. Humid air above about 30 °C gives condensate in the scavenge air cooler (turbocharger page). Weather above about 0.6 is heavy weather: the propeller load swings and at full speed the engine races – agree a reduced speed as the bridge |
 | Play the cargo control room | *Instructor station*, Cargo control room: ask for a discharge rate (0 – 2800 m³/h). The trainee must have power, inert gas and the cargo power packs ready; the request is also a programme event of the exercise editor (cargo discharge rate) |
 | Have routine electrical tests carried out | The trainee uses the *Insulation & protection* page (insulation tester, relay test set, battery supply test), the alarm channel test on the *Alarm list* page and the test switches on the *Inert gas* page. Every test and every refused unsafe attempt is written to the event log; a hidden defect (relay that does not trip, analyser reading low, earth fault in a standing motor) is set from the malfunction library |
@@ -330,7 +334,7 @@ control.
 |---|---|---|
 | Daily | Start-up table of section 2 | – |
 | After every software update | `npm test`; release number on all stations; entry in `CHANGELOG.md` | Change-log |
-| Annually (to retain a certificate) | `npm run dnv` – the 106 functional tests – and a manual run of tests P-02, P-07, P-09 and I-02 on one station following `test-programme.md`; sound and kiosk mode on every station | Signed copy of `test-report.md` |
+| Annually (to retain a certificate) | `npm run dnv` – the 112 functional tests – and a manual run of tests P-02, P-07, P-09 and I-02 on one station following `test-programme.md`; sound and kiosk mode on every station | Signed copy of `test-report.md` |
 | Before renewal | All of the above; documents brought up to date; change-log since the last certificate | Submission to the certifying body |
 
 A change to the models, alarm limits, malfunctions or exercises is a change to the simulator: it gets

@@ -1,6 +1,10 @@
 // Simulator core: owns the (JSON-serialisable) plant state, runs the fixed-step integration and
 // exposes logged operator commands.
-import { MOTORS, newMotor, TELEGRAPH } from './plant.js';
+import { MOTORS, newMotor, TELEGRAPH, motorIds } from './plant.js';
+import { faultShip, fits, shipOf } from './ships.js';
+import { FAULT_BY_ID } from './faults.js';
+import { stepMs, upgradeMs } from '../models/msplant.js';
+import { stepMsCtl } from '../models/msctl.js';
 import { initAlarms, stepAlarms, ackAlarms, initWatch, stepWatch } from './alarms.js';
 import { initME, stepME } from '../models/mainengine.js';
 import { initMEC, stepMEC, upgradeMEC } from '../models/mecontrol.js';
@@ -105,6 +109,7 @@ const PAIRS = [
   ['lop1', 'lop2', (s) => s.lo.pIn, 1.8], ['fsp1', 'fsp2', (s) => s.fo.pSup, 3.0], ['fcp1', 'fcp2', (s) => s.fo.eng.p, 5.5],
   ['bfw1', 'bfw2', (s) => s.stm.pFw, FW.pLow], ['egc1', 'egc2', (s) => s.stm.ege.flow, EG.flowLow], ['sgp1', 'sgp2', (s) => 9, 0],
 ];
+const PAIRS_MS = [...PAIRS.filter(([a]) => a !== 'jwp1' && a !== 'lop1'), ['cph1', 'cph2', (s) => s.ms.cpp.p, 13]];           // the pumps of its engines: msplant.js
 
 export function coldState() {
   const s = {
@@ -112,7 +117,7 @@ export function coldState() {
     env: { tSea: 22, tAir: 28, rh: 60, tER: 30, pAmb: 1.013, weather: 0, ice: 0, deckLoad: 0.2, inPort: 1, accHeat: 0.5, depth: 40, hs: -1, tw: -1, seaFrom: -1, wind: -1, windFrom: -1, smz: 0 },
     f: {}, v: {}, m: {}, ctl: {}, sb: {}, log: [], scn: null, name: 'Cold ship',
   };
-  for (const id in MOTORS) s.m[id] = newMotor();
+  for (const id of motorIds(s)) s.m[id] = newMotor();
   s.al = initAlarms(); initWatch(s);
   s.me = initME(); s.mec = initMEC(); s.ship = initShip(); s.el = initEL(); s.el.edg.auto = 0; initEmGen(s); initMotorStart(s);
   initSteam(s); initAux(s); initOws(s); initWaste(s); initCooling(s); initLube(s); initFuel(s); initAir(s); initPTO(s); initHull(s); initEmission(s); initInertGas(s); initCargoHyd(s); initFoam(s); initThruster(s); initWaterMist(s); initInsul(s); initHvac(s); initDomestic(s); initProvision(s); initVoyage(s); initMaint(s); initChem(s); initOrb(s);
@@ -125,6 +130,9 @@ export function coldState() {
   return s;
 }
 
+/** A malfunction of machinery that the ship of this state does not have. */
+const foreign = (id, s) => { const m = id.startsWith('trip_') ? MOTORS[id.slice(5)] : null, k = m ? m.ship : faultShip(id); return !!k && k !== shipOf(s); };
+
 export class Sim {
   constructor() {
     this.s = coldState(); fastLayout(this.s.v);
@@ -135,7 +143,7 @@ export class Sim {
 
   // ---------------- time stepping ----------------
   step() {
-    const s = this.s, dt = DT;
+    const s = this.s, dt = DT, ms = s.plant === 'ms';             // ms: the second ship, with another propulsion plant (ships.js, msplant.js)
     // processes that take minutes or hours are worked out every fifth step (0.25 s), each in its own turn
     const turn = Math.round(s.t / dt) % 5, dt5 = 5 * dt;
     if (s.sched && s.sched.length) {                       // malfunctions armed by the instructor for a later time
@@ -144,16 +152,18 @@ export class Sim {
     }
     stepWatch(s, dt);
     stepAlarms(s, dt, this.log);
-    stepEcs(s, dt, this.log);
-    stepLngBunker(s, dt, this.log);
-    stepGasFuel(s, dt, this.log);
-    stepTorsion(s, dt, this.log);
-    stepCrank(s, dt, this.log);
-    stepCrankcase(s, dt, this.log);
+    if (!ms) {
+      stepEcs(s, dt, this.log);
+      stepLngBunker(s, dt, this.log);
+      stepGasFuel(s, dt, this.log);
+      stepTorsion(s, dt, this.log);
+      stepCrank(s, dt, this.log);
+      stepCrankcase(s, dt, this.log);
+    }
     stepEse(s, dt, this.log);
     stepFlooding(s, dt, this.log);
     stepSteamLine(s, dt, this.log);
-    stepMEC(s, dt);
+    if (ms) stepMsCtl(s, dt, this.log); else stepMEC(s, dt);
     stepEL(s, dt, this.log);
     stepShortCircuit(s, dt, this.log);
     stepBess(s, dt, this.log);
@@ -165,20 +175,20 @@ export class Sim {
     stepCow(s, dt, this.log);
     if (turn === 2) { stepTankAtm(s, dt5, this.log); stepCctv(s, dt5, this.log); }
     if (turn === 3) { stepFireDet(s, dt5, this.log); stepComms(s, dt5, this.log); }
-    if (turn === 4) { stepCylCond(s, dt5, this.log); stepRound(s, dt5, this.log); stepExam(s, dt5); }
-    stepEpl(s, dt, this.log);
+    if (turn === 4) { if (!ms) stepCylCond(s, dt5, this.log); stepRound(s, dt5, this.log); stepExam(s, dt5); }
+    if (!ms) stepEpl(s, dt, this.log);
     stepHvsc(s, dt, this.log);
     stepBoilerSurvey(s, dt, this.log);
     stepDgAux(s, dt, this.log);
     stepDgFuel(s, dt, this.log);
-    stepMop(s, dt, this.log);
+    if (!ms) stepMop(s, dt, this.log);
     stepInsul(s, dt, this.log);
     this.standby(dt);
     stepAir(s, dt, this.log);
     stepCooling(s, dt);
-    stepLube(s, dt);
+    if (!ms) stepLube(s, dt);
     stepShaft(s, dt);
-    stepHps(s, dt);
+    if (!ms) stepHps(s, dt);
     stepFuel(s, dt);
     stepSteam(s, dt, this.log);
     stepFiremain(s, dt);
@@ -198,8 +208,7 @@ export class Sim {
     stepCargoHyd(s, dt, this.log);
     stepInertGas(s, dt);
     stepThruster(s, dt, this.log);
-    stepME(s, dt, this.log);
-    stepStartAir(s, dt, this.log);
+    if (ms) stepMs(s, dt, this.log); else { stepME(s, dt, this.log); stepStartAir(s, dt, this.log); }
     stepSeakeeping(s, dt, this.log);
     stepShip(s, dt);
     stepVoyage(s, dt, this.log);
@@ -228,7 +237,7 @@ export class Sim {
 
   standby(dt) {
     const s = this.s;
-    for (const [a, b, pf, lim] of PAIRS) {
+    for (const [a, b, pf, lim] of s.plant === 'ms' ? PAIRS_MS : PAIRS) {
       for (const [sb, duty] of [[a, b], [b, a]]) {
         const S = s.m[sb], D = s.m[duty];
         if (!S.stby || S.cmd || S.trip || S.iso) continue;
@@ -258,7 +267,7 @@ export class Sim {
   // ---------------- operator commands (all logged for debriefing) ----------------
   motor(id, op) {
     const m = this.s.m[id], D = MOTORS[id];
-    if (!m) return;
+    if (!D) return 'no such motor'; if (!m || !fits(D, this.s)) return 'not fitted on this ship';
     if (m.iso && (op === 'start' || op === 'stby')) { this.log(`ACTION ${D.name}: ${op.toUpperCase()} refused - isolated and locked off`, 'action'); return 'isolated and locked off'; }
     if (id === 'bt' && op === 'start' && !m.on) { const r = thrusterBlock(this.s); if (r) { this.log(`ACTION ${D.name}: START refused - ${r}`, 'action'); return r; } }   // start interlocks
     if (id === 'bwts' && op === 'start' && !m.on) { const r = bwtsBlock(this.s); if (r) { this.log(`ACTION ${D.name}: START refused - ${r}`, 'action'); return r; } }
@@ -269,6 +278,7 @@ export class Sim {
     this.log(`ACTION ${D.name}: ${op.toUpperCase()}`, 'action');
   }
   valve(id, val, label) {
+    if (!Object.hasOwn(this.s.v, id)) return 'no such valve on this ship';
     this.s.v[id] = val;
     this.log(`ACTION Valve ${label || id}: ${val >= 1 ? 'OPEN' : val <= 0 ? 'CLOSED' : Math.round(val * 100) + ' %'}`, 'action');
   }
@@ -387,6 +397,8 @@ export class Sim {
   }
   burnerReset() { const why = burnerReset(this.s); this.log(why ? `ACTION Boiler burner lock-out reset refused - ${why}` : 'ACTION Boiler burner lock-out reset', 'action'); return why; }
   fault(id, sev) {
+    if (sev && !Object.hasOwn(FAULT_BY_ID, id)) return 'no such malfunction';
+    if (sev && foreign(id, this.s)) return 'not fitted on this ship';
     if (sev) this.s.f[id] = sev; else delete this.s.f[id];
     const st = this.s.scn; if (sev && st && !st.ended) { if (!st.inj) st.inj = {}; if (st.inj[id] === undefined) st.inj[id] = this.s.t - st.t0; }      // for the diagnosis of a running exercise
     this.log(`INSTR  Fault ${id} ${sev ? 'ON ' + Math.round(sev * 100) + ' %' : 'OFF'}`, 'instr');
@@ -394,6 +406,8 @@ export class Sim {
 
   /** Arm a malfunction to become active after `delay` seconds of simulated time. */
   schedule(id, sev, delay) {
+    if (!Object.hasOwn(FAULT_BY_ID, id)) return 'no such malfunction';
+    if (foreign(id, this.s)) return 'not fitted on this ship';
     const s = this.s; s.sched = (s.sched || []).filter((e) => e.id !== id);
     s.sched.push({ id, sev, t: s.t + delay });
     this.log(`INSTR  Fault ${id} armed, active in ${Math.round(delay / 60)} min (${Math.round(sev * 100)} %)`, 'instr');
@@ -406,7 +420,7 @@ export class Sim {
     const s = typeof json === 'string' ? JSON.parse(json) : JSON.parse(JSON.stringify(json));
     if (s.ver !== VERSION) throw new Error('Snapshot is from a different simulator version');
     // states saved before equipment was added: fill in the new parts in their stopped condition
-    for (const id in MOTORS) if (!s.m[id]) s.m[id] = newMotor();
+    for (const id of s.plant === 'ms' ? Object.keys(MOTORS) : motorIds(s)) if (!s.m[id]) s.m[id] = newMotor();
     if (!s.wst) { initWaste(s); if (s.el.bus.live) { s.m.sewb.cmd = 1; if (s.m.sewd) s.m.sewd.cmd = 1; s.wst.sewAuto = 1; sewageInService(s); } }   // plant in service
     if (!s.el.sg) initPTO(s);
     if (!s.bal) initHull(s);
@@ -468,6 +482,7 @@ export class Sim {
     if (s.lo.frf === undefined) upgradeLube(s.lo, s.v);             // states saved before the cylinder oil feed rate control
     if (s.env.rh === undefined) s.env.rh = 60;                      // states saved before air humidity was modelled
     if (s.v.blrBlow === undefined) { s.v.blrBlow = 0; s.v.hwDrain = 0; }
+    upgradeMs(s);
     upgradeRound(s); upgradeExam(s);                                // at the end: the first round of a state reads every gauge of the plant
     this.s = s; fastLayout(s.v); this.acc = 0;
   }

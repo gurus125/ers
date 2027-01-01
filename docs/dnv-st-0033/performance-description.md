@@ -1,6 +1,6 @@
 # Performance Description and STCW Cross-Reference
 
-*Engine Room Simulator 1.91.0 (2027-01-01) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.92.0 (2027-01-01) · product tankers MT TRAINING STAR (two-stroke diesel) and MT TRAINING MOON (medium-speed diesel)*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.3]. It states what the simulator can be used for, within which limits,
@@ -12,18 +12,19 @@ and which STCW competences its exercises address.
 |---|---|
 | Function area | Machinery operation (DNV-ST-0033 Section 4) |
 | Simulator class aimed at | **Class C (ENG)** – limited task, interactive, instructor-led (synchronous), in the classroom or remote; and **Class D (ENG)** – detached, student-led (asynchronous) with automated instructor functions |
-| Simulated plant | Low-speed two-stroke diesel engine with fixed-pitch propeller (Table 4-3 item 1.1.1, principle "diesel combustion" of item 1.1.5) |
+| Simulated plants | Two ships with the same hull and auxiliary machinery: MT TRAINING STAR with a low-speed two-stroke diesel engine and a fixed-pitch propeller (Table 4-3 item 1.1.1, principle "diesel combustion" of item 1.1.5); MT TRAINING MOON with two medium-speed four-stroke engines, clutches, reduction gear and a controllable-pitch propeller (item 1.1.2) |
 | Training objectives | Procedures, system understanding, watch-keeping routines, response to alarms and malfunctions, at operational and management level |
 | Not intended for | Maker-specific type training, manual skills of maintenance and repair, qualification for work on high voltage or on ships using fuels with a low flashpoint, liquid cargo handling, team training in a physical control room (class A and B) |
 
 ## 2. Capabilities
 
-- Complete plant operation from dead ship to full sea speed and back, with 90 motor starters, 685 alarm points and 112 operating pages.
+- Complete plant operation from dead ship to full sea speed and back on two ships: motor starters 90 on MT TRAINING STAR, 92 on MT TRAINING MOON; alarm points 685 on MT TRAINING STAR, 643 on MT TRAINING MOON; operating pages 112 on MT TRAINING STAR, 96 on MT TRAINING MOON.
 - Deterministic, first-principles models (mass, energy and momentum balances; see the software description) computed with a fixed time step of 0.05 s; time factor 1× to 60×, freeze.
-- 700 malfunctions, with severity where physically meaningful, activated at once, at a set time or from the exercise programme.
-- 98 exercises with briefing, objectives, automatic scoring and debriefing report; 6 initial conditions; snapshots.
+- 778 malfunctions (700 on MT TRAINING STAR, 587 on MT TRAINING MOON), with severity where physically meaningful, activated at once, at a set time or from the exercise programme.
+- 106 exercises with briefing, objectives, automatic scoring and debriefing report, 8 of them on the second ship; 88 guided procedures; 10 initial conditions; snapshots.
+- Second ship: start, clutching in and load sharing of two engines on one gear, one engine or two at sea, combinator and constant speed with the shaft generator, pitch control by hand and with the blades locked, work on one engine while the other drives.
 - Recording of every exercise with replay at ¼× to 30×, restart from any replay position, recordings saved to a file.
-- Exercise editor: instructors define further exercises (events, objectives, scoring) from a library of 182 plant conditions; they are scored, recorded and reported like the built-in ones.
+- Exercise editor: instructors define further exercises (events, objectives, scoring) from a library of 201 plant conditions; they are scored, recorded and reported like the built-in ones.
 - Classroom network: monitoring and control of all stations by the instructor, text communication, telephone calls with voice, collection of results.
 - Walk through the engine room in three dimensions with 133 machines and stations on 6 decks, 231 local instruments, local operation and the watch-keeper’s round with a sheet for readings and findings.
 - Watch team: several stations operate one plant together with roles (control room, engine room, switchboard, bridge, observer); the instructor can join the plant of any station live. Several monitors per station: further windows show and operate the same plant.
@@ -152,18 +153,26 @@ and which STCW competences its exercises address.
 | 96. Black smoke from the funnel in waters with a 20 % rule: the camera, the source, the smoke gone within three minutes, the damper linkage, an opacity meter that does not tell the truth, the record | Operational | 60 min | ● | ○ |  |  |  |
 | 97. Internal communication, the calls of a watch before arrival: a notice repeated back, all lines tried, a weak sound-powered line, the generators changed over, a slow-down told at once, the engine stopped with permission | Operational | 70 min | ● |  | ○ |  |  |
 | 98. The round: the alarm list is empty and five things are wrong; found with eyes, ears, hand and nose, entered in the round sheet, reported and put right | Operational | 90 min | ● | ○ |  |  |  |
+| 99. Medium-speed ship, departure: two engines made ready, started and clutched in, out of port on the combinator | Operational | 62 min | ● | ○ |  |  |  |
+| 100. Medium-speed ship, slow steaming: one engine or two? An engine taken off the shaft, kept ready, and back in service when the plan changes | Operational / Management | 95 min | ● |  |  | ○ |  |
+| 101. Medium-speed ship, at sea: a main bearing getting hot, the engine taken off before the safety system does it, the crankcase opened when it has cooled down | Operational / Management | 100 min | ● | ○ |  |  |  |
+| 102. Medium-speed ship, arrival: the propeller pitch does not follow – a worn pump, then a sticking valve, and the blades moved by hand at the power pack | Operational | 62 min | ● | ○ |  |  |  |
+| 103. Medium-speed ship, at sea: the gear oil filter clogs, and a clutch that slips | Operational / Management | 75 min | ● | ○ |  |  |  |
+| 104. Medium-speed ship, at sea: two engines, one load, and both have something – compared with each other and with the shop trial, washed, and an injector changed under way | Management | 110 min | ● |  |  |  |  |
+| 105. Medium-speed ship, constant speed: the shaft generator alone on the switchboard, load sharing lost, and back to the combinator before the traffic | Operational | 75 min | ○ |  | ● |  |  |
+| 106. Medium-speed ship, open sea: the pitch hydraulics lost – the shaft stopped, the blades pumped to the ahead position by hand and locked, under way again | Operational / Management | 70 min | ● | ○ |  |  |  |
 
 ● main competence of the exercise · ○ also exercised
 
 ### Exercises per competence
 
-**Table A-III/1.4 Operate main and auxiliary machinery and associated control systems.** 85 exercises: 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 48, 49, 50, 51, 53, 54, 55, 56, 57, 59, 60, 61, 62, 63, 64, 65, 66, 67, 69, 70, 72, 73, 74, 75, 76, 77, 78, 80, 81, 82, 83, 84, 85, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98.
+**Table A-III/1.4 Operate main and auxiliary machinery and associated control systems.** 93 exercises: 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 48, 49, 50, 51, 53, 54, 55, 56, 57, 59, 60, 61, 62, 63, 64, 65, 66, 67, 69, 70, 72, 73, 74, 75, 76, 77, 78, 80, 81, 82, 83, 84, 85, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106.
 
-**Table A-III/1.5 Operate fuel, lubrication, ballast and other pumping systems and associated control systems.** 62 exercises: 2, 3, 5, 6, 10, 13, 14, 15, 17, 18, 21, 22, 24, 25, 26, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 50, 51, 52, 53, 54, 58, 59, 60, 62, 64, 68, 71, 74, 75, 76, 78, 79, 80, 81, 83, 84, 85, 86, 87, 88, 89, 96, 98.
+**Table A-III/1.5 Operate fuel, lubrication, ballast and other pumping systems and associated control systems.** 67 exercises: 2, 3, 5, 6, 10, 13, 14, 15, 17, 18, 21, 22, 24, 25, 26, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 50, 51, 52, 53, 54, 58, 59, 60, 62, 64, 68, 71, 74, 75, 76, 78, 79, 80, 81, 83, 84, 85, 86, 87, 88, 89, 96, 98, 99, 101, 102, 103, 106.
 
-**Table A-III/1.6 Operate electrical, electronic and control systems.** 22 exercises: 1, 7, 8, 11, 16, 18, 19, 27, 48, 49, 55, 56, 57, 59, 61, 63, 64, 67, 90, 92, 93, 97.
+**Table A-III/1.6 Operate electrical, electronic and control systems.** 23 exercises: 1, 7, 8, 11, 16, 18, 19, 27, 48, 49, 55, 56, 57, 59, 61, 63, 64, 67, 90, 92, 93, 97, 105.
 
-**Table A-III/2.4 Manage fuel, lubrication and ballast operations.** 20 exercises: 5, 14, 15, 21, 26, 58, 63, 64, 66, 68, 69, 70, 71, 72, 73, 82, 83, 84, 86, 87.
+**Table A-III/2.4 Manage fuel, lubrication and ballast operations.** 21 exercises: 5, 14, 15, 21, 26, 58, 63, 64, 66, 68, 69, 70, 71, 72, 73, 82, 83, 84, 86, 87, 100.
 
 **Table A-III/4.2 For keeping a boiler watch: maintain the correct water levels and steam pressures.** 9 exercises: 2, 12, 23, 52, 62, 77, 79, 94, 95.
 
@@ -288,10 +297,18 @@ and are not part of the class C / D claim.
 | 96. Black smoke from the funnel in waters with a 20 % rule: the camera, the source, the smoke gone within three minutes, the damper linkage, an opacity meter that does not tell the truth, the record | In port - plant warm | 8 | 105 | 2 |
 | 97. Internal communication, the calls of a watch before arrival: a notice repeated back, all lines tried, a weak sound-powered line, the generators changed over, a slow-down told at once, the engine stopped with permission | Full away at sea | 13 | 145 | 2 |
 | 98. The round: the alarm list is empty and five things are wrong; found with eyes, ears, hand and nose, entered in the round sheet, reported and put right | Full away at sea | 16 | 165 | 5 |
+| 99. Medium-speed ship, departure: two engines made ready, started and clutched in, out of port on the combinator | MT TRAINING MOON: in port, plant warm | 10 | 105 | – |
+| 100. Medium-speed ship, slow steaming: one engine or two? An engine taken off the shaft, kept ready, and back in service when the plan changes | MT TRAINING MOON: full away at sea | 8 | 100 | – |
+| 101. Medium-speed ship, at sea: a main bearing getting hot, the engine taken off before the safety system does it, the crankcase opened when it has cooled down | MT TRAINING MOON: full away at sea | 7 | 105 | 1 |
+| 102. Medium-speed ship, arrival: the propeller pitch does not follow – a worn pump, then a sticking valve, and the blades moved by hand at the power pack | MT TRAINING MOON: full away at sea | 8 | 110 | 2 |
+| 103. Medium-speed ship, at sea: the gear oil filter clogs, and a clutch that slips | MT TRAINING MOON: full away at sea | 8 | 110 | 2 |
+| 104. Medium-speed ship, at sea: two engines, one load, and both have something – compared with each other and with the shop trial, washed, and an injector changed under way | MT TRAINING MOON: full away at sea | 7 | 115 | 3 |
+| 105. Medium-speed ship, constant speed: the shaft generator alone on the switchboard, load sharing lost, and back to the combinator before the traffic | MT TRAINING MOON: full away at sea | 7 | 105 | 1 |
+| 106. Medium-speed ship, open sea: the pitch hydraulics lost – the shaft stopped, the blades pumped to the ahead position by hand and locked, under way again | MT TRAINING MOON: full away at sea | 6 | 100 | 1 |
 
 The pass mark is 70 %. Briefings, objectives and guidance of every exercise are printed in the instructor guide.
 
-10 ready-made training programmes put the exercises in order (../training-programmes.md, provided in addition):
+11 ready-made training programmes put the exercises in order (../training-programmes.md, provided in addition):
 
 | Programme | Level | Tables of the STCW Code | Days | Hours |
 |---|---|---|---|---|
@@ -304,4 +321,5 @@ The pass mark is 70 %. Briefings, objectives and guidance of every exercise are 
 | Protection of the marine environment from the engine room | Operational / Management | A-III/1, A-III/2 | 5 | 25.8 |
 | Engine-room emergencies as a team | Operational / Management | A-III/1, A-III/2 | 4 | 23.2 |
 | Gas-fuelled main engine and LNG bunkering | Operational / Management | A-III/1, A-III/2 | 2 | 8.3 |
+| Medium-speed ship · two engines, clutches and a controllable-pitch propeller | Operational / Management | A-III/1, A-III/2 | 4 | 23.3 |
 | Refresher · one day | Operational / Management | A-III/1, A-III/2 | 1 | 6.7 |

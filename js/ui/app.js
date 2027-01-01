@@ -1,9 +1,10 @@
 // Application shell: navigation, top bar, alarm banner, popups, trend recorder and the real-time loop.
 import { Sim } from '../core/sim.js';
-import { MOTORS, TELEGRAPH, VESSEL } from '../core/plant.js';
-import { ALARMS } from '../core/alarms.js';
+import { MOTORS, TELEGRAPH } from '../core/plant.js';
+import { alarmsOf } from '../core/alarms.js';
+import { SHIPS, fits, icShip, shipOf } from '../core/ships.js';
 import { hms, fmt, clamp } from '../core/util.js';
-import { PAGES } from './pages.js';
+import { PAGES, pageOf } from './pages.js';
 import { ScenarioEngine } from '../core/scenarios.js';
 import { net } from './net.js';
 import { JOB_BY_ID } from '../models/maint.js';
@@ -140,11 +141,16 @@ export const ui = {
   closeDlg,
   go(id) { show(id); },
   async loadIC(file, name) {
-    const r = await fetch(`ics/${file}.json`); if (!r.ok) { ui.toast('Cannot load initial condition ' + file, 'bad'); return; }
+    const r = await fetch(`ics/${file}.json`); if (!r.ok) { ui.toast('Cannot load initial condition ' + file, 'bad'); return false; }
     const json = await r.text(), was = sim.s.exam, tWas = sim.s.t; endAssess();
     sim.restore(json); sim.s.log = []; const exam = carryExam(sim.s, was, tWas); TREND.reset(); scn.stop(); rec.reset(); replayBar();
     sim.log(`INSTR  Initial condition loaded: ${sim.s.name}`, 'instr'); ui.toast('Loaded: ' + sim.s.name); if (exam) sim.log(ANEW, 'event');
-    rebuild();
+    rebuild(); return true;
+  },
+  /** The plant state a procedure starts from, with its situation. A further window and a station of a watch team ask the station that runs the plant for it (link.js). */
+  async guideLoad(id) {
+    const g = Object.prototype.hasOwnProperty.call(GUIDE_BY_ID, id) ? GUIDE_BY_ID[id] : null; if (!g || !(await ui.loadIC(g.ic))) return false;
+    if (g.prepare) { g.prepare(sim); rec.reset(); sim.log(`GUIDE  Situation set: ${g.situation}`, 'event'); } return true;
   },
   /** A saved plant state. An exercise that goes on in it is marked: it was continued, not carried out in one piece. */
   restore(json) { const was = sim.s.exam, tWas = sim.s.t, state = harmlessState(json); endAssess(); sim.restore(state); if (carryExam(sim.s, was, tWas)) sim.log(ANEW, 'event'); if (sim.s.scn && !sim.s.scn.ended) sim.s.scn.again = 1; TREND.reset(); rec.reset(); replayBar(); rebuild(); },
@@ -169,10 +175,12 @@ export const ui = {
 // ---------------- navigation ----------------
 let cur = null, curPage = null;
 const nav = $('#nav'), host = $('#page');
-// Pages that make no sense in a window that shows the plant of another one.
-const absent = (p) => (link.role === 'screen' && p.id === 'class');
+// Pages that make no sense in a window that shows the plant of another one, and those of machinery the ship of this plant does not have.
+const absent = (p) => (link.role === 'screen' && p.id === 'class') || !fits(p, sim.s);
+let navShip = '';
 function buildNav() {
-  let g = '';
+  let g = ''; navShip = shipOf(sim.s); $('#vesselName').textContent = SHIPS[navShip].name.replace('MT ', ''); $('#vesselName').title = SHIPS[navShip].me;
+  $('#chip1').firstChild.textContent = navShip === 'ms' ? 'Shaft · pitch' : 'ME rpm';
   nav.innerHTML = '';
   for (const p of PAGES) {
     if (absent(p)) continue;
@@ -182,7 +190,7 @@ function buildNav() {
   }
 }
 function show(id) {
-  const p = PAGES.find((x) => x.id === id && !absent(x)) || PAGES.find((x) => x.id === 'overview');
+  const p = PAGES.find((x) => x.id === id && !absent(x)) || pageOf('overview', sim.s);
   if (curPage && curPage.leave) curPage.leave(); cur = p; host.innerHTML = ''; host.scrollTop = 0;
   const own = link.role === 'member' && !link.inst && (p.id === 'session' || p.id === 'editor');
   curLocked = pageLocked(p); curShut = pageShut(p);
@@ -226,7 +234,7 @@ function teamPage(h) {
   h.appendChild(d); d.querySelector('#tl').onclick = () => link.leave();
   return { update() {} };
 }
-function rebuild(page) { link.epoch++; show(page || (cur ? cur.id : PAGES[0].id)); }
+function rebuild(page) { link.epoch++; if (navShip !== shipOf(sim.s)) buildNav(); show(page || (cur ? cur.id : PAGES[0].id)); }
 
 // ---------------- guided procedure ----------------
 // One procedure can be followed at a time: its steps latch as the plant shows them done.
@@ -235,19 +243,19 @@ const gbar = $('#guidebar');
 ui.guide = guide;
 ui.assessing = inAssess;
 ui.people = () => net.who.w.map((w) => w.name).join(', ');
-ui.pageName = (id) => (PAGES.find((p) => p.id === id) || { name: id }).name;
+ui.pageName = (id) => (pageOf(id, sim.s) || PAGES.find((p) => p.id === id) || { name: id }).name;
 ui.guideStart = (id) => {
   const g = GUIDE_BY_ID[id]; if (!g) return;
   if (inAssess() || examCard.closed(sim.s)) { ui.toast('Guided procedures are closed during an assessment or an examination', 'bad'); return; }
+  if (icShip(g.ic) !== shipOf(sim.s)) { ui.toast(`This procedure belongs to ${SHIPS[icShip(g.ic)].name}: load the initial condition it starts from, with the button of the procedure`, 'bad'); return; }
   guide.follow = id; guide.latch = []; guide.t = guide.t0 = sim.s.t; guide.told = false; guide.prog = guideProgress(g, sim.s, guide.latch);
   sim.log(`GUIDE  Guided procedure followed: ${g.title}`, 'event'); updateGuide(sim.s);
 };
 /** Load the plant state a procedure starts from, set its situation and follow it. */
 ui.guidePrepare = async (id) => {
-  const g = GUIDE_BY_ID[id]; if (!g) return;
+  if (!GUIDE_BY_ID[id]) return;
   if (inAssess() || examCard.closed(sim.s)) { ui.toast('Guided procedures are closed during an assessment or an examination', 'bad'); return; }
-  await ui.loadIC(g.ic); if (g.prepare) { g.prepare(sim); rec.reset(); sim.log(`GUIDE  Situation set: ${g.situation}`, 'event'); }
-  ui.guideStart(id); show('guide');
+  if (await ui.guideLoad(id)) { ui.guideStart(id); show('guide'); }
 };
 ui.guideStop = () => { guide.follow = ''; guide.prog = null; updateGuide(sim.s); };
 gbar.addEventListener('click', (e) => {
@@ -257,7 +265,7 @@ gbar.addEventListener('click', (e) => {
 });
 function updateGuide(s) {
   if (rec.replaying || (link.panel && link.rx.replay)) { gbar.hidden = true; document.body.classList.remove('guiding'); return; }       // what is shown now is not what the procedure is carried out on
-  const g = GUIDE_BY_ID[guide.follow];
+  let g = GUIDE_BY_ID[guide.follow]; if (g && icShip(g.ic) !== shipOf(s)) { guide.follow = ''; guide.prog = null; g = null; }      // the other ship has been loaded: this procedure is not carried out on it
   document.body.classList.toggle('guiding', !!g);
   if (!g) { if (!gbar.hidden) gbar.hidden = true; return; }
   if (s.t < guide.t - 1) { guide.latch = []; guide.t0 = s.t; guide.told = false; }       // another plant state has been loaded: the procedure starts again
@@ -277,7 +285,6 @@ function updateGuide(s) {
 // ---------------- top bar ----------------
 const SPEEDS = [1, 2, 5, 10, 30, 60];
 function buildTop() {
-  $('#vesselName').textContent = VESSEL.name;
   const sp = $('#speed');
   sp.innerHTML = `<button class="freeze" id="bFreeze" title="Freeze / run (Space)">❚❚</button>` + SPEEDS.map((x) => `<button data-x="${x}">${x}×</button>`).join('');
   sp.querySelectorAll('[data-x]').forEach((b) => b.addEventListener('click', () => { sim.speed = +b.dataset.x; sim.frozen = false; }));
@@ -307,7 +314,7 @@ const chip = (i, txt, cls = '') => { const c = $('#chip' + i); c.lastChild.textC
 function updateTop(s) {
   $('#clock').textContent = hms(s.clock); $('#elapsed').textContent = 'T+ ' + hms(s.t);
   const replaying = rec.replaying || (link.panel && link.rx.replay);
-  $('#icName').textContent = (replaying ? 'REPLAY · ' : '') + ((scn.active ? scn.active.title : s.name) || '');
+  $('#icName').textContent = (replaying ? 'REPLAY · ' : '') + ((scn.active ? scn.active.title : s.name) || '').replace(/^MT TRAINING \w+: /, '');
   // one plant on several screens / stations
   const n = link.listeners(), tag = $('#linkTag'), lost = link.panel && (!link.synced || link.silent() > 4);
   const txt = link.role === 'screen' ? `SCREEN${link.hostName ? ' · ' + link.hostName : ''}` : link.role === 'member' ? `TEAM ${link.hostName} · ${link.myRole}` : '';
@@ -323,14 +330,14 @@ function updateTop(s) {
   $('#bFreeze').classList.toggle('on', sim.frozen);
   $('#speed').querySelectorAll('[data-x]').forEach((b) => b.classList.toggle('on', !sim.frozen && +b.dataset.x === sim.speed));
   chip(0, TELEGRAPH[s.mec.bridgeOrder].short, s.mec.tgMismatch ? 'warn' : '');
-  chip(1, fmt(s.me.rpm, 0), s.mec.sd ? 'bad' : s.mec.sld ? 'warn' : '');
+  chip(1, s.ms ? `${fmt(s.me.rpm, 0)} · ${fmt(s.ms.cpp.pct, 0)} %` : fmt(s.me.rpm, 0), s.mec.sd ? 'bad' : s.mec.sld ? 'warn' : '');
   chip(2, fmt(s.me.load, 0) + ' %'); chip(3, fmt(s.ship.kn, 1) + ' kn');
   chip(4, s.el.bus.live ? `${fmt(s.el.bus.f, 1)} Hz` : 'DEAD', s.el.bus.live ? '' : 'bad');
   chip(5, `${s.el.gen.filter((g) => g.cb).length} on · ${fmt(s.el.bus.p, 0)} kW`);
   // alarm banner: newest unacknowledged, else newest active
-  const al = s.al; let best = null, bt = -1, unack = false;
-  for (const a of ALARMS) { const st = al.st[a.tag]; if (!st) continue; if (!st.k && st.t >= bt) { best = a; bt = st.t; unack = true; } }
-  if (!best) for (const a of ALARMS) { const st = al.st[a.tag]; if (st && st.a && st.t >= bt) { best = a; bt = st.t; } }
+  const al = s.al, LIST = alarmsOf(s); let best = null, bt = -1, unack = false;
+  for (const a of LIST) { const st = al.st[a.tag]; if (!st) continue; if (!st.k && st.t >= bt) { best = a; bt = st.t; unack = true; } }
+  if (!best) for (const a of LIST) { const st = al.st[a.tag]; if (st && st.a && st.t >= bt) { best = a; bt = st.t; } }
   const bar = $('#alarmbar');
   $('#alarmCount').textContent = al.n; $('#alarmText').textContent = best ? `${best.tag}  ${best.text}` : 'No active alarms';
   bar.classList.toggle('active', al.n > 0); bar.classList.toggle('unack', unack);
@@ -340,9 +347,9 @@ function updateTop(s) {
   else if (!dmB.hidden) dmB.hidden = true;
   // per-page alarm badges
   const cnt = {}, un = {};
-  for (const a of ALARMS) { const st = al.st[a.tag]; if (st && (st.a || !st.k)) { cnt[a.grp] = (cnt[a.grp] || 0) + 1; if (!st.k) un[a.grp] = 1; } }
+  for (const a of LIST) { const st = al.st[a.tag]; if (st && (st.a || !st.k)) { cnt[a.grp] = (cnt[a.grp] || 0) + 1; if (!st.k) un[a.grp] = 1; } }
   nav.querySelectorAll('a').forEach((a) => {
-    const p = PAGES.find((x) => x.id === a.dataset.id), b = a.lastChild;
+    const p = pageOf(a.dataset.id, s), b = a.lastChild; if (!p) return;
     const n = (p.alarms || []).reduce((x, g) => x + (cnt[g] || 0), 0);
     b.hidden = !n; if (n) { b.textContent = n; b.className = (p.alarms || []).some((g) => un[g]) ? '' : 'ack'; }
   });

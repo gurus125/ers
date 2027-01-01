@@ -6,7 +6,7 @@ import { Sim } from '../js/core/sim.js';
 import { FAULT_BY_ID } from '../js/core/faults.js';
 import { ALARM_BY_TAG } from '../js/core/alarms.js';
 import { JOB_BY_ID } from '../js/models/maint.js';
-import { CHEM, LIMITS, SAMPLES, o2Feed, coolPh, loVisc40, blrCond, scavStroke } from '../js/models/chem.js';
+import { CHEM, LIMITS, SAMPLES, samplesOf, o2Feed, coolPh, loVisc40, blrCond, scavStroke } from '../js/models/chem.js';
 import { ScenarioEngine, SCENARIOS } from '../js/core/scenarios.js';
 import { CONDITIONS } from '../js/core/custom.js';
 
@@ -179,7 +179,7 @@ const test = (sim, id) => { sim.set('chem.req', 'test:' + id, 'Sample'); sim.run
   sim.set('chem.req', 'test:hw', 'Sample'); sim.run(10);
   T('a test takes three minutes; one sample at a time', early === 0 && busy === 'blr' && s.chem.res.length === 1 && s.chem.res[0].id === 'blr' && !s.chem.test.id);
   let ok = true, grid = true;
-  for (const id of Object.keys(SAMPLES)) {
+  for (const id of samplesOf(s)) {
     const r = test(sim, id);
     const tr = id === 'blr' ? { ...s.chem.blr, cond: blrCond(s.chem.blr) } : id === 'hw' ? { cl: s.chem.hw.cl, o2: s.chem.hw.o2, oil: s.stm.oilCont, t: s.stm.hw.t } : id === 'ht' || id === 'lt' ? { ...s.chem[id], ph: coolPh(s.chem[id]) } : id === 'lo' ? { water: s.lo.water, insol: s.lo.insol, visc: loVisc40(s) } : id === 'pur' ? { water: 0, cat: s.fo.pur[0].cat } : id === 'drain' ? { bn: s.lo.drBn, fe: s.lo.drFe } : { water: s.fo[id].water * 100, cat: s.fo[id].cat, rho: s.fo[id].rho };
     for (const [k, , , , res] of SAMPLES[id][1]) {

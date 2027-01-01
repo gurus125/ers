@@ -20,7 +20,7 @@
 //  deep; where not possible as far as possible and in all cases at least 50 miles in 200 m) is paraphrased, not
 //  reproduced. The simulator's own: the hull's weight and buoyancy distributions, the permissible values, the free
 //  surface of its tanks, the draught limits and the weather limit.
-import { clamp, lag, sat01 } from '../core/util.js';
+import { clamp } from '../core/util.js';
 import { BAL } from './ballast.js';
 import { CH } from './cargohyd.js';
 

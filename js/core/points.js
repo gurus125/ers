@@ -13,7 +13,7 @@ import { TA } from '../models/tankatm.js';
 /** tag -> { u: unit, d: decimals, f: shown value from the value of the channel, lo: 1 when the shown value is too low, off: the channel's value while nothing is measured,
  *  n: 1 for a count, over: what the channel gives the distance from, because the limit moves with the plant (under: 1 when the alarm is on its low side) } */
 export const POINT = {};
-const spread = (l) => l.split(/\s+/).flatMap((t) => (t.startsWith('DG*') ? [1, 2, 3].map((k) => t.replace('*', k)) : [t]));
+const spread = (l) => l.split(/\s+/).flatMap((t) => (t.startsWith('DG*') ? [1, 2, 3].map((k) => t.replace('*', k)) : t.startsWith('M*') ? [1, 2].map((k) => t.replace('*', k)) : [t]));
 const put = (u, d, tags, f = (v) => v, more) => { for (const t of spread(tags)) POINT[t] = { u, d, f, lo: ALARM_BY_TAG[t].type === 'lo' ? 1 : 0, ...more }; };
 const pct = (v) => 100 * v, less = (ref) => (v) => ref - v, plus = (ref) => (v) => ref + v;
 
@@ -24,7 +24,7 @@ put('bar', 2, 'AIR-C1-LO AIR-C2-LO', undefined, { off: 9 }); put('bar', 1, 'BFW-
 put('°C', 1, 'ME-LO-TH ME-LO-THH ME-THR-TH ME-THR-THH ME-BRG-TH ME-JW-TH ME-JW-THH ME-JW-TL ME-PCO-TH ME-SCAV-TH ME-SCAV-THH ME-TC-LO ME-TC-LOH ME-STERN-TH ST-FWD-TH IB-TH IB-THH LT-TH FO-SERV-TL INC-WO-TH INC-WO-TL AIR-CTL-DEW BT-TW EL-EDG-TW EL-EDG-ROOM DG*-LO-TH DG*-HT-TH DG*-CA-TH DG*-HT-TL DG*-TC-TH DG*-BRG-TH BLR-HW-TH SG-OIL-TH REF-TH REF-FISH-TH REF-VEG-TH REF-VEG-TL AC-ROOM-TH AC-ROOM-TL HW-TL HW-TH HW-RET-TL FP-TH ER-TH ER-TL BWTS-TEMP CH-TOIL DECK-HYD-TH IGG-TEMP TV-DAMPER-T BS-TEMP');
 put('°C', 0, 'ME-EXH-TH ME-TC-TIN ME-TC-TINH ME-SCAV-FIRE ME-LINER-TH INC-FLUE-TH INC-FUR-TL AIR-C1-T AIR-C2-T DG*-EXH-TH DG*-EXH-TC BLR-UPT-TH EGE-TH');
 put('°C', 1, 'FO-PUR1-TL FO-PUR2-TL GF-T-LO GF-GLY-T-LO', undefined, { off: 99 }); put('°C', 1, 'GF-T-HI FWG-TH CC-SW-TH', undefined, { off: 0 }); put('°C', 1, 'BLR-FO-TL', undefined, { off: 999 });
-put('°C', 0, 'ME-EXH-DEV ME-EXH-DEVH'); put('°C', 0, 'DG*-EXH-DEV', (v) => Math.max(0, v)); put('K', 1, 'CK-BRG-DEV'); put('°C/min', 2, 'ME-FO-DT FQ-SHOCK');
+put('°C', 0, 'ME-EXH-DEV ME-EXH-DEVH'); put('°C', 0, 'DG*-EXH-DEV', (v) => Math.max(0, v)); put('K', 1, 'CK-BRG-DEV'); put('°C/min', 2, 'ME-FO-DT PC-FO-DT FQ-SHOCK');
 put('%', 0, 'ME-SMOKE EL-LOAD BLR-LL BLR-LLL BLR-LH FW-UV WM-TANK GF-TK-LVL-LO GF-N2-LO LB-LVL-HH BS-SOC-L ST-BM ST-SF FUN-OPAC AC-RH DG*-LO-LL DG*-LO-LH DG*-EXP-LL DGF-LEAK-LH');
 put('%', 1, 'BLR-O2-L', undefined, { off: 21 }); put('%', 1, 'ER-O2-L IGG-O2 TK-O2 CW-O2 FO-WATER'); put('%', 2, 'ME-LO-WAT FQ-SED FQ-SETT'); put('% LEL', 0, 'GF-HC-HI LB-GAS BS-H2');
 put('%', 0, 'ME-ECS-PSA-LOW ME-ECS-PSB-LOW ME-JW-EXP ME-JW-EXPH ME-WMC ME-EGB ME-HPS-PMP ME-STERN-TK ST-TK-H ST-FWD-TK IB-LVL LT-TCV LT-EXP FO-MIX-GAS EL-EDG-FUEL BLR-HW-L SG-OIL BK-TKH BK-TKHH BK-DOH FOAM-LVL DECK-HYD-L EGC-HOLD EW-RESIDUE TV-FATIGUE SK-RACE FQ-WAX MGPS-ANODE CAM-LENS DG*-FUEL-LK DG*-OMD', pct);
@@ -34,9 +34,13 @@ put('kg/h', 2, 'ME-CYL-LO', (v) => 3600 * v); put('kg/s', 1, 'ME-PCO-NF EGE-FLOW
 put('rpm', 0, 'ME-TC-OVS ME-TC-OVSS'); put('rpm', 1, 'ME-OVSP'); put('cSt', 1, 'ME-FO-VH ME-FO-VL'); put('mg/l', 2, 'ME-OMD'); put('mg/l', 0, 'EW-NITR'); put('mV', 0, 'SH-EARTH'); put('mm/s', 1, 'FO-PUR1-VIB FO-PUR2-VIB');
 put('Hz', 2, 'EL-FL EL-FH'); put('V', 0, 'EL-VL EL-VH'); put('V', 1, 'EL-EDG-BATT EL-24V'); put('MΩ', 2, 'EL-EF450 EL-EF220 EL-EF24'); put('A', 0, 'DG*-OC');
 put('mm WC', 0, 'EGE-DP'); put('mm WC', 1, 'INC-PF'); put('Pa', 0, 'AC-FILT ER-DP-L ER-DP-H ERF1-DPF ERF2-DPF'); put('kPa', 1, 'IGG-PL IGG-PH'); put('kPa', 2, 'EGC-DP SCR-DP');
-put('ppm', 0, 'BLR-SAL OWS-15 SCR-NH3 BS-CO'); put('ppm', 1, 'BLR-OIL FWG-SAL'); put('µg/l', 0, 'EGC-PAH'); put('FNU', 0, 'EGC-TURB EW-INLET'); put('pH', 2, 'EGC-PH EGC-PROC'); put('g/kWh', 1, 'SCR-NOX'); put('mg/kg', 0, 'FQ-ALSI'); put('ppb', 1, 'MGPS-LOW', undefined, { off: 9 });
+put('ppm', 0, 'BLR-SAL OWS-15 SCR-NH3 BS-CO'); put('ppm', 1, 'BLR-OIL FWG-SAL'); put('µg/l', 0, 'EGC-PAH'); put('FNU', 0, 'EGC-TURB EW-INLET'); put('pH', 2, 'EGC-PH EGC-PROC'); put('g/kWh', 1, 'SCR-NOX SCR-NOX2'); put('mg/kg', 0, 'FQ-ALSI'); put('ppb', 1, 'MGPS-LOW', undefined, { off: 9 });
 put('°', 1, 'BAL-HEEL SK-ROLL'); put('m', 2, 'FLD-GM ST-GM'); put('mm', 2, 'TV-AXIAL'); put('t', 1, 'MW-TENS'); put('smoke number', 1, 'BLR-SMOKE');
 put('per hour', 0, 'ME-LO-AF FW-HYD-CYC WM-JOCK'); put('s', 0, 'SG-DEV SG-RV FW-HYD-RUN EW-REC GD-OFF'); put('items', 0, 'BV-DUE', undefined, { n: 1 }); put('cameras', 0, 'CAM-OUT', undefined, { n: 1 });
+// the second ship: engines, clutches, gear, propeller hydraulics, propulsion control
+put('bar', 2, 'M*-LO-PL M*-LO-PLL M*-LO-FDP M*-LO-PRE M*-HT-PL M*-HT-PLL M*-TC-LO RG-LO-PL RG-LO-PLL RG-LO-FDP'); put('bar', 1, 'M*-CL-PL', undefined, { off: 99 }); put('bar', 1, 'CP-PL CP-PH CP-FDP PC-FO-PL'); put('cSt', 1, 'PC-FO-VH PC-FO-VL'); put('rpm', 0, 'M*-TC-OVS M*-OVSP M*-OVSP-H');
+put('°C', 1, 'M*-LO-TH M*-LO-THH M*-BRG-TH M*-BRG-THH M*-HT-TH M*-HT-THH M*-HT-THS M*-HT-TL M*-CA-TH M*-CA-THH RG-LO-TH RG-BRG-TH RG-BRG-THH RG-THR-TH RG-THR-THH CP-TH'); put('°C', 0, 'M*-EXH-TH M*-TC-TIN M*-CL-TH'); put('K', 0, 'M*-EXH-DEV M*-EXH-DEVH');
+put('%', 0, 'M*-LO-LVL M*-HT-EXP M*-FO-LEAK RG-LO-LVL CP-LVL PC-SUMP-RL', pct); put('%', 2, 'M*-LO-WAT'); put('%', 1, 'M*-CL-SLIP'); put('%', 0, 'CP-DEV PC-SHARE PC-SMOKE'); put('mg/l', 2, 'M*-OMH M*-OMD');
 // potentials of the hull: more positive than the limit is under-protection, more negative over-protection
 put('V', 2, 'HP-FWD-UNDER HP-AFT-UNDER'); put('V', 2, 'HP-FWD-OVER HP-AFT-OVER HP-PROP', (v) => -v); for (const t of ['HP-FWD-OVER', 'HP-AFT-OVER']) POINT[t].lo = 1; POINT['HP-PROP'].lo = 0;
 // channels that watch the distance from a fixed limit: the reading itself

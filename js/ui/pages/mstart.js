@@ -3,11 +3,12 @@
 // start request of the power management.
 import { Mimic } from '../svg.js';
 import { MOTORS } from '../../core/plant.js';
+import { fits } from '../../core/ships.js';
 import { MS, motorKva } from '../../models/motorstart.js';
 import { EL } from '../../models/electrical.js';
 import { fmt } from '../../core/util.js';
 
-const ROWS = ['bt', 'chp1', 'chp2', 'bap1', 'bap2', 'lop1', 'lop2', 'dhp1', 'dhp2', 'firep', 'swp1', 'swp2'];
+const ROWS = ['bt', 'chp1', 'chp2', 'bap1', 'bap2', 'lop1', 'lop2', 'mls1', 'mls2', 'dhp1', 'dhp2', 'firep', 'swp1', 'swp2'];
 
 export function mstart(host, ui) {
   const m = new Mimic(host, ui), sim = ui.sim;
@@ -25,7 +26,7 @@ export function mstart(host, ui) {
     if (q.ru) return q.ys ? (q.sm === 2 ? 'AUTOTRANSF.' : 'STAR') : q.tRu > 3 ? 'NOT AT SPEED' : 'running up';
     return 'running';
   };
-  ROWS.forEach((id, k) => {
+  ROWS.filter((id) => fits(MOTORS[id], sim.s)).forEach((id, k) => {
     const y = 156 + k * 28, D = MOTORS[id];
     m.pump(X[0] + 10, y - 5, id, { sym: 'M', r: 10 });
     m.text(X[0] + 28, y, D.name.replace('Main ', '').replace('Cargo Hydraulic Power Pack', 'cargo hydraulic pack'), { cls: 'devlabel' });

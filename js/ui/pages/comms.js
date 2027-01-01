@@ -1,7 +1,7 @@
 // Internal communication: the stations and their three lines, the conversation, the noise of the spaces and what is understood in it,
 // public address, the tests of the lines before departure and arrival, the reports that are owed, the log of the calls.
 import { CM, LINES, PA, STN, STN_BY_ID, TESTS, ZONES, lineFault, linkOf, paReach, reportsOwed, testState } from '../../models/comms.js';
-import { DEV, GRADES, SPACES, dBA, gradeOf, hoursAt, noiseAt, sourcesOf, zoneOf, muffled } from '../../models/noise.js';
+import { DEV, GRADES, SPACES, dBA, gradeOf, hoursAt, noiseAt, sourcesOf, spaceName, zoneOf, muffled } from '../../models/noise.js';
 import { fmt, hms } from '../../core/util.js';
 import { other, phraseOptions, tel } from '../tel.js';
 
@@ -56,7 +56,7 @@ export function comms(host, ui) {
     if (tick++ % 9) return;                                                       // the rest about once a second
     // ---- noise ----
     const src = sourcesOf(s), nz = SPACES.map((p) => [p, noiseAt(s, p.id, src)]);
-    set('#cNoise', nz.map(([p, n]) => `<tr title="${esc(n.parts.slice(0, 3).map((y) => `${y.name} ${y.a.toFixed(0)}`).join(', '))}"><td>${esc(p.name)}</td><td><span style="display:inline-flex;align-items:center;gap:6px"><span style="width:70px;height:7px;border-radius:4px;background:#0b1015;overflow:hidden"><span style="display:block;height:7px;width:${Math.max(3, Math.min(100, ((n.a - 30) / 85) * 100)).toFixed(0)}%;background:${n.a > p.lim ? '#c43030' : n.a > 85 ? '#c69214' : '#2b6cb0'}"></span></span>${n.a.toFixed(0)}</span></td><td>${p.lim}</td><td>${n.a > 80 ? span(hoursAt(n.a)) : 'all day'}</td></tr>`).join(''));
+    set('#cNoise', nz.map(([p, n]) => `<tr title="${esc(n.parts.slice(0, 3).map((y) => `${y.name} ${y.a.toFixed(0)}`).join(', '))}"><td>${esc(spaceName(s, p))}</td><td><span style="display:inline-flex;align-items:center;gap:6px"><span style="width:70px;height:7px;border-radius:4px;background:#0b1015;overflow:hidden"><span style="display:block;height:7px;width:${Math.max(3, Math.min(100, ((n.a - 30) / 85) * 100)).toFixed(0)}%;background:${n.a > p.lim ? '#c43030' : n.a > 85 ? '#c69214' : '#2b6cb0'}"></span></span>${n.a.toFixed(0)}</span></td><td>${p.lim}</td><td>${n.a > 80 ? span(hoursAt(n.a)) : 'all day'}</td></tr>`).join(''));
     const h = noiseAt(s, A.space, src), dev = ['px', 'sp', 'tb'].filter((l) => A[l]); set('#cWhat', `<b>${esc(A.name)}</b>: ${h.a.toFixed(0)} dB(A), ${zoneOf(h.a)}${h.a > 80 ? `; ${dBA(muffled(h.b)).toFixed(0)} dB(A) under ear muffs` : ''}. Loudest: ${esc(h.parts.slice(0, 2).map((y) => y.name).join(', '))}.<br>The bridge is read here: ${dev.filter((l) => at !== 'brd' && STN_BY_ID.brd[l]).map((l) => `${LINES[l].name} ${grade(linkOf(s, l, 'brd', at, src))}`).join(' ') || '-'}`);
     // ---- public address ----
     const z = q('#cZone').value, rc = paReach(s, z); set('#cReach', rc.map((r) => `<tr><td>${esc(r.name)}</td><td>${r.lev}</td><td>${r.noise.toFixed(0)}</td><td><span class="tag ${['trip', 'stby', 'run'][r.heard]}">${['no: beacon', 'perhaps', 'yes'][r.heard]}</span></td></tr>`).join(''));

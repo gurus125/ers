@@ -7,7 +7,7 @@
 //  settling tank, the purifiers take out the more the hotter the feed and the lower the throughput.
 import { actuate } from './ctlair.js';
 import { clamp, lag, pid, newCtl, sat01 } from '../core/util.js';
-import { CP_FO, fuelVisc, fuelLHV, fuelRho, rhoHFO, rhoMDO, tSat, hfg } from '../core/props.js';
+import { CP_FO, fuelVisc, fuelLHV, fuelRho, rhoHFO, rhoMDO, tSat } from '../core/props.js';
 import { newSep, stepSeparators, upgradeSeparators } from './separator.js';
 import { FS, newFoSys, upgradeFoSys, stepFoSys, stepFoTemps, heaterUa } from './fosys.js';
 

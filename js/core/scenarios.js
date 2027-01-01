@@ -17,7 +17,7 @@ import { SL } from '../models/steamline.js';
 import { allSelective } from '../models/shortcircuit.js';
 import { BM } from '../models/burner.js';
 import { seakeepingAction } from '../models/seakeeping.js';
-import { bessAction, BS } from '../models/bess.js';
+import { BS } from '../models/bess.js';
 import { VM, components } from '../models/vibration.js';
 import { stemOf } from '../models/fuelq.js';
 import { egcwashAction } from '../models/egcwash.js';
@@ -38,7 +38,6 @@ import { FM } from '../models/firemain.js';
 import { SECTIONS } from '../models/watermist.js';
 import { CH } from '../models/cargohyd.js';
 import { DK } from '../models/deckmach.js';
-import { FOAM } from '../models/foam.js';
 import { dgStandbyBlock } from '../models/dgaux.js';
 
 const run = (s) => s.mec.state === 'run';
@@ -48,6 +47,7 @@ import { BV, dueIn, hydroTarget } from '../models/boilersurvey.js';
 import { PL } from '../models/plume.js';
 import { CM, TESTS, ringUp } from '../models/comms.js';
 import { complete, lastSheet, roundNote, wrongNotes } from '../models/round.js';
+import { MS_SCENARIOS } from './scenarios-ms.js';
 const msg = (text) => (sim) => sim.log('BRIDGE ' + text, 'msg');
 const order = (i) => (sim) => sim.bridge(i);
 const fault = (id, sev = 1) => (sim) => sim.fault(id, sev);
@@ -2029,7 +2029,7 @@ export const SCENARIOS = [
   {
     id: 'erflood', title: '76. Engine room flooding at sea: a main sea water pipe bursts at the tank top - the pumps on the bilge, the line isolated, the stability', level: 'Operational / Management', ic: 'sea', minutes: 90,
     stcw: 'A-III/1 \u00b7 operate fuel, lubrication, ballast and other pumping systems \u00b7 maintain a safe engineering watch \u00b7 A-III/2 \u00b7 detect and identify the cause of machinery malfunctions and correct faults \u00b7 control trim, stability and stress',
-    brief: 'At sea at service speed. Two minutes in, the main sea water line bursts at the tank top near No.1 pump: about 950 cubic metres an hour pour in by the head of the sea. The engine room floor floods at a metre an hour; in 28 minutes the water reaches the pump motors and every pump in the space is lost, then the main engine, then the generators. The watertight door to the steering gear room has been left open. Get the water out and the ingress stopped: emergency bilge suction, both ballast pumps to the bilge with the overboard valve open, the door shut, the burst line isolated (two minutes, before its valves go under), the bridge told, the discharge for the safety of the ship noted in the oil record book, the pipe renewed under the permit once the space is pumped down. The work runs at ten times real time.',
+    brief: 'At sea at service speed. Two minutes in, the main sea water line bursts at the tank top near No.1 pump: about 950 cubic metres an hour pour in by the head of the sea. The water rises by more than two metres an hour; after 20 minutes it stands at the crankcase doors and the main engine is shut down, after 29 minutes it reaches the pump motors and every pump in the space is lost, after two hours the generators. The watertight door to the steering gear room has been left open. Get the water out and the ingress stopped: emergency bilge suction, both ballast pumps to the bilge with the overboard valve open, the door shut, the burst line isolated (two minutes, before its valves go under), the bridge told, the discharge for the safety of the ship noted in the oil record book, the pipe renewed under the permit once the space is pumped down. The work runs at ten times real time.',
     hints: [
       'Page "Engine room flooding": the level against the equipment, the ingress and the pumping, the buttons. EMERGENCY BILGE SUCTION OPEN needs a main sea water pump running (one is); BALLAST PUMPS TO THE BILGE needs the overboard valve open and the pumps started on the ballast page or by their motor buttons.',
       'ISOLATE SW LINE takes two minutes and is refused once the water is 0.8 m up the valves: do it early. It takes No.1 sea water pump out of service: start No.2 at once for the cooling and the emergency suction. The three pumps give 1150 m\u00b3/h against 950: the level falls slowly - the isolation is what wins.',
@@ -2679,6 +2679,7 @@ export const SCENARIOS = [
       { text: 'No black-out', pts: 5, maintain: true, check: (s) => !!s.el.bus.live },
     ],
   },
+  ...MS_SCENARIOS,
 ];
 
 const cmpGood = (s, i) => { const c = s.air.c[i]; return !!c.ld && c.tOn > 120 && c.pI > 4 && c.pI < 6 && c.tHp < 185 && c.tHp > 120; };

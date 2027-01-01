@@ -14,6 +14,7 @@ import { AREAS, AREA_OF, RND, areasOf, complete, dryThing, lastSheet, readAll, r
 import { noiseAt } from '../js/models/noise.js';
 import { volumeAt } from '../js/models/flooding.js';
 import { buildShip } from '../js/ui/ship3d.js';
+import { PAGES } from '../js/ui/pages.js';
 
 let bad = 0; const T = (name, ok, info = '') => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name.padEnd(96)} ${info}`); };
 const RAW = {}, raw = (ic) => (RAW[ic] = RAW[ic] || readFileSync(new URL(`../ics/${ic}.json`, import.meta.url), 'utf8')), load = (ic) => { const a = new Sim(); a.restore(raw(ic)); return a; };
@@ -42,8 +43,9 @@ if (process.argv.includes('--write')) {
   const ill = []; let n = 0, len = 0;
   for (const t of THINGS) { const w = route(frontOf(THING.con).p, frontOf(t).p), r = w && w.pts; if (!r) continue; for (let i = 1; i < r.length; i++) { const a = r[i - 1], b = r[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]), dz = Math.abs(b[2] - a[2]); len += L; if (dz > 0.05) continue; for (let u = 0; u <= L; u += 0.33) { const x = a[0] + ((b[0] - a[0]) * u) / (L || 1), y = a[1] + ((b[1] - a[1]) * u) / (L || 1); n++; if (!free(x, y, a[2], AR.r * 0.6)) { ill.push(`${t.id} at ${x.toFixed(1)}/${y.toFixed(1)}/${a[2].toFixed(1)}`); break; } } } }
   T('the ways lead over the decks, not through machines', !ill.length && n > 5000, few(ill) || `${n} points on ${(len / 1000).toFixed(1)} km`);
-  const lost = Object.keys(MOTORS).filter((k) => !THING_OF_MOTOR[k]); T('the motors have a place, except those outside the engine room', lost.every((k) => ['efp', 'foamp', 'bt', 'btp', 'refdh'].includes(k)), lost.join(' '));
+  const lost = Object.keys(MOTORS).filter((k) => MOTORS[k].ship !== 'ms' && !THING_OF_MOTOR[k]); T('the motors have a place, except those outside the engine room', lost.every((k) => ['efp', 'foamp', 'bt', 'btp', 'refdh'].includes(k)), lost.join(' '));
   T('every area of the round sheet has machines enough', AREAS.every((a) => a.th.every((t) => THING[t]) && a.n <= a.th.length && a.n > 0) && new Set(AREAS.flatMap((a) => a.th)).size === AREAS.flatMap((a) => a.th).length, `${AREAS.length} areas, ${Object.keys(AREA_OF).length} machines, at least ${AREAS.filter((a) => !a.opt).reduce((n1, a) => n1 + a.n, 0)} to be visited`);
+  const ids2 = new Set(PAGES.map((p) => p.id)), lostP = THINGS.filter((t) => t.p && !ids2.has(t.p)).map((t) => `${t.id}: ${t.p}`); T('the page with the whole system exists for every machine', !lostP.length, few(lostP) || `${THINGS.filter((t) => t.p).length} machines`);
   T('the ladders join decks that exist', STAIRS.length > 5 && THINGS.every((t) => deckAt(...frontOf(t).p.slice(0, 2), DECK[t.d].z) !== undefined), `${STAIRS.length} ladders`);
 }
 // ---------------------------------------------------------------- the picture: dials, wheels and starters can be seen

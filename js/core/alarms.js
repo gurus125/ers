@@ -31,7 +31,7 @@ import { CW, sourceOk } from '../models/cow.js';
 import { TA, purged as taPurged } from '../models/tankatm.js';
 import { FD, overdueTests as fdOverdue } from '../models/firedet.js';
 import { CC as CCY, wearLimit, runInLoadMax, inspectionDue } from '../models/cylcond.js';
-import { EP, pLimKw } from '../models/epl.js';
+import { EP } from '../models/epl.js';
 import { HV } from '../models/hvsc.js';
 import { bvOverdue } from '../models/boilersurvey.js';
 import { PL } from '../models/plume.js';
@@ -67,7 +67,6 @@ import { CA } from '../models/ctlair.js';
 import { EMG } from '../models/emgen.js';
 import { INC } from '../models/incin.js';
 import { STP } from '../models/sewage.js';
-import { ERF } from '../models/erfire.js';
 import { WM, SECTIONS } from '../models/watermist.js';
 import { ERV } from '../models/ervent.js';
 const A = [];
@@ -447,6 +446,7 @@ def('EGC-PROC', 'Scrubber process water pH low (closed loop)', 'AUX', (s) => s.e
 def('EGC-NAOH', 'Caustic soda tank level low', 'AUX', (s) => s.egc.naoh, 'lo', 1.5, 5);
 def('EGC-HOLD', 'Scrubber bleed-off holding tank level high', 'AUX', (s) => s.egc.hold / EGC.capHold, 'hi', 0.85, 5);
 def('SCR-NOX', 'NOx emission above the Tier III limit in the NOx control area', 'AUX', (s) => s.egc.nox, 'hi', EGC.noxTier3, 120, (s) => (s.env.eca || 0) < 2 || !egOn(s) || s.me.load < 25);
+def('SCR-NOX2', 'NOx emission above the Tier III limit in the NOx control area', 'AUX', (s) => s.egc.nox, 'hi', EGC.noxMs[1], 120, (s) => (s.env.eca || 0) < 2 || !egOn(s) || s.me.load < 25);      // the limit of engines of 720 r/min
 def('SCR-NH3', 'SCR ammonia slip high', 'AUX', (s) => s.egc.slip, 'hi', 10, 30);
 def('SCR-DP', 'SCR reactor differential pressure high', 'AUX', (s) => s.egc.dpScr, 'hi', 4, 10);
 def('SCR-UREA', 'Urea tank level low', 'AUX', (s) => s.egc.urea, 'lo', 4, 5);
@@ -682,8 +682,12 @@ def('WATCH-CALL', 'Alarm not acknowledged in UMS mode - all engineers called', '
 // motor trips
 import { MOTORS } from './plant.js';
 import { EGC, ratioLimit } from '../models/emission.js';
+import { msAlarms, stepMsSafety } from '../models/msalarms.js';
+import { alarmShip, fits, shipOf } from './ships.js';
 for (const id in MOTORS) def('TRIP-' + id.toUpperCase(), MOTORS[id].name + ' tripped', 'ELEC', (s) => s.m[id].trip, 'on', 1, 0);
 for (const a of A) if (a.tag.startsWith('TRIP-')) a.held = 1;            // a tripped motor stays tripped until it is reset
+msAlarms(def);                                                            // the engines, clutches, gear and propeller of the second ship
+for (const a of A) { const m = a.tag.startsWith('TRIP-') && MOTORS[a.tag.slice(5).toLowerCase()], ship = m ? m.ship : alarmShip(a.tag); if (ship) a.ship = ship; }
 
 // Alarms of slow quantities whose evaluation goes over many parts: once a second is enough for them.
 const SLOW = new Set(['SC-SET', 'SC-NONSEL', 'FD-TEST', 'FD-ISO', 'CC-WEAR', 'CC-RATE', 'CC-FE', 'CC-INSP', 'CC-RUNIN', 'VB-C', 'VB-D', 'VB-FAIL', 'FQ-WAX', 'FQ-CFPP', 'FQ-SETT', 'TA-PURGE', 'TA-MAIN', 'TA-PORT', 'GD-LEL', 'MGPS-LOW', 'MGPS-ANODE']);
@@ -713,9 +717,10 @@ export function umsReady(s) {
   if (!s.el.gen.some((g) => g.mode === 'auto' && g.phase === 'stop' && !g.trip && !g.iso && !g.test) && !(s.el.gen.filter((g) => g.cb).length > 1)) r.push('no stand-by generator in AUTO');
   if (!s.el.edg.auto) r.push('emergency generator not in AUTO');
   if (s.el.gen.some((g) => g.loc)) r.push('a generator engine in LOCAL control');
-  for (const [a, b, n] of [['swp1', 'swp2', 'sea water'], ['ltp1', 'ltp2', 'LT cooling'], ['jwp1', 'jwp2', 'jacket water'], ['lop1', 'lop2', 'main LO'], ['fsp1', 'fsp2', 'FO supply'], ['fcp1', 'fcp2', 'FO circulating'], ['sgp1', 'sgp2', 'steering gear']]) {
+  for (const [a, b, n] of [['swp1', 'swp2', 'sea water'], ['ltp1', 'ltp2', 'LT cooling'], ...(s.ms ? [['cph1', 'cph2', 'propeller pitch']] : [['jwp1', 'jwp2', 'jacket water'], ['lop1', 'lop2', 'main LO']]), ['fsp1', 'fsp2', 'FO supply'], ['fcp1', 'fcp2', 'FO circulating'], ['sgp1', 'sgp2', 'steering gear']]) {
     if (!((m[a].on && (m[b].stby || m[b].on)) || (m[b].on && (m[a].stby || m[a].on)))) r.push(`no stand-by ${n} pump`);
   }
+  if (s.ms) for (const k of [1, 2]) { const u = s.ms.c.e[k - 1]; for (const [id, n] of [['mls', 'LO'], ['mht', 'HT water']]) if (u.ph === 'run' && !m[id + k].stby && !m[id + k].on) r.push(`no stand-by ${n} pump for main engine ${k}`); if (u.loc) r.push(`main engine ${k} in LOCAL control`); }
   if (Math.max(s.blg.wFwd, s.blg.wAftP, s.blg.wAftS) > 0.4) r.push('bilge wells not empty');
   if (s.fire.detect) r.push('fire alarm');
   if (s.wm && !s.wm.auto) r.push('local water mist not in AUTOMATIC release');
@@ -729,17 +734,22 @@ const five = (v) => +v.toPrecision(5);
 
 // The points are scanned in turns, as the alarm system of a ship does it: those that act on the engine and those without a delay in
 // every step (group 0), the delayed ones and the motor trips four times a second (groups 1 to 5), the slow quantities once a second (groups 6 to 25).
-const SCAN = Array.from({ length: 26 }, () => []), GROUP = new Uint8Array(A.length), INDEX = new Map(A.map((a, i) => [a.tag, i]));
-const ACT = A.map((a, i) => (a.act ? i : -1)).filter((i) => i >= 0);
-{ let p = 0, q = 0; A.forEach((a, i) => { GROUP[i] = a.slow ? 6 + (q++ % 20) : a.act || (a.dly < 0.5 && !a.held) ? 0 : 1 + (p++ % 5); SCAN[GROUP[i]].push(i); }); }
+// Each of the two ships has its own list of points.
+const scanOf = (A) => {
+  const SCAN = Array.from({ length: 26 }, () => []), GROUP = new Uint8Array(A.length), INDEX = new Map(A.map((a, i) => [a.tag, i])), ACT = A.map((a, i) => (a.act ? i : -1)).filter((i) => i >= 0); let p = 0, q = 0;
+  A.forEach((a, i) => { GROUP[i] = a.slow ? 6 + (q++ % 20) : a.act || (a.dly < 0.5 && !a.held) ? 0 : 1 + (p++ % 5); SCAN[GROUP[i]].push(i); }); return { A, SCAN, GROUP, INDEX, ACT };
+};
+const POINTS = { ls: scanOf(A.filter((a) => fits(a, { plant: 'ls' }))), ms: scanOf(A.filter((a) => fits(a, { plant: 'ms' }))) };
+/** The alarm points of the ship of a state. */
+export const alarmsOf = (s) => POINTS[shipOf(s)].A;
 
 /** The records of a state's alarms in the order of the list (found once, not by name in every time step), and for each group the
  *  number of standing and of unacknowledged alarms. */
 const RECORDS = new WeakMap();
-const count = (L, g) => { let n = 0, u = 0; for (const i of SCAN[g]) { const x = L.r[i]; if (x.a) n++; if (!x.k) u++; } L.n[g] = n; L.u[g] = u; };
-const recordsOf = (st) => {
-  let L = RECORDS.get(st);
-  if (!L) { L = { r: A.map((a) => st[a.tag] || (st[a.tag] = { a: 0, k: 1, c: 0, t: 0, v: NaN })), n: new Int32Array(26), u: new Int32Array(26) }; for (let g = 0; g < 26; g++) count(L, g); RECORDS.set(st, L); }
+const count = (L, g) => { let n = 0, u = 0; for (const i of L.P.SCAN[g]) { const x = L.r[i]; if (x.a) n++; if (!x.k) u++; } L.n[g] = n; L.u[g] = u; };
+const recordsOf = (s) => {
+  const st = s.al.st; let L = RECORDS.get(st);
+  if (!L) { const P = POINTS[shipOf(s)]; L = { P, r: P.A.map((a) => st[a.tag] || (st[a.tag] = { a: 0, k: 1, c: 0, t: 0, v: NaN })), n: new Int32Array(26), u: new Int32Array(26) }; for (let g = 0; g < 26; g++) count(L, g); RECORDS.set(st, L); }
   return L;
 };
 /** One point: its value, its condition for longer than the delay, the return to normal with a small hysteresis. */
@@ -754,19 +764,20 @@ function point(s, al, a, st, dt, log, tst) {
   else { if (st.c) st.c = 0; if (on) { st.a = 0; log(`NORMAL ${a.tag}  ${a.text}`, 'normal', num && st.w !== undefined ? five(st.w) : undefined); } }
 }
 function scan(s, al, L, g, dt, log, test) {
-  const list = SCAN[g]; let n = 0, u = 0;
+  const list = L.P.SCAN[g], A = L.P.A; let n = 0, u = 0;
   for (let j = 0; j < list.length; j++) { const i = list[j], st = L.r[i]; if (i !== test) point(s, al, A[i], st, dt, log, false); if (st.a) n++; if (!st.k) u++; }
   L.n[g] = n; L.u[g] = u;
 }
 
 /** The alarm system. log(text, kind) records events. */
 export function stepAlarms(s, dt, log) {
-  const al = s.al, L = recordsOf(al.st), k = Math.round(s.t / dt);
-  if (al.test) { al.testT = (al.testT || 0) + dt; const a = ALARM_BY_TAG[al.test]; if (!a || al.testT > a.dly + CHANNEL_TEST) { al.test = ''; al.testT = 0; } }
+  const al = s.al, L = recordsOf(s), { A, GROUP, INDEX, ACT } = L.P, k = Math.round(s.t / dt);
+  if (al.test) { al.testT = (al.testT || 0) + dt; const a = ALARM_BY_TAG[al.test]; if (!a || !INDEX.has(al.test) || al.testT > a.dly + CHANNEL_TEST) { al.test = ''; al.testT = 0; } }
   const test = al.test ? INDEX.get(al.test) : -1;
   if (test >= 0) { point(s, al, A[test], L.r[test], dt, log, true); count(L, GROUP[test]); }
   scan(s, al, L, 0, dt, log, test); scan(s, al, L, 1 + (k % 5), 5 * dt, log, test); scan(s, al, L, 6 + (k % 20), 20 * dt, log, test);
   let n = 0, un = 0, sd = '', sld = '', canc = 1; for (let g = 0; g < 26; g++) { n += L.n[g]; un += L.u[g]; }
+  if (s.ms) { stepMsSafety(s, ACT.filter((i) => L.r[i].a && i !== test).map((i) => A[i])); al.n = n; al.unack = un; if (!un) al.horn = 0; return; }
   for (const i of ACT) if (L.r[i].a && i !== test) { const a = A[i]; if (a.act === 'sd') sd = sd || a.text; else { sld = sld || a.text; if (a.act === 'sld') canc = 0; } }
   al.n = n; al.unack = un; al.sdReq = sd; al.sldReq = sld; al.sldCancellable = canc;
   if (!un) al.horn = 0;
@@ -774,6 +785,6 @@ export function stepAlarms(s, dt, log) {
 
 export function ackAlarms(s) {
   const had = s.al.unack > 0;
-  for (const t in s.al.st) s.al.st[t].k = 1; s.al.horn = 0; s.al.unack = 0; recordsOf(s.al.st).u.fill(0);
+  for (const t in s.al.st) s.al.st[t].k = 1; s.al.horn = 0; s.al.unack = 0; recordsOf(s).u.fill(0);
   if (s.watch) { if (s.watch.ums && had) s.watch.dm = 1; s.watch.dmT = 0; }     // UMS: the engineer answering the alarm is alone below
 }

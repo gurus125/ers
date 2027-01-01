@@ -91,13 +91,13 @@ export const sound = {
     const n = this.n, t = this.ctx.currentTime, set = (p, v, tau = 0.15) => p.setTargetAtTime(v, t, tau);
     const P = this.place, L = P ? levels(P) : null, q = (g, ref) => (L ? 10 ** ((L[g] - ref) / 20) * L.k : 1), rod = P && P.rod ? 1 : 0;
     set(n.master.gain, frozen ? 0 : this.level * (P && P.ear && !rod ? 0.24 : 0.5), 0.1); set(n.amb.gain, rod ? 0.12 : 1, 0.2); set(n.muff.frequency, P && P.ear && !rod ? 650 : 20000, 0.1);
-    const rpm = Math.abs(s.me.rpm), firing = s.mec.state === 'run' ? 1 : 0, load = clamp(s.me.load / 100, 0, 1.1);
-    const fire = Math.max(1, (rpm / 60) * 6);                                   // firing frequency, 6 cylinders two-stroke
+    const E = s.ms && s.ms.e, rpm = E ? Math.max(E[0].rpm, E[1].rpm) : Math.abs(s.me.rpm), firing = E ? (E.some((e) => e.mf > 0) ? 1 : 0) : s.mec.state === 'run' ? 1 : 0, load = clamp(E ? Math.max(E[0].load, E[1].load) / 100 : s.me.load / 100, 0, 1.1);
+    const fire = Math.max(1, (rpm / 60) * (E ? 4.5 : 6));                         // firing frequency: 6 cylinders two-stroke; 9 cylinders four-stroke
     set(n.meLfo.frequency, fire); set(n.meTone.frequency, clamp(fire * 3, 18, 60));
     const meLvl = rpm > 3 ? (firing ? 0.25 + 0.55 * load : 0.12) : 0;
     set(n.meMod.gain, meLvl * 0.6); set(n.meLfoG.gain, meLvl * 0.5); set(n.meG.gain, rpm > 3 ? q('me', 98) : 0); set(n.meToneG.gain, firing ? 0.05 + 0.1 * load : 0);
     set(n.exMod.gain, firing ? 0.01 + 0.03 * load : 0); set(n.exG.gain, q('me', 98));
-    const tcr = clamp(s.me.tcRpm / 13000, 0, 1.2);
+    const tcr = clamp(s.me.tcRpm / (E ? 17000 : 13000), 0, 1.45);               // the small turbochargers of the second ship whistle higher
     set(n.tc.frequency, 500 + 2300 * tcr); set(n.tc2.frequency, 1000 + 4600 * tcr); const kt = q('tc', 96); set(n.tcG.gain, 0.035 * tcr * tcr * kt); set(n.tc2G.gain, 0.012 * tcr * tcr * kt); set(n.tcN.gain, 0.02 * tcr * tcr * kt + (s.me.surge ? 0.08 * (0.5 + 0.5 * Math.sin(t * 9)) : 0));
     let ng = 0, pg = 0, nrm = 0; for (const g of s.el.gen) if (g.n > 0.3) { ng++; pg += clamp(g.p / 900, 0, 1.1); nrm = Math.max(nrm, g.n); }
     if (s.el.edg.phase === 'run') { ng += 0.7; nrm = Math.max(nrm, 1); }

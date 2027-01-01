@@ -48,23 +48,24 @@ export function ctlair(host, ui) {
 
   // ------------------------------------------------------------------ what the plant loses
   m.box(1260, 80, 320, 330, 'MAIN ENGINE AND PLANT');
-  m.val(1280, 130, { label: 'Exhaust valve air spring', fn: (s) => c(s).spring, unit: 'bar', dec: 2, w: 140, alarm: 'ME-ASPR' });
-  m.text(1436, 150, 'slow-down', { cls: 'gnum' }); m.text(1436, 166, `below ${fmt(CA.pSpring, 1)} bar`, { cls: 'gnum' });
+  const two = !!m.sim.s.ms;
+  if (two) { m.text(1280, 140, 'The clutches and the pitch are worked by oil, not by air:', { cls: 'gnum' }); m.text(1280, 156, 'an engine that runs goes on running without control air.', { cls: 'gnum' }); m.text(1280, 172, 'Remote starting needs it, local starting does not.', { cls: 'gnum' }); }
+  else { m.val(1280, 130, { label: 'Exhaust valve air spring', fn: (s) => c(s).spring, unit: 'bar', dec: 2, w: 140, alarm: 'ME-ASPR' }); m.text(1436, 150, 'slow-down', { cls: 'gnum' }); m.text(1436, 166, `below ${fmt(CA.pSpring, 1)} bar`, { cls: 'gnum' }); }
   m.lamp(1286, 212, { label: 'MAIN ENGINE START BLOCKED', color: 'amber', fn: (s) => a(s).pCtl < CA.pStart });
   m.lamp(1286, 240, { label: 'INERT GAS VALVES SHUT', color: 'amber', fn: (s) => a(s).pCtl <= 4.5 });
   m.lamp(1286, 268, { label: 'CONTROL VALVES SLUGGISH', color: 'amber', fn: (s) => a(s).pCtl < CA.pFull || c(s).slug >= 0.02 });
   m.lamp(1286, 296, { label: 'CONTROL AIR LOST', color: 'red', fn: (s) => !!c(s).lost });
-  m.text(1280, 340, 'Below 5.5 bar no start, below 4.5 bar at the air spring', { cls: 'gnum' });
-  m.text(1280, 356, 'a slow-down, below 3.5 bar the valves get slow, below', { cls: 'gnum' });
+  m.text(1280, 340, two ? 'Below 5.5 bar no start from the bridge or the control' : 'Below 5.5 bar no start, below 4.5 bar at the air spring', { cls: 'gnum' });
+  m.text(1280, 356, two ? 'room, below 3.5 bar the valves get slow, below' : 'a slow-down, below 3.5 bar the valves get slow, below', { cls: 'gnum' });
   m.text(1280, 372, '2 bar their springs take them to the safe position.', { cls: 'gnum' });
 
   // ------------------------------------------------------------------ record
-  m.box(20, 430, 560, 450, 'CONTROL AIR AND AIR SPRING, LAST TWENTY MINUTES');
+  m.box(20, 430, 560, 450, two ? 'CONTROL AIR, LAST TWENTY MINUTES' : 'CONTROL AIR AND AIR SPRING, LAST TWENTY MINUTES');
   const RX0 = 70, RX1 = 560, RS = 1200, RY0 = 840, RY1 = 470, rtx = (age) => RX1 - (RX1 - RX0) * clamp(age / RS, 0, 1), rpy = (v) => RY0 - ((RY0 - RY1) * clamp(v, 0, 9)) / 9;
   m.el('rect', { x: RX0, y: RY1, width: RX1 - RX0, height: RY0 - RY1, fill: '#0b1118', stroke: '#3a4857' });
   for (let v = 0; v <= 9; v += 1) { m.el('line', { x1: RX0, x2: RX1, y1: rpy(v), y2: rpy(v), stroke: '#1d2a36' }); m.text(RX0 - 6, rpy(v) + 4, String(v), { cls: 'gnum', anchor: 'end' }); }
-  for (const v of [CA.pStart, CA.pSpring, CA.pDead]) m.el('line', { x1: RX0, x2: RX1, y1: rpy(v), y2: rpy(v), stroke: '#a33', 'stroke-dasharray': '6 5' });
-  m.text(RX0, RY0 + 18, 'green: control air, bar · blue: air spring · red: start block 5.5, slow-down 4.5, valves lost 2', { cls: 'gnum' });
+  for (const v of two ? [CA.pStart, CA.pDead] : [CA.pStart, CA.pSpring, CA.pDead]) m.el('line', { x1: RX0, x2: RX1, y1: rpy(v), y2: rpy(v), stroke: '#a33', 'stroke-dasharray': '6 5' });
+  m.text(RX0, RY0 + 18, two ? 'green: control air, bar · red: remote start blocked 5.5, valves lost 2' : 'green: control air, bar · blue: air spring · red: start block 5.5, slow-down 4.5, valves lost 2', { cls: 'gnum' });
   const lP = m.el('polyline', { points: '', fill: 'none', stroke: '#3ddc84', 'stroke-width': 1.6 }), lS = m.el('polyline', { points: '', fill: 'none', stroke: '#35b8ff', 'stroke-width': 1.2 });
   const H = [];
   m.on((s) => {
@@ -72,7 +73,7 @@ export function ctlair(host, ui) {
     if (H.length && s.t - H[H.length - 1].t < 2) return;
     H.push({ t: s.t, a: a(s).pCtl, b: c(s).spring }); while (H.length && s.t - H[0].t > RS) H.shift();
     const pts = (k) => H.map((h) => `${rtx(s.t - h.t).toFixed(1)},${rpy(h[k]).toFixed(1)}`).join(' ');
-    lP.setAttribute('points', pts('a')); lS.setAttribute('points', pts('b'));
+    lP.setAttribute('points', pts('a')); if (!two) lS.setAttribute('points', pts('b'));
   });
 
   // ------------------------------------------------------------------ water in the lines
@@ -93,7 +94,7 @@ export function ctlair(host, ui) {
   // ------------------------------------------------------------------ the pneumatic control valves
   m.box(980, 430, 600, 450, 'PNEUMATIC CONTROL VALVES');
   m.text(1000, 474, 'Valve', { cls: 'note' }); m.text(1300, 474, 'asked', { cls: 'note', anchor: 'end' }); m.text(1380, 474, 'is', { cls: 'note', anchor: 'end' }); m.text(1410, 474, 'without air', { cls: 'note' });
-  const rows = [['lt', 'LT cooling water temperature', 'full cooling'], ['ht', 'Jacket water temperature', 'full cooling'], ['lo', 'Lubricating oil temperature', 'full cooling'], ['visc', 'Fuel oil heater steam (viscosity)', 'steam shut'], ['fw', 'Boiler feed water', 'stays as it is']];
+  const rows = [['lt', 'LT cooling water temperature', 'full cooling'], ['ht', 'Jacket water temperature', 'full cooling'], ['lo', 'Lubricating oil temperature', 'full cooling'], ['visc', 'Fuel oil heater steam (viscosity)', 'steam shut'], ['fw', 'Boiler feed water', 'stays as it is']].filter(([k]) => !two || (k !== 'ht' && k !== 'lo'));
   rows.forEach(([k, name, fail], i) => {
     const y = 510 + i * 40;
     m.text(1000, y, name, { cls: 'gnum' });
@@ -104,9 +105,9 @@ export function ctlair(host, ui) {
   });
   m.text(1000, 724, 'A lamp shows a valve that is not where its controller wants it.', { cls: 'gnum' });
   m.val(1000, 760, { label: 'LT water to the coolers', fn: (s) => s.lt.tSup, unit: '°C', w: 130 });
-  m.val(1150, 760, { label: 'Jacket water outlet', fn: (s) => s.ht.tOut, unit: '°C', w: 130 });
-  m.val(1300, 760, { label: 'Lubricating oil inlet', fn: (s) => s.lo.tIn, unit: '°C', w: 130 });
-  m.val(1450, 760, { label: 'Fuel viscosity', fn: (s) => s.fo.viscMeas, unit: 'cSt', w: 110 });
-  m.text(1000, 846, 'The main engine start, the inert gas plant and the back-flushing lubricating oil', { cls: 'gnum' }); m.text(1000, 862, 'filter also work on this air.', { cls: 'gnum' });
+  if (two) { m.val(1150, 760, { label: 'Boiler level', fn: (s) => s.stm.level, unit: '%', dec: 0, w: 130 }); m.text(1000, 660, 'The thermostats of the main engines (HT water, lubricating oil) and of the gear are', { cls: 'gnum' }); m.text(1000, 676, 'self-acting: wax elements, no air.', { cls: 'gnum' }); }
+  else { m.val(1150, 760, { label: 'Jacket water outlet', fn: (s) => s.ht.tOut, unit: '°C', w: 130 }); m.val(1300, 760, { label: 'Lubricating oil inlet', fn: (s) => s.lo.tIn, unit: '°C', w: 130 }); }
+  m.val(two ? 1300 : 1450, 760, { label: 'Fuel viscosity', fn: (s) => s.fo.viscMeas, unit: 'cSt', w: 110 });
+  m.text(1000, 846, two ? 'The remote start of the main engine and the inert gas plant also work on this air.' : 'The main engine start, the inert gas plant and the back-flushing lubricating oil', { cls: 'gnum' }); if (!two) m.text(1000, 862, 'filter also work on this air.', { cls: 'gnum' });
   return m;
 }

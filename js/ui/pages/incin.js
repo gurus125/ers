@@ -44,14 +44,14 @@ export function incin(host, ui) {
   m.text(40, 476, 'to the bilge holding tank', { cls: 'gnum' });
   m.lamp(46, 510, { label: 'SIGHT GLASS: WATER', color: 'green', fn: (s) => i(s).atDrain === 1 });
   m.lamp(226, 510, { label: 'SIGHT GLASS: OIL', color: 'red', fn: (s) => i(s).atDrain === 2 });
-  m.dyn(400, 480, (s) => `separates in about ${Math.round((2 * settleTime(w(s).t)) / 60)} min`, { cls: 'gnum' });
+  m.dyn(400, 480, (s) => { const min = (2 * settleTime(w(s).t)) / 60; return `separates in about ${min < 100 ? `${Math.round(min)} min` : `${Math.round(min / 60)} h`}`; }, { cls: 'gnum' });
   m.val(400, 496, { label: 'Drained', fn: (s) => i(s).drained * 1000, unit: 'l', dec: 0, w: 100 });
 
   // ------------------------------------------------------------------ furnace
   m.box(540, 80, 560, 470, 'FURNACE');
   m.el('rect', { x: 540, y: 150, width: 4, height: 60, fill: 'none', stroke: 'none' });
   m.pipe([[380, 425], [390, 425], [390, 452], [530, 452], [530, 330], [560, 330]], 'fo', (s) => i(s).rate > 0, { thin: true });
-  m.pump(530, 392, 'incp', { label: 'Dosing', ly: 34 });
+  m.pump(530, 392, 'incp', { label: 'Dosing', lx: -37, ly: 4 });
   m.bar(560, 215, 26, 200, { min: 0, max: 1300, fn: (s) => i(s).tFur, cls: 'o', mark: INC.tLow });
   m.val(600, 120, { label: 'Furnace', fn: (s) => i(s).tFur, unit: '°C', dec: 0, w: 110, 'alarm': 'INC-FUR-TL' });
   m.val(725, 120, { label: 'Oxygen (test instrument)', fn: (s) => i(s).o2, unit: '%', dec: 1, w: 150, warn: (s) => i(s).q > 1 && (i(s).o2 < INC.o2Lo || i(s).o2 > INC.o2Hi) });

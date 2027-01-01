@@ -1,6 +1,5 @@
 // Auxiliary systems: bilge & oily water separator, fire fighting, engine room environment.
 // The fresh water generator is in fwg.js, the steering gear in steering.js.
-import { clamp, lag, sat01, rnd } from '../core/util.js';
 import { initFwg, stepFwg } from './fwg.js';
 import { newSteering, stepSteering } from './steering.js';
 import { initIncin, stepIncin } from './incin.js';

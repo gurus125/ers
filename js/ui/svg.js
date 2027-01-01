@@ -1,5 +1,6 @@
 // Mimic-diagram toolkit: builds SVG process graphics bound to the live simulator state.
 import { MOTORS } from '../core/plant.js';
+import { engineWords, tagOn } from '../core/ships.js';
 import { fmt, clamp } from '../core/util.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -7,7 +8,8 @@ const NS = 'http://www.w3.org/2000/svg';
 export class Mimic {
   /** host: container element; ui: application services {sim, motorPopup, ctlPopup, numPopup} */
   constructor(host, ui, w = 1600, h = 900) {
-    this.ui = ui; this.sim = ui.sim; this.upd = []; this.w = w; this.boxes = []; this.fitted = false;
+    this.ui = ui; this.sim = ui.sim; this.upd = []; this.w = w; this.boxes = []; this.fitted = false; const two = ui.sim.s.ms;
+    this.words = two ? (t) => engineWords(ui.sim.s, String(t)) : null;                       // the second ship has two main engines, HT water and charge air
     this.svg = document.createElementNS(NS, 'svg');
     this.svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
     this.svg.setAttribute('class', 'mimic');
@@ -37,8 +39,8 @@ export class Mimic {
     if (t.getAttribute('text-anchor') !== 'start' || t.parentNode !== this.layer) return;
     const x = +t.getAttribute('x'), y = +t.getAttribute('y'), full = t.firstChild ? t.firstChild.data : '';
     t.removeAttribute('textLength'); t.removeAttribute('lengthAdjust');
-    if (full.length < 40) return;                                                         // names and short labels stay as they are drawn
-    const avail = this.limit(x, y) - x, len = t.getComputedTextLength();
+    if (full.length < (t.room ? 12 : 40)) return;                                         // names and short labels stay as they are drawn
+    const avail = Math.min(this.limit(x, y) - x, t.room || Infinity), len = t.getComputedTextLength();
     if (len <= avail || avail < 40) return;
     if (avail / len < 0.88) {
       const n = Math.max(4, Math.floor((full.length * avail) / len / 0.92) - 1), tip = document.createElementNS(NS, 'title');
@@ -51,6 +53,7 @@ export class Mimic {
   fitAll() {
     this.fitted = true;
     const all = [...this.svg.querySelectorAll('text')];
+    if (this.words) for (const t of all) for (const n of t.childNodes) if (n.nodeType === 3) { const w = this.words(n.data); if (w !== n.data) n.data = w; }
     for (const t of all) this.fit(t);
     const rc = (t) => t.getBoundingClientRect();
     for (const b of this.boxes) {
@@ -63,6 +66,7 @@ export class Mimic {
   text(x, y, str, o = {}) {
     const t = this.el('text', { x, y, class: 't ' + (o.cls || ''), 'text-anchor': o.anchor || 'start' });
     if (o.size) t.setAttribute('font-size', o.size);
+    if (o.w) t.room = o.w;                                                                // the width of its column, where that is less than the box
     t.textContent = str;
     return t;
   }
@@ -98,9 +102,10 @@ export class Mimic {
     const w = o.w || 86, g = this.el('g', { transform: `translate(${x} ${y})`, class: 'val' });
     if (o.label) { const l = this.el('text', { x: 0, y: -5, class: 't vlabel' }, g); l.textContent = o.label; }
     const r = this.el('rect', { x: 0, y: 0, width: w, height: 22, rx: 3, class: 'vbox' }, g);
-    const t = this.el('text', { x: w - (o.unit ? 34 : 6), y: 16, class: 't vnum', 'text-anchor': 'end' }, g);
-    if (o.unit) { const u = this.el('text', { x: w - 30, y: 16, class: 't vunit' }, g); u.textContent = o.unit; }
-    const tags = o.alarm ? [].concat(o.alarm) : null;
+    const ul = o.unit ? 30 + 5 * Math.max(0, o.unit.length - 4) : 2;                        // room for the unit: long ones need more
+    const t = this.el('text', { x: w - ul - 4, y: 16, class: 't vnum', 'text-anchor': 'end' }, g);
+    if (o.unit) { const u = this.el('text', { x: w - ul, y: 16, class: 't vunit' }, g); u.textContent = o.unit; }
+    const tags = o.alarm ? [].concat(o.alarm).map((t) => tagOn(this.sim.s, t)) : null;
     let lastTxt = null, lastCls = null;
     this.on((s) => {
       const v = o.fn(s);
@@ -118,7 +123,7 @@ export class Mimic {
   /** Free dynamic text. */
   dyn(x, y, fn, o = {}) {
     const t = this.text(x, y, '', o); let last = null;
-    this.on((s) => { const v = fn(s); if (v !== last) { t.textContent = v; last = v; if (this.fitted) this.fit(t); } });
+    this.on((s) => { const v = fn(s); if (v !== last) { t.textContent = this.words ? this.words(v) : v; last = v; if (this.fitted) this.fit(t); } });
     return t;
   }
   /** Free dynamic text broken over up to o.lines lines inside its box (between the parts first, then between words). */
@@ -126,7 +131,7 @@ export class Mimic {
     const n = o.lines || 2, lh = o.lh || 13, T = Array.from({ length: n }, (_, i) => this.text(x, y + i * lh, '', { cls: o.cls || 'note' })); let last = null;
     this.on((s) => {
       const v = fn(s); if (v === last) return; last = v;
-      const cap = Math.floor((this.limit(x, y) - x) / 5.75); let rest = String(v);
+      const cap = Math.floor((this.limit(x, y) - x) / 5.75); let rest = this.words ? this.words(v) : String(v);
       T.forEach((t, i) => {
         let k = rest.length;
         if (k > cap && i < n - 1) { const a = rest.lastIndexOf(' \u00b7 ', cap), b = rest.lastIndexOf(' ', cap); k = a > cap * 0.55 ? a : b > 0 ? b : cap; }

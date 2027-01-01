@@ -4,7 +4,7 @@
 import { Mimic } from '../svg.js';
 import { operate } from '../act.js';
 import { LB, LB_PHASES, CHECKLIST, loadingLimit, esdCloseLimit, checklistStatus } from '../../models/lngbunker.js';
-import { GF, rhoCH4 } from '../../models/gasfuel.js';
+import { rhoCH4 } from '../../models/gasfuel.js';
 import { fmt } from '../../core/util.js';
 
 export function lngbunker(host, ui) {

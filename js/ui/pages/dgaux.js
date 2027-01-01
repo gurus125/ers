@@ -33,7 +33,7 @@ export function dgaux(host, ui) {
     const pg = m.el('g', { transform: `translate(${ax + 250} ${ay + 390})` });
     m.el('circle', { r: 17, class: 'pbody' }, pg); m.el('path', { d: 'M-8 -12 L16 0 L-8 12 Z', class: 'psym' }, pg);
     m.text(ax + 250, ay + 424, 'ENGINE-DRIVEN', { cls: 'devlabel', anchor: 'middle' }); m.dyn(ax + 250, ay + 438, (s) => `${fmt(x(s).qPump, 0)} m³/h`, { cls: 'note', anchor: 'middle' });
-    m.pipe([[ax + 268, ay + 390], [ax + 330, ay + 390], [ax + 330, ay + 355]], 'lo', (s) => x(s).qPump > 1);
+    m.pipe([[ax + 268, ay + 390], [ax + 284, ay + 390], [ax + 284, ay + 325], [ax + 300, ay + 325]], 'lo', (s) => x(s).qPump > 1);
     m.hx(ax + 300, ay + 300, 90, 50, 'LO COOLER');
     m.dyn(ax + 345, ay + 290, (s) => `thermostat ${fmt(x(s).tv * 100, 0)} % to cooler`, { cls: 'note', anchor: 'middle' });
     m.dyn(ax + 345, ay + 380, (s) => `${fmt(x(s).qLo / 1000, 0)} kW to LT water`, { cls: 'note', anchor: 'middle' });
@@ -62,12 +62,12 @@ export function dgaux(host, ui) {
     m.val(ax + 315, r1, { label: 'Filter diff. pressure', fn: (s) => x(s).dp, unit: 'bar', dec: 2, w: W, alarm: `DG${k}-LO-DP` });
     m.val(ax + 430, r1, { label: 'Engine inlet pressure', fn: (s) => g(s).pLo, unit: 'bar', w: W, alarm: `DG${k}-LO-PL` });
     m.val(ax + 545, r1, { label: 'Oil temperature', fn: (s) => x(s).tLo, unit: '°C', dec: 0, w: W, alarm: `DG${k}-LO-TH` });
-    m.val(ax + 660, r1, { label: 'Viscosity at that temp.', fn: (s) => oilVisc(x(s).tLo) * (1 - 0.6 * x(s).dil), unit: 'cSt', dec: 0, w: W });
+    m.val(ax + 660, r1, { label: 'Viscosity now', fn: (s) => oilVisc(x(s).tLo) * (1 - 0.6 * x(s).dil), unit: 'cSt', dec: 0, w: W });
     m.val(ax + 200, r2, { label: 'Sump level', fn: (s) => x(s).sump * 100, unit: '%', dec: 0, w: W, alarm: [`DG${k}-LO-LL`, `DG${k}-LO-LH`] });
     m.val(ax + 315, r2, { label: 'Consumption', fn: (s) => (x(s).cons * 86400) / 0.9, unit: 'l/d', dec: 1, w: W });
     m.val(ax + 430, r2, { label: 'Hours since renewal', fn: (s) => x(s).oilH, unit: 'h', dec: 0, w: W });
     m.val(ax + 545, r2, { label: 'Pre-lubrication', fn: (s) => (g(s).phase === 'stop' || g(s).phase === 'trip' ? g(s).pLo : 0), unit: 'bar', dec: 2, w: W, alarm: `DG${k}-PL-PL` });
-    m.dyn(ax + 660, r2 + 16, (s) => (x(s).sump < DGA.sumpMin ? 'PUMP DRAWING AIR' : x(s).tLo < 40 && g(s).n > 0.3 ? 'cold oil: regulating valve limiting' : ''), { cls: 'state-warn' });
+    m.dyn(ax + 752, r2 + 38, (s) => (x(s).sump < DGA.sumpMin ? 'PUMP DRAWING AIR' : x(s).tLo < 40 && g(s).n > 0.3 ? 'cold oil: regulating valve limiting' : ''), { cls: 'state-warn', anchor: 'end' });
     m.text(ax + 200, ay + 190, `Regulating valve ${DGA.pump.pReg} bar · SAE 40: ${fmt(oilVisc(40), 0)} cSt at 40 °C, ${fmt(oilVisc(100), 0)} at 100 °C · alarm ${DGE.loAl}, stop ${DGE.loSd} bar · filter alarm ${DGA.filt.dpAl} bar`, { cls: 'note' });
     m.text(ax + 200, ay + 210, 'Thin oil, a dirty element or hot oil lower the pressure at the engine; a level that rises is fuel in the sump', { cls: 'note' });
     // ------------------------------------------------------------------ jacket cooling water
@@ -83,24 +83,24 @@ export function dgaux(host, ui) {
     const hp = m.el('g', { transform: `translate(${bx + 218} ${by + 280})` });
     m.el('circle', { r: 17, class: 'pbody' }, hp); m.el('path', { d: 'M-8 -12 L16 0 L-8 12 Z', class: 'psym' }, hp);
     m.text(bx + 218, by + 316, 'ENGINE-DRIVEN', { cls: 'devlabel', anchor: 'middle' });
-    m.pipe([[bx + 236, by + 280], [bx + 300, by + 280], [bx + 300, by + 245]], 'fw', (s) => g(s).n > 0.3);
+    m.pipe([[bx + 236, by + 280], [bx + 252, by + 280], [bx + 252, by + 215], [bx + 270, by + 215]], 'fw', (s) => g(s).n > 0.3);
     m.hx(bx + 270, by + 190, 90, 50, 'HT / LT COOLER');
     m.dyn(bx + 315, by + 180, (s) => `thermostat ${fmt(h(s).tv * 100, 0)} % to cooler`, { cls: 'note', anchor: 'middle' });
     m.pipe([[bx + 360, by + 215], [bx + 440, by + 215], [bx + 440, by + 360], [bx + 85, by + 360], [bx + 85, by + 340]], 'fw', (s) => g(s).n > 0.3);
     m.pipe([[bx + 385, by + 190], [bx + 385, by + 160]], 'sw', (s) => s.lt.flow > 20 && !!s.v.ltDg, { thin: true });
     m.dyn(bx + 395, by + 165, (s) => `LT water ${fmt(s.lt.tSup, 0)} °C`, { cls: 'note' });
     // preheater on the engine
-    m.pump(bx + 218, by + 420, `dgph${k}`, { label: 'PREHEATER', ly: 34, r: 14, sym: 'M', symText: 'H' });
-    m.pipe([[bx + 85, by + 420], [bx + 204, by + 420]], 'fw', (s) => s.m[`dgph${k}`].on);
-    m.pipe([[bx + 85, by + 340], [bx + 85, by + 420]], 'fw', (s) => s.m[`dgph${k}`].on);
-    m.button(bx + 290, by + 406, 60, 24, 'AUTO', () => sim.set(`dga.g.${i}.ht.ph`, 1, `DG${k} jacket water preheater AUTO`), { active: (s) => !!h(s).ph, color: 'green' });
-    m.button(bx + 356, by + 406, 60, 24, 'OFF', () => sim.set(`dga.g.${i}.ht.ph`, 0, `DG${k} jacket water preheater OFF`), { active: (s) => !h(s).ph, color: 'amber' });
-    m.dyn(bx + 290, by + 452, (s) => (s.m[`dgph${k}`].on ? `heating ${fmt(h(s).qPh / 1000, 0)} kW` : h(s).ph ? `AUTO: on below ${DGA.ht.phOn} °C, off above ${DGA.ht.phOff} °C` : 'preheater off'), { cls: 'note' });
+    m.pump(bx + 218, by + 400, `dgph${k}`, { label: 'PREHEATER', ly: 32, r: 14, sym: 'M', symText: 'H' });
+    m.pipe([[bx + 85, by + 400], [bx + 204, by + 400]], 'fw', (s) => s.m[`dgph${k}`].on);
+    m.pipe([[bx + 85, by + 340], [bx + 85, by + 400]], 'fw', (s) => s.m[`dgph${k}`].on);
+    m.button(bx + 290, by + 386, 60, 24, 'AUTO', () => sim.set(`dga.g.${i}.ht.ph`, 1, `DG${k} jacket water preheater AUTO`), { active: (s) => !!h(s).ph, color: 'green' });
+    m.button(bx + 356, by + 386, 60, 24, 'OFF', () => sim.set(`dga.g.${i}.ht.ph`, 0, `DG${k} jacket water preheater OFF`), { active: (s) => !h(s).ph, color: 'amber' });
+    m.dyn(bx + 290, by + 432, (s) => (s.m[`dgph${k}`].on ? `heating ${fmt(h(s).qPh / 1000, 0)} kW` : h(s).ph ? `AUTO: on below ${DGA.ht.phOn} °C, off above ${DGA.ht.phOff} °C` : 'preheater off'), { cls: 'note' });
     m.val(bx + 260, by + 60, { label: 'Water outlet', fn: (s) => h(s).tHt, unit: '°C', dec: 0, w: 100, alarm: [`DG${k}-HT-TH`, `DG${k}-HT-TL`] });
     m.val(bx + 380, by + 60, { label: 'Heat to the cooler', fn: (s) => h(s).q / 1000, unit: 'kW', dec: 0, w: 100 });
     m.val(bx + 260, by + 116, { label: 'Expansion tank', fn: (s) => h(s).exp * 100, unit: '%', dec: 0, w: 100, alarm: `DG${k}-EXP-LL` });
     m.val(bx + 380, by + 116, { label: 'Cold starts', fn: (s) => x(s).coldStarts, unit: '', dec: 0, w: 100 });
-    m.dyn(bx + 16, by + 458, (s) => (h(s).exp <= 0.02 ? 'TANK EMPTY: the pump draws air, the engine overheats' : g(s).phase === 'stop' && h(s).tHt < DGA.ht.stbyLow ? h(s).warming ? `cold, preheater warming the set towards ${DGA.ht.phOff} °C: ready above ${DGA.ht.stbyLow} °C` : `cold: below ${DGA.ht.stbyLow} °C a stand-by set is not ready` : ''), { cls: 'state-warn' });
+    m.dyn(bx + 16, by + 460, (s) => (h(s).exp <= 0.02 ? 'TANK EMPTY: the pump draws air, the engine overheats' : g(s).phase === 'stop' && h(s).tHt < DGA.ht.stbyLow ? h(s).warming ? `cold, preheater warming the set towards ${DGA.ht.phOff} °C: ready above ${DGA.ht.stbyLow} °C` : `cold: below ${DGA.ht.stbyLow} °C a stand-by set is not ready` : ''), { cls: 'state-warn' });
     // ------------------------------------------------------------------ charge air, fuel, crankcase
     const cx = 1320, cy = 112;
     m.box(cx, cy, 260, 470, `DG${k} · CHARGE AIR · FUEL · CRANKCASE`);
@@ -128,7 +128,7 @@ export function dgaux(host, ui) {
   m.box(20, 600, 1560, 285, 'THE THREE SETS');
   for (let i = 0; i < 3; i++) {
     const k = i + 1, g = G(i), x = X(i), ox = 36 + i * 520, W = 80;
-    m.dyn(ox, 640, (s) => `DG${k} · ${PHASE[g(s).phase] || g(s).phase}${g(s).cb ? ` · ${fmt(g(s).p, 0)} kW` : ''}${g(s).trip ? ' · ' + g(s).trip : ''}`, { cls: 'mid' });
+    m.dyn(ox, 640, (s) => `DG${k} · ${PHASE[g(s).phase] || g(s).phase}${g(s).cb ? ` · ${fmt(g(s).p, 0)} kW` : ''}${g(s).trip ? ' · ' + g(s).trip : ''}`, { cls: 'mid', w: 500 });
     const row = (y, items) => items.forEach(([label, fn, unit, dec, alarm], j) => m.val(ox + j * 84, y, { label, fn, unit, dec, w: W, alarm }));
     row(672, [['LO pressure', (s) => g(s).pLo, 'bar', 1, `DG${k}-LO-PL`], ['LO temp.', (s) => x(s).tLo, '°C', 0, `DG${k}-LO-TH`], ['Water out', (s) => s.dga.g[i].ht.tHt, '°C', 0, [`DG${k}-HT-TH`, `DG${k}-HT-TL`]],
       ['Filter dp', (s) => x(s).dp, 'bar', 2, `DG${k}-LO-DP`], ['Charge air', (s) => s.dga.g[i].ca.tCa, '°C', 0, `DG${k}-CA-TH`], ['Exhaust', (s) => g(s).tExh, '°C', 0, `DG${k}-EXH-TH`]]);

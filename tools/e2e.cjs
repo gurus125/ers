@@ -14,6 +14,7 @@ const { courses } = require('./e2e-course.cjs');
 const { controls } = require('./e2e-controls.cjs');
 const { recordings } = require('./e2e-recording.cjs');
 const { fullClass } = require('./e2e-class.cjs');
+const { pages } = require('./e2e-pages.cjs');
 let chromium;
 try { ({ chromium } = require('playwright')); } catch (e) { console.log('Playwright is not installed - browser check skipped.'); process.exit(0); }
 
@@ -34,28 +35,7 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
     check('trainee station: instructor page locked', await ins.evaluate(() => ers.net.locked()));
     check('wrong PIN rejected', !(await ins.evaluate(() => ers.net.setPin('0000'))));
     check('correct PIN accepted', await ins.evaluate((p) => ers.net.setPin(p), PIN));
-    await ins.evaluate(() => ers.ui.loadIC('sea')); await ins.waitForTimeout(700);
-    const ids = await ins.evaluate(() => [...document.querySelectorAll('#nav a')].map((a) => a.dataset.id));
-    check('navigation built', ids.length >= 25, `${ids.length} pages`);
-    for (const id of ids) {
-      await ins.evaluate((x) => ers.ui.go(x), id); await ins.waitForTimeout(350);
-      const r = await ins.evaluate(() => {
-        const host = document.querySelector('#page'), svg = host.querySelector('svg.mimic');
-        if (!svg) return { n: host.textContent.length, ovl: [] };
-        const ts = [...svg.querySelectorAll('text')].filter((t) => t.textContent.trim()).map((t) => { const b = t.getBoundingClientRect(); return { s: t.textContent.trim(), start: (t.getAttribute('text-anchor') || 'start') === 'start', l: b.left, r: b.right, t: b.top + b.height * 0.2, b: b.bottom - b.height * 0.2 }; }).filter((b) => b.r > b.l);
-        const ovl = [];
-        for (let i = 0; i < ts.length; i++) for (let j = i + 1; j < ts.length; j++) {
-          const a = ts[i], c = ts[j];
-          if (Math.min(a.r, c.r) - Math.max(a.l, c.l) > 2 && Math.min(a.b, c.b) - Math.max(a.t, c.t) > 2) ovl.push(`"${a.s}" / "${c.s}"`);
-        }
-        // a text may not run out of the box it starts in (8 px of slack), nor out of the page
-        const inv = svg.getScreenCTM().inverse(), at = (x, y) => new DOMPoint(x, y).matrixTransform(inv), W = svg.viewBox.baseVal.width, out = [];
-        const bx = [...svg.querySelectorAll(':scope > rect.eq')].map((e) => ['x', 'y', 'width', 'height'].map((k) => +e.getAttribute(k)));
-        for (const a of ts) { if (!a.start) continue; const p = at(a.l, (a.t + a.b) / 2), r = at(a.r, a.t).x, q = bx.filter((b) => p.x + 1 >= b[0] && p.x < b[0] + b[2] && p.y > b[1] && p.y < b[1] + b[3]).sort((u, v) => u[2] - v[2])[0]; if (r > (q ? q[0] + q[2] : W) + 8) out.push(`"${a.s.slice(0, 60)}"`); }
-        return { n: ts.length, ovl, out };
-      });
-      check(`page ${id}`, r.n > 20 && r.ovl.length === 0 && !(r.out || []).length, r.ovl.length ? 'overlapping labels: ' + r.ovl.slice(0, 4).join(', ') : (r.out || []).length ? 'text out of its box: ' + r.out.slice(0, 4).join(', ') : '');
-    }
+    await pages(ins, 'mssea', check, 'medium-speed ship: '); await pages(ins, 'sea', check);
     // voyage and energy efficiency: passage plan, report by button, report list
     await ins.evaluate(() => { ers.ui.go('voyage'); ers.sim.run(900); ers.sim.set('voy.toGo', 130, 'Distance to go'); ers.sim.set('voy.eta', ers.sim.s.t + 36000, 'Required arrival'); }); await ins.waitForTimeout(900);
     const vtxt = await ins.evaluate(() => document.querySelector('#page svg').textContent);
@@ -137,6 +117,11 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
     await ins.click('button[data-act="ic"]'); await ins.waitForTimeout(300); await ins.click('#cy'); await ins.waitForTimeout(1500);
     const g6 = await ins.evaluate(() => ({ fire: !!ers.sim.s.f.scavfire4, follow: ers.ui.guide.follow, bar: document.querySelector('#guidebar').innerText, head: document.querySelector('#ghead').innerText, log: ers.sim.s.log.some((l) => /^GUIDE  Situation set/.test(l.x)), t4: ers.sim.s.me.cyl[3].tScav }));
     await ins.click('#guidebar button[data-x]'); await ins.waitForTimeout(200);
+    // the same from a further window of this plant: the situation is set on the plant, the window follows the procedure, the main window keeps its page
+    const [gw] = await Promise.all([ins.context().waitForEvent('page'), ins.evaluate(() => { ers.ui.go('overview'); ers.link.openScreen('guide'); })]); gw.on('pageerror', (e) => errs.push('window: ' + e.message)); await gw.waitForFunction(() => window.ers && ers.link.panel && ers.link.synced, null, { timeout: 15000 });
+    await gw.click('button[data-g="edgweekly"]'); await gw.waitForTimeout(300); await gw.click('button[data-act="ic"]'); await gw.waitForTimeout(300); await gw.click('#cy'); await gw.waitForFunction(() => ers.ui.guide.follow === 'edgweekly', null, { timeout: 12000 }).catch(() => {}); await gw.waitForTimeout(500);
+    const g7 = await ins.evaluate(async () => ({ met: (await import('./js/core/guided.js')).GUIDES.find((g) => g.id === 'edgweekly').steps.filter((q) => !q.keep && q.done(ers.sim.s)).length, acc: ers.sim.s.el.edg.acc, page: location.hash, log: ers.sim.s.log.some((l) => /^GUIDE  Situation set/.test(l.x)), mine: ers.ui.guide.follow })), g8 = await gw.evaluate(() => ({ acc: ers.sim.s.el.edg.acc, follow: ers.ui.guide.follow, bar: document.querySelector('#guidebar').innerText, done: ers.ui.guide.prog && ers.ui.guide.prog.n })); await gw.close();
+    check('a procedure loaded from a further window sets its situation on the plant; the window follows it, the main window keeps its page', g7.acc === 135 && g8.acc === 135 && g7.log && g7.page === '#overview' && !g7.mine && g8.follow === 'edgweekly' && g8.done === g7.met && g7.met < 3 && /emergency generator/i.test(g8.bar), JSON.stringify([g7, g8]).slice(0, 220));
     await ins.evaluate(async () => { ers.sim.restore(await (await fetch('ics/inport.json')).text()); }); await ins.waitForTimeout(300);
     check('guided procedures: all listed (forty or more), the emergency ones load their situation with the initial condition', g5.n >= 40 && /Situation set with the initial condition/.test(g5.txt) && /AND SET THE SITUATION/.test(g5.btn) && g6.fire && g6.follow === 'scavfire' && /scavenge fire/i.test(g6.bar) && /scavenge fire/i.test(g6.head) && g6.log && g6.t4 > 100, `unit 4 scavenge box ${g6.t4.toFixed(0)} °C; ${g6.bar.replace(/\s+/g, ' ').slice(0, 70)}`);
     // generator engines, local panels

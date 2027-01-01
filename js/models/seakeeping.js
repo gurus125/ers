@@ -21,7 +21,7 @@
 //    lambda = 1.56 T_W^2 [m]      T_E = 3 T_W^2 / (3 T_W + V cos alpha) [s], V in knots
 //    T_R = 2 c B / sqrt(GM),  c = 0.373 + 0.023 B/d - 0.043 L/100
 //    roll amplitude  phi = eps_eff / sqrt((1 - r^2)^2 + (2 zeta r)^2),  r = T_R / T_E,  eps = 180 Hs / lambda [deg]
-import { clamp, lag, sat01 } from '../core/util.js';
+import { clamp, lag } from '../core/util.js';
 
 export const SK = {
   L: 175, B: 32.2,                                   // length between perpendiculars, beam [m]

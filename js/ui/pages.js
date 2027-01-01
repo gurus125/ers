@@ -89,8 +89,13 @@ import { guide } from './pages/guide.js';
 import { training } from './pages/training.js';
 import { exam } from './pages/exam.js';
 import { debrief } from './pages/debrief.js';
+import { msConsole, msLoad } from './pages/msconsole.js';
+import { msEngine, msOil } from './pages/msengine.js';
+import { msGear, msPitch } from './pages/msgear.js';
+import { fits } from '../core/ships.js';
 
-const P = (id, group, name, build, al = []) => ({ id, group, name, build, alarms: al });
+/** ship: a page of one of the two ships only (ships.js). The control console has the same id on both, with another picture. */
+const P = (id, group, name, build, al = [], ship = undefined) => ({ id, group, name, build, alarms: al, ...(ship ? { ship } : {}) });
 
 export const PAGES = [
   P('session', 'Training', 'Session & exercises', session),
@@ -98,27 +103,33 @@ export const PAGES = [
   P('assess', 'Training', 'Assessment', assess),
   P('debrief', 'Training', 'Debriefing: course of the exercise', debrief),
   P('training', 'Training', 'Programmes & records', training),
-  P('exam', 'Training', 'Examination: oral, practical, self-study', exam),
+  P('exam', 'Training', 'Examination: oral, practical, self-study', exam, [], 'ls'),
   { ...P('instructor', 'Training', 'Instructor station', instructor), instr: true },
   P('class', 'Training', 'Classroom network', classroom),
   { ...P('editor', 'Training', 'Exercise editor', editor), instr: true },
   { ...P('bridge', 'Training', 'Navigation bridge', bridge), instr: true, bridge: true },     // instructor, or the bridge station of a watch team
   P('overview', 'Propulsion', 'Plant overview', overview),
-  P('ecr', 'Propulsion', 'ME control console', ecr, ['ME']),
-  P('cylinders', 'Propulsion', 'Cylinders & indicator', cylinders),
-  P('turbo', 'Propulsion', 'Turbocharger & air', turbo),
-  P('hps', 'Propulsion', 'Hydraulic power supply', hps),
+  P('ecr', 'Propulsion', 'ME control console', ecr, ['ME'], 'ls'),
+  P('ecr', 'Propulsion', 'Propulsion control panel', msConsole, ['ME'], 'ms'),
+  P('mseng', 'Propulsion', 'Main engines: cylinders, turbocharger, governor', msEngine, ['ME'], 'ms'),
+  P('msoil', 'Propulsion', 'Main engines: lubricating oil & HT water', msOil, ['ME'], 'ms'),
+  P('msgear', 'Propulsion', 'Clutches & reduction gear', msGear, ['ME'], 'ms'),
+  P('mscpp', 'Propulsion', 'Controllable-pitch propeller: hydraulics, local control', msPitch, ['ME'], 'ms'),
+  P('msload', 'Propulsion', 'Load diagram, combinator & performance', msLoad, [], 'ms'),
+  P('cylinders', 'Propulsion', 'Cylinders & indicator', cylinders, [], 'ls'),
+  P('turbo', 'Propulsion', 'Turbocharger & air', turbo, [], 'ls'),
+  P('hps', 'Propulsion', 'Hydraulic power supply', hps, [], 'ls'),
   P('shaft', 'Propulsion', 'Shaft line & stern tube', shaft),
-  P('tcmap', 'Propulsion', 'Turbocharger compressor map', tcmap),
-  P('perf', 'Propulsion', 'Load diagram & performance', perf),
-  P('mop', 'Propulsion', 'ME-C operating panel: adjustments, PMI, auto-tuning', mop, ['ME']),
-  P('ecs', 'Propulsion', 'Engine control system: controllers, redundancy, power supplies', ecs, ['ME']),
-  P('gasfuel', 'Propulsion', 'Gas fuel: LNG tank, fuel gas supply, dual fuel', gasfuel, ['ME']),
-  P('lngbunker', 'Propulsion', 'LNG bunkering: truck to ship', lngbunker, ['ME']),
-  P('torsion', 'Propulsion', 'Torsional vibrations: barred speed range, damper', torsion, ['ME']),
+  P('tcmap', 'Propulsion', 'Turbocharger compressor map', tcmap, [], 'ls'),
+  P('perf', 'Propulsion', 'Load diagram & performance', perf, [], 'ls'),
+  P('mop', 'Propulsion', 'ME-C operating panel: adjustments, PMI, auto-tuning', mop, ['ME'], 'ls'),
+  P('ecs', 'Propulsion', 'Engine control system: controllers, redundancy, power supplies', ecs, ['ME'], 'ls'),
+  P('gasfuel', 'Propulsion', 'Gas fuel: LNG tank, fuel gas supply, dual fuel', gasfuel, ['ME'], 'ls'),
+  P('lngbunker', 'Propulsion', 'LNG bunkering: truck to ship', lngbunker, ['ME'], 'ls'),
+  P('torsion', 'Propulsion', 'Torsional vibrations: barred speed range, damper', torsion, ['ME'], 'ls'),
   P('seakeeping', 'Propulsion', 'Heavy weather: motions, racing, the engine room', seakeeping, ['ME']),
-  P('crank', 'Propulsion', 'Crankshaft alignment: deflections, main bearings', crank, ['ME']),
-  P('crankcase', 'Propulsion', 'Crankcase: oil mist, relief valves, explosion drill', crankcase, ['ME']),
+  P('crank', 'Propulsion', 'Crankshaft alignment: deflections, main bearings', crank, ['ME'], 'ls'),
+  P('crankcase', 'Propulsion', 'Crankcase: oil mist, relief valves, explosion drill', crankcase, ['ME'], 'ls'),
   P('ese', 'Safety', 'Enclosed space entry: meters, permit, rescue', ese, ['AUX']),
   P('flooding', 'Safety', 'Engine room flooding and damage control', flooding, ['AUX']),
   P('steamline', 'Steam', 'Deck steam line: warming through, water hammer', steamline, ['AUX']),
@@ -139,14 +150,14 @@ export const PAGES = [
   P('thruster', 'Electrical', 'Bow thruster', thruster, ['ELEC']),
   P('cooling', 'Systems', 'SW & LT cooling', cooling, ['COOL']),
   P('coolers', 'Systems', 'Central coolers & sea water', coolers, ['COOL']),
-  P('jacket', 'Systems', 'Jacket water & FWG', jacket),
-  P('jwsys', 'Systems', 'Jacket water: tank, pressure & gas', jwsys, ['ME']),
-  P('lube', 'Systems', 'Lubricating oil', lube),
-  P('losys', 'Systems', 'LO filter, pumps & crankcase', losys, ['ME']),
+  P('jacket', 'Systems', 'Jacket water & FWG', jacket, [], 'ls'),
+  P('jwsys', 'Systems', 'Jacket water: tank, pressure & gas', jwsys, ['ME'], 'ls'),
+  P('lube', 'Systems', 'Lubricating oil', lube, [], 'ls'),
+  P('losys', 'Systems', 'LO filter, pumps & crankcase', losys, ['ME'], 'ls'),
   P('fuel', 'Systems', 'Fuel oil service', fuel, ['FUEL']),
   P('fosys', 'Systems', 'Fuel module: pressures & venting box', fosys, ['FUEL']),
   P('fuelq', 'Systems', 'Fuel quality: compatibility, spot test, cold flow, change-over', fuelq, ['FUEL']),
-  P('sasys', 'Systems', 'Starting air at the engine: valves & slow turning', sasys, ['ME']),
+  P('sasys', 'Systems', 'Starting air at the engine: valves & slow turning', sasys, ['ME'], 'ls'),
   P('transfer', 'Systems', 'Fuel transfer & purifiers', transfer),
   P('separator', 'Systems', 'Fuel separators', separator),
   P('air', 'Systems', 'Compressed air', air, ['AIR']),
@@ -181,8 +192,8 @@ export const PAGES = [
   P('cow', 'Systems', 'Crude oil washing: machines, stripping, inert gas condition', cow, ['AUX']),
   P('tankatm', 'Systems', 'Cargo tank atmosphere: purging, gas-freeing, flammability', tankatm, ['AUX']),
   P('firedet', 'Safety', 'Fire detection and alarm system: panel, sections, tests', firedet, ['FIRE']),
-  P('cylcond', 'Propulsion', 'Cylinder condition: liner wear, rings, inspection, running-in', cylcond, ['ME']),
-  P('epl', 'Propulsion', 'Engine power limitation (EEXI): limit, override, record', epl, ['ME']),
+  P('cylcond', 'Propulsion', 'Cylinder condition: liner wear, rings, inspection, running-in', cylcond, ['ME'], 'ls'),
+  P('epl', 'Propulsion', 'Engine power limitation (EEXI): limit, override, record', epl, ['ME'], 'ls'),
   P('hvsc', 'Electrical', 'High-voltage shore connection: cable, loop, transfer', hvsc, ['ELEC']),
   P('safety', 'Systems', 'Fire & refrigeration', safety, ['FIRE']),
   P('erfire', 'Systems', 'Engine room fire: detection, boundary, CO₂', erfire, ['FIRE']),
@@ -195,7 +206,7 @@ export const PAGES = [
   P('domestic', 'Systems', 'Domestic fresh water', domestic, ['DW']),
   P('provision', 'Systems', 'Provision refrigeration', provision, ['REF']),
   P('alarms', 'Monitoring', 'Alarm list', alarms),
-  P('walk', 'Monitoring', 'Walk through the engine room: 3D view, local instruments, the round', walk),
+  P('walk', 'Monitoring', 'Walk through the engine room: 3D view, local instruments, the round', walk, [], 'ls'),
   P('cctv', 'Monitoring', 'Camera monitors: funnel, engine room, deck', cctv),
   P('comms', 'Monitoring', 'Internal communication: telephone, talk-back, noise', comms),
   P('trends', 'Monitoring', 'Trends', trends),
@@ -206,3 +217,6 @@ export const PAGES = [
   P('vibration', 'Monitoring', 'Condition monitoring: vibration round, spectrum', vibration, ['AUX']),
   P('help', 'Monitoring', 'Procedures & model', help),
 ];
+/** The pages of the ship of this state, and one of them by its id. */
+export const pagesOf = (s) => PAGES.filter((p) => fits(p, s));
+export const pageOf = (id, s) => PAGES.find((p) => p.id === id && fits(p, s));

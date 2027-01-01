@@ -3,7 +3,7 @@
 // into a hot and into a cooled furnace, the explosion and the damage, the jobs, saved states.  node tools/burner.mjs
 import { readFileSync } from 'node:fs';
 import { Sim } from '../js/core/sim.js';
-import { BM, purgeTime, burnerAction } from '../js/models/burner.js';
+import { BM, burnerAction } from '../js/models/burner.js';
 
 const load = (ic) => { const sim = new Sim(); sim.restore(readFileSync(new URL(`../ics/${ic}.json`, import.meta.url), 'utf8')); sim.s.log = []; sim.s.mt.rate = 30; sim.set('mec.loc', 'ecr', null); sim.run(5); return sim; };
 let fails = 0;

@@ -6,7 +6,7 @@
 //    trim          t = -sum(w x) / (100 MCT1cm) + t_light       x from midship, + forward
 //    heel          phi = atan( sum(w y) / (displacement GM) )   y from centre line, + starboard
 //  Ballast pumps, tanks and the treatment plant: ballast.js.
-import { clamp, lag, sat01 } from '../core/util.js';
+import { clamp, lag } from '../core/util.js';
 import { MOTORS, newMotor } from '../core/plant.js';
 import { FO } from './fuel.js';
 import { BAL, newBallastState, stepBallast } from './ballast.js';

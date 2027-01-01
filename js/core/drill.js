@@ -10,6 +10,7 @@ import { validate } from './custom.js';
 import { AREAS } from '../models/round.js';
 import { SIGN_OF } from '../models/senses.js';
 import { THING } from '../models/arrange.js';
+import { icShip } from './ships.js';
 
 export const LEVELS = [
   { id: 1, name: 'Introduction', n: 1, minutes: 30, sign: 240, find: 600, text: 'one malfunction, an alarm within four minutes, the engine and the switchboard stay in service' },
@@ -18,7 +19,7 @@ export const LEVELS = [
 ];
 export const FIELDS = [
   { id: 'any', name: 'All machinery', sys: null },
-  { id: 'engine', name: 'Main engine, shaft and lubrication', sys: ['Main engine', 'Turbocharger', 'Hull & propeller', 'Lubrication'] },
+  { id: 'engine', name: 'Main engine, shaft and lubrication', sys: ['Main engine', 'Turbocharger', 'Clutches and gear', 'Hull & propeller', 'Lubrication'] },
   { id: 'heat', name: 'Fuel, steam and cooling', sys: ['Fuel', 'Steam', 'Cooling', 'Emissions'] },
   { id: 'power', name: 'Electrical plant', sys: ['Electrical'] },
   { id: 'aux', name: 'Auxiliary machinery', sys: ['Auxiliaries', 'Compressed air', 'Motor trips', 'Ventilation', 'Ballast', 'Cargo'] },
@@ -30,7 +31,7 @@ const WALK = ['one thing out of order that can be seen or heard at a machine', '
 /** What a level means for a group of machinery, and how long the watch lasts. */
 export const levelText = (level, field) => (field === 'round' ? WALK[level - 1] : LEVELS[level - 1].text);
 export const levelMinutes = (level, field) => LEVELS[level - 1].minutes + (field === 'round' ? ROUND_MIN : 0);
-export const CONDS = [['sea', 'At sea, full away'], ['inport', 'In port, plant warm']];
+export const CONDS = [['sea', 'At sea, full away'], ['inport', 'In port, plant warm'], ['mssea', 'At sea, full away'], ['msinport', 'In port, plant warm']];
 /** Emergencies with a procedure of their own: they have their exercises. A scavenge fire needs a running engine. */
 const NOT = /^(fire|bilge_flood|hull|cx_|ex_|scavfire)|flood|explo/;
 const stem = (id) => id.replace(/\d+$/, '');
@@ -52,7 +53,7 @@ function walkPool(level, ic) {
 }
 /** The malfunctions a drill of this kind may use: [{ f, x: signs in the condition, t: second of the first sign }]. */
 export function pool(level, field, ic) {
-  if (field === 'round') return walkPool(level, ic);
+  if (field === 'round') return icShip(ic) === 'ls' ? walkPool(level, ic) : [];                                   // the engine room to walk through belongs to the first ship
   const L = LEVELS[level - 1], sys = (FIELDS.find((q) => q.id === field) || FIELDS[0]).sys, r = [];
   for (const f of FAULTS) {
     if ((sys && !sys.includes(f.sys)) || NOT.test(f.id)) continue;
@@ -66,10 +67,16 @@ export function pool(level, field, ic) {
   return r;
 }
 
+/** Kinds of drills with fewer malfunctions than this to choose from are not offered: with both engines of the second ship at rest in port hardly any
+ *  malfunction of the engines gives an alarm, and a drill of level 1 or 2 would always be the same. */
+export const LEAST = 4;
+const many = {};
+export const fits = (level, field, ic) => (many[`${level} ${field} ${ic}`] ??= pool(level, field, ic).length >= LEAST);
+
 /** Level, machinery and condition from the identity of a drill: "drill-2-any-sea" (a kind of drill, as in a training programme) or
  *  "drill-4711-2-any-sea" (drill No. 4711 of that kind), started it is "custom-drill-4711-2-any-sea". Null for everything else. */
 export function drillOf(id) {
-  const m = /^(?:custom-)?drill-(?:(\d{1,6})-)?([123])-([a-z]+)-([a-z]+)$/.exec(String(id)); if (!m || !FIELDS.some((f) => f.id === m[3]) || !CONDS.some((c) => c[0] === m[4])) return null;
+  const m = /^(?:custom-)?drill-(?:(\d{1,6})-)?([123])-([a-z]+)-([a-z]+)$/.exec(String(id)); if (!m || !FIELDS.some((f) => f.id === m[3]) || !CONDS.some((c) => c[0] === m[4]) || !fits(+m[2], m[3], m[4])) return null;
   return { level: +m[2], field: m[3], ic: m[4], ...(m[1] ? { n: +m[1] } : {}) };
 }
 /** The kind of a drill without its number; any other identity stays as it is. */
@@ -77,15 +84,15 @@ export const kindOf = (id) => { const o = drillOf(id); return o ? `drill-${o.lev
 
 /** What everybody may know before the start: the situation, the open objectives and the guidance. */
 export function drillType({ level = 1, field = 'any', ic = 'sea' } = {}) {
-  const L = LEVELS[Math.min(3, Math.max(1, Math.round(+level) || 1)) - 1], F = FIELDS.find((q) => q.id === field) || FIELDS[0], C = CONDS.find((c) => c[0] === ic) || CONDS[0], port = C[0] === 'inport', walk = F.id === 'round', minutes = levelMinutes(L.id, F.id), end = minutes * 60;
+  const L = LEVELS[Math.min(3, Math.max(1, Math.round(+level) || 1)) - 1], C = CONDS.find((c) => c[0] === ic) || CONDS[0], F = FIELDS.find((q) => q.id === field && fits(L.id, q.id, C[0])) || FIELDS[0], two = icShip(C[0]) === 'ms', port = /inport$/.test(C[0]), me = two ? 'both main engines' : 'the main engine', walk = F.id === 'round', minutes = levelMinutes(L.id, F.id), end = minutes * 60;
   const tasks = [{ cond: 'bus', pts: 10, mode: 'maintain', text: 'The main switchboard live throughout the watch' }];
-  if (!port) tasks.push({ cond: 'me_run', pts: 10, mode: 'maintain', text: 'The main engine kept running throughout the watch' });
+  if (!port) tasks.push(two ? { cond: 'ms_in', v: 1, pts: 10, mode: 'maintain', text: 'The propeller driven by at least one main engine throughout the watch' } : { cond: 'me_run', pts: 10, mode: 'maintain', text: 'The main engine kept running throughout the watch' });
   if (walk) tasks.push({ cond: 'rnd_done', pts: 15, mode: 'action', text: 'A complete round made: every area visited, the sheet closed' }, { cond: 'rnd_wrong', v: 1, pts: 5, mode: 'maintain', text: 'Not more than one wrong entry in the sheet' });
   tasks.push({ cond: 'acked', pts: 5, mode: 'within', from: end - 300, within: 290, text: 'At the end of the watch: every alarm acknowledged' });
   return {
-    id: `drill-${L.id}-${F.id}-${C[0]}`, title: `Watch drill, level ${L.id}: ${port ? 'in port' : 'at sea'}${walk ? ', on the round' : F.sys ? `, ${F.name.toLowerCase()}` : ''}`, level: L.name, ic: C[0], minutes, rate: 30, kind: { level: L.id, field: F.id, ic: C[0] },
+    id: `drill-${L.id}-${F.id}-${C[0]}`, title: `Watch drill, level ${L.id}: ${port ? 'in port' : 'at sea'}${two ? ' on the medium-speed ship' : ''}${walk ? ', on the round' : F.sys ? `, ${F.name.toLowerCase()}` : ''}`, level: L.name, ic: C[0], minutes, rate: 30, kind: { level: L.id, field: F.id, ic: C[0] },
     stcw: `A-III/1 \u00b7 safe engineering watch \u00b7 A-III/2 \u00b7 cause of malfunctions, correcting faults${F.id === 'power' ? ' \u00b7 A-III/6 \u00b7 electrical systems' : ''}`,
-    brief: walk ? `You take over the watch ${port ? 'in port: one generator on the switchboard, steam raised, the main engine warm and stopped' : 'at sea: full away on heavy fuel, one generator on the switchboard'}. The engineer you relieve has nothing to report, and the alarm list has nothing to say either. Yet ${L.id === 1 ? 'one thing is' : L.id === 2 ? 'two things are' : 'something is'} out of order in the engine room, and only somebody who goes there finds it. Make one complete round from the page "Walk through the engine room": look, listen, feel, smell, read the instruments beside those of the last round. Enter in the sheet what is not in order, and only that, close the sheet, report the cause under "Fault report" on the page "Assessment" (a wrong report costs 3 points) and put it right: the work goes 30 times faster than on board.` : `You take over the watch ${port ? 'in port: one generator on the switchboard, steam raised, the main engine warm and stopped' : 'at sea: full away on heavy fuel, one generator on the switchboard'}. The engineer you relieve has nothing to report. During the watch something will go wrong${L.id === 1 ? ': one malfunction' : L.id === 2 ? ': two malfunctions in different systems' : '; how often is not told'}. Make your rounds through the pages and compare the values, do not wait for the alarm list only. Acknowledge the alarms, keep the plant in service, find the cause and report it under "Fault report" on the page "Assessment" (a wrong report costs 3 points). Put right what can be put right without stopping the ship: machine stopped, isolated and locked off, permit on the page "Maintenance"; the work goes 30 times faster than on board.`,
+    brief: walk ? `You take over the watch ${port ? 'in port: one generator on the switchboard, steam raised, the main engine warm and stopped' : 'at sea: full away on heavy fuel, one generator on the switchboard'}. The engineer you relieve has nothing to report, and the alarm list has nothing to say either. Yet ${L.id === 1 ? 'one thing is' : L.id === 2 ? 'two things are' : 'something is'} out of order in the engine room, and only somebody who goes there finds it. Make one complete round from the page "Walk through the engine room": look, listen, feel, smell, read the instruments beside those of the last round. Enter in the sheet what is not in order, and only that, close the sheet, report the cause under "Fault report" on the page "Assessment" (a wrong report costs 3 points) and put it right: the work goes 30 times faster than on board.` : `You take over the watch ${port ? `in port: one generator on the switchboard, steam raised, ${me} warm and stopped` : `at sea: full away on heavy fuel,${two ? ' both engines on the gear,' : ''} one generator on the switchboard`}. The engineer you relieve has nothing to report. During the watch something will go wrong${L.id === 1 ? ': one malfunction' : L.id === 2 ? ': two malfunctions in different systems' : '; how often is not told'}. Make your rounds through the pages and compare the values, do not wait for the alarm list only. Acknowledge the alarms, keep the plant in service, find the cause and report it under "Fault report" on the page "Assessment" (a wrong report costs 3 points). Put right what can be put right without stopping the ship: machine stopped, isolated and locked off, permit on the page "Maintenance"; the work goes 30 times faster than on board.`,
     hints: walk ? [
       'Ear muffs and dead-man alarm on, then START ROUND. The sheet shows the areas that are still missing; on the plan a click on a machine walks there.',
       'What drips, hisses or knocks is noticed from a few steps away. The rest is found only by somebody who asks for it at the machine: LOOK, LISTEN, FEEL, SMELL. Compare the machine with its twin.',

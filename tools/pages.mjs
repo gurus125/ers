@@ -27,44 +27,50 @@ const thing = () => {
 const doc = thing(), store = { getItem: () => null, setItem() {}, removeItem() {} };
 for (const [k, v] of Object.entries({ document: doc, window: thing(), localStorage: store, sessionStorage: store, location: { search: '', href: 'http://localhost/', origin: 'http://localhost', host: 'localhost', hostname: 'localhost', protocol: 'http:', pathname: '/', hash: '' }, requestAnimationFrame: () => 0, cancelAnimationFrame() {}, BroadcastChannel: undefined, Worker: undefined, AudioContext: undefined })) Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });
 
-const { Mimic } = await import('../js/ui/svg.js'), { PAGES } = await import('../js/ui/pages.js'), { Sim } = await import('../js/core/sim.js');
-const { ALARMS, ALARM_BY_TAG } = await import('../js/core/alarms.js'), { POINT, limitOf, logText, pointText, worse } = await import('../js/core/points.js');
-const { FAULTS } = await import('../js/core/faults.js'), { ScenarioEngine } = await import('../js/core/scenarios.js');
+const { Mimic } = await import('../js/ui/svg.js'), { PAGES, pagesOf } = await import('../js/ui/pages.js'), { Sim } = await import('../js/core/sim.js'), { SHIPS: NAMES, shipOf, tagOn } = await import('../js/core/ships.js');
+const { ALARMS, ALARM_BY_TAG, alarmsOf } = await import('../js/core/alarms.js'), { POINT, limitOf, logText, pointText, worse } = await import('../js/core/points.js');
+const { faultsOn } = await import('../js/core/faults.js'), { ScenarioEngine } = await import('../js/core/scenarios.js');
 const json = (ic) => readFileSync(new URL(`../ics/${ic}.json`, import.meta.url), 'utf8'), from = (ic, sec = 2) => { const s = new Sim(); s.restore(json(ic)); s.run(sec); return s; };
 
+// the two ships: conditions in which every page is drawn, those with malfunctions, those in which displays and alarm channels are compared; how many pages and pairs there must be at least
+const SHIPS = [
+  { ics: ['cold', 'power', 'inport', 'standby', 'sea', 'dock'], under: ['sea', 'inport'], by: ['sea', 'inport', 'standby', 'cold', 'power'], ill: [['sea', ['exv3', 'jw_leak', 'sac_air_foul']], ['inport', ['dg_mist1', 'bfw1_worn', 'cc_foul']]], pages: 90, pairs: 380 },
+  { ics: ['mscold', 'msinport', 'msstandby', 'mssea'], under: ['mssea', 'msinport'], by: ['mssea', 'msinport', 'msstandby', 'mscold'], ill: [['mssea', ['ms1_pump', 'ms2_loc', 'ms1_htc', 'cl_slip1', 'cp_cool']], ['msinport', ['dg_mist1', 'bfw1_worn', 'cc_foul']]], pages: 75, pairs: 300 }];
+
 // ---------------------------------------------------------------- the pages are built once and then follow the plant
-const boxes = [], val = Mimic.prototype.val; let page = ''; Mimic.prototype.val = function (x, y, o) { boxes.push({ page, o }); return val.call(this, x, y, o); };
-const sim = from('sea'), base = { sim, scn: new ScenarioEngine(sim), rec: null }, rest = thing();
+let boxes = [], page = ''; const val = Mimic.prototype.val; Mimic.prototype.val = function (x, y, o) { boxes.push({ page, o }); return val.call(this, x, y, o); };
+for (const SHIP of SHIPS) {
+boxes = []; const sim = from(SHIP.under[0]), base = { sim, scn: new ScenarioEngine(sim), rec: null }, rest = thing(), PAGES_ = pagesOf(sim.s), vessel = NAMES[shipOf(sim.s)].name;
 const ui = new Proxy(base, { get: (t, k) => (k === 'rec' ? rest : k in t ? t[k] : rest) }), live = [], not = [];
-for (const p of PAGES) { page = p.id; where = `${p.id} in the building`; try { const h = p.build(thing(), ui); live.push({ id: p.id, up: h && typeof h.update === 'function' ? (s) => h.update(s) : null }); } catch (e) { not.push([p.id, e]); } }
+for (const p of PAGES_) { page = p.id; where = `${p.id} in the building`; try { const h = p.build(thing(), ui); live.push({ id: p.id, up: h && typeof h.update === 'function' ? (s) => h.update(s) : null }); } catch (e) { not.push([p.id, e]); } }
 // these need a real browser (lists to choose from, canvas, pictures, the layout of the window): tools/e2e.cjs looks at them
 const REAL = ['session', 'class', 'orb', 'walk', 'cctv', 'guide', 'comms', 'trends'];
 for (const x of live) if (REAL.includes(x.id)) x.up = null;
 const inNode = live.filter((x) => x.up).length, lost = not.filter(([id]) => !REAL.includes(id));
-ok('the pages can be built without a browser', !lost.length && !boxes.some((b) => REAL.includes(b.page) && b.o.alarm) && inNode > 90, `${inNode} of ${PAGES.length} pages, ${boxes.length} displays; only in the browser: ${REAL.join(', ')}`); if (V) for (const [id, e] of not) console.log('     ', id, e.stack.split('\n').slice(0, 3).join(' | '));
+ok('the pages can be built without a browser', !lost.length && !boxes.some((b) => REAL.includes(b.page) && b.o.alarm) && inNode > SHIP.pages, `${vessel}: ${inNode} of ${PAGES_.length} pages (${PAGES.length} of both ships), ${boxes.length} displays; only in the browser: ${REAL.join(', ')}`); if (V) for (const [id, e] of not) console.log('     ', id, e.stack.split('\n').slice(0, 3).join(' | '));
 
 // ---------------------------------------------------------------- drawn in many states
 let drawn = 0, states = 0; const threw = new Map();
 const draw = (name, s) => { states++; for (const p of live) { if (!p.up) continue; where = `${p.id} in ${name}`; drawn++; try { p.up(s); } catch (e) { const k = `${p.id}: ${e.message}`; if (!threw.has(k)) threw.set(k, `${name} ${(e.stack.split('\n')[1] || '').trim().slice(0, 120)}`); } } };
 const load = (ic) => { base.sim.restore(json(ic)); base.sim.run(0.5); return base.sim; };
-for (const ic of ['cold', 'power', 'inport', 'standby', 'sea', 'dock']) draw(ic, load(ic).s);
-const groups = {}; for (const f of FAULTS) (groups[f.sys] = groups[f.sys] || []).push(f.id);
-for (const [sys, ids] of Object.entries(groups)) for (const ic of ['sea', 'inport']) { const p = load(ic); for (const id of ids) p.fault(id, 1); p.run(5); draw(`all malfunctions of \u201c${sys}\u201d ${ic}`, p.s); p.run(40); draw(`the same, later`, p.s); }
-ok('nothing throws while the pages follow the plant', !threw.size, `${drawn} drawings of ${states} states ${[...threw].slice(0, 6).map(([k, w]) => `${k} (${w})`).join('; ')}`);
-ok('no display shows a number that is none', !odd.size, [...odd].slice(0, 8).map(([k, w]) => `${k} (${w})`).join('; '));
+for (const ic of SHIP.ics) draw(ic, load(ic).s);
+const groups = {}; for (const f of faultsOn(load(SHIP.under[0]).s)) (groups[f.sys] = groups[f.sys] || []).push(f.id);
+for (const [sys, ids] of Object.entries(groups)) for (const ic of SHIP.under) { const p = load(ic); for (const id of ids) p.fault(id, 1); p.run(5); draw(`all malfunctions of \u201c${sys}\u201d ${ic}`, p.s); p.run(40); draw(`the same, later`, p.s); }
+ok('nothing throws while the pages follow the plant', !threw.size, `${vessel}: ${drawn} drawings of ${states} states ${[...threw].slice(0, 6).map(([k, w]) => `${k} (${w})`).join('; ')}`);
+ok('no display shows a number that is none', !odd.size, [...odd].slice(0, 8).map(([k, w]) => `${k} (${w})`).join('; ')); odd.clear();
 
 // ---------------------------------------------------------------- the displays against the alarm channels
-const tags = ALARMS.filter((a) => a.type !== 'on').map((a) => a.tag), none = tags.filter((t) => !POINT[t] || !POINT[t].u || typeof POINT[t].f !== 'function'), more = Object.keys(POINT).filter((t) => !ALARM_BY_TAG[t] || ALARM_BY_TAG[t].type === 'on');
-ok('every channel with a limit has its unit, no contact has one', !none.length && !more.length, `${tags.length} channels, ${ALARMS.length - tags.length} contacts ${none.concat(more).join(' ')}`);
+const tags = alarmsOf(sim.s).filter((a) => a.type !== 'on').map((a) => a.tag), none = tags.filter((t) => !POINT[t] || !POINT[t].u || typeof POINT[t].f !== 'function'), more = Object.keys(POINT).filter((t) => !ALARM_BY_TAG[t] || ALARM_BY_TAG[t].type === 'on'), contacts = alarmsOf(sim.s).length - tags.length;
+ok('every channel with a limit has its unit, no contact has one', !none.length && !more.length, `${vessel}: ${tags.length} channels, ${contacts} contacts ${none.concat(more).join(' ')}`);
 // displays whose lamp belongs to another quantity: [words of the label or the page, tag]
-const OTHER = [[/^Rudder$|^ACTUAL$/, /^SG-DEV$/], [/^System pressure$/, /^SG-RV$/], [/^Total load$/, /^EL-LOAD$/], [/^FO temp$|^Inlet temp$/, /^ME-FO-DT$/], [/^OUTPUT$/, /^ME-ECS-PS[AB]-LOW$/], [/^STRESS$/, /^TV-VIB-H[IH]$/], [/^WATER LEVEL$/, /^BLG-FLOOD$/], [/^24 V DC battery$/, /^EL-24V$/],
+const OTHER = [[/^Rudder$|^ACTUAL$/, /^SG-DEV$/], [/^System pressure$/, /^SG-RV$/], [/^Total load$/, /^EL-LOAD$/], [/^FO temp$|^Inlet temp$/, /^(ME|PC)-FO-DT$/], [/^Pitch order|^Order$/, /^CP-DEV$/], [/^Load$/, /^PC-SHARE$/], [/^OUTPUT$/, /^ME-ECS-PS[AB]-LOW$/], [/^STRESS$/, /^TV-VIB-H[IH]$/], [/^WATER LEVEL$/, /^BLG-FLOOD$/], [/^24 V DC battery$/, /^EL-24V$/],
   [/^Lasts at this load$/, /^EL-EDG-FUEL$/], [/^Pre-lub/, /^DG\d-PL-PL$/], [/^Valve to coolers$/, /^LT-TCV$/], [/^Level alarm$/, /^BLG-/], [/^List/, /^BAL-HEEL$/], [/^DOSING$/, /^MGPS-LOW$/], [/SO2.*RATIO|SO2.*ratio/, /^EGC-SO2$/], [/^HOLDING TANK$/, /^EGC-HOLD$/], [/^RESIDUE TANK$/, /^EW-RESIDUE$/], [/^Read now$/, /^FUN-OPAC$/],
   [/^STRIPPING$|^O2 1 m BELOW DECK$/, /^CW-/], [/^Minutes left at this rate$/, /^FOAM-LVL$/], [/^Pump delivery$/, /^FW-HYD-RUN$/], [/^Spilled$/, /^BK-SPILL$/], [/^POTENTIAL REF/, /^HP-/]];
 const WORDS = { 'bar a': 'bar abs', 'mm|INC-PF': 'mm WC', '%|BMS-VAP': '% LEL' }, NUM = (x) => (typeof x === 'number' ? x : typeof x === 'string' && /^[-\u2212]?[\d.]+$/.test(x.trim()) ? +x.replace('\u2212', '-') : NaN);
-const plants = ['sea', 'inport', 'standby', 'cold', 'power'].map((ic) => [ic, from(ic, 20).s]); for (const [ic, f] of [['sea', ['exv3', 'jw_leak', 'sac_air_foul']], ['inport', ['dg_mist1', 'bfw1_worn', 'cc_foul']]]) { const p = from(ic, 1); for (const id of f) p.fault(id, 1); p.run(60); plants.push([ic + ' with malfunctions', p.s]); }
+const plants = SHIP.by.map((ic) => [ic, from(ic, 20).s]); for (const [ic, f] of SHIP.ill) { const p = from(ic, 1); for (const id of f) p.fault(id, 1); p.run(60); plants.push([ic + ' with malfunctions', p.s]); }
 const unit = [], value = [], rows = new Map(); let pairs = 0, seen = new Set();
 for (const { page: pg, o } of boxes) {
-  if (!o.alarm) continue; const mine = [].concat(o.alarm).filter((t) => POINT[t]); let same = 0, far = [];
+  if (!o.alarm) continue; const mine = [].concat(o.alarm).map((t) => tagOn(sim.s, t)).filter((t) => POINT[t]); let same = 0, far = [];
   for (const t of mine) {
     if (OTHER.some(([l, k]) => l.test(o.label || '') && k.test(t))) continue; const p = POINT[t], D = ALARM_BY_TAG[t]; seen.add(t);
     const u = WORDS[`${o.unit}|${t}`] || WORDS[o.unit] || o.unit; if (o.unit && u !== p.u) unit.push(`${pg} \u201c${o.label}\u201d ${o.unit}, ${t} ${p.u}`);
@@ -78,10 +84,11 @@ for (const { page: pg, o } of boxes) {
 }
 for (const [k, r] of rows) { if (r.hit.size < r.all.size && ![...rows].some(([q, x]) => q.split(' ')[0] === k.split(' ')[0] && q !== k && x.n === r.n && x.hit.size === x.all.size)) value.push(`${k}: none of ${r.n} displays in ${[...r.all].filter((x) => !r.hit.has(x)).join(', ')}`); else if (r.hit.size === r.all.size) pairs++; }
 ok('the unit beside an alarm lamp is that of the alarm channel', !unit.length, unit.slice(0, 10).join('; '));
-ok('the value beside an alarm lamp is that of the alarm channel', !value.length && pairs > 380, `${pairs} pairs of ${seen.size} channels ${value.slice(0, 12).join('; ')}`);
-{
+ok('the value beside an alarm lamp is that of the alarm channel', !value.length && pairs > SHIP.pairs, `${vessel}: ${pairs} pairs of ${seen.size} channels ${value.slice(0, 12).join('; ')}`);
   const bad = []; for (const t of tags) { const p = POINT[t], D = ALARM_BY_TAG[t], l = limitOf(t), x = pointText(t, D.lim || 0); if (!l || BAD.test(l + x) || (!p.over && !p.n && !new RegExp(`\\d`).test(l))) bad.push(`${t} ${l}`); for (const [, s] of plants) { const v = pointText(t, D.fn(s)); if (!v || BAD.test(v)) bad.push(`${t} ${v}`); } }
   ok('every limit and every value reads as a number with its unit', !bad.length, bad.slice(0, 8).join('; '));
+}
+{
   const q = ['ME-LO-PL', 'IGG-SEAL', 'HP-FWD-OVER', 'COM-BATT', 'EGC-PH', 'ME-CYL-LO', 'BAL-HEEL', 'ME-TC-OVS'].map(limitOf); ok('limits in the words of the instruments', q.join('|') === '< 1.8 bar|< 46.7 %|< \u22121.1 V|< 30 %|pH < 6.5|< 0.18 kg/h|> 3\u00b0|> 15\u00a0900 rpm', q.join('; '));
   ok('a line of the event log with the value behind it', logText({ x: 'ALARM  ME-LO-PL  ME LO inlet pressure low', v: 1.78 }).endsWith('low  1.78 bar') && logText({ x: 'NORMAL ME-LO-PL  ME LO inlet pressure low', v: 1.06 }).endsWith('low  worst 1.06 bar') && logText({ x: 'ACTION x' }) === 'ACTION x' && logText({ x: 'ALARM  nothing', v: 3 }) === 'ALARM  nothing' && worse('ME-LO-PL', 1, 2) === 1 && worse('ME-LO-TH', 1, 2) === 2);
 }

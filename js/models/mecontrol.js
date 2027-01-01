@@ -5,7 +5,6 @@
 //    barred speed range, automatic slow-down and shut-down
 import { clamp, ramp } from '../core/util.js';
 import { TELEGRAPH, TG_STOP } from '../core/plant.js';
-import { ME } from './mainengine.js';
 import { HPS } from './hps.js';
 import { SA } from './startair.js';
 import { acuOk, ecsBlock } from './ecs.js';

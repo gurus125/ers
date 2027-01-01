@@ -9,18 +9,17 @@
 // A step is `done` when its condition has been met once (it stays ticked); a ticked step whose
 // condition is no longer met is shown as `lost` (for example a stand-by selection that was taken
 // off again). A step marked `once` is an action that a later step rightly undoes (a pump started and
-// stopped again): it stays ticked. Steps marked `keep` are conditions to hold through the whole procedure.
+// stopped again): it stays ticked. Steps marked `keep` are conditions to hold through the whole procedure. A step marked
+// `after` counts only when the steps before it have been met (putting something back that is in order at the beginning).
 import { massAtLevel as jwMass } from '../models/jacket.js';
 import { loadingLimit } from '../models/lngbunker.js';
 import { CK } from '../models/crank.js';
 import { CX } from '../models/crankcase.js';
 import { safe as eseSafe } from '../models/ese.js';
 import { FLD } from '../models/flooding.js';
-import { SL } from '../models/steamline.js';
 import { allSelective } from '../models/shortcircuit.js';
 import { BM } from '../models/burner.js';
 import { seakeepingAction } from '../models/seakeeping.js';
-import { bessAction, bessAvail } from '../models/bess.js';
 import { dockList } from '../models/dock.js';
 import { FM, suctionLift } from '../models/firemain.js';
 import { tcPic, tcDesignFlow, tcSurgeX } from '../models/mainengine.js';
@@ -40,6 +39,7 @@ import { BV, dueIn } from '../models/boilersurvey.js';
 import { PL } from '../models/plume.js';
 import { PA, TESTS, testState } from '../models/comms.js';
 import { complete, lastSheet, roundNote, wrongNotes } from '../models/round.js';
+import { MS_GUIDES } from './guided-ms.js';
 const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
 const stby = (s, a, b) => (s.m[a].on && s.m[b].stby) || (s.m[b].on && s.m[a].stby);
 const al = (s, tag) => !!(s.al.st[tag] && s.al.st[tag].a);
@@ -992,7 +992,7 @@ export const GUIDES = [
     id: 'erflooding', ic: 'sea', title: 'Engine room flooding: the pumps on the bilge, the ingress stopped, the door shut, the stability watched',
     situation: 'At sea; the main sea water line has burst at the tank top - about 950 m\u00b3/h coming in; the watertight door to the steering gear room open.',
     prepare: (sim) => { const s = sim.s; s.mt.rate = 10; sim.set('mec.loc', 'ecr', null); s.blg.flood = 0; Object.assign(s.fld, { V: 0, z: FLD.tankTop, mass: 0, isolated: 0, isoT: 0, wtd: 1, sgV: 0, motorsLost: 0, meFlooded: 0, gensLost: 0, events: [] }); s.v.blgEmerg = 0; s.v.balBilge = 0; sim.fault('fld_swpipe', 0.5); },
-    intro: 'Water in the engine room is a race against the height of the pump motors: 1.4 m above the floor plates, which a half-bore burst of the main sea water line reaches in 28 minutes. The emergency bilge suction through a main sea water pump and the two ballast pumps on the bilge give 1150 m\u00b3/h against 950 coming in - enough to hold the level while the motors are dry, never enough to win: the ingress must be stopped, and the valves that isolate the burst line are themselves under water once the level is 0.8 m up. The flood mass sinks the stern, and the free surface of the flooded space takes metacentric height away.',
+    intro: 'Water in the engine room is a race against the height of the pump motors: 1.4 m above the floor plates, which a half-bore burst of the main sea water line reaches in 29 minutes; the crankcase doors of the main engine are 0.4 m lower and go under after 20. The emergency bilge suction through a main sea water pump and the two ballast pumps on the bilge give 1150 m\u00b3/h against 950 coming in - enough to hold the level while the motors are dry, never enough to win: the ingress must be stopped, and the valves that isolate the burst line are themselves under water once the level is 0.8 m up. The flood mass sinks the stern, and the free surface of the flooded space takes metacentric height away.',
     steps: [
       { text: 'EMERGENCY BILGE SUCTION open with a main sea water pump running (250 m\u00b3/h, direct overboard)', page: 'flooding', done: (s) => !!s.v.blgEmerg && !!(s.m.swp1.on || s.m.swp2.on) },
       { text: 'Both ballast pumps started, the overboard valve open, BALLAST PUMPS TO THE BILGE open (2 \u00d7 450 m\u00b3/h)', page: 'flooding', done: (s) => !!s.v.balBilge && !!s.v.balOvb && !!s.m.bap1.on && !!s.m.bap2.on },
@@ -1334,6 +1334,7 @@ export const GUIDES = [
       { text: 'Nothing entered that was in order', page: 'walk', keep: true, done: (s) => !wrongNotes(s) },
     ],
   },
+  ...MS_GUIDES,
 ];
 function tried(id) { return (s) => TESTS.every(([i, l]) => i !== id || testState(s, i, l) === 3); }
 function paTest(s) { return s.com.pa.zone === 'all' && s.com.pa.x === PA.pt.x; }
@@ -1355,6 +1356,7 @@ export function guideProgress(guide, s, latched) {
     let ok = false;
     try { ok = !!step.done(s); } catch (e) { ok = false; }
     if (step.keep) { st.push(ok ? 'keep' : 'viol'); return; }
+    if (step.after && !guide.steps.every((x, k) => k >= i || x.keep || latched[k])) ok = false;
     if (ok) latched[i] = 1;
     if (latched[i]) { st.push(ok || step.once ? 'done' : 'lost'); n++; } else if (next < 0) { next = i; st.push('next'); } else st.push('todo');
   });

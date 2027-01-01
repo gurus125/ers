@@ -2,7 +2,7 @@
 // properties against the tank temperatures, the change-over against the fuel pumps' 2 °C/min, the sludge's effects.
 import { Mimic } from '../svg.js';
 import { operate } from '../act.js';
-import { FQ, TANKS, TANK_NAME, propsOf, verdictOf, previewRating, mgoOf } from '../../models/fuelq.js';
+import { FQ, TANKS, TANK_NAME, propsOf, verdictOf, previewRating, mgoOf, pumpName, pumpsOf } from '../../models/fuelq.js';
 import { fmt, hms } from '../../core/util.js';
 
 const SHORT = { bunkP: 'bunker P', bunkS: 'bunker S', sett: 'settling', serv: 'service', new: 'the delivery' };
@@ -53,7 +53,7 @@ export function fuelq(host, ui) {
   m.button(370, 446, 110, 24, 'TRACE HEATING', () => sim.valve('stmTrace', sim.s.v.stmTrace ? 0 : 1, 'FO line trace heating'), { active: (s) => !!s.v.stmTrace }); m.button(486, 446, 110, 24, 'FUEL COOLER', () => sim.set('fo.sys.cool', sim.s.fo.sys.cool ? 0 : 1, 'FO cooler in the circulation line'), { active: (s) => !!s.fo.sys.cool });
   m.button(602, 446, 100, 24, 'DGs ON MDO', () => sim.set('fo.dgSel', 0, 'Generators on MDO'), { active: (s) => s.fo.dgSel === 0 });
   m.text(40, 492, '150 \u00b0C HFO to 40 \u00b0C MGO is 110 \u00b0C: at 2 \u00b0C/min at least 55 minutes - the valve in steps, heaters and tracing off in a controlled manner, the cooler as the loop cools, 30\u201370 % MCR', { cls: 'note' });
-  m.dyn(40, 510, (s) => { const x = X(s); return `the worst gradient so far ${fmt(x.shockMax, 1)} \u00b0C/min \u00b7 fuel pumps: ${[1, 2, 3, 4, 5, 6].map((k) => `cyl ${k} ${fmt((s.f['fpw' + k] || 0) * 100, 0)} %`).join(', ')} (sticking by shock or sludge; the overhaul job)`; }, { cls: 'note' });
+  m.dyn(40, 510, (s) => { const x = X(s); return `the worst gradient so far ${fmt(x.shockMax, 1)} \u00b0C/min \u00b7 fuel pumps: ${pumpsOf(s).map((k) => `${pumpName(k)} ${fmt((s.f[k] || 0) * 100, 0)} %`).join(', ')} (sticking by shock or sludge; the overhaul job)`; }, { cls: 'note' });
   m.text(40, 528, 'too fast HFO \u2192 MGO: the hot loop boils the distillate - gas in the venting box, the pumps lose suction, the engine stops; too fast MGO \u2192 HFO: cold heavy oil at the injectors', { cls: 'note' });
   m.dyn(40, 546, (s) => (X(s).events.length ? `${hms(X(s).events[X(s).events.length - 1].t)} ${X(s).events[X(s).events.length - 1].text.slice(0, 140)}` : 'no event'), { cls: 'note' });
   // ---------------------------------------------------------------- notes

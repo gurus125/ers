@@ -2,7 +2,7 @@
 // with the running hours and the bearing's failure, the overhaul, the round and its alarm, saved states.
 import { readFileSync } from 'node:fs';
 import { Sim } from '../js/core/sim.js';
-import { VM, components, zoneOf, measure, worst } from '../js/models/vibration.js';
+import { VM, components, machinesOn, zoneOf, measure, worst } from '../js/models/vibration.js';
 
 let fails = 0;
 const T = (name, ok, obs) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${obs ? '  ' + obs : ''}`); if (!ok) fails++; };
@@ -11,8 +11,8 @@ const f2 = (v) => v.toFixed(2);
 const al = (s, k) => !!(s.al.st[k] && s.al.st[k].a);
 
 console.log('The sound plant');
-{ const sim = load('sea'), s = sim.s; sim.run(30);
-  const zs = Object.keys(VM.list).filter((id) => s.m[id].on).map((id) => ({ id, v: components(s, id).overall }));
+for (const ic of ['sea', 'mssea']) { const sim = load(ic), s = sim.s; sim.run(30); console.log(ic === 'sea' ? ' two-stroke ship' : ' medium-speed ship');
+  const zs = machinesOn(s).filter((id) => s.m[id].on).map((id) => ({ id, v: components(s, id).overall }));
   T('every running machine in zone A or B', zs.every((r) => r.v < VM.zones[1]), zs.map((r) => `${r.id} ${f2(r.v)}`).join(', '));
   const why = measure(s, 'swp2'); T('a stopped machine cannot be measured', /not running/.test(why), why);
   const ok = measure(s, 'swp1', 'de'); T('the running pump measured: a reading in its record with the zone', ok === '' && s.vm.m.swp1.hist.length === 1 && s.vm.m.swp1.hist[0].z === zoneOf(s.vm.m.swp1.v), `${f2(s.vm.m.swp1.v)} mm/s ${s.vm.m.swp1.hist[0].z}`);
@@ -48,19 +48,20 @@ console.log('The growth with the running hours, the failure, the stand-by');
   sim.set('m.swp1.iso', 0, null); sim.motor('swp1', 'start'); sim.run(30); measure(s, 'swp1'); T('measured after the overhaul: zone A or B again', zoneOf(s.vm.m.swp1.v) < 'C', `${f2(s.vm.m.swp1.v)} ${zoneOf(s.vm.m.swp1.v)}`); }
 
 console.log('The round');
-{ const sim = load('sea'), s = sim.s; s.vm.scale = 20; s.vm.roundH = s.vm.hours - 715; s.vm.rounds = 0; sim.run(5);
+for (const ic of ['sea', 'mssea']) { const sim = load(ic), s = sim.s, all = machinesOn(s).length; console.log(ic === 'sea' ? ' two-stroke ship' : ' medium-speed ship'); s.vm.scale = 20; s.vm.roundH = s.vm.hours - 715; s.vm.rounds = 0; sim.run(5);
   T('no alarm with the round not yet due', !al(s, 'VB-ROUND'), `${f2(s.vm.hours - s.vm.roundH)} h`);
   sim.run(1000); T('the round overdue: the alarm (past 720 h)', al(s, 'VB-ROUND'), `${f2(s.vm.hours - s.vm.roundH)} h`);
-  let n = 0; for (const id of Object.keys(VM.list)) { const was = s.m[id].on; if (!was) { sim.motor(id, 'start'); for (let k = 0; k < 60 && !s.m[id].on; k++) sim.run(1); sim.run(10); } if (!measure(s, id)) n++; if (!was) { sim.motor(id, 'stop'); sim.run(10); } }
-  sim.run(5); T('every machine measured: the round complete, the alarm cleared', n === 12 && s.vm.rounds === 1 && s.vm.measured === 0 && !al(s, 'VB-ROUND'), `measured ${n}, rounds ${s.vm.rounds}`);
-  const w = worst(s); T('twelve readings in the record', w.length === 12 && w.every((r) => r.z === 'A' || r.z === 'B'), w.map((r) => r.z).join(''));
+  let n = 0; for (const id of machinesOn(s)) { const was = s.m[id].on; if (!was) { sim.motor(id, 'start'); for (let k = 0; k < 60 && !s.m[id].on; k++) sim.run(1); sim.run(10); } if (!measure(s, id)) n++; if (!was) { sim.motor(id, 'stop'); sim.run(10); } }
+  sim.run(5); T('every machine measured: the round complete, the alarm cleared', n === all && s.vm.rounds === 1 && s.vm.measured === 0 && !al(s, 'VB-ROUND'), `measured ${n}, rounds ${s.vm.rounds}`);
+  const w = worst(s); T('a reading of every machine in the record', w.length === all && w.every((r) => r.z === 'A' || r.z === 'B'), w.map((r) => r.z).join(''));
   sim.set('mt.req', 'start:vbround', null); let t = 0; while (t < 7200 && !s.mt.hist.some((r) => r.id === 'vbround' && r.res === 'done')) { sim.run(60); t += 60; }
   T('the record signed off (job), the next round planned', s.mt.hist.some((r) => r.id === 'vbround' && r.res === 'done') && s.vm.roundsDone === 1, `roundsDone ${s.vm.roundsDone}`); }
 
 console.log('Saved states');
-{ const sim = load('sea'); const snap = JSON.parse(sim.snapshot()); delete (snap.s || snap).vm; const sim2 = new Sim(); sim2.restore(JSON.stringify(snap)); sim2.run(5);
-  T('a state saved before this release gets the model', !!sim2.s.vm && Object.keys(sim2.s.vm.m).length === 12, `${Object.keys(sim2.s.vm.m).length} machines`);
-  const sim3 = load('sea'); sim3.fault('vib_mis_lop1', 0.3); measure(sim3.s, 'lop1'); const sim4 = new Sim(); sim4.restore(sim3.snapshot()); sim4.run(1);
+for (const ic of ['sea', 'mssea']) { const sim = load(ic); const snap = JSON.parse(sim.snapshot()); delete (snap.s || snap).vm; const sim2 = new Sim(); sim2.restore(JSON.stringify(snap)); sim2.run(5);
+  T('a state saved without the model gets it', !!sim2.s.vm && machinesOn(sim2.s).every((id) => sim2.s.vm.m[id]) && Object.keys(sim2.s.vm.m).length === (ic === 'sea' ? 12 : machinesOn(sim2.s).length), `${Object.keys(sim2.s.vm.m).length} machines`);
+}
+{ const sim3 = load('sea'); sim3.fault('vib_mis_lop1', 0.3); measure(sim3.s, 'lop1'); const sim4 = new Sim(); sim4.restore(sim3.snapshot()); sim4.run(1);
   T('the record and the spectrum survive a save', sim4.s.vm.m.lop1.hist.length === 1 && sim4.s.vm.spectrum && sim4.s.vm.spectrum.id === 'lop1'); }
 
 console.log(fails ? `${fails} FAILED` : 'all passed'); process.exit(fails ? 1 : 0);

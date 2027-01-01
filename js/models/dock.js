@@ -12,7 +12,7 @@
 //  (mecontrol.js); shore power carries the board (electrical.js). The work of the docking list: the coating
 //  renewed, the propeller polished, the sea chests and strainers cleaned, the sea valves overhauled, the anodes
 //  and electrodes of the hull protection and the growth prevention renewed (maint.js).
-import { clamp, sat01 } from '../core/util.js';
+import { clamp } from '../core/util.js';
 
 export const DK = { fillT: 3600, cwFlow: 60, cwP: 2.0, afloat: 0.98, dryBelow: 1.5, leak: 0.03 };
 

@@ -7,9 +7,9 @@
 //  its own mechanical power and inertia share. Reactive power is shared by AVR voltage droop.
 //  Synchronising: phase angle difference integrates the slip frequency (synchroscope).
 import { stepEmGen, startEmGen } from './emgen.js';
-import { clamp, lag, ramp } from '../core/util.js';
-import { MOTORS, FEEDERS, LIGHTING, MOTOR_LIST, motorRecords } from '../core/plant.js';
-import { stepPTO, PTO } from './pto.js';
+import { clamp, lag } from '../core/util.js';
+import { FEEDERS, LIGHTING, motorList, motorRecords } from '../core/plant.js';
+import { stepPTO } from './pto.js';
 import { heldForPower, stepMotorStart, voltageDip, recordStart, heavyRequests } from './motorstart.js';
 import { bessPower, bessAvail, BS } from './bess.js';
 
@@ -194,9 +194,9 @@ export function genOpen(s, i) { s.el.gen[i].cb = 0; s.el.gen[i].unload = 0; }
 function motorsAndLoads(s, dt, log = () => {}) {
   const el = s.el, f = s.f;
   let pM = 0, pE = 0;
-  const rec = motorRecords(s);
+  const rec = motorRecords(s), list = motorList(s);
   for (let i = 0; i < rec.length; i++) {
-    const { id, D, trip } = MOTOR_LIST[i], m = rec[i];
+    const { id, D, trip } = list[i], m = rec[i];
     let live = D.bus === 'msb' ? el.bus.live : el.esb.live;
     if (el.ms && el.ms.drop) live = 0;                         // contactors dropped out on a deep voltage dip
     if (D.ne === 1 && !el.ne1) live = 0;

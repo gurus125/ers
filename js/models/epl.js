@@ -26,8 +26,6 @@
 //  the time to unlimit, the report procedure, the administrator. The simulator's own: the limit at 70 % of MCR, fitted
 //  by the instructor (the ship is delivered without it so that the other exercises keep their service power), the
 //  limiter's dynamics, the 15 s to unlimit, the PIN, the recorder's minute.
-import { clamp, sat01 } from '../core/util.js';
-import { ME } from './mainengine.js';
 
 export const EP = {
   limShare: 0.70,                    // the limited power as a share of MCR (own; the EEXI calculation of this ship is not made here)

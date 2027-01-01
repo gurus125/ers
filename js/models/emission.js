@@ -19,6 +19,7 @@ export const EGC = {
   washPump: 230,                    // m3/h per pump
   washNom: 385, gasNom: 18.5, k: 3.2,
   noxTier3: 3.4, noxTier2: 14.4,    // g/kWh at 120 rpm rated speed
+  noxMs: [9.7, 2.4],                // Tier II and III of the second ship's engines: 44 n^-0.23 and 9 n^-0.20 at 720 rpm
   tDose: 310,                       // C, minimum catalyst temperature for urea injection
   ureaNom: 0.21,                    // m3/h of 40 % urea solution at MCR for alpha = 1
   capUrea: 40, capNaoh: 15, capHold: 30, capProc: 25,
@@ -41,6 +42,10 @@ export function initEmission(s) {
   if (s.env.eca === undefined) s.env.eca = 0;
 }
 
+/** NOx limits of MARPOL Annex VI regulation 13 [g/kWh] at the rated speed of the main engine of this ship: Tier II, Tier III. */
+export const noxLimits = (s) => (s.ms ? EGC.noxMs : [EGC.noxTier2, EGC.noxTier3]);
+/** Lowest catalyst temperature for the urea [°C]. Behind the turbocharger of the four-stroke engines it depends on the sulphur of the fuel. */
+export const doseFrom = (s) => (s.ms ? 288 + 11 * s.egc.sFuel : EGC.tDose);
 /** Limit of the SO2/CO2 ratio in the present sea area. */
 export const ratioLimit = (s) => ((s.env.eca || 0) >= 1 ? EGC.ratioEca : EGC.ratioGlobal);
 
@@ -57,7 +62,7 @@ export function stepEmission(s, dt) {
   g.co2 = lag(g.co2, co2, 4, dt);
   g.ratioRaw = firing ? 43.3 * g.sFuel * ((3.114 * me.mFuel) / (3.114 * me.mFuel + 2.75 * (me.mGasF || 0))) : 0;   // the sulphur comes with the oil share of the carbon
   // specific NOx: higher at part load, with hot scavenge air and with early / hard combustion
-  const noxRaw = firing ? clamp(13.2 + 4.2 * (1 - load) ** 2 + 0.035 * (me.tScav - 46) - 0.02 * me.smoke, 6, 22) : 0;
+  const noxRaw = !firing ? 0 : s.ms ? clamp(9.0 + 2.2 * (1 - clamp(s.ms.ld / 100, 0, 1.1)) ** 2 + 0.03 * (me.tScav - 43) - 0.02 * me.smoke, 4, 16) : clamp(13.2 + 4.2 * (1 - load) ** 2 + 0.035 * (me.tScav - 46) - 0.02 * me.smoke, 6, 22);
   g.noxRaw = lag(g.noxRaw, noxRaw, 5, dt);
 
   // ======================= SOx scrubber =======================
@@ -100,16 +105,16 @@ export function stepEmission(s, dt) {
   if (firing && me.load > 10) { g.hours += dt / 3600; if (s.env.eca) g.hoursEca += dt / 3600; }
 
   // ======================= SCR reactor =======================
-  const tExh = me.tExh;
+  const tExh = s.ms ? me.tTcOut : me.tExh;                               // two-stroke: reactor before the turbine; four-stroke: behind it
   // gas through the reactor heats the catalyst; by-passed it cools slowly
   g.tCat = lag(g.tCat, g.scrOn && firing ? tExh - 6 : s.env.tER, g.scrOn && firing ? 700 / Math.max(gas, 0.25) : 14000, dt);
   // warming-up takes exhaust energy away from the turbine
-  g.dTTurb = lag(g.dTTurb, g.scrOn && firing ? 28 * sat01((tExh - g.tCat) / 120) : 0, 20, dt);
-  g.foul = clamp(g.foul + ((g.dose > 0.01 && g.tCat < E.tDose ? 0.00008 : 0) + 0.0015 * (f.scr_foul || 0) * (g.scrOn ? 1 : 0)) * dt, 0, 1);
+  g.dTTurb = lag(g.dTTurb, g.scrOn && firing && !s.ms ? 28 * sat01((tExh - g.tCat) / 120) : 0, 20, dt);
+  g.foul = clamp(g.foul + ((g.dose > 0.01 && g.tCat < doseFrom(s) ? 0.00008 : 0) + 0.0015 * (f.scr_foul || 0) * (g.scrOn ? 1 : 0)) * dt, 0, 1);
   if (g.sootT > 0) { g.sootT -= dt; g.foul = Math.max(0, g.foul - 0.004 * dt); }                       // soot blowing with compressed air
   g.dpScr = lag(g.dpScr, g.scrOn ? 1.6 * (1 + 4 * g.foul) * gas * gas : 0, 3, dt);                            // kPa
   // urea dosing: released by catalyst temperature, pump and tank
-  const released = g.scrOn && firing && m.urp.on && g.urea > 0.2 && g.tCat >= E.tDose;
+  const released = g.scrOn && firing && m.urp.on && g.urea > 0.2 && g.tCat >= doseFrom(s);
   const meas = g.nox + 2.5 * (f.scr_nox_sensor || 0);                      // analyser reading (may drift high)
   if (g.doseAuto && released) {
     const e = meas - g.noxSet;

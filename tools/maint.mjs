@@ -2,9 +2,9 @@
 // on the plant, safety of the isolation, exercise scoring with repaired defects.
 import { readFileSync } from 'node:fs';
 import { Sim } from '../js/core/sim.js';
-import { MOTORS } from '../js/core/plant.js';
+import { MOTORS, motorIds } from '../js/core/plant.js';
 import { FAULTS, FAULT_BY_ID } from '../js/core/faults.js';
-import { MAINT_JOBS, JOB_BY_ID, MACHINES, permit, hoursLeft, jobState, jobMinutes, initMaint } from '../js/models/maint.js';
+import { MAINT_JOBS, JOB_BY_ID, jobsOf, machinesOf, permit, hoursLeft, jobState, jobMinutes, initMaint } from '../js/models/maint.js';
 import { ScenarioEngine } from '../js/core/scenarios.js';
 
 const load = (ic) => readFileSync(new URL(`../ics/${ic}.json`, import.meta.url), 'utf8');
@@ -24,26 +24,26 @@ const logged = (sim, re) => sim.s.log.some((l) => re.test(l.x));
   T('at least 85 % of the malfunction library can be rectified by a job', cover.size >= 0.85 * FAULTS.length, `${cover.size} of ${FAULTS.length}`);
   T('every electric drive has an overhaul job with a lock-off condition', Object.keys(MOTORS).every((id) => JOB_BY_ID['m_' + id] && JOB_BY_ID['m_' + id].need[0][2] === id));
   let err = '';
-  for (const ic of ['cold', 'inport', 'standby', 'sea', 'power']) { const s = fresh(ic).s; for (const j of MAINT_JOBS) { try { permit(s, j); if (j.int && !Number.isFinite(hoursLeft(s, j))) err = j.id; } catch (e) { err = `${ic}/${j.id}: ${e.message}`; } } }
+  for (const ic of ['cold', 'inport', 'standby', 'sea', 'power', 'mscold', 'msinport', 'msstandby', 'mssea']) { const s = fresh(ic).s; for (const j of jobsOf(s)) { try { permit(s, j); if (j.int && !Number.isFinite(hoursLeft(s, j))) err = j.id; } catch (e) { err = `${ic}/${j.id}: ${e.message}`; } } }
   T('all permit conditions can be evaluated in every initial condition', !err, err);
   const a = {}, b = {}; initMaint(a); initMaint(b);
   T('running hours and maintenance history of the ship are the same on every station', JSON.stringify(a) === JSON.stringify(b));
-  const s = fresh().s, due = MAINT_JOBS.filter((j) => jobState(s, j) === 'over');
+  const s = fresh().s, due = jobsOf(s).filter((j) => jobState(s, j) === 'over');
   T('some planned work is overdue at the start, most is not', due.length >= 3 && due.length <= 12, due.map((j) => j.id).join(', '));
   // instruments, hand tools, electronics and the gas plant outside the engine: work that is done with the engine running
-  const outside = new Set(['rcs', 'omd', 'pmical', 'tvtors', 'ckgauge', 'cccal', 'epltorque', 'eplmodule', 'fuopm']), open = MAINT_JOBS.filter((j) => j.sys === 'Main engine' && !outside.has(j.id) && !/^(ecs|gf)/.test(j.id) && !permit(s, j).length).map((j) => j.id);
+  const outside = new Set(['rcs', 'omd', 'pmical', 'tvtors', 'ckgauge', 'cccal', 'epltorque', 'eplmodule', 'fuopm']), open = jobsOf(s).filter((j) => j.sys === 'Main engine' && !outside.has(j.id) && !/^(ecs|gf)/.test(j.id) && !permit(s, j).length).map((j) => j.id);
   T('work on the main engine cannot get a permit at sea speed', !open.length, open.join(', '));
 }
 
 // ---------------- running hours ----------------
 {
   const sim = fresh(), s = sim.s, h0 = { ...s.mt.h };
-  const on = Object.keys(MOTORS).find((k) => s.m[k].on), off = Object.keys(MOTORS).find((k) => !s.m[k].on && !s.m[k].stby);
+  const on = motorIds(s).find((k) => s.m[k].on), off = motorIds(s).find((k) => !s.m[k].on && !s.m[k].stby);
   sim.run(1800);
   T('main engine counter advances with the engine', Math.abs(s.mt.h.me - h0.me - 0.5) < 0.02, (s.mt.h.me - h0.me).toFixed(2) + ' h in 30 min');
   T('a running motor counts, a stopped one does not', Math.abs(s.mt.h[on] - h0[on] - 0.5) < 0.02 && s.mt.h[off] === h0[off], `${on} +${(s.mt.h[on] - h0[on]).toFixed(2)} h, ${off} +${(s.mt.h[off] - h0[off]).toFixed(2)} h`);
   T('generator counters follow the sets in service', s.el.gen.every((g, i) => (g.phase === 'run') === (s.mt.h['dg' + (i + 1)] > h0['dg' + (i + 1)])));
-  T('every machine with a counter is known', Object.keys(MACHINES).every((k) => Number.isFinite(s.mt.h[k])) && Object.keys(MOTORS).every((k) => Number.isFinite(s.mt.h[k])));
+  T('every machine with a counter is known', machinesOf(s).every((k) => Number.isFinite(s.mt.h[k])) && motorIds(s).every((k) => Number.isFinite(s.mt.h[k])));
   const j = JOB_BY_ID.tcfilter, l0 = hoursLeft(s, j);
   sim.run(3600);
   T('hours left of a planned job fall with the running hours', Math.abs(l0 - hoursLeft(s, j) - 1) < 0.03, `${l0.toFixed(2)} -> ${hoursLeft(s, j).toFixed(2)} h`);

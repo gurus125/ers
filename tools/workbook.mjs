@@ -3,7 +3,7 @@
 // simulator of this release.   node tools/workbook.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 import { Sim } from '../js/core/sim.js';
-import { READINGS } from '../js/core/readings.js';
+import { READINGS, readingsOf } from '../js/core/readings.js';
 import { ALARMS } from '../js/core/alarms.js';
 import { limitOf } from '../js/core/points.js';
 import { TELEGRAPH } from '../js/core/plant.js';
@@ -12,7 +12,6 @@ import { CYL, cylFeedOrder } from '../js/models/lube.js';
 import { DGE, dgFuelRate } from '../js/models/electrical.js';
 import { CHEM, LIMITS, SAMPLES } from '../js/models/chem.js';
 import { EGC } from '../js/models/emission.js';
-import { ME } from '../js/models/mainengine.js';
 import { GUIDE_BY_ID } from '../js/core/guided.js';
 
 const ic = (name) => { const sim = new Sim(); sim.restore(readFileSync(new URL(`../ics/${name}.json`, import.meta.url), 'utf8')); sim.s.log = []; return sim; };
@@ -26,20 +25,20 @@ const key = (n, title, text) => K.push(`### Worksheet ${n} – ${title}\n\n${tex
 
 // ------------------------------------------------------------------ 1: readings at sea
 {
-  const sim = ic('sea'), s = sim.s; sim.run(600);
+  const sim = ic('sea'), s = sim.s, list = readingsOf(s).map((i) => READINGS[i]); sim.run(600);
   const lim = (re) => ALARMS.filter((a) => re.test(a.tag) && (a.type === 'hi' || a.type === 'lo')).map((a) => `${a.type === 'hi' ? 'high' : 'low'} ${limitOf(a.tag).replace(/^[<>] /, '')}`).join(', ');
   const pick = [['LO inlet press.', /^ME-LO-PL/], ['LO inlet temp', /^ME-LO-TH/], ['JCW outlet', /^ME-JW-TH/], ['Scav. air temp', /^ME-SCAV-TH$/], ['Thrust brg', /^ME-THR/], ['FO visc.', /^ME-FO-V/], ['Start air', /^AIR-ST/], ['Steam press.', /^BLR-P/], ['Boiler level', /^BLR-L/], ['Frequency', /^EL-F/]];
   sheet(1, 'The watch at sea: readings and their limits', 'Full away at sea', 30, 'Engine log book, Alarm list, the system pages',
     `Taking over the watch means knowing what is normal. Take a set of readings with TAKE READINGS on the page *Engine log book*, copy them into the table, and take a second set a quarter of an hour later.
 
-${tbl(['Reading', 'Unit', 'On taking over', '15 minutes later'], READINGS.map((r) => [r[0], r[1] || '–', blank, blank]))}
+${tbl(['Reading', 'Unit', 'On taking over', '15 minutes later'], list.map((r) => [r[0], r[1] || '–', blank, blank]))}
 1. Which readings changed between the two sets, and why would they?
 2. Find on the page *Alarm list* the alarm limits that belong to these readings and enter them: ${pick.map((p) => p[0]).join(', ')}.
 3. For each of them: how far is the present value from the limit, in the unit of the reading and in per cent of the limit?
 4. Which three readings would you look at first if the sea water temperature rose by 10 °C? Try it with the instructor (sea temperature on the instructor station) and check your answer.`);
   key(1, 'readings at sea', `Values of the simulator ten minutes after loading the condition; a few units up or down are normal.
 
-${tbl(['Reading', 'Unit', 'Value'], READINGS.map((r) => [r[0], r[1] || '–', f(+r[3](s), r[2])]))}
+${tbl(['Reading', 'Unit', 'Value'], list.map((r) => [r[0], r[1] || '–', f(+r[3](s), r[2])]))}
 Alarm limits (question 2): ${pick.map(([n, re]) => `${n}: ${lim(re) || 'no limit alarm on this reading'}`).join('; ')}.
 
 Question 4: the central coolers reject all heat to the sea – LT supply temperature (its three-way valve opens further first and the temperature holds until the valve is fully open), sea water pressure / flow, then the scavenge air temperature, which follows the LT water.`);

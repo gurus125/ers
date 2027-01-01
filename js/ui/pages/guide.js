@@ -1,5 +1,6 @@
 // Guided procedures: standard operating sequences as check-lists verified against the live plant.
 import { GUIDES, GUIDE_BY_ID, guideProgress } from '../../core/guided.js';
+import { SHIPS, icShip, shipOf } from '../../core/ships.js';
 import { ICS } from './info.js';
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -12,7 +13,8 @@ const MARK = {
 
 export function guide(host, ui) {
   const G = ui.guide;
-  if (!GUIDE_BY_ID[G.sel]) G.sel = G.follow || GUIDES[0].id;       // the selection outlives a rebuild of the page
+  const here = (x) => icShip(x.ic) === shipOf(ui.sim.s);
+  if (!GUIDE_BY_ID[G.sel]) G.sel = G.follow || GUIDES.find(here).id;       // the selection outlives a rebuild of the page
   let sel = G.sel;
   const d = document.createElement('div'); d.className = 'hpage';
   d.innerHTML = `<h2>Guided Procedures</h2>
@@ -36,12 +38,13 @@ export function guide(host, ui) {
   return {
     update(s) {
       const g = GUIDE_BY_ID[sel], following = G.follow === sel;
-      const prog = (x) => (G.follow === x.id ? G.prog : guideProgress(x, s, []));
-      setHtml(q('#glist'), GUIDES.map((x) => { const p = prog(x); return `<button data-g="${x.id}" class="${x.id === sel ? 'on' : ''}" style="text-align:left;white-space:normal;line-height:1.35"><b>${esc(x.title)}</b><br><small style="color:var(--dim)">from: ${esc(icName(x.ic))}${x.prepare ? ' + situation' : ''} · ${G.follow === x.id ? `following: ${p.n} of ${p.total}` : `${p.n} of ${p.total} met now`}</small></button>`; }).join(''));
+      const other = (x) => ({ n: 0, total: x.steps.filter((k) => !k.keep).length, st: x.steps.map(() => 'todo'), complete: false }), prog = (x) => (G.follow === x.id ? G.prog : here(x) ? guideProgress(x, s, []) : other(x)), list = [...GUIDES.filter(here), ...GUIDES.filter((x) => !here(x))];      // those of the other ship after the own ones
+      const head = (x, i) => (i && here(x) === here(list[i - 1]) ? '' : `<h4 class="shiph"${i ? '' : ' style="margin-top:0"'}>${SHIPS[icShip(x.ic)].name} <span>${here(x) ? 'the ship of this plant' : 'load the initial condition of the procedure to change the ship'}</span></h4>`);
+      setHtml(q('#glist'), list.map((x, i) => { const p = prog(x); return head(x, i) + `<button data-g="${x.id}" class="${x.id === sel ? 'on' : ''}" style="text-align:left;white-space:normal;line-height:1.35"><b>${esc(x.title)}</b><br><small style="color:var(--dim)">from: ${esc(icName(x.ic))}${x.prepare ? ' + situation' : ''} · ${G.follow === x.id ? `following: ${p.n} of ${p.total}` : here(x) ? `${p.n} of ${p.total} met now` : SHIPS[icShip(x.ic)].short}</small></button>`; }).join(''));
       const p = prog(g);
       setHtml(q('#ghead'), `<h3 style="margin:0 0 6px">${esc(g.title)}</h3><div style="color:var(--dim);line-height:1.5">${esc(g.intro)}</div>${g.situation ? `<div style="margin-top:6px;line-height:1.5"><b style="color:#ffb347">Situation set with the initial condition:</b> ${esc(g.situation)}</div>` : ''}`);
-      setHtml(q('#gbtn'), (following ? `<button data-act="stop" class="amber">STOP FOLLOWING</button><button data-act="again">START AGAIN</button>` : `<button data-act="follow" class="on">FOLLOW THIS PROCEDURE</button>`) +
-        `<button data-act="ic">LOAD "${esc(icName(g.ic)).toUpperCase()}"${g.prepare ? ' AND SET THE SITUATION' : ''}</button><span class="spacer"></span><b style="color:${p.complete ? '#34d17a' : 'var(--text)'}">${p.complete ? 'COMPLETE' : `${p.n} of ${p.total} steps`}</b>`);
+      setHtml(q('#gbtn'), (following ? `<button data-act="stop" class="amber">STOP FOLLOWING</button><button data-act="again">START AGAIN</button>` : here(g) ? `<button data-act="follow" class="on">FOLLOW THIS PROCEDURE</button>` : '') +
+        `<button data-act="ic"${here(g) ? '' : ' class="on"'}>LOAD "${esc(icName(g.ic)).toUpperCase()}"${g.prepare ? ' AND SET THE SITUATION' : ''}</button><span class="spacer"></span><b style="color:${p.complete ? '#34d17a' : 'var(--text)'}">${p.complete ? 'COMPLETE' : `${p.n} of ${p.total} steps`}</b>`);
       setHtml(q('#gsteps'), `<thead><tr><th style="width:34px"></th><th>Step</th><th style="width:110px"></th><th style="width:210px">Carried out on page</th></tr></thead><tbody>` + g.steps.map((x, i) => {
         const [m, col, note] = MARK[p.st[i]];
         return `<tr style="${p.st[i] === 'next' ? 'background:rgba(77,184,255,.10)' : ''}"><td style="text-align:center;font-weight:700;color:${col}">${m}</td><td style="color:${p.st[i] === 'todo' ? 'var(--dim)' : 'var(--text)'}">${i + 1}. ${esc(x.text)}</td><td style="color:${col};font-weight:600">${note}</td><td><button data-go="${x.page}">${esc(ui.pageName(x.page))}</button></td></tr>`;

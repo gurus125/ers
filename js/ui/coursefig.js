@@ -2,7 +2,7 @@
 // curves of the readings, one scale for each. Returns SVG as text, for the screen and for paper; no DOM is used here.
 import { ALARM_BY_TAG } from '../core/alarms.js';
 import { LIMITS } from '../core/exam-data.js';
-import { READINGS } from '../core/readings.js';
+import { MS_LIMITS, READINGS } from '../core/readings.js';
 import { COURSE, reactions, rowAt, span, standing, worst } from '../core/course.js';
 
 export const SCREEN = { ink: '#d7e0e8', dim: '#8496a8', grid: '#1e2933', axis: '#3a4a5a', band: '#131a22', line: '#35b6ff', alarm: '#ffb020', stop: '#ff5d5d', fault: '#b79bff', act: '#35b6ff', ok: '#2fd67b', bad: '#ff5d5d', call: '#6fe3c9', own: '#9aa9b8' };
@@ -24,7 +24,7 @@ export function ticks(lo, hi) {
   return [lo, hi];
 }
 const places = (l) => Math.min(4, Math.max(...l.map((v) => (String(+v.toPrecision(10)).split('.')[1] || '').length)));
-const LIM = Object.fromEntries(LIMITS.map((l) => [l[0], l.slice(3).map(([t, x]) => [ALARM_BY_TAG[t] ? ALARM_BY_TAG[t].lim : NaN, x])]));
+const LIM = Object.fromEntries([...LIMITS.map(([n, , , ...l]) => [n, l]), ...MS_LIMITS.map(([n, ...l]) => [n, l])].map(([n, l]) => [n, l.map(([t, x]) => [ALARM_BY_TAG[t] ? ALARM_BY_TAG[t].lim : NaN, x])]));
 
 /**
  * c: course(), tr: readings or null. o: { w width, pal, from, to: seconds after the start, sel: readings by index, rows: alarm rows at most, short: no help line }

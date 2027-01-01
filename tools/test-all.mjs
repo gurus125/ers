@@ -1,4 +1,4 @@
-// The checks of `npm test` spread over the processor cores: every command of the test script, the four longest ones in
+// The checks of `npm test` spread over the processor cores: every command of the test script, the longest ones in
 // parts (SHARD=i/n), a few at a time; one log per command, a summary, exit code 1 when any command fails.
 // The functional tests of the class programme are run once: when they all pass, the test programme and the test report are
 // written from this run (REPORT=0 leaves the documents alone).
@@ -10,9 +10,9 @@ import path from 'node:path';
 
 const root = new URL('..', import.meta.url).pathname, workers = Math.max(1, Number(process.argv[2]) || Math.min(cpus().length, 8)), dir = path.resolve(process.argv[3] || path.join(root, 'results/test-all'));
 mkdirSync(dir, { recursive: true }); const dnvDir = path.join(dir, 'dnv'); rmSync(dnvDir, { recursive: true, force: true });
-const PARTS = { 'tools/scenarios.mjs': 12, 'tools/expert.mjs': 12, 'tools/guided.mjs': 8, 'tools/guideplays.mjs': 6, 'tools/dnv.mjs': 12 };
+const PARTS = { 'tools/scenarios.mjs': 12, 'tools/expert.mjs': 12, 'tools/guided.mjs': 8, 'tools/guideplays.mjs': 6, 'tools/dnv.mjs': 12, 'tools/ms.mjs': 3 };
 const cmds = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).scripts.test.split(' && ');
-const jobs = cmds.flatMap((cmd, i) => { const n = PARTS[Object.keys(PARTS).find((k) => cmd.includes(k))] || 1; return Array.from({ length: n }, (_, k) => ({ cmd, n, k, name: `${String(i + 1).padStart(2, '0')}-${path.basename(cmd.split(' ')[1], '.mjs')}${n > 1 ? `-${k + 1}of${n}` : ''}` })); });
+const jobs = cmds.flatMap((cmd, i) => { const n = PARTS[Object.keys(PARTS).find((k) => cmd.includes(k))] || 1; return Array.from({ length: n }, (_, k) => ({ cmd, n, k, name: `${String(i + 1).padStart(2, '0')}-${path.basename(cmd.split(' ')[1], '.mjs')}${/--ship=ms/.test(cmd) ? '-ms' : ''}${n > 1 ? `-${k + 1}of${n}` : ''}` })); });
 // The parts of the long checks first, then the others by the time they took in the last run: the short ones fill the gaps at the end.
 const TIMES = path.join(root, 'results/test-times.json'), key = (j) => j.name.replace(/^\d+-/, ''); let times = {}; try { times = JSON.parse(readFileSync(TIMES, 'utf8')); } catch (e) { /* the first run */ }
 const sec = (j) => times[key(j)] ?? 900; jobs.sort((a, b) => b.n - a.n || sec(b) - sec(a));

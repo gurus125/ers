@@ -3,9 +3,9 @@
 // their repair, the nine pictures in every condition of the plant, and that the pictures follow the simulation.
 import { readFileSync } from 'node:fs';
 import { Sim } from '../js/core/sim.js';
-import { CAMS, CC, cctvAction, camView, daylight, flameHeight, flamesAt, poolOf, quality, stepCctv, visibility } from '../js/models/cctv.js';
+import { CAMS, CC, camsOf, cctvAction, camView, daylight, flameHeight, flamesAt, poolOf, quality, stepCctv, visibility } from '../js/models/cctv.js';
 import { Mesh, Raster, rowTau } from '../js/ui/raster.js';
-import { SCENES, render, turn } from '../js/ui/scenes.js';
+import { SCENES, render, sceneOf, turn } from '../js/ui/scenes.js';
 import { until } from '../js/core/procedures.js';
 
 const load = (ic) => { const sim = new Sim(); sim.restore(readFileSync(new URL(`../ics/${ic}.json`, import.meta.url), 'utf8')); return sim; };
@@ -35,13 +35,22 @@ const picture = (s, id, tm = 50) => { const R = new Raster(W, H), st = {}; turn(
 console.log('The nine cameras in all conditions');
 {
   T('nine cameras, each with its scene', CAMS.length === 9 && CAMS.every((c) => SCENES[c.id]) && Object.keys(SCENES).length === 9);
-  for (const ic of ['cold', 'inport', 'power', 'standby', 'sea', 'dock']) { const sim = load(ic), s = sim.s; sim.run(30); let bad = '', lo = 255; for (const c of CAMS) { const p = picture(s, c.id); lo = Math.min(lo, p.m); if (p.v.sig ? s.el.esb.live : !(p.m > 12 && p.sd > 6 && p.R.gain > 0 && Number.isFinite(p.m))) bad += `${c.id}(${p.v.sig || f0(p.m) + '/' + f0(p.sd)}) `; } T(`${ic}: nine pictures, neither black nor without content`, !bad, bad || `darkest mean ${f0(lo)}`); }
+  { const s = load('mssea').s, own = camsOf(s); T('the second ship: nine cameras too, the two of the engine room with scenes of their own', own.length === 9 && own.every((c) => sceneOf(s, c.id)) && own.filter((c) => sceneOf(s, c.id) !== SCENES[c.id]).map((c) => c.id).join() === 'top,bot', own.filter((c) => sceneOf(s, c.id) !== SCENES[c.id]).map((c) => c.name).join('; ')); }
+  for (const ic of ['cold', 'inport', 'power', 'standby', 'sea', 'dock', 'mscold', 'msinport', 'msstandby', 'mssea']) { const sim = load(ic), s = sim.s; sim.run(30); let bad = '', lo = 255; for (const c of CAMS) { const p = picture(s, c.id); lo = Math.min(lo, p.m); if (p.v.sig ? s.el.esb.live : !(p.m > 12 && p.sd > 6 && p.R.gain > 0 && Number.isFinite(p.m))) bad += `${c.id}(${p.v.sig || f0(p.m) + '/' + f0(p.sd)}) `; } T(`${ic}: nine pictures, neither black nor without content`, !bad, bad || `darkest mean ${f0(lo)}`); }
 }
 console.log('The pictures follow the plant');
 {
   const sim = load('sea'), s = sim.s; sim.run(5); const st = {}; turn(st, s, 0); const a = st.phi || 0; turn(st, s, 0.5); T('the flywheel turns with the engine: 6 degrees a second per rpm', near((((st.phi - a) % 360) + 360) % 360, (6 * s.me.rpm * 0.5) % 360, 0.5), `${f0(st.phi - a)}° in half a second at ${f0(s.me.rpm)} rpm`);
   const diff = (x, y) => { let n = 0; for (let i = 0; i < x.R.out.length; i += 4) if (Math.abs(x.R.out[i] - y.R.out[i]) > 25) n++; return n / (W * H); };
   const r0 = picture(s, 'sgr'); s.sg.rudder = 30; const r1 = picture(s, 'sgr'); T('the tiller stands where the rudder is', diff(r0, r1) > 0.01, `${f1(100 * diff(r0, r1))} % of the picture changed`); s.sg.rudder = 0;
+  {
+    // the second ship: engines at their own speed, the shaft six times slower; a clutch that is out lets its engine stand or run on alone; the hand of the pitch scale
+    const q = load('mssea'), z = q.s; q.run(5); const w = {}, d = (a, b) => (((b - a) % 360) + 360) % 360; turn(w, z, 0); const e0 = w.e.slice(), p0 = w.phi || 0; turn(w, z, 0.1); T('second ship: engines and propeller shaft turn at their own speeds', near(d(e0[0], w.e[0]), (0.6 * z.ms.e[0].rpm) % 360, 0.5) && near(d(e0[1], w.e[1]), (0.6 * z.ms.e[1].rpm) % 360, 0.5) && near(d(p0, w.phi), (0.6 * z.me.rpm) % 360, 0.5) && near(z.ms.e[0].rpm / z.me.rpm, 6, 0.01), `${f0(z.ms.e[0].rpm)}, ${f0(z.ms.e[1].rpm)} and ${f0(z.me.rpm)} r/min`);
+    const g0 = picture(z, 'bot'); z.ms.cpp.pct = -40; z.ms.cpp.fb = -40; const g1 = picture(z, 'bot'); T('... the hand on the oil distribution box stands at the pitch', diff(g0, g1) > 0.0005, `${f2(100 * diff(g0, g1))} % of the picture changed`);
+    const big = (id) => { const R = new Raster(640, 360), st = {}; turn(st, z, 0); render(R, z, id, st, 50, undefined, {}); return R.out.slice(); }, green = (x, y) => { let n = 0; for (let i = 1; i < x.length; i += 4) if (x[i] - y[i] > 40) n++; return n; };      // lamps are small: looked at in the picture of full size
+    const c0 = big('bot'); z.ms.g.cl[1].lock = 0; z.ms.g.cl[1].cmd = 0; z.ms.g.cl[1].p = 0; const c1 = big('bot'); T('... the lamp of a clutch goes out with the clutch', green(c0, c1) > 3, `${green(c0, c1)} points less green`);
+    const r2 = big('top'); z.ms.e[0].rpm = 0; z.ms.c.e[0].ph = 'stop'; const r3 = big('top'); T('... and the running lamp of an engine with the engine', green(r2, r3) > 3, `${green(r2, r3)} points less green`);
+  }
   const b0 = picture(s, 'blr'); s.stm.brn.state = 'fire'; s.stm.mFuel = 0.04; s.stm.cmb.lam = 1.2; const b1 = picture(s, 'blr'); T('the sight glass of the burner shows the flame', diff(b0, b1) > 0.0002, `${f2(100 * diff(b0, b1))} %`);
 }
 console.log('Fire, blackout, water');

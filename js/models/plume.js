@@ -153,8 +153,11 @@ function sources(s) {
   // main engine: a little soot always, more at low load, much with too little air; scavenge fire, dripping injectors, soot fire
   let q = 0, oil = 0;
   if (firing) {
-    q = (0.2 + 0.45 * sat01((40 - me.load) / 30)) * (1 - 0.3 * s.fo.eng.x) * (1 - (0.9 * gasF) / fuel) + 0.06 * me.smoke;
-    let cold = 0; for (let k = 1; k <= 6; k++) { q += 1.2 * (f[nth('scavfire', k)] || 0) + 0.12 * (f[nth('inj', k)] || 0); const c = me.cyl[k - 1]; if (c && c.mf > 0) cold += sat01((58 - c.tLiner) / 25) / 6; }
+    const ld = s.ms ? s.ms.ld : me.load;
+    q = (0.2 + 0.45 * sat01((40 - ld) / 30)) * (1 - 0.3 * s.fo.eng.x) * (1 - (0.9 * gasF) / fuel) + 0.06 * me.smoke;
+    let cold = 0;
+    if (s.ms) s.ms.e.forEach((e, i) => { const w = e.mf / me.mFuel; if (e.mf > 0.003) { q += 0.5 * w * (f[`ms${i + 1}_inj`] || 0); cold += w * sat01((62 - s.ms.a[i].tHt) / 25); } });
+    else for (let k = 1; k <= 6; k++) { q += 1.2 * (f[nth('scavfire', k)] || 0) + 0.12 * (f[nth('inj', k)] || 0); const c = me.cyl[k - 1]; if (c && c.mf > 0) cold += sat01((58 - c.tLiner) / 25) / 6; }
     oil = 220 * cold;                                                                              // unburnt fuel of a cold engine: white smoke [mg/m3]
   }
   const eg = s.stm.ege; if (eg && eg.fire > 0.05) q += 3 * Math.min(eg.fire, 1.5);

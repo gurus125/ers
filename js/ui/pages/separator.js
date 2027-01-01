@@ -18,7 +18,7 @@ export function separator(host, ui) {
     m.text(x + 62, 106, 'back to the settling tank', { cls: 'devlabel' });
     m.hx(x + 60, 132, 70, 36, ''); m.text(x + 95, 188, 'HEATER', { cls: 'devlabel', anchor: 'middle' });
     m.valve(x + 190, 150, `hpur${k}Feed`, { label: 'Feed', ly: 26, name: `No.${k} HFO purifier feed valve` });
-    m.pump(x + 335, 150, `hpur${k}`, { sym: 'M', r: 30, label: 'Separator', ly: 48 });
+    m.pump(x + 335, 150, `hpur${k}`, { sym: 'M', r: 30, label: 'Separator', lx: -40, ly: 48 });
     m.pipe([[x + 370, 150], [x + 470, 150]], 'fo', (s) => p(s).ok === 1); m.text(x + 470, 138, 'to the service tank', { cls: 'devlabel', anchor: 'end' });
     m.pipe([[x + 335, 185], [x + 335, 215], [x + 470, 215]], 'sw', (s) => p(s).ok === 2 || p(s).ph === 'shoot', { thin: true }); m.text(x + 470, 232, 'to the sludge tank', { cls: 'devlabel', anchor: 'end' });
     m.dyn(x + 20, 250, (s) => phaseText(p(s)), { cls: 'mid' });

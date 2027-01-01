@@ -67,7 +67,7 @@ export function hvac(host, ui) {
   m.pipe([[160, 640], [160, 540], [330, 540]], 'gas', run); m.pipe([[430, 540], [520, 540]], 'fo', run);
   m.pipe([[580, 540], [700, 540], [700, 640]], 'fo', run); m.pipe([[700, 700], [700, 790], [470, 790]], 'lt', run);
   m.pipe([[370, 790], [160, 790], [160, 690]], 'lt', run);
-  m.pump(160, 665, 'accp', { sym: 'M', symText: 'C', r: 26, label: 'Compressor', ly: 46 });
+  m.pump(160, 665, 'accp', { sym: 'M', symText: 'C', r: 26, label: 'Compressor', lx: -66, ly: 4 });
   m.hx(330, 510, 100, 60, 'CONDENSER (LT water)');
   m.box(520, 520, 60, 40, '', { cls: 'dark' }); m.text(550, 578, 'RECEIVER', { cls: 'devlabel', anchor: 'middle' });
   m.el('path', { d: 'M686 640 L714 640 L686 700 L714 700 Z', class: 'eq' }); m.text(720, 666, 'EXPANSION', { cls: 'devlabel' }); m.text(720, 680, 'VALVE', { cls: 'devlabel' });
@@ -113,7 +113,7 @@ export function hvac(host, ui) {
   const curve = (rh) => { let d = ''; for (let t = T0; t <= T1; t += 1) { const g = xSat(t) * 1000 * rh; if (g > XM) { const tp = t - 1, gp = xSat(tp) * 1000 * rh; d += `L${X(tp + (XM - gp) / (g - gp))} ${Y(XM)}`; break; } d += (d ? 'L' : 'M') + X(t) + ' ' + Y(g); } return d; };
   m.el('path', { d: curve(1), fill: 'none', stroke: '#35b8ff', 'stroke-width': 1.8 });
   m.el('path', { d: curve(0.5), fill: 'none', stroke: '#35b8ff', 'stroke-width': 1, 'stroke-dasharray': '4 4', opacity: 0.7 });
-  m.text(X(14), Y(xSat(14) * 1000) - 8, '100 %', { cls: 'gnum', anchor: 'end' }); m.text(X(27), Y(xSat(27) * 500) - 6, '50 %', { cls: 'gnum', anchor: 'end' });
+  m.text(X(14), Y(xSat(14) * 1000) - 8, '100 %', { cls: 'gnum', anchor: 'end' }); m.text(X(39), Y(xSat(39) * 500) - 6, '50 %', { cls: 'gnum', anchor: 'end' });
   const mixL = m.el('polyline', { fill: 'none', stroke: '#8fa3b8', 'stroke-width': 1.2, 'stroke-dasharray': '5 4' });
   const procL = m.el('polyline', { fill: 'none', stroke: '#ffb347', 'stroke-width': 2 });
   const surfL = m.el('line', { stroke: '#ffb347', 'stroke-width': 1, 'stroke-dasharray': '2 4' });

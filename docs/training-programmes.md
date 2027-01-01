@@ -1,6 +1,6 @@
 # Training programmes
 
-*Generated from `js/core/training.js` by `node tools/programmes.mjs` – do not edit by hand. Engine Room Simulator 1.91.0.*
+*Generated from `js/core/training.js` by `node tools/programmes.mjs` – do not edit by hand. Engine Room Simulator 1.92.0.*
 
 Ready-made programmes for courses at the simulator. They are proposals of the simulator, not approved courses: their hours,
 their order and their questions are its own. A training centre adapts them to its trainees (page *Programmes & records*, COPY AS
@@ -29,6 +29,7 @@ Guided procedures and exercises run faster than real time for long waits: the mi
 | Protection of the marine environment from the engine room | Operational / Management | A-III/1, A-III/2 | 5 | 25.8 | 9 | 2 |
 | Engine-room emergencies as a team | Operational / Management | A-III/1, A-III/2 | 4 | 23.2 | 13 | 1 |
 | Gas-fuelled main engine and LNG bunkering | Operational / Management | A-III/1, A-III/2 | 2 | 8.3 | 3 | 0 |
+| Medium-speed ship · two engines, clutches and a controllable-pitch propeller | Operational / Management | A-III/1, A-III/2 | 4 | 23.3 | 9 | 1 |
 | Refresher · one day | Operational / Management | A-III/1, A-III/2 | 1 | 6.7 | 5 | 0 |
 
 ## Engine-room simulator · operational level
@@ -504,6 +505,48 @@ It does not replace the training for ships under the IGF Code (section A-V/3 of 
 
 Competences worked on: A-III/1 keep a safe engineering watch (2); A-III/1 operate main and auxiliary machinery and its control systems (2); A-III/2 manage the operation of the propulsion plant (1); A-III/2 operate, survey and assess the performance and the safety of the plant (1); A-III/2 manage fuel, lubrication and ballast operations (2); A-III/2 manage the trouble-shooting and restoration of electrical and electronic control equipment (1); A-III/2 find the cause of machinery malfunctions and correct faults (1); A-III/6 monitor the automatic control of propulsion and auxiliary machinery (1); A-III/6 maintain and repair automation and control systems (1).
 
+## Medium-speed ship · two engines, clutches and a controllable-pitch propeller
+
+Operational / Management · A-III/1, A-III/2 · 4 days · 23.3 hours
+
+The trainees learn to
+
+- start two engines, clutch them in and load them, and decide when one is enough
+- judge one engine by the other, clean and repair it while the ship goes on
+- keep clutches, gear and pitch in service, and sail on with what is left when one of them fails
+
+| Day | Session | Kind | Guidance | Minutes |
+|---|---|---|---|---|
+| **1** | **The simulator and the ship; two engines on one shaft** | | | **3:50** |
+| | The simulator, the ship and the rules of the classroom | introduction |  | 60 |
+| | Medium-speed ship: two main engines made ready, started and clutched in | guided procedure |  | 60 |
+| | Medium-speed ship, departure: two engines made ready, started and clutched in, out of port on the combinator (exercise 99) | exercise | full | 95 (10 + 5 + 65 + 15) |
+| | The day in review: what went well, what to do differently, questions | review |  | 15 |
+| **2** | **One engine or two; the shaft generator** | | | **5:55** |
+| | Medium-speed ship: one engine taken off the shaft under way, kept ready, and back again | guided procedure |  | 45 |
+| | Medium-speed ship, slow steaming: one engine or two? An engine taken off the shaft, kept ready, and back in service when the plan changes (exercise 100) | exercise | on request | 100 (10 + 5 + 70 + 15) |
+| | Medium-speed ship: constant speed, the shaft generator alone on the switchboard, and back to the combinator | guided procedure |  | 40 |
+| | Medium-speed ship, constant speed: the shaft generator alone on the switchboard, load sharing lost, and back to the combinator before the traffic (exercise 105) | exercise | on request | 95 (10 + 5 + 65 + 15) |
+| | Watch drill, level 1: at sea on the medium-speed ship (watch drill, the number is drawn at the start) | exercise | none | 60 (10 + 5 + 30 + 15) |
+| | The day in review: what went well, what to do differently, questions | review |  | 15 |
+| **3** | **Condition: filters, the air side, bearings** | | | **6:50** |
+| | Medium-speed ship: three oil filters changed over and cleaned under way | guided procedure |  | 40 |
+| | Medium-speed ship: air side of an engine cleaned in service, the other engine as the yardstick | guided procedure |  | 35 |
+| | Medium-speed ship, at sea: two engines, one load, and both have something – compared with each other and with the shop trial, washed, and an injector changed under way (exercise 104) | exercise | on request | 100 (10 + 5 + 70 + 15) |
+| | Medium-speed ship: one engine isolated for work inside while the other one drives the ship | guided procedure |  | 45 |
+| | Medium-speed ship, at sea: a main bearing getting hot, the engine taken off before the safety system does it, the crankcase opened when it has cooled down (exercise 101) | exercise | on request | 100 (10 + 5 + 70 + 15) |
+| | Watch drill, level 2: at sea on the medium-speed ship, main engine, shaft and lubrication (watch drill, the number is drawn at the start) | exercise | none | 75 (10 + 5 + 45 + 15) |
+| | The day in review: what went well, what to do differently, questions | review |  | 15 |
+| **4** | **Propeller pitch and clutches; assessment** | | | **6:45** |
+| | Medium-speed ship: the propeller pitch tested before departure – pumps changed over, filter, local control at the power pack | guided procedure |  | 40 |
+| | Medium-speed ship, arrival: the propeller pitch does not follow – a worn pump, then a sticking valve, and the blades moved by hand at the power pack (exercise 102) | exercise | on request | 95 (10 + 5 + 65 + 15) |
+| | Medium-speed ship: the blades pumped to the ahead position by hand and locked – the drill for a ship without pitch hydraulics | guided procedure |  | 45 |
+| | Medium-speed ship, open sea: the pitch hydraulics lost – the shaft stopped, the blades pumped to the ahead position by hand and locked, under way again (exercise 106) | exercise | on request | 95 (10 + 5 + 65 + 15) |
+| | Medium-speed ship, at sea: the gear oil filter clogs, and a clutch that slips (exercise 103) | assessment | none | 85 (10 + 0 + 65 + 10) |
+| | Results and course review; the record of every trainee | review |  | 45 |
+
+Competences worked on: A-III/1 keep a safe engineering watch (6); A-III/1 operate main and auxiliary machinery and its control systems (7, assessed 1); A-III/1 operate fuel, lubrication, ballast and other pumping systems (2); A-III/1 operate electrical, electronic and control systems (1); A-III/1 maintain and repair shipboard machinery and equipment (3, assessed 1); A-III/2 manage the operation of the propulsion plant (2); A-III/2 plan and schedule operations (1); A-III/2 operate, survey and assess the performance and the safety of the plant (2); A-III/2 manage safe and effective maintenance and repair (1); A-III/2 find the cause of machinery malfunctions and correct faults (4, assessed 1); A-III/2 plan for and handle emergencies and damage (1).
+
 ## Refresher · one day
 
 Operational / Management · A-III/1, A-III/2 · 1 day · 6.7 hours
@@ -537,28 +580,28 @@ table A-III/6, at management level also on judging the performance and the safet
 
 | Table | Competence (short title) | Simulator | Exercises |
 |---|---|---|---|
-| A-III/1 | Keep a safe engineering watch | yes | 4, 5, 6, 7, 8, 10, 20, 35, 41, 42, 46, 48, 49, 53, 57, 62, 63, 64, 67, 70, 71, 72, 74, 75, 76, 78, 80, 81, 82, 84, 85, 86, 87, 88, 89, 90, 92, 93, 97, 98 |
+| A-III/1 | Keep a safe engineering watch | yes | 4, 5, 6, 7, 8, 10, 20, 35, 41, 42, 46, 48, 49, 53, 57, 62, 63, 64, 67, 70, 71, 72, 74, 75, 76, 78, 80, 81, 82, 84, 85, 86, 87, 88, 89, 90, 92, 93, 97, 98, 99, 101, 102, 105 |
 | A-III/1 | Use the internal communication systems | yes | 4, 12, 20, 97 |
-| A-III/1 | Operate main and auxiliary machinery and its control systems | yes | 1, 2, 3, 4, 5, 8, 12, 20, 23, 25, 26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 43, 44, 45, 46, 48, 50, 51, 53, 54, 60, 61, 63, 64, 65, 66, 67, 69, 70, 72, 74, 77, 79, 80, 91, 95, 96, 97, 98 |
-| A-III/1 | Operate fuel, lubrication, ballast and other pumping systems | yes | 2, 3, 5, 10, 14, 15, 18, 24, 29, 31, 40, 44, 47, 54, 58, 59, 68, 76, 83 |
-| A-III/1 | Operate electrical, electronic and control systems | yes | 1, 7, 16, 18, 19, 27, 49, 55, 56, 57, 59, 67, 78, 93 |
-| A-III/1 | Maintain and repair shipboard machinery and equipment | other methods | 22, 32, 33, 34, 45, 94, 98 |
+| A-III/1 | Operate main and auxiliary machinery and its control systems | yes | 1, 2, 3, 4, 5, 8, 12, 20, 23, 25, 26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 43, 44, 45, 46, 48, 50, 51, 53, 54, 60, 61, 63, 64, 65, 66, 67, 69, 70, 72, 74, 77, 79, 80, 91, 95, 96, 97, 98, 99, 100, 102, 103, 105, 106 |
+| A-III/1 | Operate fuel, lubrication, ballast and other pumping systems | yes | 2, 3, 5, 10, 14, 15, 18, 24, 29, 31, 40, 44, 47, 54, 58, 59, 68, 76, 83, 102, 106 |
+| A-III/1 | Operate electrical, electronic and control systems | yes | 1, 7, 16, 18, 19, 27, 49, 55, 56, 57, 59, 67, 78, 93, 105 |
+| A-III/1 | Maintain and repair shipboard machinery and equipment | other methods | 22, 32, 33, 34, 45, 94, 98, 101, 103 |
 | A-III/1 | Comply with the requirements for pollution prevention | other methods | 13, 14, 37, 47, 50, 51, 54, 83, 96 |
 | A-III/1 | Prevent, control and fight fires on board | other methods | 39, 62, 81, 90 |
 | A-III/1 | Watch over the compliance with the legislation | other methods | 13 |
-| A-III/2 | Manage the operation of the propulsion plant | yes | 60, 63, 66, 72, 80, 85, 90, 92 |
-| A-III/2 | Plan and schedule operations | yes | 16, 21, 22, 69, 73, 91, 94 |
-| A-III/2 | Operate, survey and assess the performance and the safety of the plant | yes | 9, 21, 24, 25, 26, 34, 65, 71, 95, 96 |
+| A-III/2 | Manage the operation of the propulsion plant | yes | 60, 63, 66, 72, 80, 85, 90, 92, 100, 104 |
+| A-III/2 | Plan and schedule operations | yes | 16, 21, 22, 69, 73, 91, 94, 100 |
+| A-III/2 | Operate, survey and assess the performance and the safety of the plant | yes | 9, 21, 24, 25, 26, 34, 65, 71, 95, 96, 100, 104 |
 | A-III/2 | Manage fuel, lubrication and ballast operations | yes | 14, 15, 17, 18, 24, 31, 58, 68, 70, 71, 83, 84, 86, 87, 88, 89 |
 | A-III/2 | Manage the operation of electrical and electronic control equipment | yes | 19, 56, 78, 81, 93 |
 | A-III/2 | Manage the trouble-shooting and restoration of electrical and electronic control equipment | yes | 66, 78 |
-| A-III/2 | Manage safe and effective maintenance and repair | other methods | 69, 73, 82, 91, 94, 95 |
-| A-III/2 | Find the cause of machinery malfunctions and correct faults | yes | 6, 7, 9, 32, 33, 36, 37, 38, 39, 40, 41, 42, 43, 48, 49, 57, 59, 60, 61, 64, 65, 66, 68, 73, 74, 76, 82, 84, 91, 97, 98 |
+| A-III/2 | Manage safe and effective maintenance and repair | other methods | 69, 73, 82, 91, 94, 95, 104 |
+| A-III/2 | Find the cause of machinery malfunctions and correct faults | yes | 6, 7, 9, 32, 33, 36, 37, 38, 39, 40, 41, 42, 43, 48, 49, 57, 59, 60, 61, 64, 65, 66, 68, 73, 74, 76, 82, 84, 91, 97, 98, 101, 103, 104 |
 | A-III/2 | Ensure safe working practices | other methods | 22, 73, 74, 75, 89 |
 | A-III/2 | Control trim, stability and stress | yes | 76, 87 |
 | A-III/2 | Control the compliance with legislation: safety, security, environment | yes | 15, 17, 21, 58, 85, 86, 87, 88, 92 |
 | A-III/2 | Keep life-saving, fire-fighting and other safety systems in working order | other methods | 11, 52, 57, 62 |
-| A-III/2 | Plan for and handle emergencies and damage | other methods | 9, 11, 20, 52, 74, 76 |
+| A-III/2 | Plan for and handle emergencies and damage | other methods | 9, 11, 20, 52, 74, 76, 106 |
 | A-III/4 | Carry out the watch routine of an engine-room rating | other methods | 27, 28, 29, 30, 77, 79 |
 | A-III/4 | Keep a boiler watch: water level and steam pressure | yes | 23, 77, 79 |
 | A-III/6 | Monitor electrical, electronic and control systems | yes | 19, 67, 81 |

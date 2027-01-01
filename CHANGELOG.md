@@ -7,6 +7,32 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.92.0 – 2027-01-01
+
+A second ship: two medium-speed engines on a reduction gear, and a controllable-pitch propeller (DNV-ST-0033 table 4-3, item 1.1.2).
+
+- **MT TRAINING MOON.** Hull, generators, boiler, cargo, ballast and all auxiliary systems are those of MT TRAINING STAR; two nine-cylinder four-stroke engines of 4 500 kW at 720 r/min drive the propeller over clutches and a gear. Four initial conditions of its own: dead ship, in port, stand-by, at sea.
+- **Engines** with charge air and turbocharger, lubricating oil, high- and low-temperature water, pre-lubrication, preheating and starting air of their own, each computed by itself and compared with a published project guide.
+- **Clutches** that slip while they close, heat up and can fail; **gear** with its oil system and bearings.
+- **Controllable-pitch propeller** by blade elements in all four quadrants: astern without stopping the shaft. Hydraulic power pack, local control, hand pump, lock in the emergency ahead position.
+- **Propulsion control**: combinator and constant speed, start and clutch sequences with the reason when something blocks them, load sharing, load control of the pitch, load reduction and shut-down of one engine while the other one drives the ship.
+- **Six pages** of its own; the list of pages, alarms, malfunctions, jobs, check-lists, cameras and the conditions of the exercise editor follow the ship.
+- **For the training**: 78 malfunctions, 76 maintenance jobs, exercises 99 to 106, eight guided procedures, twelve check-lists, a programme of four days.
+- **Signs of the malfunctions and watch drills for both ships**: all 587 malfunctions that are possible on the second ship were measured there, at sea and in port. The library of the instructor shows the signs of the ship that is running, and the debriefing finds the first alarm of a malfunction on either ship.
+
+Corrected, on both ships.
+
+- **Check-list 86, exercise 76 and its procedure**: with the engine room flooding and nothing done, the water reaches the crankcase doors of the main engine after 20 minutes and the motors of the pumps after 29. The texts had it the other way round.
+- **Page *Compressed air***: a start of the main engine takes about 1 bar out of both receivers together, not out of one.
+- **Labels.** On more than twenty pages a word lay on another one, was half hidden by a button or a display, was crossed by a pipe or ran over the edge of its box, on some of them only in the cold ship, in the dock or with an alarm standing. A check in the browser looks for all of this now, on every page.
+- **Pages *Control air* and *Heavy weather*** showed the true water level of the boiler, not the reading of the level transmitter, which can be wrong.
+- A command that named a malfunction, a motor or a valve that does not exist was accepted or ignored without a word. It is refused now, with the reason; the same for equipment of the other ship.
+- **A guided procedure with a situation** that was started from a further window, or by an instructor inside a watch team, loaded the initial condition but did not set the situation. The station that runs the plant does both now.
+- **The walk**: at fourteen machines the button WHOLE SYSTEM led to pages that do not exist.
+- *Instructor* page: the active malfunctions and the note for the debriefing stand beside the orders of the bridge, without scrolling. The printed debriefing report names the ship and its engine.
+
+- Functional tests P-18 to P-21, B-77 and B-78 (112 tests). In `npm test`: `tools/ms.mjs`, `tools/names.mjs` (names that are used but neither declared nor imported; malfunctions, motors, valves, alarms and jobs that a file names but the program does not have). The checks of pages, words, cameras, alarms, jobs, drills, procedures, exercises and recordings go through both ships.
+
 ## 1.91.0 – 2027-01-01
 
 Every exercise at the desk of the instructor, and a class of forty stations.

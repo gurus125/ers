@@ -3,7 +3,7 @@
 // portable instrument, the dips and the record, saved states.
 import { readFileSync } from 'node:fs';
 import { Sim } from '../js/core/sim.js';
-import { CW, cowAction, residueShare, sourceOk } from '../js/models/cow.js';
+import { cowAction, residueShare, sourceOk } from '../js/models/cow.js';
 import { CAP } from '../js/models/cargohyd.js';
 
 let fails = 0;

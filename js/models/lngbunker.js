@@ -27,8 +27,8 @@
 //  limit      relief valve setting (6.8.1): a tank loaded at -150 C may be filled to about 90 %.
 //  Cool-down  the line and hose take the cold slowly; liquid at the full rate into a warm line is a
 //             thermal shock that damages the hose (own consequence).
-import { clamp, lag, sat01 } from '../core/util.js';
-import { GF, pSatCH4, tSatCH4, rhoCH4 } from './gasfuel.js';
+import { clamp, lag } from '../core/util.js';
+import { GF, tSatCH4, rhoCH4 } from './gasfuel.js';
 import { trueWind } from './plume.js';
 
 export const LB = {

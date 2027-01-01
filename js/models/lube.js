@@ -12,7 +12,7 @@
 import { actuate } from './ctlair.js';
 import { CK } from './crank.js';
 import { clamp, lag, pid, newCtl, hxEff, sat01, nth } from '../core/util.js';
-import { CP_LO, loVisc, hfg, tSat } from '../core/props.js';
+import { CP_LO, loVisc, tSat } from '../core/props.js';
 import { ME } from './mainengine.js';
 import { LS, upgradeLoSys, filterDp, pumpPoint, stepFilter, stepMist, stepCharge } from './losys.js';
 

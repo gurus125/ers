@@ -1,33 +1,32 @@
 // Exhaust gas cleaning: SCR reactor, SOx scrubber and continuous emission monitoring.
 import { Mimic } from '../svg.js';
 import { fmt } from '../../core/util.js';
-import { EGC, ratioLimit } from '../../models/emission.js';
+import { EGC, doseFrom, noxLimits, ratioLimit } from '../../models/emission.js';
 
 const AREA = ['OPEN SEA · sulphur limit 0.50 %', 'EMISSION CONTROL AREA · sulphur 0.10 %', 'EMISSION CONTROL AREA · sulphur 0.10 % · NOx Tier III'];
 
 export function emission(host, ui) {
   const m = new Mimic(host, ui), sim = ui.sim;
-  m.title('Exhaust Gas Cleaning & Emission Monitoring', 'MARPOL Annex VI · SCR reactor before the turbocharger · wet SOx scrubber after the economiser');
+  const two = !!sim.s.ms, dx = two ? 130 : 0;                                                     // second ship: the catalyst stands behind the turbochargers
+  m.title('Exhaust Gas Cleaning & Emission Monitoring', `MARPOL Annex VI · SCR reactor ${two ? 'behind the turbochargers' : 'before the turbocharger'} · wet SOx scrubber after the economiser`);
   const g = (s) => s.egc, gasOn = (s) => s.me.mGas > 0.5;
   m.dyn(1570, 62, (s) => AREA[s.env.eca || 0], { anchor: 'end', cls: 'mid' });
 
   // ---------------------------------------------------------------- gas path
-  m.box(40, 90, 150, 120, 'MAIN ENGINE', { cls: 'dark' });
-  m.val(52, 130, { label: 'Exhaust receiver', fn: (s) => s.me.tExh, unit: '°C', dec: 0, w: 126 });
+  m.box(40, 90, 150, 120, two ? 'MAIN ENGINES' : 'MAIN ENGINE', { cls: 'dark' });
+  m.val(52, 130, { label: two ? 'Exhaust before TC' : 'Exhaust receiver', fn: (s) => s.me.tExh, unit: '°C', dec: 0, w: 126 });
   m.val(52, 172, { label: 'Engine load', fn: (s) => s.me.load, unit: '%', dec: 0, w: 126 });
-  m.pipe([[190, 150], [300, 150]], 'gas', gasOn);
+  const turbo = (x) => { m.box(x, 90, 130, two ? 120 : 100, two ? 'TURBOCHARGERS' : 'TURBOCHARGER', { cls: 'dark' }); m.val(x + 12, 130, { label: two ? 'Charge air' : 'Scavenge air', fn: (s) => s.me.pScav - 1.013, unit: 'bar', dec: 2, w: 106 }); if (two) m.val(x + 12, 172, { label: 'Gas outlet', fn: (s) => s.me.tTcOut, unit: '°C', dec: 0, w: 106 }); };
+  if (two) { m.pipe([[190, 150], [250, 150]], 'gas', gasOn); turbo(250); m.pipe([[380, 150], [430, 150]], 'gas', gasOn); } else m.pipe([[190, 150], [300, 150]], 'gas', gasOn);
   // SCR with by-pass
-  m.pipe([[300, 150], [300, 110], [560, 110], [560, 150]], 'gas', (s) => gasOn(s) && !g(s).scrOn);
-  m.text(430, 102, 'reactor by-pass', { cls: 'note', anchor: 'middle' });
-  m.pipe([[300, 150], [300, 230], [350, 230]], 'gas', (s) => gasOn(s) && g(s).scrOn);
-  m.pipe([[510, 230], [560, 230], [560, 150]], 'gas', (s) => gasOn(s) && g(s).scrOn);
-  m.box(350, 180, 160, 100, 'SCR REACTOR', { cls: 'dark' });
-  m.dyn(430, 232, (s) => `${fmt(g(s).tCat, 0)} °C`, { anchor: 'middle', cls: 'mid' });
-  m.dyn(430, 258, (s) => (g(s).scrOn ? (g(s).tCat >= EGC.tDose ? 'dosing released' : 'warming up') : 'by-passed'), { anchor: 'middle', cls: 'note' });
-  m.pipe([[560, 150], [640, 150]], 'gas', gasOn);
-  m.box(640, 110, 130, 80, 'TURBOCHARGER', { cls: 'dark' });
-  m.val(652, 148, { label: 'Scavenge air', fn: (s) => s.me.pScav - 1.013, unit: 'bar', dec: 2, w: 106 });
-  m.pipe([[770, 150], [840, 150]], 'gas', gasOn);
+  m.pipe([[300 + dx, 150], [300 + dx, 110], [560 + dx, 110], [560 + dx, 150]], 'gas', (s) => gasOn(s) && !g(s).scrOn);
+  m.text(430 + dx, 102, 'reactor by-pass', { cls: 'note', anchor: 'middle' });
+  m.pipe([[300 + dx, 150], [300 + dx, 230], [350 + dx, 230]], 'gas', (s) => gasOn(s) && g(s).scrOn);
+  m.pipe([[510 + dx, 230], [560 + dx, 230], [560 + dx, 150]], 'gas', (s) => gasOn(s) && g(s).scrOn);
+  m.box(350 + dx, 180, 160, 100, 'SCR REACTOR', { cls: 'dark' });
+  m.dyn(430 + dx, 232, (s) => `${fmt(g(s).tCat, 0)} °C`, { anchor: 'middle', cls: 'mid' });
+  m.dyn(430 + dx, 258, (s) => (g(s).scrOn ? (g(s).tCat >= doseFrom(s) ? 'dosing released' : 'warming up') : 'by-passed'), { anchor: 'middle', cls: 'note' });
+  if (two) m.pipe([[690, 150], [840, 150]], 'gas', gasOn); else { m.pipe([[560, 150], [640, 150]], 'gas', gasOn); turbo(640); m.pipe([[770, 150], [840, 150]], 'gas', gasOn); }
   m.box(840, 110, 130, 80, 'ECONOMISER', { cls: 'dark' });
   m.val(852, 148, { label: 'Gas outlet', fn: (s) => s.stm.tEgeOut, unit: '°C', dec: 0, w: 106 });
   m.pipe([[970, 150], [1090, 150]], 'gas', gasOn);
@@ -61,12 +60,12 @@ export function emission(host, ui) {
   m.val(220, 480, { label: 'Ammonia slip', fn: (s) => g(s).slip, unit: 'ppm', dec: 1, w: 120, alarm: 'SCR-NH3' });
   m.val(350, 480, { label: 'Reactor diff. pressure', fn: (s) => g(s).dpScr, unit: 'kPa', dec: 2, w: 150, alarm: 'SCR-DP' });
   m.tank(60, 535, 150, 50, { label: '', kind: 'fw', level: (s) => g(s).urea / EGC.capUrea, text: (s) => `UREA ${fmt(g(s).urea, 1)} m³` });
-  m.lamp(240, 548, { label: `Catalyst above ${EGC.tDose} °C`, fn: (s) => g(s).tCat >= EGC.tDose, color: 'green' });
+  m.lamp(240, 548, { label: '', fn: (s) => g(s).tCat >= doseFrom(s), color: 'green' }); m.dyn(254, 552, (s) => `Catalyst above ${fmt(doseFrom(s), 0)} °C`, { cls: 'note' });
   m.lamp(240, 574, { label: 'Dosing in operation', fn: (s) => g(s).alpha > 0.02, color: 'green' });
   m.lamp(420, 548, { label: 'Reactor warming up', fn: (s) => g(s).scrOn && g(s).dTTurb > 4, color: 'amber' });
 
   // ---------------------------------------------------------------- wash water system
-  m.box(620, 460, 950, 410, 'SCRUBBER WASH WATER');
+  m.box(620, 460, 950, 410, ''); m.text(636, 481, 'SCRUBBER WASH WATER', { cls: 'eqlabel', anchor: 'start' });
   m.text(650, 505, 'SEA CHEST', { cls: 'vlabel' });
   m.pipe([[650, 520], [760, 520]], 'sw', (s) => g(s).wash > 10 && g(s).mode === 'open');
   m.valve(720, 520, 'scrSea', { label: 'Sea suction', ly: 30, name: 'Scrubber sea suction valve' });
@@ -80,11 +79,11 @@ export function emission(host, ui) {
   m.pipe([[1235, 440], [1235, 700]], 'sw', (s) => g(s).wash > 10);
   m.pipe([[1235, 700], [1500, 700]], 'sw', (s) => g(s).wash > 10 && g(s).mode === 'open');
   m.valve(1400, 700, 'scrOvb', { label: 'Overboard', ly: 30, name: 'Scrubber overboard discharge valve' });
-  m.text(1510, 705, 'OVERBOARD', { cls: 'vlabel' });
+  m.text(1560, 686, 'OVERBOARD', { cls: 'vlabel', anchor: 'end' });
   m.pipe([[1235, 700], [1235, 790], [1100, 790]], 'sw', (s) => g(s).wash > 10 && g(s).mode === 'closed');
   m.tank(940, 750, 160, 90, { label: 'PROCESS TANK', kind: 'sw', level: () => 0.6, text: (s) => `pH ${fmt(g(s).procPh, 1)}` });
   m.pipe([[940, 790], [700, 790], [700, 600], [760, 600]], 'sw', (s) => g(s).wash > 10 && g(s).mode === 'closed');
-  m.valve(700, 700, 'scrRec', { label: 'Recirculation', lx: -62, ly: 4, name: 'Scrubber closed-loop recirculation valve' });
+  m.valve(700, 700, 'scrRec', { label: 'Recirculation', lx: 62, ly: 4, name: 'Scrubber closed-loop recirculation valve' });
   m.pump(1020, 700, 'naohp', { sym: 'M', symText: 'Na', r: 15, label: 'Alkali dosing', ly: -22 });
   m.tank(1080, 600, 110, 70, { label: 'NaOH 50 %', kind: 'fw', level: (s) => g(s).naoh / EGC.capNaoh, text: (s) => `${fmt(g(s).naoh, 1)} m³` });
   m.tank(760, 750, 140, 90, { label: 'BLEED-OFF HOLDING', kind: 'blg', level: (s) => g(s).hold / EGC.capHold, text: (s) => `${fmt(g(s).hold, 1)} / ${EGC.capHold} m³` });
@@ -111,10 +110,10 @@ export function emission(host, ui) {
   m.val(460, 660, { label: 'NOx', fn: (s) => g(s).noxPpm, unit: 'ppm', dec: 0, w: 120 });
   m.val(60, 720, { label: 'SO2 / CO2 ratio', fn: (s) => g(s).ratio, unit: 'ppm/%', dec: 1, w: 150, alarm: 'EGC-SO2' });
   m.dyn(225, 742, (s) => `limit ${fmt(ratioLimit(s), 1)}  ·  equivalent fuel sulphur ${fmt(g(s).ratio / 43.3, 2)} %`, { cls: 'note' });
-  m.val(60, 780, { label: 'NOx specific', fn: (s) => g(s).nox, unit: 'g/kWh', dec: 1, w: 150, alarm: 'SCR-NOX' });
-  m.dyn(225, 802, (s) => `limit ${(s.env.eca || 0) >= 2 ? EGC.noxTier3 + ' (Tier III)' : EGC.noxTier2 + ' (Tier II)'}  ·  before SCR ${fmt(g(s).noxRaw, 1)} g/kWh`, { cls: 'note' });
+  m.val(60, 780, { label: 'NOx specific', fn: (s) => g(s).nox, unit: 'g/kWh', dec: 1, w: 150, alarm: two ? 'SCR-NOX2' : 'SCR-NOX' });
+  m.dyn(225, 802, (s) => `limit ${(s.env.eca || 0) >= 2 ? noxLimits(s)[1] + ' (Tier III)' : noxLimits(s)[0] + ' (Tier II)'}  ·  before SCR ${fmt(g(s).noxRaw, 1)} g/kWh`, { cls: 'note' });
   m.lamp(70, 846, { label: 'SOx compliant', fn: (s) => s.me.mFuel < 0.005 || g(s).ratio <= ratioLimit(s), color: 'green' });
-  m.lamp(250, 846, { label: 'NOx compliant', fn: (s) => s.me.mFuel < 0.005 || g(s).nox <= ((s.env.eca || 0) >= 2 ? EGC.noxTier3 : EGC.noxTier2), color: 'green' });
+  m.lamp(250, 846, { label: 'NOx compliant', fn: (s) => s.me.mFuel < 0.005 || g(s).nox <= noxLimits(s)[(s.env.eca || 0) >= 2 ? 1 : 0], color: 'green' });
   m.dyn(420, 850, (s) => `${fmt(g(s).hours, 1)} h run · ${fmt(g(s).hoursEca, 1)} h in ECA`, { cls: 'note' });
   return m;
 }

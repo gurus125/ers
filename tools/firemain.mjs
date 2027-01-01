@@ -3,7 +3,7 @@
 // a closed main; burst pipe, worn pump, relief valve, strainer, priming unit; the jobs; old states.
 import { readFileSync } from 'node:fs';
 import { Sim } from '../js/core/sim.js';
-import { FM, kNozzle, jetFlow, pumpHead, pumpPower, npshAvail, npshReq, qCavitation, suctionLift, primeTime, barOf, headOf } from '../js/models/firemain.js';
+import { FM, jetFlow, pumpHead, pumpPower, npshAvail, npshReq, qCavitation, suctionLift, primeTime, barOf, headOf } from '../js/models/firemain.js';
 import { until as untilT } from '../js/core/procedures.js';
 
 const until = (sim, cond, sec, chunk = 1) => untilT(sim, cond, sec, chunk);

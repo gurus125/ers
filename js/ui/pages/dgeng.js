@@ -3,7 +3,6 @@
 // sets side by side below.
 import { Mimic } from '../svg.js';
 import { DGF } from '../../models/dgfuel.js';
-import { DGE } from '../../models/electrical.js';
 import { fmt } from '../../core/util.js';
 
 const PHASE = { stop: 'stopped', start: 'starting', run: 'running', cool: 'running down', trip: 'shut down' };
@@ -26,9 +25,9 @@ export function dgeng(host, ui) {
     m.lamp(ax + 30, ay + 54, { label: 'MDO: generator diesel oil pump', fn: (s) => !s.fo.dgSel, color: 'green' });
     m.lamp(ax + 30, ay + 78, { label: 'HFO: main engine circulation loop', fn: (s) => !!s.fo.dgSel, color: 'amber' });
     m.pump(ax + 60, ay + 150, 'dgdop', { label: 'DIESEL OIL PUMP', ly: 32, r: 15 });
-    m.button(ax + 110, ay + 134, 60, 24, 'AUTO', () => sim.set('dgf.dopAuto', 1, 'Generator diesel oil pump AUTO'), { active: (s) => !!s.dgf.dopAuto, color: 'green' });
-    m.button(ax + 176, ay + 134, 60, 24, 'MAN', () => sim.set('dgf.dopAuto', 0, 'Generator diesel oil pump MANUAL'), { active: (s) => !s.dgf.dopAuto, color: 'amber' });
-    m.text(ax + 110, ay + 178, 'AUTO: runs while the selector stands on MDO (emergency switchboard)', { cls: 'note' });
+    m.button(ax + 110, ay + 104, 60, 24, 'AUTO', () => sim.set('dgf.dopAuto', 1, 'Generator diesel oil pump AUTO'), { active: (s) => !!s.dgf.dopAuto, color: 'green' });
+    m.button(ax + 176, ay + 104, 60, 24, 'MAN', () => sim.set('dgf.dopAuto', 0, 'Generator diesel oil pump MANUAL'), { active: (s) => !s.dgf.dopAuto, color: 'amber' });
+    m.text(ax + 250, ay + 113, 'AUTO: runs while the selector stands on MDO', { cls: 'note' }); m.text(ax + 250, ay + 128, '(fed from the emergency switchboard)', { cls: 'note' });
     m.pipe([[ax + 75, ay + 150], [ax + 290, ay + 150], [ax + 290, ay + 250]], 'fo', (s) => y(s).pSup > 0.5);
     for (const side of [0, 1]) {
       const fx = ax + 260 + side * 70;
@@ -37,7 +36,7 @@ export function dgeng(host, ui) {
       m.lamp(fx + 36, ay + 264, { fn: (s) => y(s).side === side, color: 'green', r: 6 });
       m.text(fx + 25, ay + 335, side ? 'SIDE B' : 'SIDE A', { cls: 'devlabel', anchor: 'middle' });
     }
-    m.text(ax + 310, ay + 242, 'DUPLEX FUEL FILTER', { cls: 'devlabel', anchor: 'middle' });
+    m.text(ax + 300, ay + 242, 'DUPLEX FUEL FILTER', { cls: 'devlabel' });
     m.button(ax + 255, ay + 352, 120, 26, 'CHANGE OVER', () => sim.set(`dgf.g.${i}.side`, sim.s.dgf.g[i].side ? 0 : 1, `DG${k} duplex fuel filter changed over`), { active: () => false });
     m.pipe([[ax + 380, ay + 285], [ax + 450, ay + 285]], 'fo', (s) => y(s).pFo > 0.5 && g(s).n > 0.3);
     m.box(ax + 450, ay + 250, 95, 70, 'ENGINE', { cls: 'dark' });
@@ -101,7 +100,7 @@ export function dgeng(host, ui) {
   m.box(20, 600, 1560, 285, 'THE THREE SETS · CLEAN LEAK FUEL');
   for (let i = 0; i < 3; i++) {
     const k = i + 1, g = G(i), y = Y(i), ox = 36 + i * 440, W = 80;
-    m.dyn(ox, 640, (s) => `DG${k} · ${PHASE[g(s).phase] || g(s).phase}${g(s).cb ? ` · ${fmt(g(s).p, 0)} kW` : ''}${g(s).trip ? ' · ' + g(s).trip : ''}`, { cls: 'mid' });
+    m.dyn(ox, 640, (s) => `DG${k} · ${PHASE[g(s).phase] || g(s).phase}${g(s).cb ? ` · ${fmt(g(s).p, 0)} kW` : ''}${g(s).trip ? ' · ' + g(s).trip : ''}`, { cls: 'mid', w: 424 });
     const row = (yy, items) => items.forEach(([label, fn, unit, dec, alarm], j) => m.val(ox + j * 84, yy, { label, fn, unit, dec, w: W, alarm }));
     row(672, [['Fuel after filter', (s) => y(s).pFo, 'bar', 1, `DG${k}-FO-PL`], ['Filter dp', (s) => y(s).dp, 'bar', 2, `DG${k}-FO-DP`], ['Nozzle oil', (s) => y(s).nz.p, 'bar', 1, `DG${k}-NZ-PL`], ['TC oil', (s) => y(s).tc.p, 'bar', 2, `DG${k}-TC-PL`], ['TC bearing', (s) => y(s).tc.tBrg, '°C', 0, `DG${k}-TC-TH`]]);
     row(730, [['Hottest MB', (s) => Math.max(...y(s).brg), '°C', 0, `DG${k}-BRG-TH`], ['Exh. before TC', (s) => y(s).tc.tIn, '°C', 0, `DG${k}-EXH-TC`], ['Nozzle tip', (s) => y(s).nz.tip, '°C', 0], ['Trumpets', (s) => y(s).nz.trumpet * 100, '%', 0], ['Fouling', (s) => Math.min(y(s).tc.foul + (s.f[`dg_tcfoul${k}`] || 0), 1) * 100, '%', 0]]);

@@ -11,7 +11,7 @@
 //                    Capacity falls linearly below 86 rpm, the breaker trips below 76 rpm.
 //  Turbo generator:  m_steam = m_idle * n + P_el * SSC  (specific steam consumption, kg/kWh),
 //                    condenser pressure from the vacuum pump, sea water temperature and load.
-import { clamp, lag, ramp, sat01 } from '../core/util.js';
+import { lag, ramp, sat01 } from '../core/util.js';
 import { hfg, tSat } from '../core/props.js';
 import { MOTORS, newMotor } from '../core/plant.js';
 

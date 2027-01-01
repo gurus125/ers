@@ -50,12 +50,17 @@ export function sgtg(host, ui) {
   m.button(206, 592, 140, 34, 'LOAD SET-POINT', () => { if (sim.s.el.sg.mode !== 'set') sim.sgen('mode'); }, { active: (s) => sg(s).mode === 'set', color: 'green' });
   m.val(366, 598, { fn: (s) => sg(s).sp, unit: 'kW', dec: 0, w: 110, set: () => ui.numPopup('Shaft generator load set-point', 'el.sg.sp', { min: 0, max: PTO.sgPr, step: 50, unit: 'kW' }) });
   m.text(486, 614, '← click to change', { cls: 'note' });
-  ['Available from 80 rpm ahead (full capacity above 86 rpm). The converter synchronises by itself: SYNC & CLOSE,',
+  (sim.s.ms ? ['Available from 80 rpm (full capacity above 86 rpm). The converter synchronises by itself: SYNC & CLOSE, the load is',
+    'then taken over from the diesel generators. Use the constant speed mode of the propulsion control with it: on the',
+    'combinator the shaft turns only 80 to 84 rpm up to HALF, and below 82 rpm the PMS starts the stand-by set and takes',
+    'the shaft generator off. In the constant speed mode the lever moves the pitch and the shaft keeps its 120 rpm. If one',
+    'engine shuts down the other keeps the shaft turning; with both lost and no diesel generator connected the board is',
+    'dead. The shaft generator adds up to 10 % to the load of the engines.'] : ['Available from 80 rpm ahead (full capacity above 86 rpm). The converter synchronises by itself: SYNC & CLOSE,',
     'the load is then taken over from the diesel generators, which the power management stops down to one set.',
     'Stop the last diesel generator by hand to run on the shaft generator alone – the cheapest way to make power at sea.',
     'Before manoeuvring or a slow-down the diesel generators must be back on the board: below 82 rpm the PMS starts',
     'the stand-by set, below 76 rpm the shaft generator breaker trips. An engine shut-down with no diesel generator',
-    'connected means a black-out. The shaft generator adds up to 10 % to the main engine load.'].forEach((t, i) => m.text(60, 680 + i * 18, t, { cls: 'note' }));
+    'connected means a black-out. The shaft generator adds up to 10 % to the main engine load.']).forEach((t, i) => m.text(60, 680 + i * 18, t, { cls: 'note' }));
   m.lamp(70, 820, { label: 'Shaft speed low', fn: (s) => s.al.st['SG-RPM'] && s.al.st['SG-RPM'].a, color: 'amber' });
   m.lamp(240, 820, { label: 'Overload', fn: (s) => s.al.st['SG-OVL'] && s.al.st['SG-OVL'].a, color: 'red' });
   m.lamp(370, 820, { label: 'Alone on the bus', fn: (s) => sg(s).cb && !s.el.gen.some((g) => g.cb), color: 'amber' });
@@ -131,7 +136,7 @@ export function ballast(host, ui) {
   }
   m.text(575, 258, 'BALLAST MAIN', { cls: 'note', anchor: 'middle' });
   // pump room: the header from the ballast main, the two branches, the sea chest, the eductor
-  m.box(40, 450, 1090, 420, 'BALLAST PUMPS · STRIPPING EDUCTOR · TREATMENT PLANT', { cls: 'dark' });
+  m.box(40, 450, 1090, 420, '', { cls: 'dark' }); m.text(56, 468, 'BALLAST PUMPS · STRIPPING EDUCTOR · TREATMENT PLANT', { cls: 'eqlabel' });
   m.pipe([[575, 265], [575, 480]], 'sw', live);
   m.pipe([[200, 480], [1000, 480]], 'sw', live);
   m.pipe([[300, 480], [300, 620]], 'sw', (s) => s.bal.flow > 5 && s.bal.dir < 0); m.valve(300, 550, 'balSuc', { rot: 90, label: 'Tank suction', lx: 62, ly: 4, name: 'Ballast main to pump suction' });

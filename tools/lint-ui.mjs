@@ -9,8 +9,11 @@ import { FAULT_BY_ID } from '../js/core/faults.js';
 import { Sim } from '../js/core/sim.js';
 import { SCENARIOS } from '../js/core/scenarios.js';
 import { CIRCUITS } from '../js/models/insul.js';
+import { fitMs } from '../js/models/msplant.js';
 
 const sim = new Sim(); sim.run(1); const s = sim.s; s.blg.ovbEmerg = 0;
+const sim2 = new Sim(), moon = new Sim().s; fitMs(moon); sim2.restore(JSON.stringify(moon)); sim2.run(1); const s2 = sim2.s;      // the plant of the second ship: its pages name things the first ship does not have
+const valveOf = (id) => id in s.v || id in s2.v || (id + '1' in s2.v && id + '2' in s2.v), motorOf = (id) => MOTORS[id] || (MOTORS[id + '1'] && MOTORS[id + '2']);   // 'msExp' + k: one per engine
 const tags = new Set(ALARMS.map((a) => a.tag));
 // every browser module must at least parse (the pages cannot be imported in Node: they need the DOM)
 let synBad = 0;
@@ -26,12 +29,12 @@ for (const f of readdirSync(dir)) {
   const src = readFileSync(new URL(f, dir), 'utf8');
   console.log(f);
   for (const m of src.matchAll(/alarm: (\[[^\]]*\]|'[^']*'|`[^`]*`)/g)) for (const t of m[1].matchAll(/['`]([^'`]+)['`]/g)) {
-    const names = t[1].includes('${') ? [1, 2, 3].map((k) => t[1].replace(/\$\{[^}]*\}/, k)) : [t[1]];
+    const names = t[1].includes('${') ? (/^M\$/.test(t[1]) ? [1, 2] : [1, 2, 3]).map((k) => t[1].replace(/\$\{[^}]*\}/, k)) : [t[1]];
     for (const n of names) if (!tags.has(n)) err(`unknown alarm tag ${n}`);
   }
-  for (const m of src.matchAll(/\.valve\(\s*[-\d.]+,\s*[-\d.]+,\s*'([^']+)'/g)) if (!(m[1] in s.v)) err(`unknown valve ${m[1]}`);
-  for (const m of src.matchAll(/s\.v\.(\w+)/g)) if (!(m[1] in s.v)) err(`unknown valve s.v.${m[1]}`);
-  for (const m of src.matchAll(/\.pump\(\s*[-\d.]+,\s*[-\d.]+,\s*'([^']+)'/g)) if (!MOTORS[m[1]]) err(`unknown motor ${m[1]}`);
+  for (const m of src.matchAll(/\.valve\(\s*[-\d.]+,\s*[-\d.]+,\s*'([^']+)'/g)) if (!valveOf(m[1])) err(`unknown valve ${m[1]}`);
+  for (const m of src.matchAll(/s\.v\.(\w+)/g)) if (!valveOf(m[1])) err(`unknown valve s.v.${m[1]}`);
+  for (const m of src.matchAll(/\.pump\(\s*[-\d.]+,\s*[-\d.]+,\s*'([^']+)'/g)) if (!motorOf(m[1])) err(`unknown motor ${m[1]}`);
   for (const m of src.matchAll(/s\.m\.(\w+)/g)) if (!MOTORS[m[1]]) err(`unknown motor s.m.${m[1]}`);
   for (const m of src.matchAll(/(?:cvalve\(\s*[-\d.]+,\s*[-\d.]+,\s*|ctlPopup\()'([^']+)'/g)) if (!(m[1] in s.ctl)) err(`unknown controller ${m[1]}`);
   for (const m of src.matchAll(/s\.ctl\.(\w+)/g)) if (!(m[1] in s.ctl)) err(`unknown controller s.ctl.${m[1]}`);
@@ -57,6 +60,7 @@ const models = readdirSync(new URL('../js/models/', import.meta.url)).map((f) =>
 console.log('fault library vs models');
 for (const id of Object.keys(FAULT_BY_ID)) { if (id.startsWith('trip_')) continue;
   if (id.startsWith('ef_') && id !== 'ef_24v') { if (!CIRCUITS[id.slice(3)]) err(`fault ${id}: no circuit ${id.slice(3)} in the insulation model`); continue; }   // earth faults are looked up by circuit
+  const per = id.match(/^ms\d_(\w+)$/); if (per && models.includes(`F('${per[1]}')`) || per && models.includes(`+ '_${per[1]}'`)) continue;      // one per engine: the models put the name together
   const base = id.replace(/\d+$/, ''); if (!models.includes(id) && !models.includes(`'${base}'`) && !models.includes(`f.${base}`) && !models.includes(`${base}' +`) && !models.includes(`'${base}`)) err(`fault ${id} is not referenced by any model`); }
 console.log(bad ? `${bad} problems` : 'no problems');
 process.exit(bad ? 1 : 0);

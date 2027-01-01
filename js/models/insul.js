@@ -15,7 +15,8 @@
 //  24 V DC: battery sized for half an hour of the control load, charger fed from the emergency
 //  switchboard, earth fault monitoring of both poles.
 import { clamp, lag } from '../core/util.js';
-import { MOTORS, FEEDERS, LIGHTING } from '../core/plant.js';
+import { MOTORS, FEEDERS, LIGHTING, motorIds } from '../core/plant.js';
+import { fits } from '../core/ships.js';
 import { faultedCircuit } from './shortcircuit.js';
 
 export const INS = {
@@ -39,7 +40,7 @@ const phase = (id) => Math.floor(hash(id + '~ph') * 3);
  * sys 450 / 220: system whose monitor sees it; kind: motor, feeder, light, stator, rotor.
  */
 export const CIRCUITS = {};
-for (const id in MOTORS) CIRCUITS[id] = { name: MOTORS[id].name, sys: 450, kind: 'motor', r40: 2000 + 8000 * hash(id), ph: phase(id) };
+for (const id in MOTORS) { CIRCUITS[id] = { name: MOTORS[id].name, sys: 450, kind: 'motor', r40: 2000 + 8000 * hash(id), ph: phase(id) }; if (MOTORS[id].ship) CIRCUITS[id].ship = MOTORS[id].ship; }
 for (const [id, r] of [['light', 100], ['galley', 20], ['deck', 15], ['nav', 40], ['emlt', 40]]) CIRCUITS[id] = { name: FEEDERS[id].name, sys: 450, kind: 'feeder', r40: r, ph: phase(id) };
 for (const id in LIGHTING) CIRCUITS[id] = { name: LIGHTING[id].name, sys: 220, kind: 'light', r40: LIGHTING[id].r, ph: phase(id) };
 for (let k = 1; k <= 3; k++) {
@@ -55,7 +56,7 @@ export function initInsul(s) {
     tested: {},                                      // last one-minute reading per circuit
     unsafe: 0,                                       // tests attempted on circuits that were not isolated
   };
-  for (const id in MOTORS) s.ins.tw[id] = s.env.tER + (s.m[id] && s.m[id].on ? 40 : 5);
+  for (const id of motorIds(s)) s.ins.tw[id] = s.env.tER + (s.m[id] && s.m[id].on ? 40 : 5);
 }
 
 /** Temperature of the insulation of a circuit [C]. */
@@ -114,7 +115,7 @@ function monitors(s) {
   const ins = s.ins, el = s.el;
   let g450 = 1 / INS.cables450, g220 = 1 / INS.cables220, low450 = 1e9, low220 = 1e9, ph450 = -1, ph220 = -1;
   for (const id in CIRCUITS) {
-    const C = CIRCUITS[id];
+    const C = CIRCUITS[id]; if (!fits(C, s)) continue;
     if (!C.sys || !connected(s, id)) continue;
     const r = circuitR(s, id);
     if (C.sys === 450) { g450 += 1 / r; if (r < low450) { low450 = r; ph450 = C.ph; } }
@@ -198,7 +199,7 @@ export function stepInsul(s, dt, log) {
   ins.acc += dt;
   if (ins.acc >= 1) {
     const d = ins.acc; ins.acc = 0;
-    for (const id in MOTORS) {
+    for (const id of motorIds(s)) {
       const m = s.m[id], lf = m.lf === undefined ? 1 : m.lf;
       if (ins.tw[id] === undefined) ins.tw[id] = s.env.tER;
       const live = MOTORS[id].bus === 'msb' ? s.el.bus.live : s.el.esb.live;

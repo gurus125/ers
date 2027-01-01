@@ -21,12 +21,14 @@ maker's equipment.
 - **Behaviour before appearance.** The plant is computed from physical laws – balances of mass,
   energy and momentum – and not from scripted responses. Whatever the trainee does, the plant
   answers as a real one would, including the consequences of mistakes in other systems.
-- **One generic ship.** A 50 000 dwt product tanker with a low-speed two-stroke engine, the most
-  common plant in the merchant fleet. Values are representative; procedures follow general marine
+- **One generic hull, two ways to drive it.** A 50 000 dwt product tanker with a low-speed two-stroke engine, the most
+  common plant in the merchant fleet, and the same ship with two medium-speed engines on a reduction gear and a
+  controllable-pitch propeller, the plant of ferries, offshore vessels, smaller cargo ships and many other types. Everything else on board is
+  the same, so that a trainee who changes the ship has to learn the propulsion plant only. Values are representative; procedures follow general marine
   engineering practice, so that what is learned transfers to any ship.
 - **Checked against published data.** The main engine is compared, with every release, with the
   performance figures and capacities its maker publishes for an engine of the same bore, stroke and
-  rating; differences are stated (`docs/reference-data.md`). It is not the model of one particular
+  rating; differences are stated (`docs/reference-data.md`). The medium-speed engines are compared in the same way with the public guide of an engine of their size. It is not the model of one particular
   ship: where a centre has the trial reports of a reference ship, those take precedence. Where a
   published rule is combined with a model of the simulator's own (cylinder lubrication: the dosage
   is published, the chemistry of the drain oil is not), the documents say which part is which.

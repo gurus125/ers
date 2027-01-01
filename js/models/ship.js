@@ -10,6 +10,7 @@
 //  the ship pitches. Torque and thrust fluctuate with the period of encounter; in heavy weather, and
 //  earlier at a light draught, the propeller partly emerges in the deep troughs and the engine races.
 import { clamp, lag } from '../core/util.js';
+import { freeSpeed, ratioOf } from './cpp.js';
 
 export const SHIP = {
   mass: 60000e3 * 1.08,   // displacement + added mass in surge [kg]
@@ -71,9 +72,9 @@ export function powerAt(v, rf, propFoul = 0) {
  * uses it, so that the passage begins steady instead of with a quarter of an hour of slowing down.
  */
 export function settle(s) {
-  const hf = hullFactors(s), n = s.me.rpm / 60;
+  const hf = hullFactors(s), n = s.me.rpm / 60, rf = (1 + hf.sea + hf.foul) * hf.draft * (1 + hf.trim);
   if (n <= 0) return;
-  s.ship.v = (balance((1 + hf.sea + hf.foul) * hf.draft * (1 + hf.trim)).J * n * SHIP.D) / (1 - SHIP.w);
+  s.ship.v = s.ms ? freeSpeed(n, s.ms.cpp.pct, SHIP.kR * rf, SHIP.t) : (balance(rf).J * n * SHIP.D) / (1 - SHIP.w);
   s.ship.kn = s.ship.v / KN;
   if (s.voy) { s.voy.vF = s.ship.v; s.voy.vP = s.ship.v; s.voy.acc = 0; }
 }
@@ -108,7 +109,7 @@ export function stepShip(s, dt) {
   const n = s.me.rpm / 60;
   const sea = seaState(s);
   sh.qWave = sea.q; sh.pitch = sea.pitch; sh.emer = sea.emer;
-  let { T, Q } = propLoad(n, sh.v, s.f);
+  let { T, Q } = s.ms ? s.ms.cpp : propLoad(n, sh.v, s.f);                                // second ship: forces of the controllable-pitch propeller (cpp.js)
   T *= sea.q; Q *= sea.q;
   const hf = hullFactors(s);
   const rf = (1 + hf.sea + hf.foul) * hf.draft * (1 + hf.trim);
@@ -130,5 +131,6 @@ export function stepShip(s, dt) {
   const va = sh.v * (1 - P.w);
   sh.J = Math.abs(n) > 0.05 ? va / (Math.abs(n) * P.D) : 0;
   // apparent slip relative to the pitch ratio
-  sh.slip = Math.abs(n) > 0.05 ? (1 - sh.v / (Math.abs(n) * P.pitch * P.D)) * 100 : 0;
+  const pr = s.ms ? ratioOf(s.ms.cpp.pct) : P.pitch;
+  sh.slip = Math.abs(n) > 0.05 && Math.abs(pr) > 0.15 ? (1 - sh.v / (Math.abs(n) * pr * P.D)) * 100 : 0;
 }

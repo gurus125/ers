@@ -13,9 +13,10 @@
 //  hours, the bearing's life and its failure, the meter's noise, the round's interval.
 import { clamp } from '../core/util.js';
 import { MOTORS } from '../core/plant.js';
+import { fits } from '../core/ships.js';
 
 export const VM = {
-  list: { swp1: 1780, swp2: 1780, ltp1: 1780, ltp2: 1780, lop1: 1780, lop2: 1780, bap1: 1780, bap2: 1780, firep: 3560, jwp1: 3560, erf1: 1180, erf2: 1180 },   // the monitored machines and their speeds [rpm]
+  list: { swp1: 1780, swp2: 1780, ltp1: 1780, ltp2: 1780, lop1: 1780, lop2: 1780, bap1: 1780, bap2: 1780, firep: 3560, jwp1: 3560, erf1: 1180, erf2: 1180, mls1: 1780, mls2: 1780, cph1: 1780, cph2: 1780 },   // the monitored machines and their speeds [rpm]
   zones: [1.4, 2.8, 4.5],                                 // A/B, B/C, C/D for group 2 on rigid foundations [mm/s rms], as commonly quoted
   amp: { unb: 7, mis: 6, bear: 7, loose: 5 },             // the velocity a full defect adds at its orders [mm/s]
   bpfo: 3.52, vanes: 5,                                   // the outer-race defect order of the usual bearing; the impeller's vanes
@@ -29,16 +30,19 @@ export const VM = {
   points: { de: 1.0, nde: 0.8, motor: 0.7 },               // the measuring points' share of the drive end's level
 };
 export const FAULTS = { swp1: { kind: 'bear', key: 'vib_bear_swp1' }, lop1: { kind: 'mis', key: 'vib_mis_lop1' }, erf1: { kind: 'unb', key: 'vib_unb_erf1' }, bap1: { kind: 'loose', key: 'vib_loose_bap1' } };
+/** The monitored machines of a ship. */
+export const machinesOn = (s) => Object.keys(VM.list).filter((id) => fits(MOTORS[id], s));
 const hash = (id) => { let h = 7; for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 1000; return h / 1000; };
 export const baseOf = (id) => 0.9 + 0.9 * hash(id);
 export const lifeOf = (id) => VM.life * (0.7 + 0.6 * hash(id + 'L'));
 
+const newMachine = (id) => ({ unb: 0, mis: 0, bear: 0, loose: 0, bh: 2000 + 12000 * hash(id + 'H'), last: -1, v: 0, hist: [], failed: 0, done: 0 });
 export function initVibration(s) {
   const m = {};
-  for (const id in VM.list) m[id] = { unb: 0, mis: 0, bear: 0, loose: 0, bh: 2000 + 12000 * hash(id + 'H'), last: -1, v: 0, hist: [], failed: 0, done: 0 };
+  for (const id of machinesOn(s)) m[id] = newMachine(id);
   s.vm = { m, sel: 'swp1', point: 'de', hours: 0, scale: 1, roundH: -500, rounds: 0, roundsDone: 0, measured: 0, measuredIds: {}, roundOpen: 0, events: [], spectrum: null };
 }
-export function upgradeVibration(s) { if (!s.vm) initVibration(s); }
+export function upgradeVibration(s) { if (!s.vm) initVibration(s); if (s.ms) for (const id of machinesOn(s)) if (!s.vm.m[id]) s.vm.m[id] = newMachine(id); }
 
 /** The components of a machine's vibration [mm/s rms] at the drive end. */
 export function components(s, id) {
@@ -53,8 +57,8 @@ const note = (s, text, kind, log) => { const x = s.vm; x.events.push({ t: s.t, t
 
 export function stepVibration(s, dt, log) {
   const x = s.vm; if (!x || !s.mt) return;
-  const hours = (dt / 3600) * (x.scale || 1); x.hours += hours;
-  for (const id in VM.list) {
+  const hours = (dt / 3600) * (x.scale || 1), list = machinesOn(s); x.hours += hours;
+  for (const id of list) {
     const m = x.m[id], on = !!(s.m[id] && s.m[id].on);
     // the overhaul resets the bearing and the defects of the machine
     const n = s.mt.hist.filter((r) => r.id === 'm_' + id && r.res === 'done').length;
@@ -70,12 +74,12 @@ export function stepVibration(s, dt, log) {
     if (sev.bear >= 0.999 && !m.failed) { m.failed = 1; s.m[id].trip = 1; note(s, `${MOTORS[id].name}: bearing FAILED - motor tripped, overhaul needed`, 'alarm', log); }
     if (m.failed) s.m[id].trip = 1;
   }
-  if (x.measured >= Object.keys(VM.list).length && x.roundOpen) { x.roundOpen = 0; x.rounds++; x.roundH = x.hours; x.measured = 0; note(s, `vibration round complete: ${Object.keys(VM.list).length} machines measured`, 'event', log); }
+  if (x.measured >= list.length && x.roundOpen) { x.roundOpen = 0; x.rounds++; x.roundH = x.hours; x.measured = 0; note(s, `vibration round complete: ${list.length} machines measured`, 'event', log); }
 }
 
 /** The meter on a machine at a point: the reading recorded, the spectrum kept for the page. */
 export function measure(s, id, point = 'de') {
-  const x = s.vm; if (!x || !VM.list[id]) return 'no such machine';
+  const x = s.vm; if (!x || !x.m[id] || !VM.list[id]) return 'no such machine';
   if (!s.m[id].on) return `${MOTORS[id].name} is not running - nothing to measure`;
   const k = VM.points[point] ?? 1, r = components(s, id), noise = 1 + VM.noise * (Math.sin(s.t * 7.3 + id.length) * 0.7 + Math.sin(s.t * 1.9) * 0.3);
   const v = r.overall * k * noise;
@@ -89,11 +93,11 @@ export function measure(s, id, point = 'de') {
   return '';
 }
 /** Readings for the page: the worst zone, the machines in C and D. */
-export function worst(s) { const x = s.vm; let out = []; for (const id in VM.list) { const m = x.m[id]; if (m.last >= 0) out.push({ id, v: m.v, z: zoneOf(m.v) }); } return out; }
+export function worst(s) { const x = s.vm; let out = []; for (const id of machinesOn(s)) { const m = x.m[id]; if (m.last >= 0) out.push({ id, v: m.v, z: zoneOf(m.v) }); } return out; }
 export function vibrationAction(s, op, arg) {
   const x = s.vm; if (!x) return 'no model';
   if (op === 'measure') return measure(s, arg.id, arg.point || 'de');
-  if (op === 'select') { if (!VM.list[arg]) return 'no such machine'; x.sel = arg; return ''; }
+  if (op === 'select') { if (!VM.list[arg] || !x.m[arg]) return 'no such machine'; x.sel = arg; return ''; }
   if (op === 'scale') { x.scale = clamp(+arg || 1, 1, 1000); return ''; }
   return 'no such action';
 }

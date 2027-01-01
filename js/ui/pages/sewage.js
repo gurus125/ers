@@ -13,12 +13,12 @@ export function sewage(host, ui) {
   m.box(20, 80, 800, 480, 'TREATMENT PLANT · extended aeration (activated sludge)');
   const X0 = 60, Y0 = 195, H = 215, WA = 280, WS = 180, WC = 120;
   m.pipe([[30, 160], [120, 160], [120, Y0]], 'blg', () => true, { thin: true }); m.text(34, 152, 'from the toilets', { cls: 'gnum' });
-  const chamber = (x, wd, label) => {
+  const chamber = (x, wd, label, dx = 0) => {
     m.el('rect', { x, y: Y0, width: wd, height: H, fill: '#0b1118', stroke: '#5a6b7d', 'stroke-width': 1.5 });
-    m.text(x + wd / 2, Y0 - 8, label, { cls: 'note', anchor: 'middle' });
+    m.text(x + wd / 2 + dx, Y0 - 8, label, { cls: 'note', anchor: 'middle' });
     return m.el('rect', { x: x + 1, y: Y0 + H, width: wd - 2, height: 0, fill: '#6b5a3a' });
   };
-  const rA = chamber(X0, WA, 'AERATION'), rS = chamber(X0 + WA, WS, 'SETTLING'), rC = chamber(X0 + WA + WS, WC, 'DISINFECTION');
+  const rA = chamber(X0, WA, 'AERATION'), rS = chamber(X0 + WA, WS, 'SETTLING', 42), rC = chamber(X0 + WA + WS, WC, 'DISINFECTION');
   const rB = m.el('rect', { x: X0 + WA + 1, y: Y0 + H, width: WS - 2, height: 0, fill: '#3d2f1c' });
   const mix = (a, b, k) => '#' + [0, 2, 4].map((i) => Math.round(parseInt(a.substr(i, 2), 16) * (1 - k) + parseInt(b.substr(i, 2), 16) * k).toString(16).padStart(2, '0')).join('');
   m.on((s) => {
@@ -40,7 +40,7 @@ export function sewage(host, ui) {
   m.lamp(450, Y0 - 40, { label: 'SLUDGE RETURN FLOW (sight glass)', color: 'green', fn: (s) => !!p(s).ret });
   m.val(76, 225, { label: `Content (of ${STP.cap})`, fn: (s) => w(s).sew, unit: 'm³', dec: 2, w: 110, alarm: 'SEW-LH' });
   // dosing
-  m.tank(700, 205, 70, 80, { label: 'DOSING TANK', level: (s) => p(s).clTank / STP.clCap, text: (s) => fmt(p(s).clTank, 1) + ' l', kind: 'fw' });
+  m.tank(690, 205, 90, 80, { label: 'DOSING TANK', level: (s) => p(s).clTank / STP.clCap, text: (s) => fmt(p(s).clTank, 1) + ' l', kind: 'fw' });
   m.pump(735, 335, 'sewd', { label: 'Dosing pump' });
   m.pipe([[735, 285], [735, 320]], 'fw', (s) => s.m.sewd.on && p(s).clTank > 0, { thin: true });
   m.pipe([[720, 335], [665, 335], [665, Y0 + 40], [X0 + WA + WS + WC, Y0 + 40]], 'fw', (s) => s.m.sewd.on && p(s).clTank > 0 && !s.f.sew_dose, { thin: true });

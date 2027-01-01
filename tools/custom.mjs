@@ -5,16 +5,17 @@ import { readFileSync } from 'node:fs';
 import { Sim } from '../js/core/sim.js';
 import { ScenarioEngine } from '../js/core/scenarios.js';
 import { Recorder } from '../js/core/recorder.js';
-import { CONDITIONS, validate, compile, condText, ICS } from '../js/core/custom.js';
+import { CONDITIONS, validate, compile, condText, onShip, ICS } from '../js/core/custom.js';
+import { icShip } from '../js/core/ships.js';
 
 let bad = 0;
 const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}  ${info}`); if (!ok) bad++; };
 const load = (ic) => { const sim = new Sim(); sim.restore(readFileSync(new URL(`../ics/${ic}.json`, import.meta.url), 'utf8')); return sim; };
 
-// 1. every condition on every initial condition
+// 1. every condition on every initial condition of its ship
 {
   let n = 0; const errs = [];
-  for (const ic of ICS) { const s = load(ic).s; for (const c of CONDITIONS) { try { const r = c.check(s, c.def, 0); if (typeof r !== 'boolean' && r !== 0 && r !== 1) errs.push(`${c.id}@${ic}: not boolean`); condText({ cond: c.id, v: c.def, n: 0 }); n++; } catch (e) { errs.push(`${c.id}@${ic}: ${e.message}`); } } }
+  for (const ic of ICS) { const s = load(ic).s; for (const c of CONDITIONS) { if (!onShip('cond', c.id, icShip(ic))) continue; try { const r = c.check(s, c.def, 0); if (typeof r !== 'boolean' && r !== 0 && r !== 1) errs.push(`${c.id}@${ic}: not boolean`); condText({ cond: c.id, v: c.def, n: 0 }); n++; } catch (e) { errs.push(`${c.id}@${ic}: ${e.message}`); } } }
   check(`${CONDITIONS.length} library conditions evaluate on ${ICS.length} initial conditions`, errs.length === 0, errs.slice(0, 3).join('; ') || `${n} evaluations`);
 }
 const DEF = {
@@ -33,6 +34,18 @@ const DEF = {
   check('idle trainee fails, correct actions pass', r1.pct < 70 && r2.pct === 100 && idle.s.scn.ended > 0, `idle ${r1.pct} %, expert ${r2.pct} % (${r2.got}/${r2.max})`);
   check('only injected malfunctions can be marked for diagnosis', sc.diag.length === 1 && sc.diag[0] === 'trip_lop1');
   check('events are executed', sim.s.env.tSea === 28 && sim.s.mec.bridgeOrder === 7 && sim.s.log.some((l) => /what is the alarm/.test(l.x)));
+}
+// 2b. the second ship: an exercise from the library, and what does not exist on that ship refused
+{
+  const MOON = { id: 'selftest-ms', title: 'Oil filter of No.1 main engine', ic: 'mssea', minutes: 9, brief: 'Keep both engines running.',
+    events: [{ at: 20, kind: 'fault', id: 'ms1_lofilt', sev: 1 }, { at: 30, kind: 'msg', text: 'Bridge: what is the alarm?' }, { at: 330, kind: 'order', i: 7 }],
+    tasks: [{ cond: 'ms_oil', pts: 20, mode: 'maintain' }, { cond: 'ms_tg', v: 7, pts: 20, mode: 'within', from: 330, within: 180 }, { cond: 'ms_share', pts: 10, mode: 'maintain' }, { cond: 'ms_no_sd', pts: 20, mode: 'maintain' }, { cond: 'ms_run', v: 2, pts: 5, mode: 'maintain' }], diag: ['ms1_lofilt'] };
+  const idle = load('mssea'), e1 = new ScenarioEngine(idle); e1.startCustom(MOON); idle.run(MOON.minutes * 60 + 5); const r1 = e1.score();
+  const sim = load('mssea'), e2 = new ScenarioEngine(sim); e2.startCustom(MOON); sim.run(240); e2.report('ms1_lofilt'); const no = sim.act('propulsion', 'lof', 1, 'ME1: LO filter changed over'); sim.run(100); sim.telegraph(7); sim.run(MOON.minutes * 60); const r2 = e2.score();
+  check('second ship: idle trainee fails, correct actions pass', !no && r1.pct < 70 && r2.pct === 100, `idle ${r1.pct} %, expert ${r2.pct} % (${r2.got}/${r2.max})${no ? ' ' + no : ''}`);
+  const wrong = { 'two-stroke condition': { ...MOON, tasks: [{ cond: 'me_rpm', v: 90, pts: 10, mode: 'reach' }] }, 'two-stroke malfunction': { ...MOON, events: [{ at: 20, kind: 'fault', id: 'trip_lop1', sev: 1 }] }, 'two-stroke diagnosis': { ...MOON, diag: ['trip_lop1'] }, 'two-engine condition on the two-stroke ship': { ...DEF, tasks: [{ cond: 'ms_run', v: 2, pts: 10, mode: 'reach' }] }, 'two-engine malfunction on the two-stroke ship': { ...DEF, events: [{ at: 20, kind: 'fault', id: 'ms1_lofilt', sev: 1 }] } };
+  const left = Object.entries(wrong).filter(([, d]) => { try { const v = validate(d); return !(d.diag && d.diag[0] === 'trip_lop1' && d !== DEF && !v.diag.length); } catch (e) { return false; } }).map(([k]) => k);
+  check('conditions and malfunctions of the other ship are refused', left.length === 0, left.join(', '));
 }
 // 3. the definition travels with the plant state: snapshot and recording
 {

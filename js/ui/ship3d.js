@@ -4,7 +4,7 @@
 // blue fresh water, brown fuel oil, orange lubricating oil, silver steam, light grey air, red fire main, black bilge.
 import { Mesh } from './raster.js';
 import { GAUGES, GLASSES, PANELS } from '../models/senses.js';
-import { AR, DECK, DECKS, DOORS, ENGINE, ROOMS, STAIRS, THINGS, WALLS, boxOf } from '../models/arrange.js';
+import { DECK, DECKS, DOORS, ENGINE, ROOMS, STAIRS, THINGS, WALLS } from '../models/arrange.js';
 
 export const C = {
   eng: [0.2, 0.33, 0.27], eng2: [0.15, 0.26, 0.21], dg: [0.24, 0.35, 0.36], dg2: [0.17, 0.26, 0.28], grey: [0.36, 0.38, 0.38], dark: [0.06, 0.065, 0.07], steel: [0.46, 0.48, 0.5], bright: [0.72, 0.74, 0.76], lag: [0.55, 0.55, 0.52], clad: [0.62, 0.64, 0.65], wall: [0.56, 0.59, 0.55], wall2: [0.66, 0.67, 0.62], floor: [0.2, 0.225, 0.23], under: [0.5, 0.52, 0.49], rail: [0.78, 0.6, 0.06],

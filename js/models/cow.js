@@ -27,7 +27,7 @@
 //  the tanks hand-dipped forward, centre and aft and the dips recorded in the manual, the ratio of oil on the
 //  departure ballast to the tanks' volume not more than 0.00085. The simulator's own: the machines' throughput
 //  and cycle, the residue and how it comes off, the pool on the bottom, the stratification of the sample points.
-import { clamp, lag, sat01 } from '../core/util.js';
+import { clamp, sat01 } from '../core/util.js';
 import { CH } from './cargohyd.js';
 
 export const CW = {

@@ -1,6 +1,6 @@
 // Every state field that the program reads must exist on the plant: a misspelt field reads as "nothing" and makes an objective that can
 // never be failed or never be met, a protection that never acts, a lamp that never lights. Each path s.a.b.c, and each field read through
-// a short name (const p = s.fd.panel; p.fire), is looked up on the six initial conditions after a minute of running; fields that exist
+// a short name (const p = s.fd.panel; p.fire), is looked up on the initial conditions of both ships after a minute of running; fields that exist
 // only after an action or an event are listed.
 import { readFileSync, readdirSync } from 'node:fs';
 import { Sim } from '../js/core/sim.js';
@@ -13,7 +13,7 @@ const OPTIONAL = {   // made by an action or an event, and read as "not yet" unt
   'com.back.pilot': 'notice of the bridge repeated', 'com.sp.iso.sgr': 'handset switched off the line', 'com.perm.stop': 'permission of the bridge', 'com.perm.turn': 'permission of the bridge', 'com.know.rd': 'the bridge has been told', 'com.know.rn': 'round told to the chief engineer', 'rnd.read.lop1': 'read on the round', 'rnd.seen.dg1': 'looked at on the round', 'com.asked.qn': 'question to the bridge',
 };
 const METHODS = new Set([Array, String, Number, Object].flatMap((c) => Object.getOwnPropertyNames(c.prototype)));
-const states = ['cold', 'power', 'inport', 'standby', 'sea', 'dock'].map((ic) => { const sim = new Sim(); sim.restore(readFileSync(new URL(`../ics/${ic}.json`, import.meta.url), 'utf8')); sim.run(62); return sim.s; });
+const states = ['cold', 'power', 'inport', 'standby', 'sea', 'dock', 'mscold', 'msinport', 'msstandby', 'mssea'].map((ic) => { const sim = new Sim(); sim.restore(readFileSync(new URL(`../ics/${ic}.json`, import.meta.url), 'utf8')); sim.run(62); return sim.s; });
 const exists = (s, path) => { let o = s; for (const k of path) { if (METHODS.has(k)) return true; if (o == null) return false; if (typeof o !== 'object') return true; if (!(k in o)) return false; o = o[k]; } return true; };
 const get = (s, path) => path.reduce((o, k) => (o == null ? undefined : o[k]), s), top = new Set(states.flatMap((s) => Object.keys(s))), SKIP = ['f', 'scn', 'al', 'v', 'm'];   // SKIP: tables by identifier
 const list = (d) => readdirSync(new URL('../' + d, import.meta.url), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? list(`${d}/${e.name}`) : e.name.endsWith('.js') ? [`${d}/${e.name}`] : []));

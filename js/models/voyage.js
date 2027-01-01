@@ -16,11 +16,13 @@
 //  the best trim (steady state of the hull and propeller equations of ship.js). The speed loss is
 //  the difference between the speed made good and the reference speed at the same propeller power,
 //  the way a hull performance report is evaluated.
-import { lag } from '../core/util.js';
+import { interp, lag } from '../core/util.js';
 import { rhoHFO, rhoMDO } from '../core/props.js';
 import { SHIP, hullFactors, speedAt, powerAt, trimOpt } from './ship.js';
 import { BAL } from './hull.js';
-import { shopRef } from '../core/perf.js';
+import { msRef, shopRef } from '../core/perf.js';
+import { powerFor, ratioOf } from './cpp.js';
+import { MS } from './msengine.js';
 
 export const VOY = {
   dwt: 50000,                         // deadweight at summer draught [t]
@@ -33,6 +35,14 @@ export const VOY = {
 const KN = 0.514444;
 /** Counters of the passage: fuel burned [kg] by consumer and grade, carbon dioxide [kg], energy [kWh]. */
 const TOTALS = ['run', 'dist', 'rev', 'meH', 'meD', 'dgH', 'dgD', 'blH', 'blD', 'igD', 'inD', 'edD', 'co2', 'eSh', 'eEl', 'eSg', 'eTg'];
+/** The second ship also counts the way her propeller makes in solid water [nm]: its pitch changes. */
+const totalsOf = (s) => (s.ms ? [...TOTALS, 'adv'] : TOTALS);
+/** Shaft speed [rev/s] of the second ship for a speed [m/s]: along the combinator curve, or the constant one. */
+const shaftFor = (s, v) => (s.ms.c.mode === 'const' ? 120 : interp([0, 4.5, 6.4, 8.3, 10.9, 15.2], [80, 80, 84, 92, 104, 120], v / KN)) / 60;
+/** Power of the clean ship [W] at the speed v [m/s]. */
+const cleanPower = (s, v, rf) => (s.ms ? powerFor(v, shaftFor(s, v), SHIP.kR * rf, SHIP.t) : powerAt(v, rf));
+/** Fuel of the main engines at the trial [g/kWh] for a power [kW]. The second ship runs on one or on two engines; her trial is that of distillate fuel. */
+const trialSfoc = (s, kW) => (s.ms ? (msRef('sfoc', kW / Math.max(s.ms.g.cl.filter((c) => c.lock).length, 1)) * MS.lhvR) / s.fo.eng.lhv : shopRef('sfoc', kW));
 export const REPORT_KINDS = { dep: 'Departure (full away on passage)', noon: 'Noon', arr: 'Arrival (end of sea passage)' };
 
 export function initVoyage(s) {
@@ -47,9 +57,9 @@ export function initVoyage(s) {
 /** New passage: counters to zero, reports cleared (the present values stay). */
 export function resetVoyage(s) {
   const y = s.voy;
-  for (const k of TOTALS) y[k] = 0;
+  for (const k of totalsOf(s)) y[k] = 0;
   y.t0 = s.t; y.rep = []; y.req = ''; y.p0 = { t: s.t };
-  for (const k of TOTALS) y.p0[k] = 0;
+  for (const k of totalsOf(s)) y.p0[k] = 0;
 }
 
 /** Required annual operational carbon intensity [g CO2 / (dwt nm)] of the ship for a calendar year. */
@@ -92,7 +102,7 @@ export function fuelSums(q) {
 /** Indicators of a set of counters: fuel per mile [kg/nm], AER [g/(dwt nm)], EEOI [g/(t nm)], mean speed and slip. */
 export function indicators(q, cargo) {
   const f = fuelSums(q), ok = q.dist > 0.05;
-  const eng = (q.rev * SHIP.pitch * SHIP.D) / 1852;                    // distance by the engine [nm]
+  const eng = q.adv > 0 ? q.adv : (q.rev * SHIP.pitch * SHIP.D) / 1852;  // distance by the engine [nm]
   return {
     ...f,
     perNm: ok ? f.all / q.dist : 0,
@@ -108,7 +118,7 @@ export function indicators(q, cargo) {
 /** One voyage report: the period since the last report and the condition of the ship. */
 function report(s, kind) {
   const y = s.voy, d = { t: s.t - y.p0.t };
-  for (const k of TOTALS) d[k] = y[k] - y.p0[k];
+  for (const k of totalsOf(s)) d[k] = (y[k] || 0) - (y.p0[k] || 0);
   const i = indicators(d, cargoMass(s)), rob = fuelOnBoard(s), r1 = (v, n = 1) => +v.toFixed(n);
   return {
     k: kind, t: s.t, c: s.clock, h: r1(d.t / 3600, 2), run: r1(d.run, 2), dist: r1(d.dist, 2), kn: r1(i.kn, 2), rpm: r1(i.rpm), slip: r1(i.slip),
@@ -133,6 +143,7 @@ export function stepVoyage(s, dt, log) {
   y.dist += dd;
   if (y.toGo > 0) { y.toGo = Math.max(0, y.toGo - dd); if (!y.toGo && log) log('VOYAGE End of the passage: distance to go is zero', 'event'); }
   y.rev += (Math.abs(me.rpm) / 60) * dt;
+  if (s.ms) y.adv = (y.adv || 0) + ((me.rpm / 60) * Math.max(ratioOf(s.ms.cpp.pct), 0) * SHIP.D * dt) / 1852;
   const h = dt / 3600;
   y.eSh += (me.power / 1000) * h; y.eEl += el.bus.p * h; y.eSg += el.sg.p * h; y.eTg += el.tg.p * h;
 
@@ -153,10 +164,14 @@ export function stepVoyage(s, dt, log) {
   y.steady = me.rpm > 40 && y.vF > 2 && Math.abs(y.acc) < 0.0001 && Math.abs(s.sg.rudder) < 6 && !(s.env.ice > 0) ? 1 : 0;   // less than 0.01 kn per minute
   if (y.steady) {
     const rf = hullFactors(s).draft;
-    const vRef = speedAt(y.pProp * 1000, rf);
+    let vRef, pRef;
+    if (s.ms) {                                                        // the blades are worked out every ten seconds, at this speed and a little above it
+      y.tRef = (y.tRef || 0) - dt; if (y.tRef <= 0) { y.tRef = 10; y.pRef = powerFor(y.vF, n, SHIP.kR * rf, SHIP.t); y.xRef = Math.log(powerFor(y.vF * 1.03, n, SHIP.kR * rf, SHIP.t) / y.pRef) / Math.log(1.03); }
+      pRef = y.pRef; vRef = y.vF * ((y.pProp * 1000) / pRef) ** (1 / Math.max(y.xRef, 1));
+    } else { vRef = speedAt(y.pProp * 1000, rf); pRef = powerAt(y.vF, rf); }
     y.sLoss = lag(y.sLoss, (100 * (y.vF - vRef)) / vRef, 20, dt);                      // % (negative: slower than the clean ship)
-    y.pEx = lag(y.pEx, 100 * ((y.pProp * 1000) / powerAt(y.vF, rf) - 1), 20, dt);      // % more power than the clean ship at this speed
-    y.kW = lag(y.kW, powerAt(y.vF, rf) / 1000, 20, dt);                               // reference power at this speed
+    y.pEx = lag(y.pEx, 100 * ((y.pProp * 1000) / pRef - 1), 20, dt);      // % more power than the clean ship at this speed
+    y.kW = lag(y.kW, pRef / 1000, 20, dt);                               // reference power at this speed
   }
 
   // ---------------- voyage reports ----------------
@@ -167,7 +182,7 @@ export function stepVoyage(s, dt, log) {
     if (kind === 'dep') { const keep = y.rep; resetVoyage(s); y.rep = keep; }
     const r = report(s, kind);
     y.rep.push(r); if (y.rep.length > VOY.reports) y.rep.shift();
-    y.p0 = { t: s.t }; for (const k of TOTALS) y.p0[k] = y[k];
+    y.p0 = { t: s.t }; for (const k of totalsOf(s)) y.p0[k] = y[k] || 0;
     if (log) log(kind === 'dep' ? 'REPORT Departure report: passage counters set to zero' : `REPORT ${kind === 'arr' ? 'Arrival' : 'Noon'} report: ${r.dist} nm in ${r.h} h, ${r.kn} kn, fuel ${(r.hfo / 1000).toFixed(2)} t HFO + ${(r.mdo / 1000).toFixed(2)} t MDO`, 'event');
   }
 }
@@ -182,11 +197,11 @@ export const trimNow = (s) => ({ opt: trimOpt(s.bal.draft), cost: hullFactors(s)
  */
 export function fuelAtSpeed(s, kn) {
   const y = s.voy, rf = hullFactors(s).draft;
-  const pProp = (powerAt(kn * KN, rf) / 1000) * (1 + y.pEx / 100);
+  const pProp = (cleanPower(s, kn * KN, rf) / 1000) * (1 + y.pEx / 100);
   const pEng = pProp + (s.el.sg.pShaft || 0), now = s.me.power / 1000;
-  const k = now > 1300 && s.me.sfoc > 0 ? s.me.sfoc / shopRef('sfoc', now) : 1;
+  const k = now > 1300 && s.me.sfoc > 0 ? s.me.sfoc / trialSfoc(s, now) : 1;
   const f = fuelSums(fuelFlows(s));
-  const me = (pEng * shopRef('sfoc', pEng) * k) / 1000, other = (f.all - f.me) * 3600;
+  const me = (pEng * trialSfoc(s, pEng) * k) / 1000, other = (f.all - f.me) * 3600;
   return { pProp, pEng, me, other, all: me + other };
 }
 /** Just-in-time arrival: required speed, margin at the present speed and the fuel for the rest of the passage. */

@@ -81,13 +81,14 @@ const COVER = {
   blrvapour: '1.4 4.1 4.2', heavyweather: '1.1 1.4 2.1', bessfault: '1.1 1.12 2.5 6.1', vibround: '1.1 2.7 2.8', fuelbunker: '1.5 1.10 2.4', fuelsludge: '1.1 2.4 2.8',
   egcport: '1.1 2.1 2.11', slopdecant: '1.1 2.4 2.11', bwexchange: '1.1 2.4 2.10 2.11', cowash: '1.1 2.4 2.11', gasfree: '1.1 2.4 2.9', firedetect: '1.1 1.12 2.1',
   cylcond: '1.4 2.2 2.7 2.8', eplreserve: '1.1 2.1 2.11', shorepower: '1.1 1.6 2.5 6.4', blrhydro: '1.9 2.2 2.7', blrvalves: '1.4 2.3 2.7', funsmoke: '1.4 1.10 2.3', callwatch: '1.1 1.3 1.4 2.8', round: '1.1 1.4 1.9 2.8',
+  msdepart: '1.1 1.4', msoneeng: '1.4 2.1 2.2 2.3', msbearing: '1.1 1.9 2.8', mspitch: '1.1 1.4 1.5', msclutch: '1.4 1.9 2.8', mscompare: '2.1 2.3 2.7 2.8', msshaftgen: '1.1 1.4 1.6', mslock: '1.4 1.5 2.13',
 };
 const EX = Object.fromEntries(SCENARIOS.map((x) => [x.id, x]));
 /** Look-up by a name from outside: only what is really in the list, not what every object inherits. */
 const own = (o, id) => (typeof id === 'string' && Object.prototype.hasOwnProperty.call(o, id) ? o[id] : null);
 export const COVERED = Object.keys(COVER);
 /** Watch drills as sessions: the programme names the kind ("drill-2-any-sea"), the number is drawn at the start (drill.js). */
-export const DRILLS = LEVELS.flatMap((l) => CONDS.flatMap(([c]) => FIELDS.map((f) => `drill-${l.id}-${f.id}-${c}`))), kinds = {};
+export const DRILLS = LEVELS.flatMap((l) => CONDS.flatMap(([c]) => FIELDS.map((f) => `drill-${l.id}-${f.id}-${c}`))).filter((id) => drillOf(id)), kinds = {};
 const drillEx = (id) => { const o = drillOf(id); if (!o || o.n || kindOf(id) !== id) return null; return (kinds[id] = kinds[id] || { ...compile({ ...drillType(o), events: [] }), id, level: o.level === 3 ? 'Management' : 'Operational', drill: o }); };
 const drillComp = ({ level, field }) => `1.1 ${field === 'power' ? '1.6' : field === 'heat' || field === 'aux' ? '1.4 1.5' : '1.4'} 1.9${level === 3 ? ' 2.3' : ''} 2.8${field === 'power' ? ' 6.1 6.3' : ''}`;
 export const exercise = (id) => own(EX, id) || drillEx(id);
@@ -238,6 +239,13 @@ export const PROGRAMMES = [
     days: [
       { title: 'The simulator; the engine on gas', list: [START(45, ['properties of LNG and of the vapour; the hazardous areas']), G('gasstart'), X('gaschange', 2), G('ecstest'), D()] },
       { title: 'Bunkering; faults of the control system', list: [G('lngbunkering'), X('lngbunker'), X('ecsfail'), D(30, 'Course review')] },
+    ] },
+  { id: 'twin', title: 'Medium-speed ship · two engines, clutches and a controllable-pitch propeller', level: 'Operational / Management', tables: ['A-III/1', 'A-III/2'], aims: ['start two engines, clutch them in and load them, and decide when one is enough', 'judge one engine by the other, clean and repair it while the ship goes on', 'keep clutches, gear and pitch in service, and sail on with what is left when one of them fails'],
+    days: [
+      { title: 'The simulator and the ship; two engines on one shaft', list: [START(60, ['the second ship: what is different from a ship with one two-stroke engine']), G('msready'), X('msdepart', 2), D()] },
+      { title: 'One engine or two; the shaft generator', list: [G('msoneoff'), X('msoneeng'), G('msconst'), X('msshaftgen'), W('1-any-mssea'), D()] },
+      { title: 'Condition: filters, the air side, bearings', list: [G('msfilters'), G('mswash'), X('mscompare'), G('msisolate'), X('msbearing'), W('2-engine-mssea'), D()] },
+      { title: 'Propeller pitch and clutches; assessment', list: [G('mspitchtest'), X('mspitch'), G('mspitchlock'), X('mslock'), A('msclutch'), D(45, 'Results and course review; the record of every trainee')] },
     ] },
   { id: 'fresh', title: 'Refresher · one day', level: 'Operational / Management', tables: ['A-III/1', 'A-III/2'], aims: ['return to the routine of the engine room before joining', 'repeat the first actions in an emergency'],
     days: [

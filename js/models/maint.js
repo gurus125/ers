@@ -19,7 +19,8 @@ import { boilerOpened, boilerClosed, boilerInspected, boilerGauged, plateRepaire
 import { moduleRenewed, roomRebuilt } from './bess.js';
 import { cleanFilter } from './ervent.js';
 import { cleanStrainer } from './bilge.js';
-import { MOTORS } from '../core/plant.js';
+import { MOTORS, motorIds } from '../core/plant.js';
+import { fits, faultShip, shipOf } from '../core/ships.js';
 import { FAULT_BY_ID } from '../core/faults.js';
 
 import { JW, massAtLevel as jwMass } from './jacket.js';
@@ -55,7 +56,11 @@ const JOBS = [];
  * Options: int interval [running hours of `key`], eff part of the defect removed (1 = all),
  * half: malfunction shared by two units (the first unit done takes away half), done(s): further effect.
  */
-const J = (id, sys, name, h, need, fix, o = {}) => JOBS.push({ id, sys, name, h, need, fix: fix.filter((f) => FAULT_BY_ID[f]), key: 'cal', ...o });
+const LS_JOBS = new Set(['sadisc', 'melock', 'rcs', 'tvshaft', 'ckdefl', 'ckclear', 'ckshaft', 'ckgauge', 'ccxinsp', 'sacwat', 'tcoh']);      // work on the propulsion plant of the first ship that belongs to no malfunction of it
+const J = (id, sys, name, h, need, fix, o = {}) => {
+  const j = { id, sys, name, h, need, fix: [...fix, ...(o.also || [])].filter((f) => FAULT_BY_ID[f]), key: 'cal', ...o }, of = j.fix.map(faultShip), ship = LS_JOBS.has(id) ? 'ls' : of.length && of[0] && of.every((x) => x === of[0]) ? of[0] : undefined;
+  if (ship && !j.ship) j.ship = ship; JOBS.push(j);
+};
 
 for (let k = 1; k <= 6; k++) {
   J('inj' + k, 'Main engine', `Cyl ${k}: change the fuel valves`, 1.5, [...ME_SAFE, FO_OFF], ['inj' + k], { int: 8000, key: 'me' });
@@ -554,21 +559,74 @@ J('firepoh', 'Fire', 'Fire & GS pump: overhaul, new impeller and wear rings', 8,
 J('efpstr', 'Fire', 'Emergency fire pump: clean the sea suction strainer', 1, [locked('efp'), shut('efpSuc', 'Sea suction valve of the emergency fire pump')], ['efp_strainer']);
 J('efpprime', 'Fire', 'Emergency fire pump: overhaul the priming unit', 2, [locked('efp')], ['efp_prime']);
 
+// ---- the second ship: work on one engine while the other one drives ----
+const E2 = (s, k) => s.ms.e[k - 1], U2 = (s, k) => s.ms.c.e[k - 1], A2 = (s, k) => s.ms.a[k - 1], shaftStill = ['Propeller shaft at rest', (s) => Math.abs(s.ms.g.n) < 0.005];
+for (const k of [1, 2]) {
+  const key = 'me' + k, j = (id, sys, name, h, need, fix, o = {}) => J(`ms${k}${id}`, sys, `ME${k}: ${name}`, h, need, fix.map((f) => `ms${k}_${f}`), { key, ship: 'ms', ...o });
+  const STOP = [`Main engine ${k} stopped, its clutch open`, (s) => U2(s, k).ph === 'stop' && E2(s, k).rpm < 0.5 && !s.ms.g.cl[k - 1].cmd], SAFE = [STOP, [`Turning gear of main engine ${k} engaged (blocks the start)`, (s) => !!U2(s, k).tg]];
+  const FUEL = shut('msFo' + k, `Fuel valve of main engine ${k}`), OIL = [`LO pumps of main engine ${k} stopped: pre-lubrication off AUTO, stand-by pump not in stand-by`, (s) => !s.ms.plA[k - 1] && !s.m['mpl' + k].on && !s.m['mls' + k].on && !s.m['mls' + k].stby];
+  const HT = [`HT water of main engine ${k} at rest: preheating valve and cross connection shut, stand-by pump stopped`, (s) => !(s.v['msPre' + k] > 0) && !(s.v.msCross > 0) && !s.m['mht' + k].on && !s.m['mht' + k].stby], COOL2 = ['Stopped for at least 20 minutes (crankcase cooled down before the doors are opened)', (s) => E2(s, k).still > 1200];
+  j('inj', 'Main engine', 'change the fuel injection valves', 3, [...SAFE, FUEL], ['inj'], { int: 4000 });
+  j('fpu', 'Main engine', 'cylinder 5, overhaul the fuel pump', 2.5, [...SAFE, FUEL], ['pump'], { int: 12000 });
+  j('pipe', 'Main engine', 'renew the leaking high-pressure fuel pipe, drain the sheath', 0.7, [...SAFE, FUEL], ['fleak'], { done: (s) => { E2(s, k).lk = 0; } });
+  j('crank', 'Main engine', 'crankcase inspection, main and connecting rod bearings', 6, [...SAFE, OIL, COOL2], ['brg'], { int: 6000 });
+  j('pis', 'Main engine', 'draw the piston that leaks, new rings, hone the liner', 9, [...SAFE, OIL, HT, COOL2], ['mist'], { int: 24000 });
+  j('sav', 'Main engine', 'overhaul the main starting valve', 1, [...SAFE, shut('meStartV', 'Main starting air valve')], ['sav'], { int: 8000 });
+  j('gov', 'Main engine', 'renew the worn joints of the governor linkage, adjust', 1.5, SAFE, ['gov']);
+  j('filt', 'Turbocharger', 'change the filter mats of the air intake', 0.4, [], ['filt'], { int: 500 });
+  j('tcwc', 'Turbocharger', 'water washing of the compressor in service', 0.15, [[`Main engine ${k} above 50 % load`, (s) => E2(s, k).load > 50]], ['comp'], { eff: 0.6, int: 150 });
+  j('tcwt', 'Turbocharger', 'water washing of the turbine at low load', 0.5, [[`Main engine ${k} running`, (s) => U2(s, k).ph === 'run'], ['Exhaust gas before the turbine below 350 °C', (s) => E2(s, k).ter < 350]], ['turb', 'nozz'], { eff: 0.6, int: 250 });
+  j('tcoh', 'Turbocharger', 'turbocharger overhaul: rotor out, clean, new bearings', 10, [...SAFE, OIL], ['tcb', 'nozz', 'turb', 'comp'], { int: 12000 });
+  j('cac', 'Turbocharger', 'charge air cooler: chemical cleaning of the air side', 3, SAFE, ['cac'], { int: 4000 });
+  j('lop', 'Lubrication', 'engine-driven LO pump: overhaul', 4, [...SAFE, OIL], ['lop'], { int: 24000 });
+  j('lofilt', 'Lubrication', 'LO duplex filter: clean the side that is out of service', 0.7, [['Filter changed over: the dirty side is out of service', (s) => { const a = A2(s, k); return a.dirt[1 - a.side] >= a.dirt[a.side] - 0.02; }]], ['lofilt'], { done: (s) => { const a = A2(s, k); a.dirt[1 - a.side] = 0.02; } });
+  j('lostat', 'Lubrication', 'LO thermostatic valve: renew the elements, free the slide', 1.5, [STOP, OIL], ['lostat']);
+  j('loc', 'Lubrication', 'LO cooler: clean', 4, [STOP, OIL], ['loc'], { int: 8000 });
+  j('loleak', 'Lubrication', 'find and repair the oil leak', 1.5, [STOP, OIL], ['loleak']);
+  j('lowat', 'Lubrication', 'find and stop the water leak into the sump', 3, [...SAFE, HT], ['lowater']);
+  j('oil', 'Lubrication', 'renew the oil charge, clean the sump', 4, [STOP, OIL, ['Oil for the charge in the store tank (half full)', (s) => s.ms.store > 0.49]], [], { done: (s) => { const a = A2(s, k); s.ms.store -= (4 / 8) * 0.95; a.lvl = 0.78; a.insol = 0.03; a.bn = 40; a.water = 0.01; } });
+  j('htp', 'Cooling', 'engine-driven HT pump: overhaul', 3, [...SAFE, HT], ['htp'], { int: 24000 });
+  j('htstat', 'Cooling', 'HT thermostatic valve: renew the elements, free the slide', 1.5, [STOP, HT], ['htstat']);
+  j('htc', 'Cooling', 'HT water cooler: clean', 4, [STOP, HT], ['htc'], { int: 8000 });
+  j('htleak', 'Cooling', 'HT water system: find and repair the leak', 1.5, [STOP, HT], ['htleak']);
+  J('cl' + k + 'valve', 'Clutches and gear', `Clutch ${k}: renew the solenoid valve`, 1.5, [STOP], ['cl_valve' + k], { ship: 'ms' });
+  J('cl' + k + 'plates', 'Clutches and gear', `Clutch ${k}: renew the plates`, 12, [...SAFE, shaftStill], ['cl_slip' + k], { ship: 'ms', done: (s) => { const c = s.ms.g.cl[k - 1]; c.wear = 0; c.work = 0; } });
+}
+const GEAR = [shaftStill, ['Both clutches open', (s) => s.ms.g.cl.every((c) => !c.cmd)]], GLP = ['Electric gear oil pump stopped and off AUTO', (s) => !s.ms.g.auto && !s.m.glp.on], CPOFF = idle('Both hydraulic pumps of the pitch stopped, not in stand-by (the pitch is held by the locking valve)', 'cph1', 'cph2'), CPLOC = ['Pitch under local control at the power pack', (s) => !!s.ms.cpp.loc];
+J('msrc', 'Main engine', 'Propulsion remote control: find and change the defective module', 1, [['Both engines stopped or controlled at their own panels', (s) => s.ms.c.e.every((u) => u.loc || u.ph === 'stop')]], [], { ship: 'ms', also: ['me_rc_fail'] });
+J('msshare', 'Main engine', 'Load sharing: repair the signal of the rack position', 0.8, [], ['mc_share']);
+J('gbpump', 'Clutches and gear', 'Reduction gear: overhaul the attached oil pump', 4, [...GEAR, GLP], ['gb_pump']);
+J('gbfilt', 'Clutches and gear', 'Reduction gear: clean the side of the oil filter that is out of service', 0.7, [['Filter changed over: the dirty side is out of service', (s) => { const g = s.ms.g; return g.dirt[1 - g.side] >= g.dirt[g.side] - 0.02; }]], ['gb_filt'], { done: (s) => { const g = s.ms.g; g.dirt[1 - g.side] = 0.02; } });
+J('gbcool', 'Clutches and gear', 'Reduction gear: clean the oil cooler', 3, [...GEAR, GLP], ['gb_cool']);
+J('gbleak', 'Clutches and gear', 'Reduction gear: tighten the leaking joint of the casing', 1.5, GEAR, ['gb_leak']);
+J('gbbrg', 'Clutches and gear', 'Reduction gear: open the casing, renew the hot bearing, check the teeth', 12, [...GEAR, GLP], ['gb_brg']);
+J('gbthrust', 'Clutches and gear', 'Thrust bearing: inspect the pads, check the clearance', 6, [...GEAR, GLP], ['gb_thrust']);
+J('cpint', 'Hull & propeller', 'Propeller pitch: renew the seals of the servo piston', 20, [PORT, shaftStill, CPOFF], ['cp_int']);
+J('cpfb', 'Hull & propeller', 'Propeller pitch: compare the feedback with the scale at the oil distribution box, renew the transmitter', 1, [CPLOC], ['cp_fb']);
+J('cpvalve', 'Hull & propeller', 'Propeller pitch: renew the proportional valve', 1.5, [CPLOC, CPOFF], ['cp_valve']);
+J('cpleak', 'Hull & propeller', 'Propeller pitch: renew the leaking pipe', 1.5, [CPOFF], ['cp_leak']);
+J('cphub', 'Hull & propeller', 'Propeller pitch: renew the blade seals of the hub (ship trimmed by the head, divers)', 24, [PORT, shaftStill, CPOFF], ['cp_hub']);
+J('cpfilt', 'Hull & propeller', 'Propeller pitch: clean the side of the hydraulic filter that is out of service', 0.6, [['Filter changed over: the dirty side is out of service', (s) => { const c = s.ms.cpp; return c.dirt[1 - c.side] >= c.dirt[c.side] - 0.02; }]], ['cp_filt'], { done: (s) => { const c = s.ms.cpp; c.dirt[1 - c.side] = 0.02; } });
+J('cpcool', 'Hull & propeller', 'Propeller pitch: clean the cooler of the hydraulic oil', 2, [CPOFF], ['cp_cool']);
+
 // one overhaul job for every electric drive: covers its overload trip, earth fault and wear
-const WEAR = { swp1: ['swp1_wear', 'vib_bear_swp1'], lop1: ['lop1_wear'], fsp1: ['fsp_wear'], egc1: ['egc_wear'] }, HALF = { jwp1: 'jwp_wear', jwp2: 'jwp_wear', fcp1: 'fcp_wear', fcp2: 'fcp_wear' };
+const WEAR = { swp1: ['swp1_wear', 'vib_bear_swp1'], lop1: ['lop1_wear'], fsp1: ['fsp_wear'], egc1: ['egc_wear'], mpl1: ['ms1_prelub'], mpl2: ['ms2_prelub'], cph1: ['cp_wear'] }, HALF = { jwp1: 'jwp_wear', jwp2: 'jwp_wear', fcp1: 'fcp_wear', fcp2: 'fcp_wear' };
 for (const id in MOTORS) {
   const kW = MOTORS[id].kW;
   J('m_' + id, 'Pumps, fans and motors', `${N(id)}: overhaul (bearings, seals, coupling), insulation test`, kW > 80 ? 8 : kW > 20 ? 6 : 4, [locked(id)],
-    ['trip_' + id, 'ef_' + id, ...(WEAR[id] || [])], { int: 20000, key: id, half: HALF[id] });
+    ['trip_' + id, 'ef_' + id, ...(WEAR[id] || [])], { int: 20000, key: id, half: HALF[id], ...(MOTORS[id].ship ? { ship: MOTORS[id].ship } : {}) });
 }
 
 export const MAINT_JOBS = JOBS;
 export const JOB_BY_ID = Object.fromEntries(JOBS.map((j) => [j.id, j]));
+const FITTED = { ls: JOBS.filter((j) => fits(j, { plant: 'ls' })), ms: JOBS.filter((j) => fits(j, { plant: 'ms' })) };
+/** The work that exists on the ship of a state. */
+export const jobsOf = (s) => FITTED[shipOf(s)];
 export const JOB_SYSTEMS = [...new Set(JOBS.map((j) => j.sys))];
 
 /** Machines with a running hours counter that are not electric motors. */
 export const MACHINES = {
-  me: ['Main engine', (s) => Math.abs(s.me.rpm) > 5],
+  me: ['Main engine', (s) => (s.ms ? s.ms.e.some((e) => e.rpm > 200) : Math.abs(s.me.rpm) > 5)],
   dg1: ['Diesel generator No.1', (s) => s.el.gen[0].phase === 'run'],
   dg2: ['Diesel generator No.2', (s) => s.el.gen[1].phase === 'run'],
   dg3: ['Diesel generator No.3', (s) => s.el.gen[2].phase === 'run'],
@@ -578,29 +636,34 @@ export const MACHINES = {
   blr: ['Auxiliary boiler burner', (s) => s.stm.brn.state === 'fire'],
   igg: ['Inert gas generator', (s) => !!s.igg.flame],
   inc: ['Incinerator', (s) => !!s.wst.inc.flame],
+  me1: ['Main engine No.1', (s) => s.ms.e[0].rpm > 200, 'ms'],
+  me2: ['Main engine No.2', (s) => s.ms.e[1].rpm > 200, 'ms'],
 };
+/** Name in the table of running hours: on the ship with two engines the common counter is the one of the shaft line. */
+export const machineName = (s, k) => (k === 'me' && s.ms ? 'Shaft line and propeller' : MACHINES[k][0]);
+export const machinesOf = (s) => Object.keys(MACHINES).filter((k) => !MACHINES[k][2] || MACHINES[k][2] === shipOf(s));
 
 // deterministic figures for a ship five years in service
 const AGE = 43800;
 const hash = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 10000) / 10000; };
-const DUTY = { me: 0.63, dg1: 0.45, dg2: 0.42, dg3: 0.38, edg: 0.004, sgen: 0.3, tgen: 0.25, blr: 0.3, igg: 0.03, inc: 0.05, cal: 1, lopur: 0.85, hpur1: 0.5, hpur2: 0.45, dpur: 0.1, mac1: 0.06, mac2: 0.06, eac: 0.002, blw1: 0.08, blw2: 0.08,
+const DUTY = { me: 0.63, me1: 0.52, me2: 0.5, mls1: 0.01, mls2: 0.01, mpl1: 0.44, mpl2: 0.46, mht1: 0.01, mht2: 0.01, mtg1: 0.01, mtg2: 0.01, glp: 0.04, cph1: 0.35, cph2: 0.33, dg1: 0.45, dg2: 0.42, dg3: 0.38, edg: 0.004, sgen: 0.3, tgen: 0.25, blr: 0.3, igg: 0.03, inc: 0.05, cal: 1, lopur: 0.85, hpur1: 0.5, hpur2: 0.45, dpur: 0.1, mac1: 0.06, mac2: 0.06, eac: 0.002, blw1: 0.08, blw2: 0.08,
   erf1: 0.9, erf2: 0.85, tg: 0.01, firep: 0.02, efp: 0.003, wmp: 0.001, wmjp: 0.01, stlo: 0.95, fwhp: 0.08, fwhp2: 0.01, hwcp: 0.97, hwh: 0.05, sewb: 0.95, sewd: 0.95, dsp: 0.95, accp: 0.5, acf: 0.97, refc1: 0.55, refc2: 0.05, refdh: 0.02, bfd: 0.3, bfp: 0.3, fwej: 0.55, fwdp: 0.5, sgp1: 0.4, sgp2: 0.35 };
 const dutyOf = (k) => DUTY[k] ?? (MOTORS[k] && MOTORS[k].seq ? 0.48 : MOTORS[k] && MOTORS[k].ne ? 0.04 : 0.12);
 const DUE = { bowl_lopur: 1.06, valv_mac2: 1.14, tcwc: 1.3, ccflush: 1.03, burner: 0.96, tcfilter: 0.93 };   // work that is due in every initial condition
 
 export function initMaint(s) {
   const h = { cal: AGE };
-  for (const k of [...Object.keys(MACHINES), ...Object.keys(MOTORS)]) h[k] = Math.round(AGE * dutyOf(k) * (0.9 + 0.2 * hash(k)));
+  for (const k of [...machinesOf(s), ...motorIds(s)]) h[k] = Math.round(AGE * dutyOf(k) * (0.9 + 0.2 * hash(k)));
   const last = {};
-  for (const j of JOBS) if (j.int) last[j.id] = Math.round(h[j.key] - j.int * (DUE[j.id] ?? 0.05 + 0.8 * hash(j.id)));
+  for (const j of jobsOf(s)) if (j.int) last[j.id] = Math.round(h[j.key] - j.int * (DUE[j.id] ?? 0.05 + 0.8 * hash(j.id)));
   s.mt = { h, last, jobs: [], hist: [], fixed: {}, half: {}, rate: 6, crew: 2, unsafe: 0, done: 0, req: '', acc: 0, accH: 0 };
 }
 
 /** States saved by earlier releases: running hours and last overhaul for machines, drives and jobs added since (counted from now). */
 export function upgradeMaint(s) {
   const mt = s.mt;
-  for (const k of [...Object.keys(MACHINES), ...Object.keys(MOTORS)]) if (!Number.isFinite(mt.h[k])) mt.h[k] = 0;
-  for (const j of JOBS) if (j.int && !Number.isFinite(mt.last[j.id])) mt.last[j.id] = mt.h[j.key];
+  for (const k of [...machinesOf(s), ...motorIds(s)]) if (!Number.isFinite(mt.h[k])) mt.h[k] = 0;
+  for (const j of jobsOf(s)) if (j.int && !Number.isFinite(mt.last[j.id])) mt.last[j.id] = mt.h[j.key];
 }
 
 /** Hours of work left of a planned job: negative when it is overdue. Null for work that is done on condition only. */
@@ -662,8 +725,8 @@ export function stepMaint(s, dt, log) {
   if (mt.accH >= 36) {                                // counters in steps of 0.01 h
     const dh = mt.accH / 3600; mt.accH = 0;
     mt.h.cal = +(mt.h.cal + dh).toFixed(2);
-    for (const k in MACHINES) if (MACHINES[k][1](s)) mt.h[k] = +(mt.h[k] + dh).toFixed(2);
-    for (const k in MOTORS) if (s.m[k].on) mt.h[k] = +(mt.h[k] + dh).toFixed(2);
+    for (const k of machinesOf(s)) if (MACHINES[k][1](s)) mt.h[k] = +(mt.h[k] + dh).toFixed(2);
+    for (const k of motorIds(s)) if (s.m[k].on) mt.h[k] = +(mt.h[k] + dh).toFixed(2);
     for (const f in mt.half) if (!s.f[f]) delete mt.half[f];
   }
   for (let k = mt.jobs.length - 1; k >= 0; k--) {

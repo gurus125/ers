@@ -13,7 +13,7 @@ import { Sim } from '../js/core/sim.js';
 import { Recorder } from '../js/core/recorder.js';
 import { ScenarioEngine, SCENARIOS } from '../js/core/scenarios.js';
 import { ALARM_BY_TAG } from '../js/core/alarms.js';
-import { READINGS } from '../js/core/readings.js';
+import { READINGS, readingsOf } from '../js/core/readings.js';
 import { drill } from '../js/core/drill.js';
 
 let fails = 0;
@@ -57,7 +57,7 @@ sim.run(120); sim.fault('inj3', 0.8); sim.run(60); rec.note(C.noteText('Look at 
   // the readings
   const tr = rec.track, i = at('LO inlet press.'), dip = C.span(tr, i, c.t0, c.t0 + c.L);
   const step = tr.t.slice(1).map((t, k) => t - tr.t[k]); ok('a row of all readings every two seconds, and some between them', Math.max(...step) < 2.01 && tr.t.length > c.L / 2 - 2 && tr.t.length < c.L / 2 + 20 && Math.min(...step) > 0.04 && tr.v.every((r) => r.length === READINGS.length), `${tr.t.length} rows in ${Math.round(c.L)} s`);
-  const now = C.rowAt(tr, s.t); ok('the rows hold the values of the plant', READINGS.every((r, k) => { const v = +r[3](s); return !Number.isFinite(v) || Math.abs(now[k] - v) <= Math.max(1, Math.abs(v)) * 0.05; }));
+  const now = C.rowAt(tr, s.t); ok('the rows hold the values of the plant', readingsOf(s).every((k) => { const v = +READINGS[k][3](s); return !Number.isFinite(v) || Math.abs(now[k] - v) <= Math.max(1, Math.abs(v)) * 0.05; }));
   const sel = C.telling(c, tr, 4); ok('the curves proposed show what the malfunctions move, each only once', sel.length === 4 && new Set(sel).size === 4 && sel.some((k) => ['LO inlet press.', 'Bus load', 'Exh. max dev.', 'Frequency'].includes(READINGS[k][0])), sel.map((k) => READINGS[k][0]).join(', '));
   const w = c.alarms.map((x) => [x, C.worst(c, tr, x)]).filter((x) => x[1]); ok('no worst reading on the safe side of its limit', w.length >= 3 && w.every(([x, v]) => { const D = ALARM_BY_TAG[x.tag], g = 0.02 * Math.abs(D.lim); return D.type === 'lo' ? v.v <= D.lim + g : v.v >= D.lim - g; }), w.map(([x, v]) => `${x.tag} ${v.say}`).join(', '));
   // the figure
@@ -107,7 +107,7 @@ sim.run(120); sim.fault('inj3', 0.8); sim.run(60); rec.note(C.noteText('Look at 
 
 // ---------------------------------------------------------------- every initial condition, free practice
 {
-  const bad = []; for (const ic of ['cold', 'power', 'inport', 'standby', 'sea', 'dock']) { const s = new Sim(); s.restore(ics(ic)); s.s.log = []; const r = new Recorder(s); s.run(30); const c = C.course(s.s, { t0: r.t0, open: 1 }), g = F.courseFigure(c, r.track, { w: 1000, sel: C.telling(c, r.track, 4) }), act = Object.entries(s.s.al.st).filter(([t, v]) => v.a && ALARM_BY_TAG[t]).length, e = C.standing(c).pop(); if (sound(g.svg) || g.charts.length !== 4 || e[1] !== act || !near(c.L, 30, 1)) bad.push(`${ic}: ${sound(g.svg)} ${g.charts.length} curves, ${e[1]}/${act} standing, ${c.L}`); }
+  const bad = []; for (const ic of ['cold', 'power', 'inport', 'standby', 'sea', 'dock', 'mscold', 'msinport', 'msstandby', 'mssea']) { const s = new Sim(); s.restore(ics(ic)); s.s.log = []; const r = new Recorder(s); s.run(30); const c = C.course(s.s, { t0: r.t0, open: 1 }), g = F.courseFigure(c, r.track, { w: 1000, sel: C.telling(c, r.track, 4) }), act = Object.entries(s.s.al.st).filter(([t, v]) => v.a && ALARM_BY_TAG[t]).length, e = C.standing(c).pop(); if (sound(g.svg) || g.charts.length !== 4 || e[1] !== act || !near(c.L, 30, 1)) bad.push(`${ic}: ${sound(g.svg)} ${g.charts.length} curves, ${e[1]}/${act} standing, ${c.L}`); }
   ok('free practice from every initial condition: four curves, and the alarms that stood already', !bad.length, bad.join('; '));
   ok('every exercise has a name for its course', SCENARIOS.every((x) => x.title && x.tasks.every((k) => k.text)));
 }

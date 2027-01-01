@@ -16,6 +16,7 @@
 import { clamp, sat01 } from '../core/util.js';
 import { ERF } from './erfire.js';
 import { FLD } from './flooding.js';
+import { shipOf } from '../core/ships.js';
 
 export const CC = {
   ups: 1800, charge: 7200,                       // the battery carries the system for this long, recharged in [s]
@@ -37,7 +38,12 @@ export const CAMS = [
   { id: 'sgr', name: 'Steering gear', at: 'steering gear room', up: -1, floor: 10.0 },
   { id: 'man', name: 'Cargo manifold', at: 'front of the accommodation', up: -1, open: 1 },
 ];
+/** On the second ship two of them look at its own machinery: lower engines, so the upper camera hangs lower and sees through more smoke. */
+const MS_CAMS = CAMS.map((c) => ({ ...c, ...({ top: { name: 'Main engines, cylinder heads', at: 'platform between the engines, aft', up: 1.1, floor: 4.6 }, bot: { name: 'Reduction gear and clutches', at: 'floor plates, aft' } }[c.id] || {}) }));
+export const camsOf = (s) => (shipOf(s) === 'ms' ? MS_CAMS : CAMS);
 export const CAM_BY_ID = Object.fromEntries(CAMS.map((x) => [x.id, x]));
+/** A camera of the ship of this state. */
+export const camOf = (s, id) => (shipOf(s) === 'ms' ? MS_CAMS.find((c) => c.id === id) : CAM_BY_ID[id]);
 const SEATCAM = { pur: 'pur', dg: 'dg', me: 'top', blr: 'blr' };
 
 /** Visibility [m] at an extinction coefficient: things that reflect light, things that give light. */
@@ -63,7 +69,7 @@ const LINKS = [
 
 /** What a camera sees: its signal, light, smoke, water, dirt. */
 export function camView(s, id) {
-  const c = CAM_BY_ID[id], x = s.cam, f = s.f, day = daylight(s);
+  const c = camOf(s, id), x = s.cam, f = s.f, day = daylight(s);
   const sig = !x.on ? 'SYSTEM OFF' : !x.sup ? 'NO SUPPLY' : f.cam_net ? 'NETWORK SWITCH FAILED' : f.cam_pur && id === 'pur' ? 'CAMERA FAILED' : '';
   const light = c.open ? Math.max(day, s.el.bus.live ? 0.3 : 0.04) : s.el.bus.live ? 1 : s.el.esb.live ? CC.emergency : 0;
   const fr = s.fire, here = SEATCAM[fr.seat] === id && fr.er > 0; let K = c.up > 0 ? CC.kSmoke * Math.min(1, fr.smoke * c.up) + (here ? CC.seat * sat01(fr.er * 1.2) * (id === 'pur' ? 1 : 0.35) : 0) : 0;
@@ -86,7 +92,7 @@ export function stepCctv(s, dt, log) {
   // the alarms that call a camera; what is on the large screen counts as looked at
   for (const [id, fn] of LINKS) {
     const on = fn(s) ? 1 : 0;
-    if (on && !x.link[id] && x.auto && !camView(s, id).sig && x.sel !== id) { x.sel = id; if (log) log(`CCTV   Camera "${CAM_BY_ID[id].name}" put on the screen by the alarm of its space`, 'event'); }
+    if (on && !x.link[id] && x.auto && !camView(s, id).sig && x.sel !== id) { x.sel = id; if (log) log(`CCTV   Camera "${camOf(s, id).name}" put on the screen by the alarm of its space`, 'event'); }
     x.link[id] = on;
   }
   let out = 0, worst = 0; for (const c of CAMS) { const v = camView(s, c.id); if (v.sig) out++; else { if (v.dirt > worst) worst = v.dirt; if (c.id === x.sel) x.seen[c.id] = s.t; } } x.out = out; x.worst = worst;

@@ -21,7 +21,7 @@
 //  a faulty cell's heat growing with its temperature above a threshold until the runaway at T_run, the
 //  runaway releasing the module's energy over tau_run as heat and gas (hydrogen and carbon monoxide into
 //  the space, cleared by the ventilation), the neighbour heated through the module wall unless suppressed.
-import { clamp, lag, sat01 } from '../core/util.js';
+import { clamp, lag } from '../core/util.js';
 
 export const BS = {
   E: 1000, socMin: 0.1, socMax: 0.9,                       // usable capacity [kWh] between the limits of the window

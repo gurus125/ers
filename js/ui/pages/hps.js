@@ -89,7 +89,7 @@ export function hps(host, ui) {
   m.val(980, 376, { label: 'Taken', fn: (s) => s.hps.qd * 60, unit: 'l/min', dec: 0, w: 100 });
   m.val(850, 426, { label: 'Pump power', fn: (s) => s.hps.kW, unit: 'kW', dec: 0, w: 100 });
   m.val(980, 426, { label: 'Fluctuation', fn: (s) => s.hps.rip, unit: 'bar', dec: 0, w: 100, alarm: 'ME-HPS-FLUC' });
-  m.lamp(858, 476, { label: 'Ready for start (above 150 bar)', fn: (s) => s.hps.p >= H.pReady, color: 'green' });
+  m.lamp(858, 476, { label: 'Ready for start', fn: (s) => s.hps.p >= H.pReady, color: 'green' }); m.text(978, 480, `above ${H.pReady} bar`, { cls: 'note' });
 
   // ============================ hydraulic cylinder units ============================
   m.box(20, 512, 1080, 368, 'HYDRAULIC CYLINDER UNITS');

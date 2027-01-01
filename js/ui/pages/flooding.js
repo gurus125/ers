@@ -30,7 +30,7 @@ export function flooding(host, ui) {
     m.el('line', { x1: sx0, x2: sx1, y1: Y(z), y2: Y(z), stroke: '#9fb3c8', 'stroke-dasharray': '2 3' }); m.text(right ? sx1 - 8 : sx0 + 8, Y(z) + dy, lbl, { cls: 'gnum', anchor: right ? 'end' : 'start' });
   }
   const sea = m.text(sx1 + 8, Y(11) - 5, 'sea level', { cls: 'gnum' });
-  m.on((s) => { const x = X(s); water.setAttribute('y', Y(x.z)); water.setAttribute('height', Math.max(0, Y(FLD.tankTop) - Y(x.z))); const wl = s.dock && s.dock.in ? dockWater(s) : s.bal ? s.bal.dA : 11; wline.setAttribute('y1', Y(wl)); wline.setAttribute('y2', Y(wl)); sea.setAttribute('y', Y(wl) - 5); wsg.setAttribute('y', Y(x.sgZ)); wsg.setAttribute('height', Math.max(0, Y(G.z) - Y(x.sgZ))); door.setAttribute('stroke', x.wtd ? '#e74c3c' : '#2ecc71'); door.setAttribute('stroke-dasharray', x.wtd ? '3 5' : ''); });
+  m.on((s) => { const x = X(s); water.setAttribute('y', Y(x.z)); water.setAttribute('height', Math.max(0, Y(FLD.tankTop) - Y(x.z))); const wl = s.dock && s.dock.in ? dockWater(s) : s.bal ? s.bal.dA : 11; wline.setAttribute('y1', Y(wl)); wline.setAttribute('y2', Y(wl)); sea.setAttribute('y', Math.min(Y(wl) - 5, 384)); wsg.setAttribute('y', Y(x.sgZ)); wsg.setAttribute('height', Math.max(0, Y(G.z) - Y(x.sgZ))); door.setAttribute('stroke', x.wtd ? '#e74c3c' : '#2ecc71'); door.setAttribute('stroke-dasharray', x.wtd ? '3 5' : ''); });
   m.val(594, 134, { label: 'WATER LEVEL', fn: (s) => X(s).z, unit: 'm', dec: 2, w: 86, alarm: ['FLD-RISE', 'BLG-FLOOD'] });
   m.val(686, 134, { label: 'VOLUME', fn: (s) => X(s).V, unit: 'm\u00b3', dec: 0, w: 86 });
   m.val(594, 186, { label: 'INGRESS', fn: (s) => X(s).qIn, unit: 'm\u00b3/h', dec: 0, w: 86 });
@@ -103,7 +103,7 @@ export function flooding(host, ui) {
   ['Flag administration\u2019s instructions (bilge pumping arrangements): the bilge system is meant for leakages, not a large ingress; every watertight compartment to be drainable under emergency conditions; general service pumps may count as bilge pumps;',
     '   the capacity of each pump C = 0.0057 d\u00b2 m\u00b3/h with d the bilge main\u2019s bore in mm; a direct suction on the main circulating pumps. The convention: the bilge main d = 25 + 1.68 \u221a(L(B + D)) mm; watertight doors kept closed at sea.',
     'MARPOL Annex I regulation 4.1: a discharge necessary for securing the safety of a ship is excepted from the discharge rules - it is still recorded. This plant: the emergency suction of 250 m\u00b3/h and two ballast pumps of 450 m\u00b3/h',
-    '   stand against a half-bore burst of about 950 m\u00b3/h: enough while the motors stay dry, 28 minutes from the first water; a full-bore burst of 1900 m\u00b3/h or a hull damage cannot be pumped - only stopped.',
+    '   stand against a half-bore burst of about 950 m\u00b3/h: enough while the motors stay dry, 29 minutes from the first water; a full-bore burst of 1900 m\u00b3/h or a hull damage cannot be pumped - only stopped.',
     'The free surface of the flooded engine room takes about 0.15 m of GM below the generator flat and about a metre above it; a loaded tanker keeps her stability, a ship with a small GM would not; the trim goes by the stern with the mass aft.',
   ].forEach((t, j) => m.text(40, 636 + j * 20, t, { cls: 'note' }));
   return m;

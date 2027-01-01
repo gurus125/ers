@@ -6,14 +6,14 @@
 //  Water level, feed pumps, feed regulating valve, gauge glass and hotwell temperature: feedwater.js.
 import { actuate } from './ctlair.js';
 import { clamp, lag, pid, newCtl, sat01 } from '../core/util.js';
-import { pSat, tSat, hfg, CP_W, CP_GAS } from '../core/props.js';
+import { pSat, hfg, CP_W } from '../core/props.js';
 import { newCmb, stepCombustion, BLR, fuelOf } from './boiler.js';
 import { stepBurner, burnerTrip, burnerAction } from './burner.js';
 import { newEconomiser, stepEconomiser } from './economiser.js';
 import { FW, drumLevel, feedFlow, feedPumps, npshAvail, npshReq, newFeed, stepGlass } from './feedwater.js';
 import { bottomDrain, leakShare, safetyValves } from './boilersurvey.js';
 
-export const STM = { qBurner: 2.2e6, eff: 0.85, mwNom: 4000, cMetal: 2.5e6, pSet: 7.0, pCutIn: 6.0, pCutOut: 7.5, pDump: 7.7, pSv: 8.6, tServo: 30 };
+export const STM = { qBurner: 2.2e6, eff: 0.85, mwNom: 4000, cMetal: 2.5e6, pSet: 7.0, pCutIn: 6.0, pCutOut: 7.5, pDump: 7.7, dump: 0.7, dumpMs: 1.2, pSv: 8.6, tServo: 30 };
 
 export function initSteam(s) {
   s.stm = {
@@ -74,7 +74,7 @@ export function stepSteam(s, dt, log = () => {}) {
   // atmospheric vent while raising steam
   if (v.stmVent && st.p > 0) ms += 0.02 * Math.sqrt(st.p);
   // steam dump valve to the dump condenser and safety valves
-  const dump = bv.dumpIso ? 0 : clamp((st.p - STM.pDump) / 0.4, 0, 1) * 0.7;
+  const dump = bv.dumpIso ? 0 : clamp((st.p - STM.pDump) / 0.4, 0, 1) * (s.ms ? STM.dumpMs : STM.dump);   // the medium-speed engines' exhaust is hotter: larger condenser
   const sv = safetyValves(s, st.p, dt, log);                            // the two valves, each with its setting, lift and gag (boilersurvey.js)
   st.dump = dump; st.sv = sv > 0 ? 1 : 0; st.qDump = dump * h;
   const leak = (f.stm_leak || 0) * 0.08 * sat01(st.p / 3);

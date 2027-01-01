@@ -11,6 +11,7 @@ import { ScenarioEngine } from '../js/core/scenarios.js';
 import { Recorder } from '../js/core/recorder.js';
 import { link } from '../js/ui/link.js';
 import { net } from '../js/ui/net.js';
+import { GUIDE_BY_ID } from '../js/core/guided.js';
 
 let fails = 0;
 const T = (name, ok, info = '') => { if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name.padEnd(56)} ${info}`); };
@@ -31,6 +32,7 @@ const hscn = new ScenarioEngine(hs), hrec = new Recorder(hs);
 const toastsH = [];
 const hui = { sim: hs, scn: hscn, rec: hrec, toast: (x) => toastsH.push(x), go() {}, replay() {},
   loadIC: async (name) => { hs.restore(ic(name)); hs.s.log = []; hscn.stop(); hrec.reset(); link.epoch++; },
+  guideLoad: async (id) => { const g = GUIDE_BY_ID[id]; if (!g) return false; await hui.loadIC(g.ic); g.prepare(hs); return true; },
   restore: (json) => { hs.restore(json); hrec.reset(); link.epoch++; } };
 net.id = 'st-host'; net.name = 'Plant station';
 link.bind(hui, { TREND: { reset() {} }, rebuild() {}, onLog() {} });
@@ -100,6 +102,8 @@ T('bridge order is announced on the screen', shown.some(([k, x]) => k === 'bridg
 // ---- shell functions: initial condition, exercise, fault report
 await panel.ui.loadIC('standby'); pump(); await link.chain; hs.run(0.2); publish();
 T('initial condition loaded from the screen', hs.s.name === 'Stand-by for departure' && ps.s.name === 'Stand-by for departure' && rebuilt >= 2);
+{ const got = panel.ui.guideLoad('sttank'); pump(); await link.chain; publish(); const ok = await got;
+  T('a procedure asked for on the screen: the plant station loads its initial condition and sets its situation, the screen waits for it', ok === true && hs.s.name === 'In port - plant warm' && hs.s.sft.tkL < 0.5 && ps.s.sft.tkL < 0.5 && !panel.waiting.size, `LOW gravity tank ${hs.s.sft.tkL.toFixed(2)}`); await panel.ui.loadIC('standby'); pump(); await link.chain; hs.run(0.2); publish(); }
 pscn.start('manoeuvre'); pump(); await link.chain; hs.run(1); publish();
 T('exercise started from the screen', !!hscn.active && hscn.active.id === 'manoeuvre' && !!pscn.active && pscn.active.id === 'manoeuvre' && ps.s.scn.id === 'manoeuvre');
 T('score is the same on both', pscn.score().max === hscn.score().max && pscn.score().max > 0, `${pscn.score().max} points`);
@@ -143,6 +147,7 @@ T('sea, place, port rule and power limit are set by the instructor', hs.s.env.hs
 link.exec({ k: 'ctl', frozen: 1 }, member); link.exec({ k: 'ctl', speed: 60 }, member);
 T('time control refused for a trainee member', !hs.frozen && hs.speed === 1);
 link.exec({ k: 'station', c: { type: 'loadIC', ic: 'cold' } }, member); await link.chain;
+link.exec({ k: 'station', c: { type: 'guide', id: 'sttank' } }, member); await link.chain;
 link.exec({ k: 'station', c: { type: 'restore', json: ic('cold') } }, member); await link.chain;
 T('initial conditions refused for a trainee member', hs.s.name === nm);
 link.exec({ k: 'cmd', m: 'log', a: ['INSTR  Fault lo_leak ON 50 %', 'instr'] }, member);

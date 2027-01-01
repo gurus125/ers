@@ -34,23 +34,30 @@ export const LIMITS = {
   ht: { no2: [1000, 2400], cl: [0, 50], ph: [8.3, 10] },
   lt: { no2: [1000, 2400], cl: [0, 50], ph: [8.3, 10] },
   lo: { water: [0, 0.2], insol: [0, 1.0], visc: [90, 125] },
+  lo1: { water: [0, 0.2], insol: [0, 1.5], visc: [110, 220], bn: [20, 45] }, lo2: { water: [0, 0.2], insol: [0, 1.5], visc: [110, 220], bn: [20, 45] },   // trunk-piston engines: at least half the base number of the fresh oil
   pur: { water: [0, 0.2], cat: [0, 15] },
   serv: { water: [0, 0.2], cat: [0, 15], rho: [0, 991] },
   sett: { water: [0, 0.5], cat: [0, 60], rho: [0, 991] },
   drain: { bn: [15, 70], fe: [0, 200] },             // at sea load; typical guidance values, the engine maker's instructions for the engine apply
 };
-/** Sample points with the determinands of the test kit: [key, name, unit, decimals, resolution]. */
+const TRUNK = [['water', 'Water', '%', 2, 0.05], ['insol', 'Insolubles', '%', 2, 0.05], ['visc', 'Viscosity at 40 °C', 'cSt', 0, 1], ['bn', 'Base number', 'mg KOH/g', 1, 0.5]];
+/** Sample points with the determinands of the test kit: [key, name, unit, decimals, resolution]; the ship for those that only one of the two has. */
 export const SAMPLES = {
   blr: ['Boiler water', [['alk', 'P-alkalinity', 'ppm CaCO3', 0, 10], ['cl', 'Chlorides', 'ppm', 0, 10], ['po4', 'Phosphate', 'ppm', 0, 5], ['n2h4', 'Oxygen scavenger reserve', 'ppm', 2, 0.02], ['cond', 'Conductivity', 'µS/cm', 0, 20]]],
   hw: ['Condensate (hotwell)', [['cl', 'Chlorides', 'ppm', 0, 1], ['o2', 'Dissolved oxygen', 'ppm', 1, 0.1], ['oil', 'Oil', 'ppm', 0, 1], ['t', 'Temperature', '°C', 0, 1]]],
   ht: ['Jacket cooling water', [['no2', 'Nitrite', 'ppm NO2', 0, 50], ['cl', 'Chlorides', 'ppm', 0, 5], ['ph', 'pH', '', 1, 0.1]]],
   lt: ['LT cooling water', [['no2', 'Nitrite', 'ppm NO2', 0, 50], ['cl', 'Chlorides', 'ppm', 0, 5], ['ph', 'pH', '', 1, 0.1]]],
-  lo: ['Main engine system oil', [['water', 'Water', '%', 2, 0.05], ['insol', 'Insolubles', '%', 2, 0.05], ['visc', 'Viscosity at 40 °C', 'cSt', 0, 1]]],
+  lo: ['Main engine system oil', [['water', 'Water', '%', 2, 0.05], ['insol', 'Insolubles', '%', 2, 0.05], ['visc', 'Viscosity at 40 °C', 'cSt', 0, 1]], 'ls'],
+  lo1: ['Lubricating oil, main engine 1', TRUNK, 'ms'], lo2: ['Lubricating oil, main engine 2', TRUNK, 'ms'],
   pur: ['Fuel: after the HFO purifiers', [['water', 'Water', '%', 2, 0.05], ['cat', 'Cat fines (Al + Si)', 'mg/kg', 0, 2]]],
   serv: ['Fuel: HFO service tank', [['water', 'Water', '%', 2, 0.05], ['cat', 'Cat fines (Al + Si)', 'mg/kg', 0, 2], ['rho', 'Density at 15 °C', 'kg/m³', 0, 1]]],
   sett: ['Fuel: HFO settling tank', [['water', 'Water', '%', 2, 0.05], ['cat', 'Cat fines (Al + Si)', 'mg/kg', 0, 2], ['rho', 'Density at 15 °C', 'kg/m³', 0, 1]]],
-  drain: ['Scavenge drain oil (cylinder condition)', [['bn', 'Residual base number', 'mg KOH/g', 0, 1], ['fe', 'Iron', 'mg/kg', 0, 5]]],
+  drain: ['Scavenge drain oil (cylinder condition)', [['bn', 'Residual base number', 'mg KOH/g', 0, 1], ['fe', 'Iron', 'mg/kg', 0, 5]], 'ls'],
 };
+
+/** The sample points of a ship: crosshead engine with system oil and scavenge drains, or two trunk-piston engines with a sump each. */
+export const samplesOf = (s) => Object.keys(SAMPLES).filter((id) => !SAMPLES[id][2] || SAMPLES[id][2] === (s.ms ? 'ms' : 'ls'));
+export const sampleName = (s, id) => (s.ms && id === 'ht' ? 'HT cooling water of the main engines' : SAMPLES[id][0]);
 
 export function initChem(s) {
   s.chem = {
@@ -85,6 +92,7 @@ function sample(s, id) {
   if (id === 'hw') return { cl: c.hw.cl, o2: c.hw.o2, oil: s.stm.oilCont, t: s.stm.hw.t };
   if (id === 'ht' || id === 'lt') return { no2: c[id].no2, cl: c[id].cl, ph: coolPh(c[id]) };
   if (id === 'lo') return { water: s.lo.water, insol: s.lo.insol, visc: loVisc40(s) };
+  if (id === 'lo1' || id === 'lo2') { const a = s.ms.a[id === 'lo2' ? 1 : 0]; return { water: a.water, insol: a.insol, visc: 146 * (1 + 0.22 * (a.insol - 0.5)) * (1 + 0.05 * a.water), bn: a.bn }; }
   if (id === 'drain') return { bn: s.lo.drBn, fe: s.lo.drFe };
   if (id === 'pur') {                                   // sample cock after the purifiers in service
     const on = s.fo.pur.filter((p) => p.ok === 1);
@@ -99,16 +107,16 @@ function lab(s, dt, log) {
     const [op, a, b] = String(c.req).split(':'); c.req = '';
     if (op === 'test' && a === 'pur' && !s.fo.pur.some((p) => p.ok === 1)) log('LAB    No sample: no HFO purifier is delivering', 'event');
     else if (op === 'test' && a === 'drain' && !(Math.abs(s.me.rpm) > 5 && s.lo.cylFlow > 0)) log('LAB    No sample: the scavenge drains give oil only with the engine running', 'event');
-    else if (op === 'test' && SAMPLES[a] && !T.id) { T.id = a; T.t = 0; log(`LAB    Sample taken: ${SAMPLES[a][0]}`, 'event'); }
+    else if (op === 'test' && SAMPLES[a] && !T.id && samplesOf(s).includes(a)) { T.id = a; T.t = 0; log(`LAB    Sample taken: ${sampleName(s, a)}`, 'event'); }
     else if (op === 'dose' && a in c.pend) {
       const q = clamp(+b || 0, 0, 50);
-      if (q > 0) { c.pend[a] += q; c.used[a] += q; log(`LAB    Chemical added: ${q} ${a === 'ht' || a === 'lt' ? 'l of inhibitor to the ' + (a === 'ht' ? 'jacket' : 'LT') + ' water expansion tank' : 'kg of ' + (a === 'alk' ? 'alkalinity' : 'phosphate') + ' product to the boiler dosing tank'}`, 'event'); }
+      if (q > 0) { c.pend[a] += q; c.used[a] += q; log(`LAB    Chemical added: ${q} ${a === 'ht' || a === 'lt' ? 'l of inhibitor to the ' + (a === 'ht' ? (s.ms ? 'HT' : 'jacket') : 'LT') + ' water expansion tank' : 'kg of ' + (a === 'alk' ? 'alkalinity' : 'phosphate') + ' product to the boiler dosing tank'}`, 'event'); }
     }
   }
   if (!T.id) return;
   T.t += dt;
   if (T.t < CHEM.testTime) return;
-  const [name, dets] = SAMPLES[T.id], tr = sample(s, T.id), v = {};
+  const name = sampleName(s, T.id), dets = SAMPLES[T.id][1], tr = sample(s, T.id), v = {};
   for (const [k, , , , res] of dets) v[k] = k === 't' ? Math.round(tr[k]) : k === 'rho' ? Math.round(tr[k] + 2 * (rnd(s) - 0.5)) : Math.max(0, Math.round((tr[k] * (1 + 0.04 * (rnd(s) - 0.5))) / res) * res);   // reading error of the kit, then its resolution
   c.res.push({ t: s.t, c: s.clock, id: T.id, v });
   if (c.res.length > 120) c.res.splice(0, 30);
@@ -151,7 +159,7 @@ export function stepChem(s, dt, log) {
   // ---------------- cooling circuits ----------------
   for (const [k, sys, V, tank, mkV] of [['ht', s.ht, CHEM.vHt, CHEM.tankHt, 'htMake'], ['lt', s.lt, CHEM.vLt, CHEM.tankLt, 'ltMake']]) {
     const w = c[k];
-    const add = s.v[mkV] && s.fw.p > 2 && sys.exp < 1 ? 0.004 * dt * tank : 0;   // make-up water [m3]: dilutes, the leak takes treated water away
+    const add = s.ms && k === 'ht' ? s.ms.a[0].mk + s.ms.a[1].mk : s.v[mkV] && s.fw.p > 2 && sys.exp < 1 ? 0.004 * dt * tank : 0;   // make-up water [m3]: dilutes, the leak takes treated water away
     const gas = k === 'ht' ? clamp((s.ht.gasOut || 0) / (0.8 * JW.gasIn), 0, 1.5) : 0;   // the gas that really enters: none with the cracked cylinder cut out or the engine stopped
     w.no2 = clamp(w.no2 * (1 - add / V) + (mix(k) * CHEM.kNo2) / (V * 1000) - gas * 0.06 * dt, 0, 6000);
     w.cl = clamp(w.cl * (1 - add / V) + (add / V) * CHEM.fwCl, 0, 20000);
@@ -163,10 +171,12 @@ export function stepChem(s, dt, log) {
   const cat = s.fo.eng.cat || 0;
   if (cat > 15 && Math.abs(s.me.rpm) > 20) {
     const d = 1.3e-6 * (cat - 15) * dt;                                        // training time scale: hours, not weeks
-    for (let k = 1; k <= 6; k++) { f['fpw' + k] = Math.min(0.9, (f['fpw' + k] || 0) + d * (0.85 + 0.05 * k)); f['liner' + k] = Math.min(0.9, (f['liner' + k] || 0) + 0.3 * d); }
+    if (s.ms) s.ms.e.forEach((e, i) => { if (e.mf > 0.003) f[`ms${i + 1}_pump`] = Math.min(0.9, (f[`ms${i + 1}_pump`] || 0) + d * (0.95 + 0.1 * i)); });
+    else for (let k = 1; k <= 6; k++) { f['fpw' + k] = Math.min(0.9, (f['fpw' + k] || 0) + d * (0.85 + 0.05 * k)); f['liner' + k] = Math.min(0.9, (f['liner' + k] || 0) + 0.3 * d); }
   }
 
   // ---------------- system oil: insolubles ----------------
+  if (s.ms) return;                                                            // trunk-piston engines: msaux.js
   const lo = s.lo;
   if (lo.insol === undefined) lo.insol = 0.4;
   const gen = Math.abs(s.me.rpm) > 5 ? 2.2e-6 * (0.4 + 0.6 * s.me.load / 100) / 0.85 : 0;      // combustion residues past the piston rod glands

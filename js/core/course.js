@@ -3,8 +3,9 @@
 // Nothing here knows the screen; the figure is made by js/ui/coursefig.js, the page is js/ui/pages/debrief.js.
 import { ALARM_BY_TAG } from './alarms.js';
 import { FAULT_BY_ID } from './faults.js';
-import { READINGS } from './readings.js';
-import { signs } from './signs.js';
+import { MS_LIMITS, READINGS, READINGS_OF, readingsOf } from './readings.js';
+import { shipOf } from './ships.js';
+import { signAlarms, signReadings } from './signs.js';
 import { LIMITS } from './exam-data.js';
 import { POINT, limitOf, pointText } from './points.js';
 
@@ -19,8 +20,9 @@ export const isNote = (l) => l.k === 'instr' && l.x.startsWith('NOTE   ');
 const alarmText = (tag, t) => (ALARM_BY_TAG[tag] ? ALARM_BY_TAG[tag].text : t);
 
 // ------------------------------------------------------------------ readings kept with the recording
-/** One row: every reading of the log book, with the decimals it is worth and one more. */
-export const trackRow = (s, row = new Float32Array(READINGS.length), l = null) => { for (let j = 0, n = l ? l.length : READINGS.length; j < n; j++) { const i = l ? l[j] : j, v = +READINGS[i][3](s); row[i] = Number.isFinite(v) ? v : NaN; } return row; };
+/** One row: every reading of the log book that the ship has, with the decimals it is worth and one more; the others are gaps. */
+const empty = () => new Float32Array(READINGS.length).fill(NaN);
+export const trackRow = (s, row = empty(), l = readingsOf(s)) => { for (let j = 0, n = l.length; j < n; j++) { const i = l[j], v = +READINGS[i][3](s); row[i] = Number.isFinite(v) ? v : NaN; } return row; };
 /** t, v: the rows; mid: what lies between the last row and now, the first n of it are in use. */
 export const newTrack = () => ({ t: [], v: [], mid: [], n: 0 });
 // readings that explain nothing by themselves
@@ -28,14 +30,14 @@ const DULL = new Set(['Slip', 'Sea temp', 'Generators', 'SFOC', 'Gas share', 'FW
 // the least movement that means something, in the unit of the reading: a share of the usual value is not enough for tanks and temperatures
 const LEAST = { '°C': 4, bar: 0.15, rpm: 3, Hz: 0.3, '%': 4, 'm³': 0.5, kn: 0.5, kW: 60, cSt: 1, 'kg/h': 40, 'g/kWh': 6, 't/d': 1, '': 1 };
 // pressures, speeds, flows and loads can come and go between two rows; temperatures and contents cannot
-const QUICK = READINGS.map((r, i) => i).filter((i) => !['°C', 'm³', 'g/kWh', 't/d', ''].includes(READINGS[i][1]) && !DULL.has(READINGS[i][0]));
+const swift = (l) => l.filter((i) => !['°C', 'm³', 'g/kWh', 't/d', ''].includes(READINGS[i][1]) && !DULL.has(READINGS[i][0])), QUICK_OF = { ls: swift(READINGS_OF.ls), ms: swift(READINGS_OF.ms) };
 /**
  * Looks at the plant at every step. Keeps a row every two seconds, and between two of them the rows in which a reading went clearly beyond both:
  * the pressure that is gone for a second until the stand-by pump delivers is the reason for what follows, and it has to be in the curve. The oldest rows give way.
  */
 export function sampleTrack(tr, s) {
-  const n = tr.t.length, mid = tr.mid, since = n ? s.t - tr.t[n - 1] : COURSE.every;
-  if (since < COURSE.every - 1e-6) { if (since > 0) { const x = mid[tr.n] || (mid[tr.n] = { t: 0, v: new Float32Array(READINGS.length) }); x.t = s.t; trackRow(s, x.v, QUICK); tr.n++; } return; }
+  const n = tr.t.length, mid = tr.mid, QUICK = QUICK_OF[shipOf(s)], since = n ? s.t - tr.t[n - 1] : COURSE.every;
+  if (since < COURSE.every - 1e-6) { if (since > 0) { const x = mid[tr.n] || (mid[tr.n] = { t: 0, v: empty() }); x.t = s.t; trackRow(s, x.v, QUICK); tr.n++; } return; }
   const row = trackRow(s), keep = new Set();
   if (tr.n) for (const i of QUICK) {
     const a = tr.v[n - 1][i], lo = Math.min(a, row[i]), hi = Math.max(a, row[i]); let far = Math.max(0.5 * (LEAST[READINGS[i][1]] || 1), 0.005 * Math.abs(hi)), k = -1;
@@ -47,7 +49,9 @@ export function sampleTrack(tr, s) {
   if (tr.t.length > COURSE.rows + 300) { tr.t.splice(0, 300); tr.v.splice(0, 300); }
 }
 /** For a file: the names stand beside the rows, so that a release with other readings can still read it. */
-export const packTrack = (tr, every = 1) => ({ n: READINGS.map((r) => r[0]), t: tr.t.filter((_, k) => k % every === 0).map((x) => +x.toFixed(2)), v: tr.v.filter((_, k) => k % every === 0).map((row) => Array.from(row, (x, i) => (Number.isFinite(x) ? +x.toFixed(READINGS[i][2] + 1) : null))) });
+export const packTrack = (tr, every = 1) => { const l = READINGS_OF[shipOfTrack(tr)]; return { n: l.map((i) => READINGS[i][0]), t: tr.t.filter((_, k) => k % every === 0).map((x) => +x.toFixed(2)), v: tr.v.filter((_, k) => k % every === 0).map((row) => l.map((i) => (Number.isFinite(row[i]) ? +row[i].toFixed(READINGS[i][2] + 1) : null))) }; };
+/** The ship the rows come from: only the second one has a pitch. */
+export function shipOfTrack(tr) { const i = READINGS.findIndex((r) => r[0] === 'Pitch'); return tr && tr.v.some((row) => Number.isFinite(row[i])) ? 'ms' : 'ls'; }
 /** The rows of a file, or null. Everything that is not a number becomes a gap. */
 export function unpackTrack(o) {
   if (!o || !Array.isArray(o.n) || !Array.isArray(o.t) || !Array.isArray(o.v) || o.t.length !== o.v.length || o.t.length > COURSE.rows + 300 || !o.t.length) return null;
@@ -115,7 +119,7 @@ export function course(s, o = {}) {
 
 /** What followed a malfunction: the first of its own alarms (those measured for it, tools/faultsigns.mjs), when it was acknowledged, and the first thing the watch did after it. Seconds after the start, or null. */
 export function answer(c, f) {
-  const S = signs(f.id), own = new Set(S ? [...S.sea.a, ...S.inport.a].map((x) => x[0]) : []), end = f.off ?? f.fix ?? c.L;
+  const own = new Set(signAlarms(f.id)), end = f.off ?? f.fix ?? c.L;
   const al = c.alarms.find((x) => !x.was && !x.test && own.has(x.tag) && x.a >= f.on - 0.01 && x.a <= end) || null, from = al ? al.a : null, act = from === null ? null : c.acts.find((x) => x.t > from && x.t <= c.L);
   return { al: al ? al.tag : '', at: from, ack: al && al.k !== null ? al.k : null, act: act ? act.t : null, actx: act ? act.x : '' };
 }
@@ -133,7 +137,7 @@ export function standing(c) {
   return r;
 }
 
-const READ_OF = {}; for (const [name, , , ...l] of LIMITS) for (const [tag] of l) READ_OF[tag] = READINGS.findIndex((r) => r[0] === name);
+const READ_OF = {}; for (const [name, ...l] of [...LIMITS.map(([n, , , ...l]) => [n, ...l]), ...MS_LIMITS]) for (const [tag] of l) READ_OF[tag] = READINGS.findIndex((r) => r[0] === name);
 /**
  * How far the value went beyond the limit while the alarm stood: { v: value of the channel, x: in words, lim: the limit in words, say: both }.
  * From the alarm system itself; for an alarm that stood already at the start, or in a record of an earlier release, from the readings of the log book. null where there is nothing to measure.
@@ -149,6 +153,9 @@ export function worst(c, tr, x) {
 const FAMILY = { 'ME rpm': 'me', 'ME load': 'me', 'Fuel index': 'me', 'Shaft power': 'me', 'Ship speed': 'kn', Slip: 'kn', 'Scav. air press.': 'tc', 'TC speed': 'tc', 'Scav. air temp': 'ts', 'Exh. mean': 'ex', 'Exh. max dev.': 'dev', 'Exh. before TC': 'ex', 'Pmax mean': 'pm', 'Pcomp mean': 'pm', 'JCW inlet': 'jw', 'JCW outlet': 'jw', 'JCW press.': 'jp', 'LO inlet press.': 'lp', 'LO inlet temp': 'lt', 'Thrust brg': 'lt', 'Piston cool. out': 'lt', 'LT supply': 'lw', 'SW press.': 'sw', 'Sea temp': 'sea', 'FO press.': 'fp', 'FO temp': 'fv', 'FO visc.': 'fv', 'MDO in loop': 'fv', 'ME fuel': 'me', SFOC: 'me', 'ME gas': 'gas', 'Gas share': 'gas', 'Bus load': 'bus', Frequency: 'hz', Generators: 'bus' };
 // what to show for a family that moved
 const FACE = { me: 'ME rpm', kn: 'Ship speed', ex: 'Exh. before TC', tc: 'Scav. air press.', jw: 'JCW outlet', fv: 'FO visc.', bus: 'Bus load' };
+for (const k of [1, 2]) { for (const [n, f] of [['rpm', 'e'], ['load', 'e'], ['rack', 'e'], ['charge air', 'tc'], ['TC speed', 'tc'], ['charge air temp', 'ts'], ['exh. mean', 'ex'], ['exh. max dev.', 'dev'], ['exh. before TC', 'ex'], ['Pmax', 'pm'], ['LO press.', 'lp'], ['LO temp', 'lt'], ['LO sump', 'ls'], ['HT press.', 'jp'], ['HT outlet', 'jw'], ['main brg max.', 'br']]) FAMILY[`ME${k} ${n}`] = f + k; Object.assign(FACE, { [`e${k}`]: `ME${k} load`, [`tc${k}`]: `ME${k} charge air`, [`ex${k}`]: `ME${k} exh. before TC` }); }
+Object.assign(FAMILY, { 'Propeller rpm': 'me', Pitch: 'pitch', Thrust: 'me', 'Pitch oil press.': 'po', 'Gear oil press.': 'go', 'Clutch oil press.': 'go' });
+const USUAL_MS = ['Propeller rpm', 'Pitch', 'ME1 load', 'ME2 load', 'Frequency', 'Ship speed'];
 export const USUAL = ['ME rpm', 'LO inlet press.', 'Frequency', 'JCW outlet', 'Steam press.', 'Ship speed'];
 const at = (n) => READINGS.findIndex((r) => r[0] === n), fam = (i) => FAMILY[READINGS[i][0]] || READINGS[i][0];
 /** The span of a reading in a part of the recording: { lo, hi, n }, or null without a value. */
@@ -159,11 +166,11 @@ export function telling(c, tr, n = 4) {
   const moved = READINGS.map((x, i) => { const p = span(tr, i, a, b); return { i, m: p ? (p.hi - p.lo) / (LEAST[x[1]] || 1) : 0 }; });
   // a malfunction: the reading that was measured for it and moved within ten minutes after it was set
   for (const f of c.faults) {
-    const S = signs(f.id), l = S ? [...S.sea.r, ...S.inport.r].map((x) => x[0]).filter((i) => { const p = READINGS[i] && span(tr, i, a + f.on - 10, Math.min(b, a + f.on + 600)); return p && (p.hi - p.lo) / (LEAST[READINGS[i][1]] || 1) >= 1; }) : [];
+    const l = signReadings(f.id).filter((i) => { const p = READINGS[i] && span(tr, i, a + f.on - 10, Math.min(b, a + f.on + 600)); return p && (p.hi - p.lo) / (LEAST[READINGS[i][1]] || 1) >= 1; });
     if (l.length) take(l.find((i) => !DULL.has(READINGS[i][0])) ?? l[0]);
   }
   for (const x of moved.slice().sort((p, q) => q.m - p.m)) if (x.m >= 2 && r.length < n - 1 && !DULL.has(READINGS[x.i][0])) { const k = FACE[fam(x.i)] ? at(FACE[fam(x.i)]) : x.i; take(moved[k].m >= 1 ? k : x.i); }
-  for (const u of USUAL) take(at(u));
+  for (const u of shipOfTrack(tr) === 'ms' ? USUAL_MS : USUAL) take(at(u));
   return r.slice(0, n);
 }
 /** The row of the readings at a time, or null: the last one before it. */

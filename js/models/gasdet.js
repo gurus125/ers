@@ -24,7 +24,7 @@
 //  six hours; a line of a tank pressed up full in LOADED mode fills with water and clogs in an hour unless the
 //  unit stands in BALLAST mode (that point closed) and the lines are flushed with air when the mode goes back;
 //  a sensor drifting low is found by the calibration; a portable reading takes three minutes.
-import { clamp, sat01 } from '../core/util.js';
+import { clamp } from '../core/util.js';
 import { TANK } from './ballast.js';
 
 export const GD = {

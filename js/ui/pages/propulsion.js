@@ -1,8 +1,9 @@
-// Propulsion pages: plant overview, ECR manoeuvring console, cylinder monitoring, air & exhaust.
+// Propulsion pages: plant overview (both ships), ECR manoeuvring console, cylinder monitoring, air & exhaust of the two-stroke engine.
 import { Mimic } from '../svg.js';
 import { SUBTEL } from './bridge.js';
-import { TELEGRAPH, VESSEL } from '../../core/plant.js';
-import { ME } from '../../models/mainengine.js';
+import { TELEGRAPH } from '../../core/plant.js';
+import { SHIPS, shipOf } from '../../core/ships.js';
+import { exhDev } from '../../models/msalarms.js';
 import { fmt, clamp } from '../../core/util.js';
 import { indicatorDiagram } from '../indicator.js';
 
@@ -11,8 +12,8 @@ const tog = (m, x, y, w, h, label, path, o = {}) =>
 
 // ============================================================ overview
 export function overview(host, ui) {
-  const m = new Mimic(host, ui);
-  m.title('Plant Overview', `${VESSEL.name} · ${VESSEL.type} · ${VESSEL.me}`);
+  const m = new Mimic(host, ui), SH = SHIPS[shipOf(ui.sim.s)], two = SH.id === 'ms';
+  m.title('Plant Overview', `${SH.name} · ${SH.type} · ${SH.me}`);
   const card = (x, y, w, h, t, page) => { const r = m.box(x, y, w, h, t); r.classList.add('click'); r.addEventListener('click', () => ui.go(page)); };
   // navigation
   card(30, 90, 370, 250, 'NAVIGATION', 'ecr');
@@ -25,17 +26,35 @@ export function overview(host, ui) {
   m.dyn(50, 262, (s) => 'Bridge order: ' + TELEGRAPH[s.mec.bridgeOrder].name, { cls: 'mid' });
   m.dyn(50, 286, (s) => `Control: ${s.mec.loc.toUpperCase()}   ·   ${s.env.inPort ? 'In port / harbour' : 'At sea'}   ·   Sea ${fmt(s.env.tSea, 0)} °C  Air ${fmt(s.env.tAir, 0)} °C`, { cls: 'note' });
   m.dyn(50, 310, (s) => `Weather: ${['calm', 'moderate', 'rough', 'heavy'][Math.round(s.env.weather * 3)]}${s.env.weather > 0.02 ? `, pitching ±${fmt(4.5 * s.env.weather, 1)}°${(s.ship.emer || 0) > 0.25 ? ' – PROPELLER RACING' : ''}` : ''}   ·   ER temperature ${fmt(s.env.tER, 0)} °C${s.env.ice ? `   ·   ICE ${Math.round(s.env.ice * 10)}/10, pressure on bow plating ${fmt(s.ship.pIce || 0, 2)} MPa` : ''}`, { cls: 'note' });
-  // main engine
-  card(420, 90, 560, 250, 'MAIN ENGINE', 'ecr');
-  m.gauge(510, 215, 70, { label: 'RPM', min: -100, max: 140, ticks: 12, fn: (s) => s.me.rpm, zones: [[52, 60, 'r'], [122, 140, 'r']] });
-  m.gauge(680, 215, 70, { label: 'LOAD %', min: 0, max: 120, ticks: 12, fn: (s) => s.me.load, zones: [[100, 120, 'r'], [85, 100, 'y']] });
-  m.val(790, 130, { label: 'Shaft power', fn: (s) => s.me.power / 1000, unit: 'kW', dec: 0, w: 110 });
-  m.val(790, 180, { label: 'Fuel index', fn: (s) => s.me.idx, unit: '%', w: 110 });
-  m.val(790, 230, { label: 'Fuel consumption', fn: (s) => s.me.mFuel * 3.6, unit: 't/h', dec: 2, w: 110 });
-  m.val(790, 280, { label: 'SFOC', fn: (s) => s.me.sfoc, unit: 'g/kWh', dec: 0, w: 110 });
-  m.lamp(915, 140, { label: 'RUN', fn: (s) => s.mec.state === 'run' });
-  m.lamp(915, 170, { label: 'SLD', fn: (s) => s.mec.sld, color: 'amber' });
-  m.lamp(915, 200, { label: 'SHD', fn: (s) => s.mec.sd, color: 'red' });
+  // main engine, or the two engines with their clutches and the pitch
+  if (two) {
+    card(420, 90, 560, 250, 'TWO ENGINES, ONE SHAFT, CONTROLLABLE PITCH', 'ecr');
+    m.gauge(502, 200, 64, { label: 'SHAFT', unit: 'r/min', min: 0, max: 140, ticks: 14, fn: (s) => s.me.rpm, zones: [[122, 140, 'r']] });
+    m.gauge(652, 200, 64, { label: 'PITCH', unit: '%', min: -80, max: 120, ticks: 10, labelEvery: 2, fn: (s) => s.ms.cpp.pct, zones: [[-80, -62, 'r'], [106, 120, 'r']] });
+    [0, 1].forEach((i) => {
+      const x = 738 + i * 120, k = i + 1;
+      m.text(x, 134, `ENGINE ${k}`, { cls: 'eqlabel' });
+      m.lamp(x + 74, 130, { fn: (s) => s.ms.c.e[i].ph === 'run', r: 6 }); m.lamp(x + 94, 130, { fn: (s) => s.ms.g.cl[i].lock, color: 'blue', r: 6 });
+      m.val(x, 158, { label: 'Speed', fn: (s) => s.ms.e[i].rpm, unit: 'rpm', dec: 0, w: 108, alarm: [`M${k}-OVSP`, `M${k}-OVSP-H`] });
+      m.val(x, 204, { label: 'Load', fn: (s) => s.ms.e[i].load, unit: '%', dec: 0, w: 108, alarm: 'PC-SHARE' });
+      m.val(x, 250, { label: 'Exhaust after TC', fn: (s) => s.ms.e[i].tto, unit: '°C', dec: 0, w: 108 });
+    });
+    m.val(440, 302, { label: 'Shaft power', fn: (s) => s.me.power / 1000, unit: 'kW', dec: 0, w: 110 });
+    m.val(562, 302, { label: 'Fuel, both engines', fn: (s) => s.me.mFuel * 3.6, unit: 't/h', dec: 2, w: 110 });
+    m.val(684, 302, { label: 'SFOC', fn: (s) => s.me.sfoc, unit: 'g/kWh', dec: 0, w: 114 });
+    m.text(806, 318, 'lamps: running, clutched in', { cls: 'note' });
+  } else {
+    card(420, 90, 560, 250, 'MAIN ENGINE', 'ecr');
+    m.gauge(510, 215, 70, { label: 'RPM', min: -100, max: 140, ticks: 12, fn: (s) => s.me.rpm, zones: [[52, 60, 'r'], [122, 140, 'r']] });
+    m.gauge(680, 215, 70, { label: 'LOAD %', min: 0, max: 120, ticks: 12, fn: (s) => s.me.load, zones: [[100, 120, 'r'], [85, 100, 'y']] });
+    m.val(790, 130, { label: 'Shaft power', fn: (s) => s.me.power / 1000, unit: 'kW', dec: 0, w: 110 });
+    m.val(790, 180, { label: 'Fuel index', fn: (s) => s.me.idx, unit: '%', w: 110 });
+    m.val(790, 230, { label: 'Fuel consumption', fn: (s) => s.me.mFuel * 3.6, unit: 't/h', dec: 2, w: 110 });
+    m.val(790, 280, { label: 'SFOC', fn: (s) => s.me.sfoc, unit: 'g/kWh', dec: 0, w: 114 });
+    m.lamp(915, 140, { label: 'RUN', fn: (s) => s.mec.state === 'run' });
+    m.lamp(915, 170, { label: 'SLD', fn: (s) => s.mec.sld, color: 'amber' });
+    m.lamp(915, 200, { label: 'SHD', fn: (s) => s.mec.sd, color: 'red' });
+  }
   // electrical
   card(1000, 90, 570, 250, 'ELECTRIC POWER', 'power');
   m.val(1020, 140, { label: 'Bus voltage', fn: (s) => s.el.bus.v * 450, unit: 'V', dec: 0, w: 100, alarm: ['EL-VL', 'EL-VH'] });
@@ -54,26 +73,30 @@ export function overview(host, ui) {
   m.dyn(1020, 305, (s) => `PMS ${s.el.pms.auto ? 'AUTO' : 'MANUAL'} · min. generators ${s.el.pms.minGens} · emergency switchboard fed from ${s.el.esb.src.toUpperCase()}`, { cls: 'note' });
   // systems row
   const sys = [
-    ['COOLING', 'cooling', [['SW press', (s) => s.sw.p, 'bar', 'SW-PL'], ['LT temp', (s) => s.lt.tSup, '°C', 'LT-TH'], ['JCW out', (s) => s.ht.tOut, '°C', ['ME-JW-TH', 'ME-JW-TL']], ['JCW press', (s) => s.ht.p, 'bar', 'ME-JW-PL']]],
-    ['LUBRICATING OIL', 'lube', [['LO press', (s) => s.lo.pIn, 'bar', ['ME-LO-PL', 'ME-LO-PLL']], ['LO temp', (s) => s.lo.tIn, '°C', 'ME-LO-TH'], ['Thrust brg', (s) => s.lo.tThrust, '°C', 'ME-THR-TH'], ['Oil mist', (s) => s.lo.mist, 'mg/l', 'ME-OMD']]],
-    ['FUEL OIL', 'fuel', [['FO press', (s) => s.fo.eng.p, 'bar', 'ME-FO-PL'], ['Viscosity', (s) => s.fo.viscMeas, 'cSt', ['ME-FO-VH', 'ME-FO-VL']], ['FO temp', (s) => s.fo.eng.temp, '°C', 'ME-FO-DT'], ['HFO serv.', (s) => s.fo.serv.vol, 'm³', 'FO-SERV-L']]],
-    ['AIR & EXHAUST', 'turbo', [['Scav. air', (s) => s.me.pScav - 1.013, 'bar'], ['Exh. TC in', (s) => s.me.tExh, '°C', 'ME-TC-TIN'], ['TC speed', (s) => s.me.tcRpm, 'rpm'], ['Start air', (s) => s.air.pMain, 'bar', 'AIR-ST-L']]],
+    ['COOLING', 'cooling', [['SW press', (s) => s.sw.p, 'bar', 'SW-PL'], ['LT temp', (s) => s.lt.tSup, '°C', 'LT-TH'],
+      ...(two ? [0, 1].map((i) => [`ME${i + 1} HT out`, (s) => s.ms.a[i].tHt, '°C', [`M${i + 1}-HT-TH`, `M${i + 1}-HT-TL`]]) : [['JCW out', (s) => s.ht.tOut, '°C', ['ME-JW-TH', 'ME-JW-TL']], ['JCW press', (s) => s.ht.p, 'bar', 'ME-JW-PL']])]],
+    two ? ['OIL OF ENGINES, GEAR, PROPELLER', 'msoil', [['ME1 LO', (s) => s.ms.a[0].p, 'bar', ['M1-LO-PL', 'M1-LO-PLL']], ['ME2 LO', (s) => s.ms.a[1].p, 'bar', ['M2-LO-PL', 'M2-LO-PLL']], ['Gear LO', (s) => s.ms.g.p, 'bar', ['RG-LO-PL', 'RG-LO-PLL']], ['Pitch oil', (s) => s.ms.cpp.p, 'bar', ['CP-PL', 'CP-PH']]]]
+      : ['LUBRICATING OIL', 'lube', [['LO press', (s) => s.lo.pIn, 'bar', ['ME-LO-PL', 'ME-LO-PLL']], ['LO temp', (s) => s.lo.tIn, '°C', 'ME-LO-TH'], ['Thrust brg', (s) => s.lo.tThrust, '°C', 'ME-THR-TH'], ['Oil mist', (s) => s.lo.mist, 'mg/l', 'ME-OMD']]],
+    ['FUEL OIL', 'fuel', [['FO press', (s) => s.fo.eng.p, 'bar', two ? 'PC-FO-PL' : 'ME-FO-PL'], ['Viscosity', (s) => s.fo.viscMeas, 'cSt', two ? ['PC-FO-VH', 'PC-FO-VL'] : ['ME-FO-VH', 'ME-FO-VL']], ['FO temp', (s) => s.fo.eng.temp, '°C', two ? 'PC-FO-DT' : 'ME-FO-DT'], ['HFO serv.', (s) => s.fo.serv.vol, 'm³', 'FO-SERV-L']]],
+    two ? ['AIR & EXHAUST', 'mseng', [['ME1 ch. air', (s) => s.ms.e[0].pr - 1.013, 'bar'], ['ME2 ch. air', (s) => s.ms.e[1].pr - 1.013, 'bar'], ['Exh. deviation', (s) => Math.max(exhDev(s.ms.e[0]), exhDev(s.ms.e[1])), 'K', ['M1-EXH-DEV', 'M2-EXH-DEV', 'M1-EXH-DEVH', 'M2-EXH-DEVH']], ['Start air', (s) => s.air.pMain, 'bar', 'AIR-ST-L']]]
+      : ['AIR & EXHAUST', 'turbo', [['Scav. air', (s) => s.me.pScav - 1.013, 'bar'], ['Exh. TC in', (s) => s.me.tExh, '°C', 'ME-TC-TIN'], ['TC speed', (s) => s.me.tcRpm, 'rpm'], ['Start air', (s) => s.air.pMain, 'bar', 'AIR-ST-L']]],
     ['STEAM', 'steam', [['Pressure', (s) => s.stm.p, 'bar', ['BLR-PL', 'BLR-PH']], ['Drum level', (s) => s.stm.level, '%', ['BLR-LL', 'BLR-LH']], ['Steam flow', (s) => s.stm.steam, 'kg/h'], ['EGE heat', (s) => s.stm.egeQ / 1000, 'kW']]],
     ['AUXILIARIES', 'bilge', [['FWG prod.', (s) => s.fwg.prod, 't/d'], ['FW tank', (s) => s.fw.tank, 'm³'], ['Bilge hold', (s) => s.blg.hold, 'm³', 'BLG-HOLD'], ['Ctrl air', (s) => s.air.pCtl, 'bar', 'AIR-CTL-L']]],
   ];
   sys.forEach(([t, page, vals], i) => {
     const x = 30 + (i % 3) * 517, y = 360 + Math.floor(i / 3) * 165;
     card(x, y, 505, 150, t, page);
-    vals.forEach(([l, fn, u, al], k) => m.val(x + 18 + k * 120, y + 62, { label: l, fn, unit: u, dec: u === 'rpm' || u === 'kg/h' || u === 'kW' ? 0 : u === 'mg/l' ? 2 : 1, w: 108, alarm: al }));
+    vals.forEach(([l, fn, u, al], k) => m.val(x + 18 + k * 120, y + 62, { label: l, fn, unit: u, dec: u === 'rpm' || u === 'kg/h' || u === 'kW' || u === 'K' ? 0 : u === 'mg/l' ? 2 : 1, w: 108, alarm: al }));
     m.text(x + 18, y + 128, 'Click to open the system mimic', { cls: 'note' });
   });
   // safety strip
   m.box(30, 700, 1540, 170, 'ALARM GROUPS / SAFETY STATUS');
-  const lamps = [['ME shut-down', (s) => s.mec.sd, 'red'], ['ME slow-down', (s) => s.mec.sld, 'amber'], ['Start blocked', (s) => s.mec.blocked.length > 0, 'amber'], ['Black-out', (s) => !s.el.bus.live, 'red'],
+  const lamps = [...(two ? [['ME1 shut-down', (s) => s.ms.c.e[0].sd, 'red'], ['ME2 shut-down', (s) => s.ms.c.e[1].sd, 'red'], ['Load reduction', (s) => s.ms.c.e[0].lr || s.ms.c.e[1].lr, 'amber']] : [['ME shut-down', (s) => s.mec.sd, 'red'], ['ME slow-down', (s) => s.mec.sld, 'amber'], ['Start blocked', (s) => s.mec.blocked.length > 0, 'amber']]), ['Black-out', (s) => !s.el.bus.live, 'red'],
     ['Emerg. gen. on', (s) => s.el.edg.phase === 'run', 'amber'], ['Pref. trip', (s) => !s.el.ne1 || !s.el.ne2, 'amber'], ['Boiler lock-out', (s) => s.stm.brn.state === 'lockout', 'red'], ['Steering fail', (s) => !s.m.sgp1.on && !s.m.sgp2.on, 'red'],
-    ['Fire alarm', (s) => s.fire.detect, 'red'], ['Bilge high', (s) => s.blg.wAftS > 1.2 || s.blg.wAftP > 1.2 || s.blg.wFwd > 1.2, 'amber'], ['Fuel limiter', (s) => s.mec.limScav || s.mec.limTq, 'amber'], ['Load programme', (s) => s.mec.loadProg, 'blue']];
+    ['Fire alarm', (s) => s.fire.detect, 'red'], ['Bilge high', (s) => s.blg.wAftS > 1.2 || s.blg.wAftP > 1.2 || s.blg.wFwd > 1.2, 'amber'], two ? ['Pitch held back', (s) => s.ms.c.lcOn, 'amber'] : ['Fuel limiter', (s) => s.mec.limScav || s.mec.limTq, 'amber'], ['Load programme', (s) => s.mec.loadProg, 'blue']];
   lamps.forEach(([l, fn, c], i) => m.lamp(70 + (i % 6) * 250, 750 + Math.floor(i / 6) * 45, { label: l, fn, color: c, r: 10 }));
-  m.dyn(70, 850, (s) => (s.mec.blocked.length ? 'Start interlocks: ' + s.mec.blocked.join(' · ') : 'Main engine: no start interlocks'), { cls: 'note' });
+  if (two) [0, 1].forEach((i) => m.dyn(70, 842 + i * 17, (s) => { const u = s.ms.c.e[i]; return `ME${i + 1}: ${u.ph !== 'stop' ? 'running' : u.block.length ? 'start blocked - ' + u.block.join(' · ') : 'no start interlocks'}`; }, { cls: 'note' }));
+  else m.dyn(70, 850, (s) => (s.mec.blocked.length ? 'Start interlocks: ' + s.mec.blocked.join(' · ') : 'Main engine: no start interlocks'), { cls: 'note' });
   return m;
 }
 
@@ -100,7 +123,7 @@ export function ecr(host, ui) {
   m.dyn(155, 770, (s) => `fine ${s.mec.fine >= 0 ? '+' : ''}${s.mec.fine}`, { anchor: 'middle', cls: 'mid' });
   m.dyn(155, 812, (s) => `Set-point ${fmt(s.mec.sp * s.mec.dir, 1)} rpm`, { anchor: 'middle' });
   m.dyn(155, 836, (s) => (s.mec.rcFail ? '▲ REMOTE CONTROL DEAD ▲' : s.mec.wrongWay ? '▲ WRONG WAY ▲' : s.mec.tgMismatch ? '▲ ACKNOWLEDGE BRIDGE ORDER ▲' : s.mec.req === 'bridge' ? '▲ BRIDGE REQUESTS CONTROL ▲' : s.mec.sub ? SUBTEL[s.mec.sub] : ''), { anchor: 'middle', cls: 'state-warn mid' });
-  m.text(155, 860, 'amber = bridge order · green frame = lever / reply', { anchor: 'middle', cls: 'note' });
+  m.text(155, 853, 'amber = bridge order', { anchor: 'middle', cls: 'note' }); m.text(155, 867, 'green frame = lever / reply', { anchor: 'middle', cls: 'note' });
 
   // gauges
   m.box(300, 85, 800, 430, 'ENGINE');

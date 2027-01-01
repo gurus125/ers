@@ -1,6 +1,7 @@
 // Electrical tests: insulation monitors and earth fault tracing, portable insulation tester, generator
 // protection relays with settings and secondary injection test, 24 V DC control supply, power factor meter.
-import { MOTORS, FEEDERS, LIGHTING } from '../../core/plant.js';
+import { MOTORS, FEEDERS, LIGHTING, motorIds } from '../../core/plant.js';
+import { fits } from '../../core/ships.js';
 import { EL, PROT_LIM, RELAY_FN, relayExpect } from '../../models/electrical.js';
 import { INS, CIRCUITS, circuitTemp } from '../../models/insul.js';
 import { hms, clamp } from '../../core/util.js';
@@ -47,7 +48,7 @@ export function eltest(host, ui) {
   const sim = ui.sim;
   const d = document.createElement('div'); d.className = 'hpage';
   const opt = (ids) => ids.map((id) => `<option value="${id}">${esc(CIRCUITS[id].name)}</option>`).join('');
-  const kinds = (k) => Object.keys(CIRCUITS).filter((id) => CIRCUITS[id].kind === k);
+  const kinds = (k) => Object.keys(CIRCUITS).filter((id) => CIRCUITS[id].kind === k && fits(CIRCUITS[id], sim.s));
   d.innerHTML = `<h2>Insulation & Protection Tests</h2>
     <p class="lead">Earth fault monitoring and tracing, insulation tester, generator protection relays, 24 V DC supply. The 450 V and 220 V systems are unearthed: a single earth fault trips nothing, but it must be found before a second one makes a short circuit.</p>
     <div class="grid g2">
@@ -161,7 +162,7 @@ export function eltest(host, ui) {
         <tr><td>24 V DC · control supply</td><td>${cell(ins.r24, 'EL-EF24', true)}</td><td style="white-space:nowrap">${lamp('#ffd27a', ins.pol24 ? 0.15 : 0.72, '+')}${lamp('#ffd27a', ins.pol24 ? 1 : 0.72, '−')} <small style="color:var(--dim)">+ −</small></td><td>${INS.alarm24 * 1000} kΩ</td></tr>`);
       setHtml(q('#fb'), `<div>${['light', 'galley', 'deck', 'nav', 'emlt'].map((id) => rowBtn(id, FEEDERS[id].name, el.fb[id] !== 0, FEEDERS[id].kW)).join('')}</div>
         <div>${Object.keys(LIGHTING).map((id) => rowBtn(id, LIGHTING[id].name, el.fb[id] !== 0, 0)).join('')}</div>`);
-      const run = Object.keys(MOTORS).filter((id) => s.m[id].on);
+      const run = motorIds(s).filter((id) => s.m[id].on);
       q('#nrun').textContent = `(${run.length} running)`;
       setHtml(q('#run'), run.map((id) => `<button data-mot="${id}" style="padding:2px 7px;font-size:12px">${esc(MOTORS[id].name)}</button>`).join('') || '<span style="color:var(--dim)">none</span>');
 

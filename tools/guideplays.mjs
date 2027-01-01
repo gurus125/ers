@@ -20,7 +20,7 @@ import { steamLineAction, SL } from '../js/models/steamline.js';
 import { burnerAction } from '../js/models/burner.js';
 import { seakeepingAction } from '../js/models/seakeeping.js';
 import { bessAction } from '../js/models/bess.js';
-import { VM } from '../js/models/vibration.js';
+import { machinesOn } from '../js/models/vibration.js';
 import { egcwashAction } from '../js/models/egcwash.js';
 import { odmeAction } from '../js/models/odme.js';
 import { strengthAction } from '../js/models/strength.js';
@@ -35,6 +35,7 @@ import { boilerSurveyAction, hydroTarget } from '../js/models/boilersurvey.js';
 import { plumeAction } from '../js/models/plume.js';
 import { AREAS } from '../js/models/round.js';
 import { ACTIONS } from '../js/core/actions.js';
+import { MS_GUIDEPLAYS } from './guideplays-ms.mjs';
 
 const wanted = process.argv.slice(2).filter((a) => !a.startsWith('-'));
 const [shardI, shardN] = (process.env.SHARD || '0/1').split('/').map(Number);
@@ -45,6 +46,7 @@ const doer = (sim, fn) => (op, arg, label) => { const why = sim.act(NAME.get(fn)
 const jobDone = (id) => (s) => s.mt.hist.some((r) => r.id === id && r.res === 'done');
 
 const PLAYS = {
+  ...MS_GUIDEPLAYS,
   // ---------------------------------------------------------------- ballast, cargo and deck
   bwtsop({ sim, wait }) {
     sim.motor('bwts', 'start'); wait((s) => s.bal.ready, 600, 2);
@@ -101,7 +103,7 @@ const PLAYS = {
   },
   vibround({ sim, wait }) {
     const meas = (id) => { const why = sim.act('vibration', 'measure', { id, point: 'de' }); if (why) refused.push(`${id}: ${why}`); sim.log(`ACTION Vibration measured: ${id}, drive end`, 'action'); }, s = sim.s;
-    for (const id of Object.keys(VM.list)) {
+    for (const id of machinesOn(s)) {
       if (s.m[id].on) { meas(id); sim.run(20); continue; }
       const stby = s.m[id].stby; sim.motor(id, 'start'); wait((x) => x.m[id].on, 60, 1); sim.run(20); meas(id); sim.run(5); sim.motor(id, 'stop'); sim.run(5); if (stby && !s.m[id].stby) sim.motor(id, 'stby'); sim.run(5);
     }
@@ -262,7 +264,7 @@ for (const [id, play] of Object.entries(PLAYS)) {
   const first = look(); sim.exam('ask', { text: 'Demonstration of the procedure', gd: id });                                // the same procedure as a question of an examination: its steps have to be ticked as well
   sim.hooks.push((sm, dt) => { acc += dt; if (acc >= 1) { acc = 0; look(); } });
   const wait = (cond, timeout, chunk = 1) => { if (until(sim, cond, timeout, chunk) < 0) refused.push(`waited ${timeout} s in vain: ${String(cond).replace(/\s+/g, ' ').slice(0, 110)}`); };
-  try { play({ sim, wait }); } catch (e) { refused.push('error: ' + (e.stack || e).toString().split('\n').slice(0, 2).join(' ')); }
+  try { play({ sim, wait, refused }); } catch (e) { refused.push('error: ' + (e.stack || e).toString().split('\n').slice(0, 2).join(' ')); }
   sim.run(1.1); const p = look(), exam = demoSteps(sim.s), left = exam.map((x, i) => (x.met ? 0 : i + 1)).filter(Boolean), open = p.st.map((x, i) => (x === 'done' || x === 'ok' || x === 'hold' ? '' : `${i + 1} ${x}: ${g.steps[i].text.slice(0, 60)}`)).filter(Boolean);
   T(`"${id}": all ${p.total} steps met, conditions held, nothing refused`, !first.complete && p.complete && viol.size === 0 && !p.st.includes('lost') && refused.length === 0 && exam.length === g.steps.length && !left.length, `${left.length ? `in the examination not ticked: ${left.join(', ')}, ` : ''}${((sim.s.t - t0) / 60).toFixed(0)} min`);
   if (wanted.length || !p.complete || viol.size || refused.length) { if (met.length) console.log('        met: ' + met.map(([i, t]) => `${i} at ${t.toFixed(0)} s`).join(', ')); if (!p.complete && open.length) console.log('        open: ' + open.join('; ')); if (viol.size) console.log('        broken: ' + [...viol].slice(0, 5).join(', ')); for (const r of refused.slice(0, 8)) console.log('        refused: ' + r); }

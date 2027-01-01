@@ -32,6 +32,7 @@
 //  Arc energy E = V_arc I t at the fault: the damage class by the energy. A generator feeding a fault for
 //  longer than its withstand has its stator damaged.
 import { MOTORS } from '../core/plant.js';
+import { fits } from '../core/ships.js';
 import { EL, ocTripTime } from './electrical.js';
 
 export const SC = {
@@ -51,16 +52,18 @@ export const SC = {
 export const FAULT_SITES = {
   bus: { name: 'Main switchboard busbars (a tool left on the bars)', kind: 'bus', key: 'sc_bus' },
   swp1: { name: 'No.1 Main SW Cooling Pump terminal box', kind: 'motor', id: 'swp1', len: 60, key: 'sc_swp1' },
-  lop1: { name: 'No.1 ME LO Pump terminal box', kind: 'motor', id: 'lop1', len: 60, key: 'sc_lop1' },
+  lop1: { name: 'No.1 ME LO Pump terminal box', kind: 'motor', id: 'lop1', len: 60, key: 'sc_lop1', ship: 'ls' },
   erf1: { name: 'No.1 Engine Room Fan terminal box', kind: 'motor', id: 'erf1', len: 60, key: 'sc_erf1' },
   galley: { name: 'Galley feeder (a flashover in the distribution board)', kind: 'feeder', id: 'galley', len: 60, key: 'sc_galley' },
   dg2: { name: 'DG2 generator terminals (a flashover in the terminal box)', kind: 'gen', gen: 1, key: 'sc_dg2' },
   // the cases of 46 CFR 111.51-2: the fault at the load terminals of the protective device (2 m of cable), the worst a breaker sees
   swp1cub: { name: 'No.1 Main SW Cooling Pump starter: load terminals of its breaker', kind: 'motor', id: 'swp1', len: 2, key: 'sc_swp1cub', check: 1 },
-  lop1cub: { name: 'No.1 ME LO Pump starter: load terminals of its breaker', kind: 'motor', id: 'lop1', len: 2, key: 'sc_lop1cub', check: 1 },
+  lop1cub: { name: 'No.1 ME LO Pump starter: load terminals of its breaker', kind: 'motor', id: 'lop1', len: 2, key: 'sc_lop1cub', check: 1, ship: 'ls' },
   galleycub: { name: 'Galley feeder breaker: load terminals', kind: 'feeder', id: 'galley', len: 2, key: 'sc_galleycub', check: 1 },
 };
 export const CHECK_SITES = ['swp1cub', 'lop1cub', 'galleycub', 'dg2'];
+/** Those of the ship of this state. */
+export const checkSites = (s) => CHECK_SITES.filter((site) => fits(FAULT_SITES[site], s));
 /** The asymmetrical rms factor at t after the fault (the decaying DC component). */
 export const asym = (t) => Math.sqrt(1 + 2 * ((SC.gen.kappa - 1) * Math.exp(-t / SC.gen.Ta)) ** 2);
 /** The largest first-cycle asymmetrical current any one generator can give [pu]: the floor of a right instantaneous setting. */
@@ -130,7 +133,7 @@ export function selectivity(s, site) {
   return { ok: true, why: `cleared by the ${F.kind} breaker in ${(tNear * 1000).toFixed(0)} ms, the generator breakers hold` };
 }
 /** The verdict over the cases of the regulation: a fault at the load terminals of each consumer breaker, a generator fault. */
-export function allSelective(s) { return CHECK_SITES.every((site) => selectivity(s, site).ok); }
+export function allSelective(s) { return checkSites(s).every((site) => selectivity(s, site).ok); }
 
 export function initShortCircuit(s) {
   s.sc = { ii: [11, 11, 11], fault: 0, site: '', tF: 0, I: 0, ip: 0, vBus: 1, cleared: '', tClear: 0, energy: 0, damage: '', damagedId: '', busDamaged: 0, genDamaged: [0, 0, 0], genT: [0, 0, 0], stT: [0, 0, 0], acbTrip: [0, 0, 0], trips: [], nearOpen: 0, nearT: -1, isolatedT: -1, fault_isolated: 0, vPre: 1, dipping: 0, last: { t: -1e9, site: '', text: '' }, n: 0, nonSel: 0, tNonSel: -1e9, records: [], dropT: 0, drop: 0 };

@@ -5,6 +5,7 @@ import { Mesh, rnd, rowTau } from './raster.js';
 import { PL, STACKS, plumeAt } from '../models/plume.js';
 import { camView, daylight, flameHeight, flamesAt, people, poolOf } from '../models/cctv.js';
 import { FLD } from '../models/flooding.js';
+import { shipOf } from '../core/ships.js';
 
 const C = {
   eng: [0.24, 0.36, 0.3], eng2: [0.2, 0.3, 0.26], grey: [0.34, 0.36, 0.36], dark: [0.07, 0.08, 0.08], steel: [0.5, 0.52, 0.53], bright: [0.72, 0.74, 0.75], lag: [0.52, 0.52, 0.49], wall: [0.46, 0.48, 0.44], floor: [0.2, 0.22, 0.22], ceil: [0.4, 0.41, 0.39],
@@ -139,6 +140,69 @@ function sceneBot(R, s, v, tm, st) {
   if (people(s, 'bot')) R.mesh(o.parts.man, L, { move: [2.6, -2.5, 0] }); if (v.water > 0) R.mesh(waterPlane(-6.5, -4.4, 8.6, 3.6, v.water), L);
   const P = new Puffs(R); if (cx.state === 'after' && cx.tSince < 90) { const a = Math.exp(-cx.tSince / 25); for (let k = 0; k < 6; k++) { const x = 1.45 + 1.15 * k; if (cx.tSince < 2.5) for (let i = 0; i < 5; i++) P.add([x, -1.6 - 0.35 * i, 1.25 + 0.05 * i], 0.3 + 0.12 * i, 1.2, FLAME, 9); for (let i = 0; i < 6; i++) { const f = (tm * 0.3 + i / 6 + 0.13 * k) % 1; P.add([x, -1.6 - 1.2 * f, 1.3 + 2 * f], 0.25 + 0.8 * f, 1.4 * a * (1 - f), [0.4, 0.4, 0.38]); } } }
   if (s.f.fire_me && s.fire.er > 0.6) fire(P, [3.5, -1.9, 0], 0.8, 1.2, tm); P.draw();
+}
+
+// ---------------------------------------------------------------- the second ship: two engines from the platform between them
+const MSY = [-2.35, 2.35], msX = (k) => 0.9 + 0.56 * k;                                     // starboard engine 1, port engine 2; cylinder 1 at the coupling end
+function topMsMesh() {
+  const M = new Mesh(); M.room(-2.6, -5.4, 0, 10.4, 5.4, 5.6, C.wall, null, null);
+  for (const [y0, y1] of [[-5.4, -3.55], [-1.15, 1.15], [3.55, 5.4]]) M.quad([0.7, y0, 0], [7.2, y0, 0], [7.2, y1, 0], [0.7, y1, 0], C.floor, { mat: 1 }); M.quad([-2.6, -5.4, 0], [0.7, -5.4, 0], [0.7, 5.4, 0], [-2.6, 5.4, 0], C.floor, { mat: 1 }); M.quad([7.2, -5.4, 0], [10.4, -5.4, 0], [10.4, 5.4, 0], [7.2, 5.4, 0], C.floor, { mat: 1 });
+  MSY.forEach((y, e) => {
+    const o = e ? 1 : -1;                                                                    // the exhaust side is outboard
+    M.box(0.95, y - 0.78, -1.5, 6.45, y + 0.78, -0.02, C.eng2); M.quad([0.7, y - 1.2, -1.45], [7.2, y - 1.2, -1.45], [7.2, y + 1.2, -1.45], [0.7, y + 1.2, -1.45], C.dark);
+    for (let k = 1; k <= 9; k++) {
+      const x = msX(k); M.box(x - 0.25, y - 0.45, -0.02, x + 0.25, y + 0.45, 0.4, C.eng); M.box(x - 0.2, y - 0.33, 0.4, x + 0.2, y + 0.3, 0.64, C.grey); for (const u of [-0.15, 0.15]) M.cyl([x + u, y, 0.64], [x + u, y, 0.68], 0.03, 0.03, 6, C.steel);
+      M.pipe([[x, y + o * 0.45, 0.24], [x, y + o * 0.72, 0.42]], 0.1, C.lag, { n: 8 });                                                                   // to the exhaust pipe
+      M.cyl([x, y - o * 0.66, -0.55], [x, y - o * 0.66, 0.02], 0.1, 0.1, 10, C.grey); M.pipe([[x, y - o * 0.66, 0.02], [x, y - o * 0.66, 0.16], [x, y - o * 0.45, 0.24]], 0.025, C.fuel, { n: 6 });       // injection pump and its pipe
+      M.cyl([x - 0.16, y - o * 0.45, 0.1], [x - 0.16, y - o * 0.57, 0.1], 0.025, 0.025, 6, C.red);                                                         // indicator cock
+    }
+    M.cyl([0.95, y + o * 0.95, 0.52], [6.35, y + o * 0.95, 0.52], 0.3, 0.3, 16, C.lag); for (let k = 0; k < 9; k++) M.cyl([1.15 + 0.56 * k, y + o * 0.95, 0.52], [1.19 + 0.56 * k, y + o * 0.95, 0.52], 0.32, 0.32, 16, C.steel);
+    M.cyl([0.95, y + o * 1.0, -0.2], [6.35, y + o * 1.0, -0.2], 0.24, 0.24, 14, C.eng2); M.pipe([[0.95, y - o * 0.82, -0.3], [6.35, y - o * 0.82, -0.3]], 0.04, C.fuel); M.pipe([[0.95, y - o * 0.86, -0.45], [6.35, y - o * 0.86, -0.45]], 0.05, C.fresh);
+    M.cyl([6.5, y + o * 0.4, 0.62], [7.3, y + o * 0.4, 0.62], 0.44, 0.44, 16, C.lag); M.cyl([7.3, y + o * 0.4, 0.62], [7.85, y + o * 0.4, 0.62], 0.46, 0.5, 16, C.steel); M.cyl([7.85, y + o * 0.4, 0.62], [8.25, y + o * 0.4, 0.62], 0.58, 0.58, 16, C.dark);          // turbocharger at the free end
+    M.pipe([[6.9, y + o * 0.4, 1.0], [6.9, y + o * 0.4, 5.6]], 0.28, C.lag, { n: 14 }); M.pipe([[7.55, y + o * 0.1, 0.5], [7.55, y - o * 0.35, 0.2], [7.0, y - o * 0.35, -0.3]], 0.17, C.eng2, { n: 10 }); M.box(6.55, y - 0.7, -1.3, 7.1, y + 0.55, -0.1, C.grey);              // exhaust up; charge air down to its cooler
+    M.rail([[0.8, y - o * 1.15, 0], [7.1, y - o * 1.15, 0]], C.yellow); M.box(-2.6, y - 0.12, 4.5, 10.4, y + 0.12, 4.8, C.yellow); M.box(3.1 + e, y - 0.3, 4.15, 3.8 + e, y + 0.3, 4.5, C.yellow); M.cyl([3.45 + e, y, 3.3], [3.45 + e, y, 4.15], 0.02, 0.02, 4, C.dark);
+    M.pipe([[-2.6, y, 4.25], [10.4, y, 4.25]], 0.05, C.red); for (const x of [1.9, 3.9, 5.9]) M.cyl([x, y, 4.1], [x, y, 4.25], 0.045, 0.02, 6, C.steel);                                          // the nozzles of the water mist
+    M.box(8.9, y - 0.5, 0, 9.3, y + 0.5, 1.7, C.grey); M.box(8.88, y - 0.4, 0.8, 8.9, y + 0.4, 1.45, C.dark, { cell: 9 });                                                                            // local panel of the engine
+  });
+  M.pipe([[-2.6, -5.1, 2.6], [10.4, -5.1, 2.6]], 0.12, C.fresh); M.pipe([[-2.6, -5.1, 3.0], [10.4, -5.1, 3.0]], 0.09, C.sea); M.pipe([[-2.6, 5.1, 2.7], [10.4, 5.1, 2.7]], 0.08, C.fuel); M.pipe([[-2.6, 5.1, 3.0], [10.4, 5.1, 3.0]], 0.06, C.steam);
+  const lamps = []; for (const x of [-0.8, 2.6, 6, 9]) for (const y of [-4.3, 0, 4.3]) { lampBox(M, x, y, 5.1); M.pipe([[x, y, 5.1], [x, y, 5.6]], 0.02, C.dark, { n: 4 }); lamps.push({ p: [x, y, 4.9], i: 0.46 }); }
+  return { M, lamps, amb: 0.16, parts: { man: person() } };
+}
+function sceneTopMs(R, s, v, tm) {
+  const o = built('topms', topMsMesh), L = lightOf(v); R.clear(); R.mesh(o.M, L);
+  s.ms.e.forEach((e, i) => { const u = s.ms.c.e[i]; R.mesh(spot(8.86, MSY[i] - 0.25, 1.56, 0.06, u.sd ? [1, 0.1, 0.05] : e.rpm > 400 ? [0.1, 1, 0.25] : [0.3, 0.3, 0.28])); R.mesh(spot(8.86, MSY[i] + 0.25, 1.56, 0.06, s.ms.g.cl[i].lock ? [0.1, 1, 0.25] : [0.3, 0.3, 0.28])); });
+  if (people(s, 'top') > 0) R.mesh(o.parts.man, L, { move: [1 + ((tm * 0.9) % 6), 0, 0] }); if (v.water > 0) R.mesh(waterPlane(-2.6, -5.4, 10.4, 5.4, v.water), L);
+  const P = new Puffs(R), q = flamesAt(s, 'top'); if (q) fire(P, [msX(5), MSY[0] + 0.8, 0.1], q.d, Math.min(q.h, 5), tm); if (s.wm && s.wm.q.me > 0) for (const y of MSY) for (const x of [1.9, 3.9, 5.9]) mist(P, [x, y, 4.1], 4, tm + x + y); P.draw();
+}
+
+// ---------------------------------------------------------------- the second ship: reduction gear, clutches, couplings, shaft
+const GZ = 1.3, GY = [-1.5, 1.5], pitchAt = (p) => -2.1 + 0.62 * Math.max(-0.7, Math.min(1.1, p / 100));
+function botMsMesh() {
+  const M = new Mesh(); M.room(-6.5, -5.2, 0, 10.5, 5.0, 4.6, C.wall, C.floor, C.ceil);
+  M.box(0, -2.35, 0, 2.1, 2.35, 1.25, C.eng); M.box(0.12, -2.1, 1.25, 1.98, 2.1, 1.75, C.eng); M.box(0.3, -1.1, 1.75, 1.8, 1.1, 2.0, C.eng2); M.box(-0.08, -2.5, 0, 2.18, 2.5, 0.16, C.eng2); M.box(-0.03, -2.42, 1.2, 2.13, 2.42, 1.3, C.eng2);      // the casing with its joint
+  M.cyl([-0.16, 0, 0.75], [0, 0, 0.75], 0.62, 0.62, 22, C.grey); for (const y of GY) { M.cyl([-0.14, y, GZ], [0.02, y, GZ], 0.44, 0.44, 18, C.grey); for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; M.cyl([-0.18, y + 0.36 * Math.cos(a), GZ + 0.36 * Math.sin(a)], [-0.14, y + 0.36 * Math.cos(a), GZ + 0.36 * Math.sin(a)], 0.035, 0.035, 6, C.steel); } M.cyl([2.1, y, GZ], [2.24, y, GZ], 0.44, 0.44, 18, C.grey); }
+  for (const y of GY) {                                                                       // the two engines, seen from their coupling ends
+    M.box(3.85, y - 0.85, 0.15, 10.5, y + 0.85, 1.5, C.eng); M.box(3.95, y - 0.7, 1.5, 10.5, y + 0.7, 2.75, C.eng2); for (let k = 0; k < 9; k++) { const x = 4.5 + 0.62 * k; M.box(x - 0.25, y - 0.45, 2.75, x + 0.25, y + 0.45, 3.2, C.eng); M.box(x - 0.24, y - 0.9, 0.6, x + 0.24, y - 0.85, 1.35, C.eng2); M.cyl([x, y - 0.9, 0.98], [x, y - 0.98, 0.98], 0.14, 0.14, 12, C.red); }
+    M.box(3.7, y - 1.0, 0, 10.5, y + 1.0, 0.15, C.dark); M.cyl([4.2, y + (y > 0 ? 0.85 : -0.85), 3.3], [10.2, y + (y > 0 ? 0.85 : -0.85), 3.3], 0.28, 0.28, 14, C.lag);
+    M.box(3.0, y - 1.25, 0, 3.5, y - 0.85, 0.95, C.eng2);                                      // stand of the turning gear
+  }
+  M.box(-4.3, -0.5, 0, -3.7, 0.5, 0.45, C.eng2); M.cyl([-4.35, 0, 0.75], [-3.65, 0, 0.75], 0.4, 0.4, 16, C.eng);                                                        // intermediate bearing
+  M.cyl([-2.75, 0, 0.75], [-1.45, 0, 0.75], 0.42, 0.42, 18, C.grey); M.box(-2.8, -0.34, 0, -1.4, 0.34, 0.36, C.eng2); M.pipe([[-2.5, -0.36, 0.95], [-2.5, -0.9, 1.1], [-2.5, -3.9, 1.1], [-2.5, -3.9, 0.7]], 0.035, C.oil); M.pipe([[-2.3, -0.36, 0.95], [-2.3, -0.9, 1.25], [-2.3, -3.9, 1.25], [-2.3, -3.9, 0.7]], 0.035, C.oil);       // the oil distribution box with its two pipes
+  M.box(-2.6, -0.5, 1.2, -1.3, -0.47, 1.5, C.white); for (let p = -60; p <= 100; p += 20) M.box(pitchAt(p) - 0.008, -0.51, 1.2, pitchAt(p) + 0.008, -0.5, p === 0 ? 1.44 : 1.34, C.dark, { cell: 9 });                         // the scale of the pitch
+  M.box(-3.4, -4.6, 0, -1.6, -3.6, 0.55, C.blue); for (const x of [-3.0, -2.0]) { M.cyl([x, -4.3, 0.55], [x, -4.3, 1.15], 0.17, 0.17, 12, C.grey); M.cyl([x, -4.3, 1.15], [x, -4.3, 1.2], 0.19, 0.19, 12, C.dark); }                          // the power pack of the pitch
+  M.box(-5.9, -5.1, 0, -4.7, -4.6, 1.8, C.grey); M.box(-5.8, -4.6, 1.0, -4.8, -4.58, 1.6, C.dark, { cell: 9 }); M.box(0.45, -2.62, 0.55, 1.65, -2.42, 1.15, C.grey);
+  M.pipe([[0.4, -2.75, 0.3], [0.4, -3.6, 0.3], [2.2, -3.6, 0.3]], 0.06, C.oil); M.cyl([2.5, -3.6, 0.1], [2.5, -3.6, 0.95], 0.2, 0.2, 12, C.blue); M.pipe([[-6.5, 4.5, 0.5], [10.5, 4.5, 0.5]], 0.2, C.sea); M.pipe([[-6.5, 4.0, 0.4], [10.5, 4.0, 0.4]], 0.11, C.fresh); M.rail([[-0.9, -0.95, 0], [-5.6, -0.95, 0]], C.yellow); M.rail([[2.35, -2.9, 0], [3.8, -2.9, 0]], C.yellow);
+  const lamps = []; for (const x of [-4.6, -1, 2.8, 6.8]) for (const y of [-3.4, 1.8]) { lampBox(M, x, y, 4.35); lamps.push({ p: [x, y, 4.15], i: 0.6 }); }
+  const sh = new Mesh(); sh.cyl([-6.5, 0, 0.75], [-0.1, 0, 0.75], 0.23, 0.23, 16, C.bright); sh.cyl([-0.75, 0, 0.75], [-0.35, 0, 0.75], 0.44, 0.44, 18, C.steel); sh.cyl([-3.45, 0, 0.75], [-3.05, 0, 0.75], 0.42, 0.42, 18, C.steel); sh.box(-6.4, -0.03, 0.975, -0.8, 0.03, 0.985, C.white, { cell: 9 }); sh.box(-0.77, -0.05, 1.0, -0.74, 0.05, 1.18, C.dark, { cell: 9 });
+  const fly = new Mesh(); fly.cyl([3.3, 0, GZ], [3.62, 0, GZ], 0.66, 0.66, 30, [0.3, 0.31, 0.3], { cap: C.steel }); fly.cyl([2.85, 0, GZ], [3.3, 0, GZ], 0.5, 0.56, 20, C.dark); fly.cyl([2.24, 0, GZ], [2.9, 0, GZ], 0.16, 0.16, 12, C.bright); fly.box(3.27, -0.05, GZ + 0.3, 3.295, 0.05, GZ + 0.64, C.white, { cell: 9 }); fly.box(2.3, -0.04, GZ + 0.15, 2.82, 0.04, GZ + 0.175, C.white, { cell: 9 }); fly.box(3.32, -0.07, GZ + 0.655, 3.6, 0.07, GZ + 0.668, C.white, { cell: 9 });
+  const pin = new Mesh(); pin.cyl([3.22, 0, 0.95], [3.4, 0, 0.95], 0.11, 0.11, 10, C.steel, { stripe: C.dark }); pin.cyl([2.85, 0, 0.95], [3.22, 0, 0.95], 0.15, 0.15, 10, C.blue); const hand = new Mesh(); hand.box(-0.02, -0.56, 1.18, 0.02, -0.52, 1.54, C.red, { cell: 9 });
+  return { M, lamps, amb: 0.15, parts: { sh, fly, pin, hand, man: person() } };
+}
+function sceneBotMs(R, s, v, tm, st) {
+  const o = built('botms', botMsMesh), L = lightOf(v), c = s.ms.c.e, e = st.e || [0, 0]; R.clear(); R.mesh(o.M, L); R.mesh(o.parts.sh, L, { at: [0, 0, 0.75], axis: 'x', ang: (-st.phi * Math.PI) / 180 });
+  GY.forEach((y, i) => { R.mesh(o.parts.fly, L, { move: [0, y, 0], at: [0, 0, GZ], axis: 'x', ang: (-e[i] * Math.PI) / 180 }); R.mesh(o.parts.pin, L, { move: [c[i].tg ? 0 : -0.22, y - 0.78 - (c[i].tg ? 0 : 0.14), 0.1] }); R.mesh(spot(0.62 + 0.4 * i, -2.63, 1.02, 0.045, s.ms.g.cl[i].lock ? [0.1, 1, 0.25] : s.ms.g.cl[i].cmd ? [1, 0.6, 0.05] : [0.3, 0.3, 0.28])); });
+  R.mesh(o.parts.hand, L, { move: [pitchAt(s.ms.cpp.pct), 0, 0] }); if (people(s, 'bot')) R.mesh(o.parts.man, L, { move: [-0.9, -2.9, 0] }); if (v.water > 0) R.mesh(waterPlane(-6.5, -5.2, 10.5, 5.0, v.water), L);
+  const P = new Puffs(R); if (s.f.fire_me && s.fire.er > 0.6) fire(P, [5.2, GY[0] - 1.3, 0], 0.8, 1.2, tm); P.draw();
 }
 
 // ---------------------------------------------------------------- the generator flat
@@ -284,12 +348,19 @@ export const SCENES = {
   sgr: { cam: { pos: [4.0, -4.0, 2.95], yaw: 137, pitch: -24, fov: 82 }, draw: sceneSgr, far: 12, labels: () => [['No.1', [-3.0, -2.9, 0.6]], ['No.2', [-3.0, 2.9, 0.6]]] },
   man: { cam: { pos: [-3, 0, 17], yaw: 7, pitch: -15, fov: 62 }, draw: sceneMan, far: 600, open: 1, labels: () => [] },
 };
+/** The second ship: its own engines and gear, everything else as on the first. */
+const SCENES_MS = { ...SCENES,
+  top: { cam: { pos: [-2.1, 0.35, 3.3], yaw: -3, pitch: -24, fov: 84 }, draw: sceneTopMs, far: 15, labels: () => MSY.flatMap((y, e) => [[`ENGINE ${e + 1}`, [0.95, y, 0.25]], ...[1, 3, 5, 7, 9].map((k) => [`${k}`, [msX(k) - 0.2, y, 0.72]])]) },
+  bot: { cam: { pos: [-4.1, -4.3, 3.9], yaw: 36, pitch: -25, fov: 80 }, draw: sceneBotMs, far: 15, labels: (s) => [...GY.map((y, i) => [s.ms.c.e[i].tg ? `ENGINE ${i + 1}: TURNING GEAR IN` : `ENGINE ${i + 1}`, [3.9, y, 2.95]]), ['CLUTCH 1 2', [0.8, -2.66, 1.22]], [`PITCH ${s.ms.cpp.pct.toFixed(0)} %`, [-2.0, -0.52, 1.66]]] },
+};
+/** The scene of a camera on the ship of this state. */
+export const sceneOf = (s, id) => (shipOf(s) === 'ms' ? SCENES_MS : SCENES)[id];
 const HAZE = { inside: [0.17, 0.17, 0.165], fire: [0.13, 0.115, 0.1] };
 /** Advance what turns: the crank angle and the generators, for a picture dt [s] later. */
-export function turn(st, s, dt) { st.phi = (((st.phi || 0) + s.me.rpm * 6 * dt) % 360 + 360) % 360; if (!st.dg) st.dg = [0, 0, 0]; for (let i = 0; i < 3; i++) st.dg[i] = (st.dg[i] + s.el.gen[i].n * 75.4 * dt) % 6.2832; }
+export function turn(st, s, dt) { st.phi = (((st.phi || 0) + s.me.rpm * 6 * dt) % 360 + 360) % 360; if (!st.dg) st.dg = [0, 0, 0]; for (let i = 0; i < 3; i++) st.dg[i] = (st.dg[i] + s.el.gen[i].n * 75.4 * dt) % 6.2832; if (s.ms) { if (!st.e) st.e = [0, 0]; s.ms.e.forEach((e, i) => { st.e[i] = (st.e[i] + e.rpm * 6 * dt) % 360; }); } }
 /** Draw a camera's picture into the raster R; ptz: { yaw, pitch, zoom } offsets; returns the view (camView) or the reason for no picture. */
 export function render(R, s, id, st, tm, dt, ptz = {}) {
-  const v = camView(s, id); if (v.sig) return v; const S = SCENES[id], c = S.cam, sway = S.open && s.sk && !s.env.inPort && !(s.dock && s.dock.in), ro = sway ? (s.sk.rollNow * Math.PI) / 180 : 0, pi = sway ? (s.sk.pitchNow * Math.PI) / 180 : 0;
+  const v = camView(s, id); if (v.sig) return v; const S = sceneOf(s, id), c = S.cam, sway = S.open && s.sk && !s.env.inPort && !(s.dock && s.dock.in), ro = sway ? (s.sk.rollNow * Math.PI) / 180 : 0, pi = sway ? (s.sk.pitchNow * Math.PI) / 180 : 0;
   R.ir = v.ir ? 0.9 : 0; R.time = tm; R.wave = 0.3; R.lamps = S.open ? 1 : v.light >= 0.99 ? 1 : v.light > 0 ? 0.35 : 0; R.camera(c.pos, c.yaw + (ptz.yaw || 0), c.pitch + (ptz.pitch || 0), c.fov / (ptz.zoom || 1)); R.U = [Math.sin(pi), Math.sin(ro) * Math.cos(pi), Math.cos(ro) * Math.cos(pi)]; S.draw(R, s, v, tm, st);
   const lit = v.ir ? 0.25 : S.open ? 0.1 + 0.9 * v.day : 0.25 + 0.75 * v.light, fr = s.fire.er > 0 && !S.open, h = fr ? HAZE.fire : HAZE.inside; R.haze(v.K, S.open ? [0.55 * v.day + 0.02, 0.6 * v.day + 0.02, 0.65 * v.day + 0.03] : h.map((q) => q * lit), S.far);
   R.develop({ dirt: v.dirt, seed: id.charCodeAt(0) + id.charCodeAt(1), grey: v.ir, dt, maxGain: v.ir ? 5 : v.K > 0.3 ? 1.7 : 3.2, noise: v.ir ? 0.022 : 0.008 }); return v;

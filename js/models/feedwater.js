@@ -13,7 +13,7 @@
 //  feed regulating valve  q = Kv u sqrt(p - p_drum); net positive suction head from the
 //  hotwell level and the vapour pressure of the feed water at the hotwell temperature.
 // Sizes and settings are the simulator's own, of the usual order for a small auxiliary boiler.
-import { clamp, lag, sat01 } from '../core/util.js';
+import { clamp, lag } from '../core/util.js';
 import { pSat } from '../core/props.js';
 
 export const FW = {

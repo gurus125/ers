@@ -1,13 +1,13 @@
 // The camera monitors: one large picture, nine small ones, pan, tilt and zoom, what each picture is worth, the alarms that
 // call a camera, the care of the lenses. The pictures are drawn from the state of the simulation (scenes.js, raster.js).
-import { CAMS, CAM_BY_ID, CC, camView, quality } from '../../models/cctv.js';
+import { CC, camOf, camView, camsOf, quality } from '../../models/cctv.js';
 import { Raster } from '../raster.js';
-import { SCENES, render, turn } from '../scenes.js';
+import { render, sceneOf, turn } from '../scenes.js';
 import { clamp, fmt, hms } from '../../core/util.js';
 
 const MW = 640, MH = 360, TW = 192, TH = 108;
 export function cctv(host, ui) {
-  const sim = ui.sim, d = document.createElement('div'); d.className = 'hpage';
+  const sim = ui.sim, CAMS = camsOf(sim.s), d = document.createElement('div'); d.className = 'hpage';
   d.innerHTML = `<h2>Camera Monitors</h2><p class="lead">Nine cameras: the funnel, the engine room, the steering gear and the deck. Smoke takes the picture away as it takes the sight of a person: things are seen up to 3 / K, lamps and flames up to 8 / K. Drag in the large picture to turn the camera.</p>
     <div class="cctv"><div><div class="cam-main"><canvas id="cm" role="img"></canvas></div>
       <div class="row" style="margin-top:8px"><button data-p="-8,0">&#9664; PAN</button><button data-p="8,0">PAN &#9654;</button><button data-p="0,5">&#9650; TILT</button><button data-p="0,-5">TILT &#9660;</button><button data-z="1.3">ZOOM IN</button><button data-z="0.77">ZOOM OUT</button><button data-home="1">HOME</button><span class="spacer"></span><button id="cauto">ALARM CALLS THE CAMERA</button></div>
@@ -26,9 +26,9 @@ export function cctv(host, ui) {
   q('[data-home]').onclick = () => { ptz[S().sel] = { yaw: 0, pitch: 0, zoom: 1 }; last = 0; };
   q('#cauto').onclick = () => sim.set('cam.auto', S().auto ? 0 : 1, 'Cameras: an alarm calls its camera');
   d.querySelectorAll('[data-job]').forEach((b) => { b.onclick = () => sim.set('mt.req', 'start:' + b.dataset.job, 'Permit to work signed: ' + b.textContent.toLowerCase()); });
-  tiles.forEach((t) => { t.onclick = () => { sim.set('cam.sel', t.dataset.id, `Camera on the large screen: ${CAM_BY_ID[t.dataset.id].name}`); last = 0; }; });
+  tiles.forEach((t) => { t.onclick = () => { sim.set('cam.sel', t.dataset.id, `Camera on the large screen: ${camOf(sim.s, t.dataset.id).name}`); last = 0; }; });
   let drag = null; cm.onpointerdown = (e) => { drag = [e.clientX, e.clientY]; cm.setPointerCapture(e.pointerId); }; cm.onpointerup = () => { drag = null; };
-  cm.onpointermove = (e) => { if (!drag) return; const f = SCENES[S().sel].cam.fov / ptz[S().sel].zoom / Math.max(cm.clientWidth, 1); turnBy((e.clientX - drag[0]) * f, (e.clientY - drag[1]) * f); drag = [e.clientX, e.clientY]; };
+  cm.onpointermove = (e) => { if (!drag) return; const f = sceneOf(sim.s, S().sel).cam.fov / ptz[S().sel].zoom / Math.max(cm.clientWidth, 1); turnBy((e.clientX - drag[0]) * f, (e.clientY - drag[1]) * f); drag = [e.clientX, e.clientY]; };
   cm.addEventListener('wheel', (e) => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.15 : 0.87); }, { passive: false });
 
   /** What the monitor shows when there is no picture. */
@@ -38,11 +38,11 @@ export function cctv(host, ui) {
     if (shown !== id) { shown = id; dt = undefined; big.gain = gains[id] || 1; } const t0 = performance.now(), v = render(big, s, id, st, tm, dt, ptz[id]); lastV = v;
     if (v.sig) blank(g, W, H, v.sig); else {
       offc.putImageData(img, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(off, 0, 0, W, H); const k = W / MW; g.textAlign = 'center';
-      if (v.K < 1) for (const [text, p] of SCENES[id].labels(s)) { const a = big.project(p); if (!a || a[0] < 0 || a[1] < 0 || a[0] >= MW || a[1] >= MH || big.depth(a[0], a[1]) < a[2] - 0.35) continue; g.font = `700 ${clamp((0.24 * big.k * k) / a[2], 8, 40)}px sans-serif`; g.fillStyle = `rgba(245,245,235,${0.85 * Math.exp(-v.K * a[2])})`; g.fillText(text, a[0] * k, a[1] * k); }
+      if (v.K < 1) for (const [text, p] of sceneOf(s, id).labels(s)) { const a = big.project(p); if (!a || a[0] < 0 || a[1] < 0 || a[0] >= MW || a[1] >= MH || big.depth(a[0], a[1]) < a[2] - 0.35) continue; g.font = `700 ${clamp((0.24 * big.k * k) / a[2], 8, 40)}px sans-serif`; g.fillStyle = `rgba(245,245,235,${0.85 * Math.exp(-v.K * a[2])})`; g.fillText(text, a[0] * k, a[1] * k); }
     }
     g.textAlign = 'left'; g.font = `600 ${Math.round(W / 58)}px monospace`; const line = (t, x, y, al = 'left') => { g.textAlign = al; g.fillStyle = 'rgba(0,0,0,.55)'; g.fillText(t, x + 1.5, y + 1.5); g.fillStyle = '#eef3f7'; g.fillText(t, x, y); }, i = CAMS.findIndex((c) => c.id === id), z = ptz[id];
-    line(`CAM ${i + 1}  ${CAM_BY_ID[id].name.toUpperCase()}`, W * 0.015, W * 0.03); line(hms(s.clock), W * 0.985, W * 0.03, 'right'); if (z.zoom > 1.01 || z.yaw || z.pitch) line(`PAN ${fmt(z.yaw, 0)}  TILT ${fmt(z.pitch, 0)}  x${fmt(z.zoom, 1)}`, W * 0.015, H - W * 0.014); if (v.ir) line('INFRARED', W * 0.985, H - W * 0.014, 'right');
-    cost = 0.8 * cost + 0.2 * (performance.now() - t0); cm.setAttribute('aria-label', `Camera ${i + 1}, ${CAM_BY_ID[id].name}: ${quality(v)}`); gains[id] = big.gain;
+    line(`CAM ${i + 1}  ${camOf(s, id).name.toUpperCase()}`, W * 0.015, W * 0.03); line(hms(s.clock), W * 0.985, W * 0.03, 'right'); if (z.zoom > 1.01 || z.yaw || z.pitch) line(`PAN ${fmt(z.yaw, 0)}  TILT ${fmt(z.pitch, 0)}  x${fmt(z.zoom, 1)}`, W * 0.015, H - W * 0.014); if (v.ir) line('INFRARED', W * 0.985, H - W * 0.014, 'right');
+    cost = 0.8 * cost + 0.2 * (performance.now() - t0); cm.setAttribute('aria-label', `Camera ${i + 1}, ${camOf(s, id).name}: ${quality(v)}`); gains[id] = big.gain;
   };
   const drawTile = (s, el) => { const id = el.dataset.id, g = el.firstChild.getContext('2d'); small.gain = gains['t' + id] || 1; const v = render(small, s, id, st, tm, gains['t' + id] ? 2 : undefined, {}); gains['t' + id] = small.gain; if (v.sig) blank(g, TW, TH, v.sig.toLowerCase()); else g.putImageData(imgT, 0, 0); };
   return {
@@ -52,7 +52,7 @@ export function cctv(host, ui) {
       if (dueT && (!dueM || turnT)) { drawTile(s, tiles[tile]); tile = (tile + 1) % tiles.length; lastTile = now; turnT = 0; round++; } else if (dueM) { tm += dt * run; turn(st, s, dt * run); drawMain(s, dt); last = now; turnT = 1; } else return;
       tiles.forEach((t) => t.classList.toggle('on', t.dataset.id === s.cam.sel)); q('#cauto').classList.toggle('on', !!s.cam.auto);
       set('#ctb', CAMS.map((c, i) => { const v = camView(s, c.id), w = quality(v); return `<tr><td>${i + 1} ${c.name}</td><td>${w === 'good' ? 'good' : `<b class="${v.sig || v.vis < 4 ? 'bad' : 'warn'}">${w}</b>`}</td><td>${fmt(100 * v.dirt, 0)} %</td></tr>`; }).join(''));
-      const v = lastV || {}, id = s.cam.sel; set('#cinf', `<div class="row"><b>${CAM_BY_ID[id].name}</b><span>${CAM_BY_ID[id].at}</span><span class="spacer"></span><span>${v.sig ? v.sig.toLowerCase() : v.K > 0.02 ? `smoke: surfaces seen to ${fmt(v.vis, 1)} m, lamps to ${fmt(v.visLamp, 1)} m` : 'no smoke in the picture'}</span></div><div class="row" style="margin-top:6px"><span>light: ${v.ir ? 'none, infrared lamps of the camera' : CAM_BY_ID[id].open ? (v.day > 0.25 ? 'daylight' : s.el.bus.live ? 'night, floodlights on' : 'night, floodlights out') : v.light < 0.99 ? 'emergency lighting' : 'normal lighting'}</span><span class="spacer"></span><span>supply: ${s.el.esb.live ? 'emergency switchboard' : s.cam.sup ? 'battery' : 'none'}, battery ${fmt(100 * s.cam.ups, 0)} % (${fmt((s.cam.ups * CC.ups) / 60, 0)} min)</span></div>`);
+      const v = lastV || {}, id = s.cam.sel; set('#cinf', `<div class="row"><b>${camOf(s, id).name}</b><span>${camOf(s, id).at}</span><span class="spacer"></span><span>${v.sig ? v.sig.toLowerCase() : v.K > 0.02 ? `smoke: surfaces seen to ${fmt(v.vis, 1)} m, lamps to ${fmt(v.visLamp, 1)} m` : 'no smoke in the picture'}</span></div><div class="row" style="margin-top:6px"><span>light: ${v.ir ? 'none, infrared lamps of the camera' : camOf(s, id).open ? (v.day > 0.25 ? 'daylight' : s.el.bus.live ? 'night, floodlights on' : 'night, floodlights out') : v.light < 0.99 ? 'emergency lighting' : 'normal lighting'}</span><span class="spacer"></span><span>supply: ${s.el.esb.live ? 'emergency switchboard' : s.cam.sup ? 'battery' : 'none'}, battery ${fmt(100 * s.cam.ups, 0)} % (${fmt((s.cam.ups * CC.ups) / 60, 0)} min)</span></div>`);
     },
   };
 }

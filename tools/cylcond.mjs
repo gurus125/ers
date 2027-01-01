@@ -3,7 +3,7 @@
 // the scuffing of a unit loaded too early, the liner renewal, the drain oil per unit, saved states.
 import { readFileSync } from 'node:fs';
 import { Sim } from '../js/core/sim.js';
-import { CC, cylCondAction as A, wearLimit, runInLoadMax, ringGrade, overhaulDone, linerRenewed } from '../js/models/cylcond.js';
+import { CC, cylCondAction as A, wearLimit, runInLoadMax, overhaulDone, linerRenewed } from '../js/models/cylcond.js';
 
 let fails = 0;
 const T = (name, ok, obs) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${obs ? '  ' + obs : ''}`); if (!ok) fails++; };

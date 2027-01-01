@@ -19,6 +19,7 @@ import { gasFuelAction } from '../models/gasfuel.js';
 import { takeReadings as hullReadings } from '../models/hullprot.js';
 import { hvscAction } from '../models/hvsc.js';
 import { lngBunkerAction } from '../models/lngbunker.js';
+import { msCmd } from '../models/msctl.js';
 import { odmeAction } from '../models/odme.js';
 import { plumeAction } from '../models/plume.js';
 import { seakeepingAction } from '../models/seakeeping.js';
@@ -33,7 +34,7 @@ import { takeReadings } from './readings.js';
 export const ACTIONS = {
   bess: bessAction, boilersurvey: boilerSurveyAction, burner: burnerAction, cow: cowAction, crankcase: crankcaseAction, cylcond: cylCondAction, dock: dockAction, egcwash: egcwashAction, epl: eplAction,
   ese: eseAction, firedet: fireDetAction, flooding: floodingAction, fuelq: fuelqAction, gasdet: gasDetAction, gasfuel: gasFuelAction, hvsc: hvscAction, lngbunker: lngBunkerAction, odme: odmeAction,
-  plume: plumeAction, seakeeping: seakeepingAction, shortcircuit: shortCircuitAction, steamline: steamLineAction, strength: strengthAction, tankatm: tankAtmAction, vibration: vibrationAction,
+  plume: plumeAction, propulsion: (s, op, arg) => msCmd(s, op, arg), seakeeping: seakeepingAction, shortcircuit: shortCircuitAction, steamline: steamLineAction, strength: strengthAction, tankatm: tankAtmAction, vibration: vibrationAction,
   hullprot: (s, op) => { if (op !== 'readings') return 'unknown operation'; hullReadings(s); return ''; },
   logbook: (s, op) => { if (op === 'read') takeReadings(s); else if (op === 'clear') s.readings = []; else return 'unknown operation'; return ''; },
 };

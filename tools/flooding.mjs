@@ -44,8 +44,8 @@ console.log('The flooding ignored');
 {
   const sim = load('sea'), s = sim.s, x = s.fld; sim.fault('fld_swpipe', 0.5);
   const tM = until(sim, (q) => q.fld.motorsLost === 1, 3600, 30);
-  T('nothing done: the water at the pump motors in about 28 minutes - every pump in the space stops, the alarm', tM > 1500 && tM < 2100 && al(s, 'FLD-PUMPS') && !s.m.swp1.on && !s.m.bap1.on && !s.m.lop1.on, `${f0(tM / 60)} min`);
-  T('... and the main engine shut down at the crankcase doors, the LO pumps gone', x.meFlooded === 1 && s.mec.sd === 1 && /crankcase doors/i.test(s.mec.sdReason) && al(s, 'FLD-ME'));
+  T('nothing done: the water at the pump motors in about 29 minutes - every pump in the space stops, the alarm', tM > 1500 && tM < 2100 && al(s, 'FLD-PUMPS') && !s.m.swp1.on && !s.m.bap1.on && !s.m.lop1.on, `${f0(tM / 60)} min`);
+  T('... and the main engine shut down before that, at the crankcase doors, 0.4 m lower', x.meFlooded === 1 && s.mec.sd === 1 && /crankcase doors/i.test(s.mec.sdReason) && al(s, 'FLD-ME'));
   pumpsOn(sim); sim.run(60); T('pumps ordered now: nothing comes - the motors are under water', x.qOut === 0);
   const tG = until(sim, (q) => q.fld.gensLost === 1, 9000, 60);
   T('the generator flat in about two hours: generators tripped, the main bus dead, the emergency generator on its board', tG > 5000 && tG < 8000 && s.el.gen.every((g) => !g.cb) && (sim.run(90), !s.el.bus.live) && al(s, 'FLD-GEN'), `${f0(tG / 60)} min, esb live ${s.el.esb.live}, edg ${s.el.edg.cb}`);

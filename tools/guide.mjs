@@ -5,17 +5,35 @@ import { SCENARIOS } from '../js/core/scenarios.js';
 import { FAULTS, FAULT_BY_ID } from '../js/core/faults.js';
 import { ALARMS } from '../js/core/alarms.js';
 import { GUIDES } from '../js/core/guided.js';
-import { LEVELS, FIELDS, CONDS, pool } from '../js/core/drill.js';
+import { LEVELS, FIELDS, CONDS, fits, pool } from '../js/core/drill.js';
 import { SIGN, signShort } from '../js/core/signs.js';
 import { limitOf } from '../js/core/points.js';
+import { SHIPS, icShip } from '../js/core/ships.js';
 
 const IC = {};
-for (const k of ['cold', 'power', 'inport', 'standby', 'sea', 'dock']) IC[k] = JSON.parse(readFileSync(new URL(`../ics/${k}.json`, import.meta.url), 'utf8')).name;
+for (const k of ['cold', 'power', 'inport', 'standby', 'sea', 'dock', 'mscold', 'msinport', 'msstandby', 'mssea']) IC[k] = JSON.parse(readFileSync(new URL(`../ics/${k}.json`, import.meta.url), 'utf8')).name;
 const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2, '0')}`;
+const ship = (x) => ({ ls: 'first', ms: 'second' }[x.ship] || 'both'), n = (list, k) => list.filter((x) => !x.ship || x.ship === k).length, both = (list) => `${n(list, 'ls')} on ${SHIPS.ls.name}, ${n(list, 'ms')} on ${SHIPS.ms.name}`;
 const o = [];
 o.push(`# Instructor Guide
 
 *Generated from the simulator definitions by \`node tools/guide.mjs\` – do not edit by hand.*
+
+## Two ships
+
+| | First ship | Second ship |
+|---|---|---|
+| Name | ${SHIPS.ls.name} | ${SHIPS.ms.name} |
+| Propulsion | ${SHIPS.ls.me} | ${SHIPS.ms.me} |
+| Initial conditions | ${Object.keys(IC).filter((k) => icShip(k) === 'ls').length} | ${Object.keys(IC).filter((k) => icShip(k) === 'ms').length} |
+| Exercises | ${SCENARIOS.filter((x) => icShip(x.ic) === 'ls').length} | ${SCENARIOS.filter((x) => icShip(x.ic) === 'ms').length} |
+| Guided procedures | ${GUIDES.filter((x) => icShip(x.ic) === 'ls').length} | ${GUIDES.filter((x) => icShip(x.ic) === 'ms').length} |
+| Malfunctions | ${n(FAULTS, 'ls')} | ${n(FAULTS, 'ms')} |
+| Alarm points | ${n(ALARMS, 'ls')} | ${n(ALARMS, 'ms')} |
+
+Hull and auxiliary machinery are the same. The initial condition decides which ship a station shows; pages, lists and texts follow it. An
+exercise loads the ship it is made for, so that a class changes from one ship to the other with the next exercise. The
+examination and the walk through the engine room with its round are made for ${SHIPS.ls.name}.
 
 ## Running a session
 
@@ -92,11 +110,12 @@ exercises and procedures.
 |---|---|---|---|
 ${LEVELS.map((l) => `| ${l.id} ${l.name} | ${l.id === 3 ? `${l.n}, the trainee is not told` : l.n} | ${l.minutes} min | ${l.text} |`).join('\n')}
 
-Different malfunctions a drill may choose from:
+${['ls', 'ms'].map((k) => { const C = CONDS.filter(([c]) => icShip(c) === k); return `Different malfunctions a drill may choose from on ${SHIPS[k].name}:
 
-| Machinery | ${LEVELS.flatMap((l) => CONDS.map(([, t]) => `Level ${l.id}, ${t.split(',')[0].toLowerCase()}`)).join(' | ')} |
-|---|${LEVELS.flatMap(() => CONDS.map(() => '---|')).join('')}
-${FIELDS.map((f) => `| ${f.name} | ${LEVELS.flatMap((l) => CONDS.map(([c]) => pool(l.id, f.id, c).length)).join(' | ')} |`).join('\n')}
+| Machinery | ${LEVELS.flatMap((l) => C.map(([, t]) => `Level ${l.id}, ${t.split(',')[0].toLowerCase()}`)).join(' | ')} |
+|---|${LEVELS.flatMap(() => C.map(() => '---|')).join('')}
+${FIELDS.map((f) => `| ${f.name} | ${LEVELS.flatMap((l) => C.map(([c]) => (fits(l.id, f.id, c) ? pool(l.id, f.id, c).length : 'not offered'))).join(' | ')} |`).join('\n')}
+`; }).join('\n')}
 
 | Objective | Points | Shown |
 |---|---|---|
@@ -104,7 +123,7 @@ ${FIELDS.map((f) => `| ${f.name} | ${LEVELS.flatMap((l) => CONDS.map(([c]) => po
 | Reported within ${LEVELS[0].find / 60} minutes (level 1) or ${LEVELS[1].find / 60} minutes (levels 2 and 3) of its first sign | 5 | at the end |
 | Put right, where a repair is possible while the ship goes on | 10 | at the end |
 | The main switchboard live throughout the watch | 10 | from the start |
-| At sea: the main engine kept running throughout the watch | 10 | from the start |
+| At sea: the main engine kept running throughout the watch; on ${SHIPS.ms.name} at least one of the two engines driving the propeller | 10 | from the start |
 | At the end of the watch: every alarm acknowledged | 5 | from the start |
 
 The objectives about the malfunctions, their number and the score stay closed until the end, because they would give the solution away. The
@@ -118,16 +137,16 @@ for (const g of GUIDES) {
   g.steps.forEach((x, i) => o.push(`${i + 1}. ${x.text}${x.keep ? ' *(to hold throughout)*' : ''}`));
   o.push('');
 }
-o.push(`## Malfunction library (${FAULTS.length})\n\nMalfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.\n\nThe last two columns are measured on the model (\`tools/faultsigns.mjs\`): the malfunction is set on the running plant, at ${Math.round(SIGN.sev * 100)} % where the severity can be chosen, and nothing is done against it. They give the first alarm with the time after which it comes and the number of further alarms; without an alarm within ${SIGN.minutes} minutes the reading or the alarm point that moves most; the slow-down, the shut-down of the main engine and the black-out with their times. A dash: nothing to see in this condition, for instance because the machine is at rest. The page *Instructor station* shows more of it and chooses malfunctions by their signs.\n`);
+o.push(`## Malfunction library (${both(FAULTS)})\n\nMalfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.\n\nThe last two columns are measured on the model (\`tools/faultsigns.mjs\`): the malfunction is set on the running plant, at ${Math.round(SIGN.sev * 100)} % where the severity can be chosen, and nothing is done against it. They give the first alarm with the time after which it comes and the number of further alarms; without an alarm within ${SIGN.minutes} minutes the reading or the alarm point that moves most; the slow-down, the shut-down of the main engine and the black-out with their times. Malfunctions that only ${SHIPS.ms.name} has were measured there, all others on ${SHIPS.ls.name}; what these do on ${SHIPS.ms.name} stands in the library on the Instructor station when that ship is running. A dash: nothing to see in this condition, for instance because the machine is at rest.\n`);
 const groups = {};
 for (const f of FAULTS) (groups[f.sys] = groups[f.sys] || []).push(f);
 for (const [g, fs] of Object.entries(groups)) {
-  o.push(`### ${g}\n\n| Malfunction | Severity | Typical symptoms | Measured at sea | Measured in port |\n|---|---|---|---|---|`);
-  for (const f of fs) o.push(`| ${f.name} | ${f.sev ? 'variable' : 'on/off'} | ${f.hint || ''} | ${signShort(f.id, 'sea')} | ${signShort(f.id, 'inport')} |`);
+  o.push(`### ${g}\n\n| Malfunction | Ship | Severity | Typical symptoms | Measured at sea | Measured in port |\n|---|---|---|---|---|---|`);
+  for (const f of fs) o.push(`| ${f.name} | ${ship(f)} | ${f.sev ? 'variable' : 'on/off'} | ${f.hint || ''} | ${signShort(f.id, f.ship === 'ms' ? 'mssea' : 'sea') || '–'} | ${signShort(f.id, f.ship === 'ms' ? 'msinport' : 'inport') || '–'} |`);
   o.push('');
 }
-o.push(`## Alarm list (${ALARMS.length})\n\n| Tag | Alarm | Limit | Delay s |\n|---|---|---|---|`);      // limits as the instruments show them (js/core/points.js)
-for (const a of ALARMS) o.push(`| ${a.tag} | ${a.text} | ${a.type === 'on' ? 'contact' : limitOf(a.tag)} | ${a.dly ?? ''} |`);
+o.push(`## Alarm list (${both(ALARMS)})\n\n| Tag | Ship | Alarm | Limit | Delay s |\n|---|---|---|---|---|`);      // limits as the instruments show them (js/core/points.js)
+for (const a of ALARMS) o.push(`| ${a.tag} | ${ship(a)} | ${a.text} | ${a.type === 'on' ? 'contact' : limitOf(a.tag)} | ${a.dly ?? ''} |`);
 o.push('');
 writeFileSync(new URL('../docs/instructor-guide.md', import.meta.url), o.join('\n'));
 console.log(`docs/instructor-guide.md written: ${SCENARIOS.length} exercises, ${FAULTS.length} malfunctions, ${ALARMS.length} alarms`);

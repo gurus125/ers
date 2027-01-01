@@ -3,9 +3,10 @@
 // the damage and the repairs.
 import { Mimic } from '../svg.js';
 import { operate } from '../act.js';
-import { SC, FAULT_SITES, CHECK_SITES, prospective, selectivity, allSelective, acbSettings, maxOneGen, sourceCurrent, motorIn } from '../../models/shortcircuit.js';
+import { SC, FAULT_SITES, checkSites, prospective, selectivity, allSelective, acbSettings, maxOneGen, sourceCurrent, motorIn } from '../../models/shortcircuit.js';
 import { EL, ocTripTime } from '../../models/electrical.js';
 import { MOTORS } from '../../core/plant.js';
+import { fits } from '../../core/ships.js';
 import { fmt, hms } from '../../core/util.js';
 
 export function shortcircuit(host, ui) {
@@ -22,7 +23,7 @@ export function shortcircuit(host, ui) {
   m.val(590, 128, { label: 'MOTORS\u2019 SHARE', fn: (s) => sourceCurrent(s, 0).mot / 1000, unit: 'kA', dec: 1, w: 120 });
   m.dyn(40, 184, (s) => `on the bus: ${s.el.gen.map((g, k) => (g.cb ? `DG${k + 1}` : '')).filter(Boolean).join(', ') || 'no set'}${s.el.shore.cb ? ', shore' : ''} \u00b7 a set gives i'' = 1/x''d = ${(1 / SC.gen.xd2).toFixed(1)} x In (${fmt((EL.In / SC.gen.xd2) / 1000, 1)} kA), i' = ${(1 / SC.gen.xd1).toFixed(1)}, ${SC.gen.ik} x In sustained by field forcing \u00b7 motors ${SC.motor.k} x rated, gone in cycles`, { cls: 'note' });
   m.text(40, 212, 'FAULT AT', { cls: 'gnum' }); m.text(300, 212, 'CURRENT', { cls: 'gnum' }); m.text(380, 212, 'BUS VOLTS', { cls: 'gnum' }); m.text(470, 212, 'EACH GEN. BREAKER SEES', { cls: 'gnum' }); m.text(650, 212, 'ASYMM. (\u00d7' + '1.51)', { cls: 'gnum' });
-  ['bus', 'swp1cub', 'swp1', 'lop1cub', 'lop1', 'galleycub', 'dg2'].forEach((site, j) => {
+  ['bus', 'swp1cub', 'swp1', 'lop1cub', 'lop1', 'galleycub', 'dg2'].filter((site) => fits(FAULT_SITES[site], sim.s)).forEach((site, j) => {
     const y = 232 + j * 16;
     m.text(40, y, FAULT_SITES[site].name.replace('No.1 Main SW Cooling Pump', 'No.1 SW pump').replace('No.1 ME LO Pump', 'No.1 LO pump').replace(' (a tool left on the bars)', '').replace(' (a flashover in the terminal box)', '').replace(': load terminals of its breaker', ' (breaker terminals)').replace(': load terminals', ' (breaker terminals)'), { cls: 'note' });
     m.dyn(300, y, (s) => `${fmt(prospective(s, site, 0).I / 1000, 1)} kA`, { cls: 'note' });
@@ -47,7 +48,7 @@ export function shortcircuit(host, ui) {
   m.dyn(812, 238, (s) => `rule (46 CFR 111.12-11): the instantaneous element above the most any one set can give, ${fmt(maxOneGen(), 1)} x In asymmetrical,`, { cls: 'note' });
   m.dyn(812, 252, (s) => `and below what a faulted set\u2019s breaker carries from the others; the short-time delay beyond the consumer breakers\u2019 ${SC.mccb.tOpen * 1000} ms`, { cls: 'note' });
   const SHORT = { swp1cub: 'SW pump starter', lop1cub: 'LO pump starter', galleycub: 'galley board', dg2: 'DG2 terminals' };
-  CHECK_SITES.forEach((site, j) => m.dyn(812, 272 + j * 14, (s) => { const v = selectivity(s, site); return `${v.ok ? 'selective' : 'NOT SELECTIVE'} \u00b7 ${SHORT[site]}: ${v.why.slice(0, 105)}`; }, { cls: 'note' }));
+  checkSites(sim.s).forEach((site, j) => m.dyn(812, 272 + j * 14, (s) => { const v = selectivity(s, site); return `${v.ok ? 'selective' : 'NOT SELECTIVE'} \u00b7 ${SHORT[site]}: ${v.why.slice(0, 105)}`; }, { cls: 'note' }));
   m.lamp(822, 336, { label: 'every case selective', fn: (s) => allSelective(s) });
   // ---------------------------------------------------------------- time-current curves
   m.box(20, 370, 760, 370, 'TIME-CURRENT CURVES (per unit of the generator\u2019s rated current) \u00b7 the fault currents as vertical lines');

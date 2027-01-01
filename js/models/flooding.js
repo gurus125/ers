@@ -26,7 +26,7 @@
 //  Its own danger is the packing at the top of the rudder trunk: the sea stands above it when the ship is laden or her stern
 //  dips. The water there runs over the sill of the watertight door when that is open (a sharp-crested weir, drowned as
 //  Villemonte gave it), through the drain to the aft bilge well when that is opened, or it rises to the motors of the pumps.
-import { clamp, lag } from '../core/util.js';
+import { clamp } from '../core/util.js';
 import { dockWater } from './dock.js';
 
 export const FLD = {
@@ -93,8 +93,8 @@ export function stepFlooding(s, dt, log) {
   b.flood = Math.max(0, (b.flood || 0) + dV); x.V = b.flood; x.z = levelOf(x.V); x.mass = (x.V + x.sgV) * 1.025;
   x.sink = x.mass / (100 * FLD.tpc);
   // the motors under water stop; the engine and the generators go
-  if (x.motorsLost) for (const id of ['swp1', 'swp2', 'bap1', 'bap2', 'lop1', 'lop2', 'fp1', 'fp2', 'blgp']) if (m[id] && (m[id].on || m[id].cmd)) { m[id].cmd = 0; m[id].stby = 0; }
-  if (x.z > FLD.heights.me && !x.meFlooded) { x.meFlooded = 1; note(s, 'water at the main engine crankcase doors: the engine shut down, the main LO pumps lost', 'alarm', log); }
+  if (x.motorsLost) for (const id of ['swp1', 'swp2', 'bap1', 'bap2', 'lop1', 'lop2', 'fp1', 'fp2', 'blgp', ...(s.ms ? ['mls1', 'mls2', 'mpl1', 'mpl2', 'mht1', 'mht2', 'glp', 'cph1', 'cph2'] : [])]) if (m[id] && (m[id].on || m[id].cmd)) { m[id].cmd = 0; m[id].stby = 0; }
+  if (x.z > FLD.heights.me && !x.meFlooded) { x.meFlooded = 1; note(s, s.ms ? 'water at the crankcase doors of the main engines: both engines shut down' : 'water at the main engine crankcase doors: the engine shut down', 'alarm', log); }
   if (x.z < FLD.heights.me - 0.3) x.meFlooded = 0;
   if (x.z > FLD.heights.gens && !x.gensLost) { x.gensLost = 1; s.el.gen.forEach((g) => { if (g.phase !== 'stop') { g.trip = 'Flooded'; g.cb = 0; g.phase = 'trip'; } }); note(s, 'water at the generator flat: the generators tripped - black-out, the emergency generator alone', 'alarm', log); }
   if (x.gensLost) s.el.gen.forEach((g) => { if (g.phase !== 'stop' && g.phase !== 'trip') { g.trip = 'Flooded'; g.phase = 'trip'; } g.cb = 0; });   // nothing restarts a generator under water

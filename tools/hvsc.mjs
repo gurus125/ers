@@ -3,7 +3,7 @@
 // the reconnection, the transfer back, the emergency stop, the frequency and the cable faults, the dock state, saved states.
 import { readFileSync } from 'node:fs';
 import { Sim } from '../js/core/sim.js';
-import { HV, hvscAction as A, loopOk } from '../js/models/hvsc.js';
+import { HV, hvscAction as A } from '../js/models/hvsc.js';
 
 let fails = 0;
 const T = (name, ok, obs) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${obs ? '  ' + obs : ''}`); if (!ok) fails++; };

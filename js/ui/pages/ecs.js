@@ -16,7 +16,7 @@ export function ecs(host, ui) {
     m.lamp(x + 10, 128, { label: `MOP-${AB[i]} healthy`, fn: (s) => !!E(s).mop[i].ok });
     m.button(x, 148, 150, 30, `USE MOP-${AB[i]}`, () => { if (!sim.s.ecs.mop[i].ok) return ui.toast(`Main operating panel ${AB[i]} has failed`, 'bad'); sim.set('ecs.mopSel', i, `ME main operating panel ${AB[i]} in use`); }, { active: (s) => E(s).mopSel === i, color: 'green' });
   }
-  m.dyn(40, 206, (s) => (E(s).mopOk ? `panel ${AB[E(s).mopSel]} in use, the other stands by` : `NO OPERATING PANEL: panel ${AB[E(s).mopSel]} ${E(s).mop[E(s).mopSel].ok ? 'without network' : 'failed'} - take the other`), { cls: 'mid' });
+  m.dyn(40, 206, (s) => (E(s).mopOk ? `panel ${AB[E(s).mopSel]} in use, the other stands by` : `NO OPERATING PANEL: panel ${AB[E(s).mopSel]} ${E(s).mop[E(s).mopSel].ok ? 'without network' : 'failed'} - take the other`), { cls: 'mid', w: 392 });
   m.lamp(470, 128, { label: 'control network A', fn: (s) => !!E(s).net[0].ok });
   m.lamp(470, 156, { label: 'control network B', fn: (s) => !!E(s).net[1].ok });
   m.text(440, 206, 'EMS PC: PMI and auto-tuning (operating panel page)', { cls: 'note' });

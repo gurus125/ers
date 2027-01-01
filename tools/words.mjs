@@ -24,22 +24,23 @@ const thing = () => {
 };
 const store = { getItem: () => null, setItem() {}, removeItem() {} };
 for (const [k, v] of Object.entries({ document: thing(), window: thing(), localStorage: store, sessionStorage: store, location: { search: '', href: 'http://localhost/', origin: 'http://localhost', host: 'localhost', hostname: 'localhost', protocol: 'http:', pathname: '/', hash: '' }, requestAnimationFrame: () => 0, cancelAnimationFrame() {}, BroadcastChannel: undefined, Worker: undefined, AudioContext: undefined })) Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });
-const { PAGES } = await import('../js/ui/pages.js'), { Sim } = await import('../js/core/sim.js'), { ScenarioEngine } = await import('../js/core/scenarios.js'), { Recorder } = await import('../js/core/recorder.js'), { drill } = await import('../js/core/drill.js');
+const { PAGES, pagesOf } = await import('../js/ui/pages.js'), { Sim } = await import('../js/core/sim.js'), { ScenarioEngine } = await import('../js/core/scenarios.js'), { Recorder } = await import('../js/core/recorder.js'), { drill } = await import('../js/core/drill.js');
 
 // ---------------------------------------------------------------- the listener hears what it is there for
 { now = 'proof'; const e = thing(); e.textContent = EVIL; e.title = EVIL; const quiet = !hits.size; e.innerHTML = `<b>${EVIL}</b>`; ok('the check notices a word written as a part of the page, and only that', quiet && hits.size === 1); hits.clear(); }
 // ---------------------------------------------------------------- every word in turn on every page
 const kinds = new Set(); let drawn = 0;
-for (const [ic, more] of [['sea', (s) => { s.com('dial', { at: 'ecr', to: 'loc', who: 'x' }); s.fault('sc_lop1', 1); }], ['dock', (s) => { s.set('mt.req', 'start:dockvalves'); }]]) {
-  const sim = new Sim(); sim.restore(readFileSync(new URL(`../ics/${ic}.json`, import.meta.url), 'utf8')); const scn = new ScenarioEngine(sim), rec = new Recorder(sim), rest = thing(); scn.startCustom(drill({ level: 2, field: 'all', ic: 'sea', n: 4711 }));
-  sim.run(200); sim.set('voy.req', 'dep', 'Departure report'); sim.round('start', {}); sim.run(20); more(sim); sim.run(60); sim.log('BRIDGE pilot on board', 'msg'); rec.note('NOTE   [0:01:00] look here'); scn.finish(); sim.run(2); rec.reset(); sim.run(2);
+for (const [ic, more, drilled = 1] of [['sea', (s) => { s.com('dial', { at: 'ecr', to: 'loc', who: 'x' }); s.fault('sc_lop1', 1); }], ['dock', (s) => { s.set('mt.req', 'start:dockvalves'); }],
+  ['mssea', (s) => { s.fault('ms1_inj', 1); s.act('propulsion', 'estop', 2, 'Emergency stop of main engine 2'); }, 0]]) {       // the second ship: its own pages and words
+  const sim = new Sim(); sim.restore(readFileSync(new URL(`../ics/${ic}.json`, import.meta.url), 'utf8')); const scn = new ScenarioEngine(sim), rec = new Recorder(sim), rest = thing(); if (drilled) scn.startCustom(drill({ level: 2, field: 'all', ic: 'sea', n: 4711 }));
+  sim.run(200); sim.set('voy.req', 'dep', 'Departure report'); sim.round('start', {}); sim.run(20); more(sim); sim.run(60); sim.log('BRIDGE pilot on board', 'msg'); rec.note('NOTE   [0:01:00] look here'); if (drilled) scn.finish(); sim.run(2); rec.reset(); sim.run(2);
   const ui = new Proxy({ sim, scn, rec }, { get: (t, k) => (k in t ? t[k] : rest) }), base = sim.snapshot(), leaves = new Map();
   const walk = (x, p, path) => { if (typeof x === 'string') { const k = p.join('.'); if (!leaves.has(k) && !kinds.has(k)) leaves.set(k, path); } else if (Array.isArray(x)) x.forEach((y, i) => walk(y, [...p, '#'], [...path, i])); else if (x && typeof x === 'object') for (const k of Object.keys(x)) walk(x[k], [...p, /^[A-Z]{2,}[A-Z0-9-]*$/.test(k) ? 'TAG' : k], [...path, k]); }; walk(JSON.parse(base), [], []);
   for (const [k, path] of leaves) {
     kinds.add(k); sim.s = JSON.parse(base); let o = sim.s; for (const q of path.slice(0, -1)) o = o[q]; o[path[path.length - 1]] += EVIL;
-    for (const p of PAGES) { now = `${p.id}: ${k}`; drawn++; try { const h = p.build(thing(), ui); if (h && h.update) h.update(sim.s); } catch (e) { /* an unknown name of a phase: this page stops, it does not write */ } }
+    for (const p of pagesOf(sim.s)) { now = `${p.id}: ${k}`; drawn++; try { const h = p.build(thing(), ui); if (h && h.update) h.update(sim.s); } catch (e) { /* an unknown name of a phase: this page stops, it does not write */ } }
   }
 }
-ok('every word of a plant stays a word on every page', !hits.size && kinds.size > 150, `${kinds.size} kinds of words, ${PAGES.length} pages, ${drawn} drawings ${[...hits].map(([k, x]) => `${k} (${x})`).slice(0, 6).join('; ')}`);
+ok('every word of a plant stays a word on every page', !hits.size && kinds.size > 150, `${kinds.size} kinds of words, ${PAGES.length} pages of both ships, ${drawn} drawings ${[...hits].map(([k, x]) => `${k} (${x})`).slice(0, 6).join('; ')}`);
 console.log(fails ? `\n${fails} FAILURES` : '\nwords stay words: all checks passed');
 process.exit(fails ? 1 : 0);

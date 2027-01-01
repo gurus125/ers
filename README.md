@@ -1,8 +1,9 @@
 # Engine Room Simulator
 
 A web-based, full-mission style engine room simulator for marine engineering training.
-It models the machinery plant of a generic 50,000 dwt product tanker (**MT TRAINING STAR**) with a
-slow-speed two-stroke main engine, and runs entirely in the browser – no installation, no server-side
+It models the machinery plant of a generic 50,000 dwt product tanker on two ships: **MT TRAINING STAR** with a
+slow-speed two-stroke main engine, and **MT TRAINING MOON** with two medium-speed four-stroke engines, clutches, a
+reduction gear and a controllable-pitch propeller. It runs entirely in the browser – no installation, no server-side
 code, no external libraries.
 
 The exercise structure follows IMO Model Course 2.07 (Engine-Room Simulator) and the STCW
@@ -27,8 +28,8 @@ because browsers block JavaScript modules on `file://` – for that, make the st
 npm run bundle
 ```
 
-writes `dist/engine-room-simulator.html`: the whole simulator – program, style sheet and the six
-initial conditions – in one file of about 4.5 MB. Copy it to a laptop or a USB stick and open
+writes `dist/engine-room-simulator.html`: the whole simulator – program, style sheet and the ten
+initial conditions – in one file of about 6.3 MB. Copy it to a laptop or a USB stick and open
 it by double-click in a current Chrome, Edge or Firefox; nothing is installed and no network is
 needed. It is the same code as the served simulator, joined by `tools/bundle.mjs` without any other
 software; snapshots, the autosave and recordings are kept by the browser as usual, and further
@@ -84,8 +85,8 @@ The page *Programmes & records* puts the exercises in the order of a course:
 
 - **Ready-made programmes** – operational level (10 days), management level (9 days), electro-technical
   officer, boiler watch, auxiliary machinery, product tanker, protection of the marine environment,
-  emergencies as a team, gas-fuelled engine, refresher: 52 days, 288 hours with briefing, planning,
-  exercise and debriefing. They are proposals, checked against section A-I/12 of the STCW Code as far
+  emergencies as a team, gas-fuelled engine, medium-speed ship, refresher: 56 days, 312 hours with briefing,
+  planning, exercise and debriefing. They are proposals, checked against section A-I/12 of the STCW Code as far
   as a time-table can show it; the centre copies and changes them (`docs/training-programmes.md`).
 - **At the station** – the plan of the day, the briefing sheet of every exercise, and who sits there:
   results belong to people, not to a PC. In a watch team the people of all its stations share the result.
@@ -103,12 +104,12 @@ The page *Programmes & records* puts the exercises in the order of a course:
 
 An exercise that a trainee has worked, or has heard of from another one, is no surprise any more. A **watch drill** is a quiet
 watch, at sea or in port, in which something goes wrong that nobody has announced. It is made from a number: the same number, level, group of
-machinery and condition of the ship give the same drill on every station and at any time.
+machinery and condition of the ship give the same drill on every station and at any time. There are drills for both ships.
 
 - **Level 1** one malfunction with an alarm; **level 2** two in different systems; **level 3** the trainee is not told how many, some show in the
   readings only, some lead to a shut-down or a black-out if nothing is done.
 - **Chosen by what there is to see.** All malfunctions were measured on the model, at sea and in port: which alarm comes first and when, how
-  many follow, what slows down, shuts down or blacks out, which readings move (`tools/faultsigns.mjs`). A drill takes only those that a watch-keeper
+  many follow, what slows down, shuts down or blacks out, which readings move (`tools/faultsigns.mjs`), for each ship by itself. A drill takes only those that a watch-keeper
   is able to find in that condition.
 - **Nothing is given away.** The objectives about the malfunctions - found and reported, in good time, put right - and the score stay closed until
   the end. Then the debriefing names each malfunction with its times, what there would have been to see without any action, and the repair.
@@ -214,16 +215,35 @@ stands, a lamp burns when it burns on the starter, and what is wrong is there to
 
 No headset is needed, and none is supported. On a computer without three-dimensional graphics the plan of the deck and the list do the same work.
 
+### Two ships, one engine room
+
+The initial condition decides the ship. **MT TRAINING MOON** has the hull, the generators, the boiler, the cargo and ballast systems and all other auxiliary machinery of
+MT TRAINING STAR; they are computed by the same models. What drives the propeller is another plant:
+
+- **Two engines** with nine cylinders of 320 × 400 mm, 4 500 kW at 720 r/min each. Every one has its own turbocharger, charge air cooler, lubricating oil system and cooling water circuit, with attached pumps, electric
+  stand-by pumps, pre-lubrication and preheating. Both hang on one fuel module and one set of starting air receivers.
+- **Two clutches and a reduction gear** 6 : 1. A clutch slips while it closes, its plates get warm, and it can be made to slip for good.
+- **A controllable-pitch propeller**: astern without stopping the shaft. Its hydraulic power pack, the local control there, a hand pump and the mechanical lock in the emergency ahead position belong to it.
+- **The propulsion control**: one lever orders pitch and shaft speed together (combinator) or the pitch alone at constant speed for the shaft generator; start and clutch sequences with everything that can hold them up, load programme,
+  load sharing, a load control that takes the pitch back, load reduction and shut-down of one engine while the other one drives the ship.
+- **What can be learned with it** that the two-stroke ship cannot show: one engine or two for the speed that is asked, an engine taken off the shaft and opened at sea, two equal engines compared with each other, a clutch that slips, blades that do not follow.
+
+78 malfunctions, 76 maintenance jobs, eight exercises (99 to 106), eight guided procedures, twelve check-lists and a training programme of four days belong to this ship alone; the list of pages, the alarm list, the malfunctions, the watch drills and the conditions of
+the exercise editor follow the ship that is running. The page *Walk through the engine room* with the round, and the examination, exist for MT TRAINING STAR only so far.
+
 ## What is simulated
 
 | Area | Content |
 |---|---|
 | Main engine | 6-cylinder 500 × 2000 mm two-stroke, 9000 kW @ 120 rpm, turbocharger with a compressor map (lines of constant speed, surge line, surging) and an exhaust gas bypass valve, scavenge air cooler with water mist catcher, auxiliary blowers, per-cylinder pressures and temperatures (each cylinder slightly different), indicator diagram, load diagram with live operating point, performance monitoring against shop-trial curves; hydraulic power supply of the electronically controlled engine (automatic and redundant filter, three engine-driven swash plate pumps, two electric start-up pumps, safety and accumulator block, six hydraulic cylinder units with inlet valves; start interlock, pressure set point following the load, load limit when the pumps are on full stroke); shaft line with thrust bearing, intermediate shaft bearing, oil-lubricated stern tube with gravity tanks for the loaded and the ballast draught, aft and forward seal, earthing device and torsion meter |
-| Remote control | Bridge / ECR / local control, telegraph with reply and sub-telegraph, request for bridge control, wrong-way alarm, start sequence on air, governor, scavenge-air and torque limiters, load-up programme, barred speed range with alarm, slow-down and shut-down system; local (emergency) stand with reversing lever, start air, fuel lever and emergency telegraph |
+| Main engines of the medium-speed ship | Two nine-cylinder 320 × 400 mm four-stroke engines, 4 500 kW at 720 r/min each: air flow, compressor map with surge line, turbine, rotor, charge air cooler in two stages, governor, temperatures and pressures of every cylinder, heat balance; lubricating oil and high-temperature water of each engine with attached and stand-by pumps, coolers, thermostats, duplex filter, sump and expansion tank, purifier for either sump, pre-lubrication and preheating; starting sequence with slow turning; oil mist, bearing temperatures; page to compare the two engines with each other and with the shop trial |
+| Gear, clutches and propeller of the medium-speed ship | Clutches with pressure, slip and temperature of the plates; gear with its oil system, bearings and thrust bearing, shaft brake; propeller by blade elements in all four quadrants with pitches from ahead to astern, hydraulic power pack with two pumps, filters, control valve, feedback, local control, hand pump and lock |
+| Propulsion control of the medium-speed ship | Combinator and constant speed mode, control from bridge, control room, engine stands and power pack, start and clutch blocks in words, load programme, load sharing, load control of the pitch, load reduction and shut-down of each engine by itself, remote control failure with pitch and speed held |
+| Remote control | Two-stroke ship: bridge / ECR / local control, telegraph with reply and sub-telegraph, request for bridge control, wrong-way alarm, start sequence on air, governor, scavenge-air and torque limiters, load-up programme, barred speed range with alarm, slow-down and shut-down system; local (emergency) stand with reversing lever, start air, fuel lever and emergency telegraph |
 | Bridge | Navigation bridge page: telegraph handle, bridge panel of the remote control, shaft speed and speed log, steering stand with hand steering and autopilot, calls to the engine room, group alarm panel of the engine room |
-| Ship | Fixed-pitch propeller (four quadrants), hull resistance with weather, fouling, draught, trim and ice, sea state on the propeller (load swings, racing in heavy weather), steering and heading |
+| Ship | Fixed-pitch propeller of the two-stroke ship (four quadrants), hull resistance with weather, fouling, draught, trim and ice, sea state on the propeller (load swings, racing in heavy weather), steering and heading |
 | Voyage and energy | Fuel and CO₂ account by consumer and grade reconciled with the tanks, fuel per mile and fuel cost, heat balance of the main engine, carbon intensity (EEOI, AER against the required CII with rating A–E), clean-ship speed and power curve with power excess and speed loss, best trim and its cost, just-in-time arrival, departure / noon / arrival reports with CSV export |
-| Maintenance | Running hours of every machine, planned maintenance list with work due and overdue, 617 jobs under a permit to work with conditions tested against the plant (lock-off, valves, engine secured), two working parties, repairs that remove the defect found – 652 of the 700 malfunctions (the others are fires, circuits to isolate, and conditions from outside: weather, fuel, harbour, shore) – with cleaning in service and overhaul, work record |
+| Maintenance | Running hours of every machine, planned maintenance list with work due and overdue, 693 jobs under a permit to work with conditions tested against the plant (lock-off, valves, engine secured), two working parties, repairs that remove the defect found – 730 of the 778 malfunctions (the others are fires, circuits to isolate, and conditions from outside: weather, fuel, harbour, shore) – with cleaning in service and overhaul, work record |
 | Electrical | 3 diesel generators with local panels at the engines (control position, start interlocks, emergency stop, exhaust temperature of every cylinder) and their auxiliaries in detail (wet sump with consumption and top-up, engine-driven and pre-lubricating pumps, LO cooler and duplex filter with their thermostat and differential pressure, jacket water with thermostat, expansion tank and electric preheater, charge air cooler, fuel leak-off tank, oil mist; fuel at the engine with the duplex filter and the clean leak fuel, nozzle cooling oil, turbocharger lubrication and turbine fouling, main bearing temperatures, exhaust before the turbocharger), shaft generator with converter, steam turbo generator, emergency generator, shore connection, synchroscope, synchronising lamps and manual synchronising, load-sharing modes, protection relays with adjustable settings and secondary injection test, preferential trips, power management with heavy consumer start request, sequential restart, starting of the large motors (direct on line, star-delta, autotransformer) with their voltage dip, bow thruster with the load limitation and reserve of the power management |
 | Insulation and control supply | Unearthed 450 V and 220 V systems with insulation monitors and earth lamps, earth fault tracing by feeder and motor, 500 V insulation tester with isolation and lock-off rules, 24 V DC battery supply with charger and supply test |
 | Cooling | Sea water system in detail (low and high sea chest against draught and weather, strainers, two pumps on their curve) with two central plate coolers (temperatures, flows and pressure drops of both sides, heat transfer against the clean value, fouled plates, blocked inlet, back-flushing), central LT fresh water with three-way temperature control and its handwheel, jacket (HT) circuit with the water kept as a mass (expansion tank level that follows the temperature, a leak, the make-up and the overflow), static and pump pressure with the boiling point at the cylinder covers, combustion gas from a cracked cover (deaerating tank, swinging pressure, the cylinder found by cutting out its fuel), air left after work and the vent cocks, preheating |
@@ -237,8 +257,8 @@ No headset is needed, and none is supported. On a computer without three-dimensi
 | Hull and deck | Ballast system with six tanks (soundings, the water over the bellmouths with the trim, an air-bound pump, a stripping eductor on the fire main, gravity ballasting, overflow), filter and UV treatment plant with its dose, the organisms in every tank and the record for the Ballast Water Record Book, draught / trim / heel; deck machinery: the windlass with its anchor and chain against the depth and the wind (scope, holding power, dragging, breaking out, a stalled windlass), four mooring winches in autotension or on their brakes, the hydraulic power pack with its flows, relief valve, oil cooling and trips |
 | Inert gas and cargo | Oil-fired inert gas generator with scrubbing tower, oxygen control, automatic venting, deck water seal and pressure control; test switches for its alarms and shut-downs, oxygen analyser calibration; cargo tank pressure and oxygen; cargo discharge by hydraulic power packs and its load on the power plant |
 | Emissions | Continuous emission monitoring (CO₂, SO₂/CO₂ ratio, NOx), wet SOx scrubber in open or closed loop with wash water monitoring, SCR reactor with urea dosing, sea areas with sulphur and NOx limits |
-| Monitoring | 685 alarms (process limits and motor trips) with delays and inhibits, alarm channel test, dead-man alarm and unattended-machinery (UMS) mode, trend recorder, event log, engine log book and voyage reports with CSV export |
-| Training | 6 initial conditions, 80 guided procedures whose steps are verified against the live plant (the next step stays in view on every page) – eleven routine sequences and operations, bunkering, the first start of a generator engine after work, the start of the air conditioning plant, the air cushion of the hydrophore, the pull-down of the provision rooms after stores, the start of the stand-by fuel purifier, the test run of the stand-by air compressor, the combustion check of the boiler, the tests of the steering gear before departure, the checks of the hydraulic power supply before starting, the change of the stern tube gravity tank for the draught, the washing of the turbocharger compressor in service, the weekly test of the emergency fire pump at a light draught, the performance check and back-flushing of the central coolers, blowing down the boiler gauge glass and finding a false level, cleaning the candles of the automatic LO filter on the by-pass filter, venting the jacket water system after work on a cylinder cover, changing to the clean fuel oil heater without a temperature shock, a slow turning failure with water in a cylinder, soot blowing on a fouled economiser, the oily water separator back in service after an overhaul, the control air lines drained and the reducing station tested, the weekly test of the emergency generator, the waste oil prepared and burned in the incinerator, the sewage plant sampled and changed over to the holding tank, the engine room ventilated in cold weather, the bow thruster made ready and handed over to the bridge, the weekly test of the local water mist pump unit, the ballast water treatment plant from start-up to the flush, the cargo hydraulic power packs made ready for a discharge, the deck hydraulic power ready for anchoring, the monthly test of the deck foam system, a generator engine back to stand-by after work on its cooling water, the duplex fuel filter of a generator engine on heavy fuel, the cylinder pressure measurement and balancing of the main engine, the engine control system with a control unit, a cylinder unit and a power supply failing, the hull protection in port, cargo vapour in a ballast tank, an undocking, the change-over to gas, an LNG bunkering, the passage of the barred speed range, the crankshaft deflections, the crankcase explosion, an enclosed space entry, an engine room flooding, the warming-through of the deck steam line, a short circuit on the switchboard, unburnt fuel in a boiler furnace, heavy weather, a battery module running away, and three emergencies (black-out, scavenge fire, the engine room closed and the CO₂ released), thirty-three of them with their situation set, 98 scored exercises plus an exercise editor for instructor-defined ones, 700 instructor malfunctions (immediate or armed for a later time), snapshots, exercise replay at ¼× to 30× with restart from any moment, printable debriefing report, classroom network with messages and collected results, several screens per station, watch teams on one plant with a bridge station, live instructor access, trainee kiosk mode, engine-room sound |
+| Monitoring | 801 alarms (process limits and motor trips; 685 on the two-stroke, 643 on the medium-speed ship) with delays and inhibits, alarm channel test, dead-man alarm and unattended-machinery (UMS) mode, trend recorder, event log, engine log book and voyage reports with CSV export |
+| Training | 10 initial conditions (six of the two-stroke ship, four of the medium-speed ship), 88 guided procedures whose steps are verified against the live plant (the next step stays in view on every page) – eleven routine sequences and operations, bunkering, the first start of a generator engine after work, the start of the air conditioning plant, the air cushion of the hydrophore, the pull-down of the provision rooms after stores, the start of the stand-by fuel purifier, the test run of the stand-by air compressor, the combustion check of the boiler, the tests of the steering gear before departure, the checks of the hydraulic power supply before starting, the change of the stern tube gravity tank for the draught, the washing of the turbocharger compressor in service, the weekly test of the emergency fire pump at a light draught, the performance check and back-flushing of the central coolers, blowing down the boiler gauge glass and finding a false level, cleaning the candles of the automatic LO filter on the by-pass filter, venting the jacket water system after work on a cylinder cover, changing to the clean fuel oil heater without a temperature shock, a slow turning failure with water in a cylinder, soot blowing on a fouled economiser, the oily water separator back in service after an overhaul, the control air lines drained and the reducing station tested, the weekly test of the emergency generator, the waste oil prepared and burned in the incinerator, the sewage plant sampled and changed over to the holding tank, the engine room ventilated in cold weather, the bow thruster made ready and handed over to the bridge, the weekly test of the local water mist pump unit, the ballast water treatment plant from start-up to the flush, the cargo hydraulic power packs made ready for a discharge, the deck hydraulic power ready for anchoring, the monthly test of the deck foam system, a generator engine back to stand-by after work on its cooling water, the duplex fuel filter of a generator engine on heavy fuel, the cylinder pressure measurement and balancing of the main engine, the engine control system with a control unit, a cylinder unit and a power supply failing, the hull protection in port, cargo vapour in a ballast tank, an undocking, the change-over to gas, an LNG bunkering, the passage of the barred speed range, the crankshaft deflections, the crankcase explosion, an enclosed space entry, an engine room flooding, the warming-through of the deck steam line, a short circuit on the switchboard, unburnt fuel in a boiler furnace, heavy weather, a battery module running away, and three emergencies (black-out, scavenge fire, the engine room closed and the CO₂ released), thirty-three of them with their situation set, 106 scored exercises plus an exercise editor for instructor-defined ones, 778 instructor malfunctions (immediate or armed for a later time), snapshots, exercise replay at ¼× to 30× with restart from any moment, printable debriefing report, classroom network with messages and collected results, several screens per station, watch teams on one plant with a bridge station, live instructor access, trainee kiosk mode, engine-room sound |
 
 ## Exercises
 
@@ -340,6 +360,14 @@ No headset is needed, and none is supported. On a computer without three-dimensi
 96. Black smoke from the funnel in waters with a 20 % rule: the camera shows which pipe, the boiler starved of air, the smoke gone within the three minutes, the damper linkage, an opacity meter that does not tell the truth, the record
 97. Calls of the watch: every line tried, a notice of the bridge repeated back, the sound-powered line spoilt by one handset, the slow-down told in time, the stop asked for, the repair, the engine reported ready
 98. The round: the alarm list is empty and five things are wrong; found with eyes, ears, hand and nose, entered in the round sheet, reported and put right
+99. Medium-speed ship, departure: two engines made ready, started and clutched in, out of port on the combinator
+100. Medium-speed ship, slow steaming: one engine or two? An engine taken off the shaft, kept ready, and back in service when the plan changes
+101. Medium-speed ship, at sea: a main bearing getting hot, the engine taken off before the safety system does it, the crankcase opened when it has cooled down
+102. Medium-speed ship, arrival: the propeller pitch does not follow – a worn pump, then a sticking valve, and the blades moved by hand at the power pack
+103. Medium-speed ship, at sea: the gear oil filter clogs, and a clutch that slips
+104. Medium-speed ship, at sea: two engines, one load, and both have something – compared with each other and with the shop trial, washed, and an injector changed under way
+105. Medium-speed ship, constant speed: the shaft generator alone on the switchboard, load sharing lost, and back to the combinator before the traffic
+106. Medium-speed ship, open sea: the pitch hydraulics lost – the shaft stopped, the blades pumped to the ahead position by hand and locked, under way again
 
 Objectives are checked automatically against the plant state; the Assessment page shows the score,
 penalties (black-outs, shut-downs, wrong fault reports) and the record of events.
@@ -364,6 +392,15 @@ All models are first-principles or standard engineering correlations, integrated
 atmosphere, fire detection, cylinder wear) with 0.25 s. The complete plant state is one plain JSON
 object, so snapshots are exact.
 
+- **Medium-speed main engines** (second ship) – each engine is computed by itself. Air flow from the swept volume, the density in the charge air receiver and the share that
+  scavenges the cylinder; compressor by a map in reduced flow and speed with its surge line; turbine as a nozzle with an efficiency; rotor with its inertia. Work is the heat of the fuel
+  times the indicated efficiency, which falls with little excess air and late burning, less the friction after piston speed and firing pressure. The heat goes to both stages of the charge air cooler, the cylinders, the oil, radiation and the
+  exhaust gas; the balance closes. Compared with the public project guide of an engine of this size and rating ([`docs/reference-data.md`](docs/reference-data.md)).
+- **Clutches and gear** (second ship) – a clutch carries torque in proportion to its oil pressure. While both sides turn at different speeds it transmits that torque by friction and the plates take up the heat; when the speeds are equal it holds until more
+  is asked of it than it can carry. Gear with losses by load and speed, heat to the oil, five bearings and the thrust bearing.
+- **Controllable-pitch propeller** (second ship) – blade elements at several radii with lift and drag over the whole circle, every ring of water after the momentum theorem: each combination of pitch, shaft speed and ship speed has its thrust and torque, the
+  blades at zero on a turning shaft, astern pitch with the ship going ahead and the shaft driven by the water among them. Fitted to the published polynomials of the four-bladed B-series around the design pitch. Hydraulics with pumps, relief valve,
+  control valve, feedback, leakage and the heat of the oil.
 - **Main engine** – mean-value model: compressor pressure ratio as a function of turbocharger speed,
   rotor dynamics from turbine and compressor power, exhaust receiver pressure solved from engine
   through-flow against choked turbine flow, uniflow scavenging efficiency, air-excess-dependent
@@ -1196,7 +1233,7 @@ full sea speed using only normal operator commands, so they are always consisten
 - every state field read by a model, a page, an exercise, a guided procedure, an alarm or a library condition looked up in
   the running plant; every identifier used once only; every figure quoted in these documents (exercises,
   alarms, malfunctions, jobs, pages, tests) counted in the program,
-- all 80 guided procedures carried out from the first step to the last with the commands of the pages
+- all 88 guided procedures carried out from the first step to the last with the commands of the pages
   only, each step met, no condition broken and nothing refused on the way,
 - a cold start from dead ship to full away using operator commands only, checked at every stage,
 - large transients: crash astern, black-out recovery, synchronising (good, reverse power, out of
@@ -1204,7 +1241,7 @@ full sea speed using only normal operator commands, so they are always consisten
 - the malfunctions that only show in a particular plant state,
 - insulation monitoring and tester, protection relay settings and tests, 24 V DC supply, alarm
   channel test, inert gas alarm tests,
-- all 98 exercises twice: with an idle trainee (must fail) and with a scripted expert (must pass),
+- all 106 exercises twice: with an idle trainee (must fail) and with a scripted expert (must pass),
 - manual synchronising and local control of the main engine,
 - design requirements: steering gear 35°–30° in 28 s on one pump, emergency generator on load within
   45 s, twelve consecutive main engine starts from the receivers, receivers charged within one hour,
@@ -1447,21 +1484,24 @@ full sea speed using only normal operator commands, so they are always consisten
   at startup and before making fast, each source with its faults, the opacity meter, soot blowing with
   and without the scrubber, states saved by earlier releases,
 - the cameras: the renderer (hidden surfaces, projection, haze, the optical depth of a plume, the
-  horizon of a rolling ship), nine pictures in each of the six initial conditions, moving machinery, the
+  horizon of a rolling ship), nine pictures in each of the ten initial conditions, moving machinery, the
   sight in smoke, blackout and battery, water in the picture, the alarms that call a camera, the
   malfunctions and their repair, the time a picture takes,
 - the course of the exercise: every alarm, action, call and objective of a run against notes taken at every step of the calculation, the worst values, dips between two rows of readings, the same course after a
   replay and after an exercise was continued from an earlier moment, size and reading of a course that is kept, damaged and false courses,
-- all pages drawn without a browser in 78 states of the plant, among them every malfunction of a system at the same time: nothing fails, no value is missing, and the display beside each alarm lamp
+- the medium-speed ship: engine and propeller against published figures, balances of heat, power and thrust; starting, clutching in, every telegraph position; control from every place, the blades moved by
+  hand and locked; crash stop and full astern; loss of one engine; constant speed with the shaft generator; the first sign of each of its malfunctions and the repair of each; the ship from dead ship to full sea speed,
+- every name used in a file is declared there, imported or known to browser or Node.js, and every import is used,
+- all pages drawn without a browser in 78 states of the two-stroke and 80 of the medium-speed ship, among them every malfunction of a system at the same time: nothing fails, no value is missing, and the display beside each alarm lamp
   shows the value and the unit of that alarm channel,
 - in the browser every control of every page, pressed once at sea and once in port with the windows that open from it: none fails, and whatever it does to the plant goes through the command interface, so that it
   is in the recording and works from every window and station,
-- each of the 98 exercises, carried out by a scripted watch-keeper and recorded with a single stored state, the one at its start: the replay has only this state, the journal and the model, and ends in the same
+- each of the 106 exercises, carried out by a scripted watch-keeper and recorded with a single stored state, the one at its start: the replay has only this state, the journal and the model, and ends in the same
   plant in every one of its values and with the same event log,
 - recordings: what is kept on the server is the exercise, packed and unpacked again; recordings that are damaged, cut off, far too large when unpacked or sent in the name of another station are refused and change nothing,
 - a class of forty stations played against the real server: the page for all at once, reports, eight watch teams, telephone calls, a command to everybody, all exercises ending at the same moment with their recordings,
 - the table of the stations: who needs help, groups, order, search,
-- each of the 224 kinds of words in the state of a plant, with a tag of a web page in it, on each of the 112 pages: it stays a word,
+- each of the 234 kinds of words in the state of a plant, with a tag of a web page in it, on each of the 118 pages: it stays a word,
 - the examination: every question with its key points, essential points and a source that exists; the normal values of the questions against the model at sea; papers drawn twice, with the
   right number of questions for every function and none twice; marks and suggestions; the operations to be shown, ticked by the plant when a scripted watch-keeper does them; the relay with and without
   PIN; an examination held between two stations in the browser, where no key point reaches the candidate,
@@ -1488,7 +1528,7 @@ full sea speed using only normal operator commands, so they are always consisten
   the lift, the reseating and the adjustment of the safety valves, the accumulation with a sound and
   with a restricted valve; the low-water cut-off working and stuck; the gauge glass and the steam
   gauge; the calendar; every job; states saved by earlier releases,
-- the six initial conditions: finite numbers throughout, no time stamp left behind from before the
+- the ten initial conditions: finite numbers throughout, no time stamp left behind from before the
   clock was set to zero, the same plant whatever the clock starts at,
 - the starting air receivers: the isentropic expansion and the heat transfer as functions; one
   start against the isentropic expansion; twelve starts and the pressure coming back with
@@ -1663,7 +1703,7 @@ full sea speed using only normal operator commands, so they are always consisten
   control, the water balance in temperate and tropical air, receiver drains, the control air
   drier, every malfunction with its repair, loss of cooling water, shut filling valves, states
   saved by earlier releases, twelve hours without the trainee,
-- the 106 functional tests of the certification test programme.
+- the 112 functional tests of the certification test programme.
 - Not in `npm test`: `node tools/soak.mjs sea 24 7` runs a day of the plant with random operation
   and malfunctions (about ten minutes), checks every number of the state after each action and
   the snapshot round trip every hour; the two seeds used before a release are 7 at sea and 11 in port.

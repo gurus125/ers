@@ -9,7 +9,7 @@ const hearing = () => { window.heard = new Set(); const add = EventTarget.protot
 
 /** Runs in the page: presses everything, and returns what changed the plant past the commands, which commands the pages can give, and the script errors. */
 async function press({ ics, only }) {
-  const { sim, ui } = window.ers, out = { pages: 0, controls: 0, can: {}, found: [], errors: [] }, { PAGES } = await import('./js/ui/pages.js'), { COMMANDS } = await import('./js/core/sim.js'), { plainAct } = await import('./js/core/actions.js');
+  const { sim, ui } = window.ers, out = { pages: 0, controls: 0, can: {}, found: [], errors: [] }, { pagesOf } = await import('./js/ui/pages.js'), { COMMANDS } = await import('./js/core/sim.js'), { plainAct } = await import('./js/core/actions.js');
   const wait = (ms) => new Promise((r) => { setTimeout(r, ms); }), host = document.querySelector('#page'), pop = document.querySelector('#pop');
   const plant = () => { const s = sim.s, log = s.log; s.log = []; try { return JSON.stringify(s); } finally { s.log = log; } };
   let base = '', here = '', label = '', ic = '';
@@ -35,8 +35,8 @@ async function press({ ics, only }) {
     look();
   };
   for (ic of ics) {
-    const text = await (await fetch(`ics/${ic}.json`)).text();
-    for (const p of PAGES.filter((x) => (only ? x.id === only : x.group !== 'Training' || x.id === 'bridge'))) {
+    const text = await (await fetch(`ics/${ic}.json`)).text(); sim.restore(text);
+    for (const p of pagesOf(sim.s).filter((x) => (only ? x.id === only : x.group !== 'Training' || x.id === 'bridge'))) {
       sim.restore(text); sim.s.log = []; sim.frozen = true; here = `${ic}, ${p.id}`; label = 'opening the page'; base = plant(); ui.go(p.id); await wait(30); look(); out.pages++;
       for (let i = 0; i < 400; i++) {
         if (location.hash !== '#' + p.id) { ui.go(p.id); await wait(20); } const e = list(host)[i]; if (!e) break; hit(e);
@@ -52,7 +52,7 @@ async function press({ ics, only }) {
 /** The check: what the controls of all pages do in the conditions given. */
 async function controls(browser, URL, check, o = {}) {
   const p = await (await browser.newContext({ viewport: { width: 1500, height: 1000 } })).newPage(), errs = []; p.on('pageerror', (e) => errs.push(e.message)); await p.addInitScript(hearing);
-  await p.goto(URL); await p.waitForFunction(() => window.ers && window.ers.ui); const t = Date.now(), r = await p.evaluate(press, { ics: o.ics || ['sea', 'inport'], only: o.only || '' });
+  await p.goto(URL); await p.waitForFunction(() => window.ers && window.ers.ui); const t = Date.now(), r = await p.evaluate(press, { ics: o.ics || ['sea', 'inport', 'mssea'], only: o.only || '' });
   check('every control of every page goes through the command interface', r.found.length === 0 && r.controls > (o.only ? 0 : 3000), `${r.controls} presses on ${r.pages} pages in ${((Date.now() - t) / 1000).toFixed(0)} s, ${Object.keys(r.can).length} different commands${r.found.length ? '; ' + r.found.slice(0, o.all || 4).join(' | ') : ''}`);
   check('no control of a page fails', r.errors.length === 0 && errs.length === 0, [...new Set(r.errors.length ? r.errors : errs)].slice(0, o.all || 4).join(' | ')); await p.context().close(); return r;
 }
@@ -62,6 +62,6 @@ if (require.main === module) (async () => {
   const { spawn } = require('node:child_process'); let chromium; try { ({ chromium } = require('playwright')); } catch (e) { console.log('Playwright is not installed - browser check skipped.'); return; }
   const PORT = 8950 + Math.floor(Math.random() * 40), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ers-e2e-')), srv = spawn(process.execPath, [path.join(__dirname, 'serve.mjs'), String(PORT), '--data', dir], { stdio: 'ignore' }); await new Promise((r) => { setTimeout(r, 1200); });
   const browser = await chromium.launch(), [only, file] = process.argv.slice(2); let fail = 0;
-  try { const r = await controls(browser, `http://localhost:${PORT}/`, (n, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${n}  ${info}`); if (!ok) fail++; }, { ics: ['sea', 'inport', 'cold', 'power', 'standby', 'dock'], only: only === '-' ? '' : only, all: 60 }); if (file) fs.writeFileSync(file, JSON.stringify(Object.fromEntries(Object.entries(r.can).sort(([a], [b]) => (a < b ? -1 : 1))), null, 1)); } finally { await browser.close(); srv.kill(); }
+  try { const r = await controls(browser, `http://localhost:${PORT}/`, (n, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${n}  ${info}`); if (!ok) fail++; }, { ics: ['sea', 'inport', 'cold', 'power', 'standby', 'dock', 'mssea', 'msinport', 'msstandby', 'mscold'], only: only === '-' ? '' : only, all: 60 }); if (file) fs.writeFileSync(file, JSON.stringify(Object.fromEntries(Object.entries(r.can).sort(([a], [b]) => (a < b ? -1 : 1))), null, 1)); } finally { await browser.close(); srv.kill(); }
   process.exit(fail ? 1 : 0);
 })();

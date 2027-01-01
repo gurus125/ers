@@ -5,6 +5,7 @@ import { Mimic } from '../svg.js';
 import { operate } from '../act.js';
 import { SK, conditions, rollPeriod } from '../../models/seakeeping.js';
 import { chestNeed, chestCover } from '../../models/cooling.js';
+import { MA } from '../../models/msaux.js';
 import { fmt } from '../../core/util.js';
 
 export function seakeeping(host, ui) {
@@ -52,18 +53,25 @@ export function seakeeping(host, ui) {
   m.dyn(820, 328, (s) => `the stern lifts ${fmt(X(s).stern, 1)} m against ${fmt(X(s).immersion, 1)} m of immersion: out in the troughs the engine races and the governor answers; slower is easier in a head sea`, { cls: 'note' });
   // ---------------------------------------------------------------- below
   m.box(20, 360, 760, 230, 'BELOW: THE SUMP SUCTIONS \u00b7 THE BOILER\u2019S LEVEL \u00b7 THE SEA CHESTS');
+  if (sim.s.ms) {
+    const low = (s) => Math.min(s.ms.a[0].lvl, s.ms.a[1].lvl), away = (s) => MA.lo.roll * X(s).dgDrop;
+    m.val(40, 390, { label: 'ME SUMPS (LOWER)', fn: (s) => low(s) * 100, unit: '%', dec: 0, w: 110, alarm: ['M1-LO-LVL', 'M2-LO-LVL'] }); m.val(160, 390, { label: 'AWAY FROM THE SUCTION', fn: (s) => away(s) * 100, unit: '%', dec: 0, w: 150 });
+    m.val(322, 390, { label: 'EFFECTIVE', fn: (s) => (low(s) - away(s)) * 100, unit: '%', dec: 0, w: 96, alarm: ['SK-SUMP'] }); m.val(430, 390, { label: 'LO PRESSURE (LOWER)', fn: (s) => Math.min(...s.ms.a.map((a) => a.p)), unit: 'bar', dec: 2, w: 136, alarm: ['M1-LO-PL', 'M2-LO-PL'] });
+    [1, 2].forEach((k) => m.button(584 + 94 * (k - 1), 384, 88, 26, `FILL SUMP ${k}`, () => sim.valve('msLoFill' + k, sim.s.v['msLoFill' + k] ? 0 : 1, `ME${k}: LO filling valve`), { active: (s) => !!s.v['msLoFill' + k] }));
+  } else {
   m.val(40, 390, { label: 'ME LO SUMP', fn: (s) => s.lo.sump, unit: 'm\u00b3', dec: 1, w: 110, alarm: ['ME-LO-SUMP'] });
   m.val(160, 390, { label: 'AWAY FROM THE SUCTION', fn: (s) => X(s).sumpDrop, unit: 'm\u00b3', dec: 1, w: 170 });
   m.val(340, 390, { label: 'EFFECTIVE', fn: (s) => s.lo.sump - X(s).sumpDrop, unit: 'm\u00b3', dec: 1, w: 100, alarm: ['SK-SUMP'] });
   m.val(450, 390, { label: 'ME LO PRESSURE', fn: (s) => s.lo.pIn, unit: 'bar', dec: 2, w: 120 });
   m.val(580, 390, { label: 'LO FILLING', fn: (s) => (s.v.loFill ? 1 : 0), unit: '', dec: 0, w: 90 });
   m.button(680, 384, 90, 26, 'FILL', () => sim.valve('loFill', sim.s.v.loFill ? 0 : 1, 'LO sump filling valve'), { active: (s) => !!s.v.loFill });
+  }
   m.val(40, 446, { label: 'DG SUMPS (LOWEST)', fn: (s) => (s.dga ? Math.min(...s.dga.g.map((g) => g.sump)) * 100 : 80), unit: '%', dec: 0, w: 150 });
   m.val(200, 446, { label: 'AWAY FROM THE SUCTION', fn: (s) => X(s).dgDrop * 1000, unit: 'l', dec: 0, w: 170 });
-  m.val(380, 446, { label: 'BOILER LEVEL READING', fn: (s) => s.stm.lvl, unit: '%', dec: 0, w: 160 });
+  m.val(380, 446, { label: 'BOILER LEVEL READING', fn: (s) => s.stm.level, unit: '%', dec: 0, w: 160 });
   m.val(550, 446, { label: 'SWING', fn: (s) => X(s).lvlSwing, unit: '%', dec: 0, w: 80 });
   m.val(640, 446, { label: 'HIGH CHEST COVER', fn: (s) => chestCover(s), unit: 'm', dec: 1, w: 130 });
-  m.dyn(40, 500, (s) => `oil off the suction with the roll (${SK.sump.kRoll} m\u00b3/deg; generators ${SK.dg.kRoll * 1000} l/deg): a full sump rides 30\u00b0, at the limit it loses pressure at 20\u00b0`, { cls: 'note' });
+  m.dyn(40, 500, (s) => s.ms ? `oil off the suction with the roll (${fmt(MA.lo.roll * SK.dg.kRoll * 100, 1)} % of a sump per degree; generators ${SK.dg.kRoll * 1000} l/deg): at the level alarm the engines lose their oil at ${fmt((MA.lo.low - MA.lo.min) / (MA.lo.roll * SK.dg.kRoll), 0)}\u00b0` : `oil off the suction with the roll (${SK.sump.kRoll} m\u00b3/deg; generators ${SK.dg.kRoll * 1000} l/deg): a full sump rides 30\u00b0, at the limit it loses pressure at 20\u00b0`, { cls: 'note' });
   m.dyn(40, 518, (s) => `the boiler reading swings ${SK.blr.kLvl} %/deg: a low level trips the burner in the roll \u00b7 the high chest needs ${fmt(chestNeed(s), 1)} m of water here`, { cls: 'note' });
   m.dyn(40, 536, (s) => `the worst roll so far ${fmt(X(s).maxRoll, 1)}\u00b0 \u00b7 the bridge advised ${X(s).advised} time(s)${X(s).adviceT >= 0 && !X(s).turned ? ` - answering in ${fmt(Math.max(0, SK.advice.t - X(s).adviceT), 0)} s` : X(s).turned ? ' - course altered' : ''}`, { cls: 'note' });
   m.button(40, 552, 230, 26, 'ADVISE THE BRIDGE: EASE THE ROLLING', () => go('advise', null, 'Bridge advised: alter course or speed to ease the rolling'), { active: (s) => X(s).adviceT >= 0 && !X(s).turned, color: 'green' });

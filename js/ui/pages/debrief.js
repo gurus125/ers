@@ -5,8 +5,9 @@ import { net } from '../net.js';
 import { link } from '../link.js';
 import { printPage } from '../print.js';
 import { seesFaults } from './info.js';
-import { READINGS } from '../../core/readings.js';
-import { course, noteText, telling } from '../../core/course.js';
+import { READINGS, READINGS_OF } from '../../core/readings.js';
+import { course, noteText, shipOfTrack, telling } from '../../core/course.js';
+import { shipOf } from '../../core/ships.js';
 import { SCREEN, alarmsHtml, answersHtml, between, courseFigure, nearTime, numbersHtml, paperHtml, span_ } from '../coursefig.js';
 import { RELEASE } from '../../core/version.js';
 
@@ -31,11 +32,11 @@ function present(ui) {
 }
 
 export function debrief(host, ui) {
-  const { sim, rec } = ui, d = document.createElement('div'); d.className = 'hpage'; host.appendChild(d);
+  const { sim, rec } = ui, d = document.createElement('div'); d.className = 'hpage'; host.appendChild(d); const tr0 = present(ui).tr, mine = READINGS_OF[tr0 && tr0.t.length ? shipOfTrack(tr0) : shipOf(sim.s)];
   d.innerHTML = `<h2>Debriefing: course of the exercise</h2><p class="lead" id="cfl"></p>
     <div class="row cf-bar"><button id="cfBack" class="amber" hidden>BACK TO THIS PLANT</button><button id="cfAll">WHOLE EXERCISE</button><button id="cfIn">ZOOM IN</button><button id="cfOut">ZOOM OUT</button><span id="cfPin"></span><button id="cfRep" class="on"></button>
       <span class="spacer"></span><button id="cfPrt">PRINT</button></div>
-    <div class="row cf-bar" id="cfSel"><span class="dim">Curves</span>${[0, 1, 2, 3].map((k) => `<select data-c="${k}" aria-label="Curve ${k + 1}"><option value="-1">\u2013</option>${READINGS.map((r, i) => `<option value="${i}">${esc(r[0])}${r[1] ? ` [${esc(r[1])}]` : ''}</option>`).join('')}</select>`).join('')}<button id="cfAuto" title="The readings that the malfunctions move, then those which moved most">CHOOSE FOR ME</button></div>
+    <div class="row cf-bar" id="cfSel"><span class="dim">Curves</span>${[0, 1, 2, 3].map((k) => `<select data-c="${k}" aria-label="Curve ${k + 1}"><option value="-1">\u2013</option>${mine.map((i) => `<option value="${i}">${esc(READINGS[i][0])}${READINGS[i][1] ? ` [${esc(READINGS[i][1])}]` : ''}</option>`).join('')}</select>`).join('')}<button id="cfAuto" title="The readings that the malfunctions move, then those which moved most">CHOOSE FOR ME</button></div>
     <div class="card cf" id="cfFig" tabindex="0" aria-label="Time axis: arrow keys move the line, Enter marks a moment, plus and minus change the part shown, Home shows everything"><div id="cfSvg"></div><div class="cf-x" hidden></div><div class="cf-x cf-mark" hidden></div><div class="cf-x cf-now" hidden><span>replay</span></div><div class="cf-sel" hidden></div><div class="cf-tip" hidden></div></div>
     <p class="cf-note">Point at the figure to read the values; click to mark a moment; drag to show a part. Filled bars: nobody had acknowledged the alarm yet.</p>
     <div class="grid g2"><div class="card"><h3 style="margin-top:0">Alarms in numbers</h3><div id="cfNum"></div></div>

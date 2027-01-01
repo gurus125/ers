@@ -45,8 +45,8 @@ export function provision(host, ui) {
   m.pipe([[190, 640], [190, 540], [330, 540]], 'gas', run); m.pipe([[430, 540], [520, 540]], 'fo', run);
   m.pipe([[580, 540], [700, 540], [700, 610]], 'fo', (s) => run(s) || cold(s)); m.pipe([[700, 610], [700, 815], [290, 815]], 'lt', cold);
   m.pipe([[290, 815], [190, 815], [190, 690]], 'lt', run); m.pipe([[290, 815], [290, 690]], 'lt', run); m.pipe([[290, 640], [290, 540]], 'gas', run);
-  m.pump(190, 665, 'refc1', { sym: 'M', symText: 'C', r: 24, label: 'Compressor 1', ly: 44 });
-  m.pump(290, 665, 'refc2', { sym: 'M', symText: 'C', r: 24, label: 'Compressor 2', ly: 44 });
+  m.pump(190, 665, 'refc1', { sym: 'M', symText: 'C', r: 24, label: 'Compressor 1', lx: 46, ly: 46 });
+  m.pump(290, 665, 'refc2', { sym: 'M', symText: 'C', r: 24, label: 'Compressor 2', lx: 46, ly: 46 });
   m.hx(330, 510, 100, 60, 'CONDENSER (LT water)');
   m.box(520, 520, 60, 40, '', { cls: 'dark' }); m.text(550, 578, 'RECEIVER', { cls: 'devlabel', anchor: 'middle' });
   m.text(712, 700, 'TO THE ROOMS', { cls: 'devlabel' }); m.text(712, 716, '(solenoid and', { cls: 'devlabel' }); m.text(712, 732, 'expansion valves)', { cls: 'devlabel' });

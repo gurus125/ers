@@ -177,7 +177,7 @@ T('tests', () => {
 T('states', () => {
   const q = ic('sea'); dial(q, 'brd'); say(q, 'ck'); const j = q.snapshot(), r = new Sim(); r.restore(j); r.run(5); q.run(5); ok('a saved state goes on with the same conversation', JSON.stringify(r.s.com) === JSON.stringify(q.s.com));
   const o = JSON.parse(readFileSync(join(ROOT, 'ics/sea.json'), 'utf8')), st = o.s || o; delete st.com; const u = new Sim(); u.restore(JSON.stringify(o)); u.run(30); ok('a state of a former release gets the lines', u.s.com && u.s.com.px.up === 1 && dial(u, 'brd') < 10);
-  for (const n of ['cold', 'power', 'inport', 'standby', 'sea', 'dock']) { const x = ic(n, 900); ok(`${n}: no alarm of the communication, no call and nothing owed in 15 undisturbed minutes`, !Object.entries(x.s.al.st).some(([k, a]) => /^COM-/.test(k) && a.a) && !x.s.com.calls.length && !x.s.com.log.length && !x.s.com.owed.length); }
+  for (const n of ['cold', 'power', 'inport', 'standby', 'sea', 'dock', 'mscold', 'msinport', 'msstandby', 'mssea']) { const x = ic(n, 900); ok(`${n}: no alarm of the communication, no call and nothing owed in 15 undisturbed minutes`, !Object.entries(x.s.al.st).some(([k, a]) => /^COM-/.test(k) && a.a) && !x.s.com.calls.length && !x.s.com.log.length && !x.s.com.owed.length); }
 });
 
 console.log(fail ? `\n${fail} FAILED` : '\nall passed'); process.exit(fail ? 1 : 0);

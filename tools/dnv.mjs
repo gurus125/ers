@@ -16,15 +16,15 @@ import { gasFuelAction } from '../js/models/gasfuel.js';
 import { LB, lngBunkerAction, loadingLimit, partOk } from '../js/models/lngbunker.js';
 import { tauC, tauT } from '../js/models/torsion.js';
 import { CK } from '../js/models/crank.js';
-import { CX, crankcaseAction } from '../js/models/crankcase.js';
+import { crankcaseAction } from '../js/models/crankcase.js';
 import { eseAction, safe as eseSafe } from '../js/models/ese.js';
 import { floodingAction, FLD } from '../js/models/flooding.js';
 import { steamLineAction, SL } from '../js/models/steamline.js';
 import { shortCircuitAction, allSelective } from '../js/models/shortcircuit.js';
 import { BM, burnerAction } from '../js/models/burner.js';
-import { SK, seakeepingAction, conditions } from '../js/models/seakeeping.js';
-import { BS, bessAction, bessAvail } from '../js/models/bess.js';
-import { VM, components, measure, zoneOf } from '../js/models/vibration.js';
+import { SK, seakeepingAction } from '../js/models/seakeeping.js';
+import { BS, bessAction } from '../js/models/bess.js';
+import { VM, components, machinesOn, measure, zoneOf } from '../js/models/vibration.js';
 import { FQ, fuelqAction, stemOf } from '../js/models/fuelq.js';
 import { egcwashAction } from '../js/models/egcwash.js';
 import { OD, odmeAction, waterHead } from '../js/models/odme.js';
@@ -41,7 +41,7 @@ import { BV, boilerSurveyAction, dueIn, hydroTarget } from '../js/models/boilers
 import { minutesLeft, plumeAction } from '../js/models/plume.js';
 import { drill, LEVELS, CONDS } from '../js/core/drill.js';
 import { expert as drillExpert } from './drill.mjs';
-import { CAMS, camView } from '../js/models/cctv.js';
+import { CAMS, camsOf, camView } from '../js/models/cctv.js';
 import { umsReady } from '../js/core/alarms.js';
 import { Sim } from '../js/core/sim.js';
 import { orbAudit, opText, posAt, posText } from '../js/models/orb.js';
@@ -50,12 +50,15 @@ import * as COURSE from '../js/core/course.js';
 import { unzip, zip } from '../js/core/zip.js';
 import { READINGS } from '../js/core/readings.js';
 import { SCENARIOS, ScenarioEngine } from '../js/core/scenarios.js';
-import { STAGES, until } from '../js/core/procedures.js';
+import { STAGES, STAGES_MS, until } from '../js/core/procedures.js';
+import { combinator } from '../js/models/msctl.js';
+import { hands } from './expert-ms.mjs';
+import { GUIDE, airPer, bladeDeviation, heatLeft, onBed } from './ms-published.mjs';
 import { GUIDE_BY_ID, guideProgress } from '../js/core/guided.js';
 import * as EXAM from '../js/core/exam.js';
 import * as EXREC from '../js/core/exam-record.js';
 import { demoSteps, examView } from '../js/core/exam-run.js';
-import { MOTORS } from '../js/core/plant.js';
+import { MOTORS, motorIds } from '../js/core/plant.js';
 import { ALARMS } from '../js/core/alarms.js';
 import { FAULTS } from '../js/core/faults.js';
 import { RELEASE } from '../js/core/version.js';
@@ -71,7 +74,7 @@ import { SG, waterTorque, gearK } from '../js/models/steering.js';
 import { HPS, hpsDemand, accOil } from '../js/models/hps.js';
 import { ME, TCM, tcPic, tcDesignFlow, tcSurgeX, tcEtaMap } from '../js/models/mainengine.js';
 import { CC } from '../js/models/cooling.js';
-import { FW, rhoF, drumLevel, feedFlow } from '../js/models/feedwater.js';
+import { FW, rhoF, drumLevel } from '../js/models/feedwater.js';
 import { LS, pumpSlip, sumpVolume } from '../js/models/losys.js';
 import { JW, staticP, tankVolume, massAtLevel } from '../js/models/jacket.js';
 import { FS, pumpLeak } from '../js/models/fosys.js';
@@ -91,7 +94,7 @@ import { SFT, seaPressure, oilPressure, tankInUse } from '../js/models/shaft.js'
 import { hfg, CP_W } from '../js/core/props.js';
 import { pSat, CP_SW } from '../js/core/props.js';
 import { fuelSums, fuelOnBoard, ciiRating } from '../js/models/voyage.js';
-import { hullFactors, trimOpt } from '../js/models/ship.js';
+import { SHIP, hullFactors, trimOpt } from '../js/models/ship.js';
 
 import { CH } from '../js/models/cargohyd.js';
 import { DK } from '../js/models/deckmach.js';
@@ -354,6 +357,69 @@ test('P-17', 'Table 4-3 item 1.1.1 (operation from engine room, control room and
     const pass = refused && passed && !r2 && Math.abs(rpm - 720) < 15 && open && kept && kw > 50 && /starting air valve/.test(r4) && p0 < 0.1 && /pre-lubrication/.test(r5) && dry && es
       && alarm(c.s, 'DG1-EXH-DEV') && g.cyl[2] - m > 50 && others < 15 && c.s.el.bus.live === 1;
     return { pass: !!pass, obs: `LOCAL: switchboard start ${refused ? 'refused' : 'NOT refused'} ("${r1}"); running set tripped: ${passed ? 'supply restored by DG3, DG2 passed over' : 'NOT as expected'}; local start ${f1(rpm)} r/min, breaker open, switchboard stop ${kept ? 'refused' : 'NOT refused'}; after the hand-over ${f1(kw)} kW; air valve shut: "${r4}"; pump off ${f2(p0)} bar: "${r5}", local start ${dry ? 'possible and recorded as a start without pre-lubrication' : 'NOT as expected'}; emergency stop ${es ? 'trips, start refused before the reset' : 'NOT as expected'}; dripping fuel valve: cylinder 3 at ${f1(g.cyl[2])} °C, ${f1(g.cyl[2] - m)} °C above the mean, alarm after ${t} s, other cylinders changed by at most ${f1(others)} °C` };
+  });
+
+// ---- the second ship: two medium-speed engines, clutches, reduction gear, controllable-pitch propeller
+/** The second ship in one of its conditions, with the alarms in the order of their first coming and the orders that were refused. */
+const moon = (name) => {
+  const sim = ic(name), s = sim.s, t0 = s.t, al = {}, refused = []; sim.onLog = (x, k) => { const m = k === 'alarm' && /^ALARM +(\S+)/.exec(x); if (m && !(m[1] in al)) al[m[1]] = s.t - t0; };
+  const h = hands({ sim, wait: (c, t, d) => until(sim, c, t, d) }), P = h.P; h.P = (op, a, label) => { const why = P(op, a, label); if (why) refused.push(`${op} ${a ?? ''}: ${why}`); return why; };
+  return { sim, s, al, refused, h, P: h.P, t: () => s.t - t0 };
+};
+test('P-18', 'Table 4-3 item 1.1.2', 'Simulated machinery of a plant with medium-speed engines, reduction gear and controllable-pitch propeller',
+  'Load the second ship at sea. Look for each main component that the standard lists for an installation with medium- or high-speed engines: its motor starters, valves and measured values. Try to start a motor of the low-speed plant and to set a malfunction of its engine.',
+  'Every listed component is present as an operable, dynamically modelled system of this ship, lubricating oil, cooling water and turbocharger once for each engine. Motor and malfunction of the other ship are refused.',
+  'The list in item 1.1.2 defines the minimum scope of the simulated engine room of this type. Fuel gas supply is not fitted on this ship.',
+  () => {
+    const sim = ic('mssea'), s = sim.s, q = s.ms, m = Object.fromEntries(motorIds(s).map((k) => [k, 1])), all = (...l) => l.every((k) => m[k]); sim.run(5);
+    const have = {
+      'two main engines': q.e.length === 2 && q.e.every((e) => e.rpm > 700 && e.cyl.length === 9), 'turbocharger system of each engine': q.e.every((e) => e.tcRpm > 15000 && e.pr > 2) && q.a.every((a) => a.pTc > 1), 'lubricating oil system of each engine': all('mls1', 'mls2', 'mpl1', 'mpl2') && q.a.every((a) => a.p > 3.2 && a.lvl > 0.35),
+      'fresh water cooling of each engine with preheating': all('mht1', 'mht2', 'php') && q.a.every((a) => a.pHt > 1.9 && a.tHt > 70), 'sea water cooling and central coolers': all('swp1', 'swp2', 'ltp1', 'ltp2') && !!s.lt, 'reduction gear with its oil system': q.g.p > 1.5 && m.glp, 'two clutches': q.g.cl.length === 2 && q.g.cl.every((c) => c.lock),
+      'controllable-pitch propeller with its hydraulics': all('cph1', 'cph2') && q.cpp.pct > 80 && q.cpp.T > 0, 'auxiliary engines (two required)': s.el.gen.length >= 2, 'shaft generator': !!s.el.sg, 'fuel tanks': !!s.fo.sett && !!s.fo.serv, 'fuel separators': all('hpur1', 'hpur2', 'dpur'), 'fuel supply to main and auxiliary engines': all('fsp1', 'fsp2', 'fcp1', 'fcp2') && s.v.msFo1 === 1,
+      'lubricating oil separator, for one sump at a time': !!m.lopur && s.v.msPur !== undefined, 'steam plant with boiler and economiser': !!s.stm.brn && s.stm.egeQ > 0, 'fresh water generator': !!s.fwg, 'bilge wells and oily water separator': !!s.blg && !!m.owsp, 'two starting air compressors': all('mac1', 'mac2'), 'steering gear': all('sgp1', 'sgp2'), 'fire pumps': all('firep', 'efp'),
+      'power plant with switchboard and power management': !!s.el.bus.live && !!s.el.pms, 'deck machinery hydraulics': all('dhp1', 'dhp2') && !!s.deck, 'ballast system with water treatment': !!s.bal && !!m.bwts, 'sewage treatment': !!s.wst && !!m.sewb, 'water mist': !!m.wmp, 'engine room ventilation': all('erf1', 'erf2'), 'exhaust gas cleaning and catalyst': all('scrp1', 'scrp2', 'urp'), 'cameras (class A)': camsOf(s).length >= 8,
+    };
+    const miss = Object.keys(have).filter((k) => !have[k]), r1 = sim.motor('jwp1', 'start'), r2 = sim.fault('me_brg_wear', 1); sim.run(3);
+    return { pass: !miss.length && /not fitted/.test(r1 || '') && !s.m.jwp1.on && /not fitted/.test(r2 || '') && !s.f.me_brg_wear, obs: `${Object.keys(have).length - miss.length} of ${Object.keys(have).length} systems present${miss.length ? '; missing: ' + miss.join(', ') : ''}; ${motorIds(s).length} motor starters; motor of the other ship: "${r1 || 'STARTED'}", malfunction of the other ship: "${r2 || 'SET'}"` };
+  });
+
+test('P-19', 'Table 4-3 item 1.1.2; [1.8.4.3] guidance', 'Medium-speed plant: from dead ship to full sea speed',
+  'From the cold condition of the second ship follow its operating procedures: emergency generator, starting air, diesel generator, cooling, steam, fuel, preheating and pre-lubrication, pitch hydraulics. Start both engines and clutch them in one after the other, then DEAD SLOW to NAV. FULL.',
+  'No engine can be started in the cold condition; the reasons are shown. After the preparations both are ready. Fifteen minutes after the sea speed is reached: shaft at 120 ± 2 r/min with a pitch above 92 %, the loads of the engines within 3 % of each other, no clutch slipping, switchboard live, no active shut-down or load reduction, not more than three alarms standing.',
+  'The standard asks the programme to exercise the simulator "from start-up to full operation like in a sea trial"; for this ship type two engines have to be brought onto one shaft.',
+  () => {
+    const x = moon('mscold'), { sim, s } = x, no = sim.act('propulsion', 'start', 1, null) || ''; for (const k of ['power', 'steam', 'auxiliaries', 'standby']) STAGES_MS[k](sim);
+    const ready = until(sim, (y) => y.ms.c.e.every((u) => u.ready), 600) >= 0, t1 = x.t() / 60; STAGES_MS.sea(sim); sim.run(900); const [a, b] = s.ms.e.map((e) => e.load);
+    return { pass: !!no && ready && Math.abs(s.me.rpm - 120) < 2 && s.ms.cpp.pct > 92 && Math.abs(a - b) < 3 && s.ms.g.cl.every((c) => c.lock && c.slip < 0.1) && !!s.el.bus.live && !s.mec.sd && !s.mec.sld && s.al.n <= 3,
+      obs: `cold: "${no || 'STARTED'}"; ready after ${f0(t1)} min; ${f1(s.me.rpm)} r/min, pitch ${f1(s.ms.cpp.pct)} %, engines ${f1(a)} and ${f1(b)} % load, ${f1(s.ship.kn)} kn after ${f0(x.t() / 60)} min; ${s.al.n} alarm(s) standing` };
+  });
+
+test('P-20', 'Table 4-3 items 1.1.2 and 1.1.9 (operation from engine room, control room and bridge)', 'Medium-speed plant: control positions for engines, clutches and propeller pitch',
+  'At sea in bridge control order HALF AHEAD from the bridge. Transfer to the control room and order FULL AHEAD with the lever. Fail the remote control and order SLOW AHEAD. Take the pitch over at the oil distribution box and turn the blades by the manual valve to 55 %. Open the clutch of engine 2, take the engine over at its local stand, stop it there, start it there, bring it to the speed of the gear with the speed lever and clutch it in. Repair the remote control and give everything back to it.',
+  'From bridge and control room the plant follows the combinator: pitch within 2 points, shaft speed within 2 r/min. With the remote control failed the alarm comes, and pitch and speed stay as they are although the lever is moved. The local stand moves the blades to 55 ± 3 %. Engine 2 stops, starts and comes back onto the shaft under local control with its share of the load (within 10 % of the other engine). Back under remote control the plant follows the lever again. No shut-down.',
+  'The three control positions are named in the list of the plant; on this ship type engines, clutches and pitch have each a local stand, and the remote control fails to a safe state: thrust and speed remain.',
+  () => {
+    const x = moon('mssea'), { sim, s, P, al, refused } = x, k = s.ms.cpp, at = (i) => { const [p, n] = combinator('comb', i); return Math.abs(k.pct - p) < 2 && Math.abs(s.me.rpm - n) < 2; };
+    sim.set('mec.loc', 'bridge', 'Control position'); sim.bridge(7); sim.run(600); const a = at(7), ta = `${f0(k.pct)} % at ${f0(s.me.rpm)} r/min`;
+    sim.set('mec.loc', 'ecr', 'Control position'); sim.bridge(8); sim.telegraph(8); sim.run(600); const b = at(8), tb = `${f0(k.pct)} % at ${f0(s.me.rpm)} r/min`, p0 = k.pct, n0 = s.me.rpm;
+    sim.fault('me_rc_fail', 1); sim.bridge(6); sim.telegraph(6); sim.run(120); const held = Math.abs(k.pct - p0) < 1 && Math.abs(s.me.rpm - n0) < 1 && alarm(s, 'PC-RC');
+    P('ploc'); P('pv', -1); until(sim, () => k.pct <= 55, 120, 0.25); P('pv', 0); sim.run(60); const p1 = k.pct, c = Math.abs(p1 - 55) < 3;
+    P('out', 2); until(sim, () => !s.ms.g.cl[1].cmd && s.ms.e[1].load < 12, 120, 1); P('loc', 2); P('stop', 2); const off = until(sim, () => s.ms.c.e[1].ph === 'stop' && s.ms.e[1].rpm < 1, 600, 1) >= 0; until(sim, () => s.ms.a[1].p > 0.3, 300, 1);
+    P('start', 2); const on = until(sim, () => s.ms.c.e[1].ph === 'run', 120, 1) >= 0; sim.run(70); for (let n = 0; n < 40 && Math.abs(s.ms.e[1].rpm - s.ms.g.n * 360) > 6; n++) { P(s.ms.e[1].rpm < s.ms.g.n * 360 ? 'lup' : 'ldn', 2, null); sim.run(3); }
+    const n2 = s.ms.e[1].rpm, ng = s.ms.g.n * 360; P('in', 2); const inn = until(sim, () => s.ms.g.cl[1].lock, 90, 1) >= 0; sim.run(120); const d = s.ms.e.map((e) => e.load), share = Math.abs(d[0] - d[1]);
+    sim.fault('me_rc_fail', 0); P('loc', 2); P('ploc'); sim.run(600); const e = at(6), sd = Object.keys(al).filter((t) => /-SD$/.test(t));
+    return { pass: a && b && held && c && off && on && inn && share < 10 && e && !sd.length && !refused.length, obs: `bridge HALF ${ta}; control room FULL ${tb}; remote control failed: ${held ? 'pitch and speed held, alarm' : 'NOT HELD'}; by hand at the box ${f1(p1)} %; engine 2 at its stand ${off ? 'stopped' : 'NOT STOPPED'}, ${on ? 'started' : 'NOT STARTED'}, ${f0(n2)} r/min beside ${f0(ng)} of the gear, clutched in${inn ? '' : ' NOT'}, loads ${f0(d[0])} and ${f0(d[1])} %; remote control repaired: SLOW ${f0(k.pct)} % at ${f0(s.me.rpm)} r/min${refused.length ? '; refused: ' + refused.join(' | ') : ''}${sd.length ? '; SHUT-DOWN ' + sd.join(' ') : ''}` };
+  });
+
+test('P-21', 'Table 4-3 items 1.1.2, 1.1.7 and 1.1.9', 'Medium-speed plant: loss of one engine, a slipping clutch, a crash stop',
+  'Full away at sea, three times from the same condition. (a) Press the emergency stop of engine 1; note every second the load of engine 2. (b) Let the plates of clutch 1 wear out, after three minutes order FULL AHEAD. (c) Order FULL ASTERN from NAV. FULL; note every second the speed of the engines, the pitch and the speed of the ship.',
+  '(a) The clutch of the stopped engine opens within three seconds, the switchboard stays live, the pitch is taken back so that engine 2 is not above 104 % for longer than 20 s, the ship sails on at more than 11 kn; the event counts as the loss of an engine, not as a stop of the propulsion. (b) The alarm of the slipping clutch comes within 30 s, the engine behind it takes less load and the other one is not overloaded; at FULL AHEAD the clutch holds again and both engines carry the same. (c) The blades stand astern within 50 s, the ship is at rest within ten minutes, no engine stalls or overspeeds and no clutch opens.',
+  'A ship of this type is chosen because one engine can fail without the ship losing its propulsion; the overload of the engine left and the reversing of the thrust without reversing the engines are what its control system is for.',
+  () => {
+    const a = moon('mssea'); a.sim.run(5); a.P('estop', 1); a.sim.run(3); const open = !a.s.ms.g.cl[0].cmd && a.s.ms.g.cl[0].p < 3; let high = 0, top = 0; for (let i = 0; i < 900; i++) { a.sim.run(1); const l = a.s.ms.e[1].load; if (l > 104) high++; if (i > 20) top = Math.max(top, l); } const kn = a.s.ship.kn, pa = open && high <= 20 && kn > 11 && !!a.s.el.bus.live && a.s.mec.sld && !a.s.mec.sd;
+    const b = moon('mssea'); b.sim.run(5); b.sim.fault('cl_slip1', 1); b.sim.run(180); const ts = b.al['M1-CL-SLIP'] - 5, sl = b.s.ms.g.cl[0].slip, [l1, l2] = b.s.ms.e.map((e) => e.load), pl = b.s.ms.g.cl[0].t; b.sim.bridge(8); b.sim.telegraph(8); b.sim.run(600); const [m1, m2] = b.s.ms.e.map((e) => e.load), pb = ts < 30 && sl > 0.4 && l1 < l2 - 15 && l2 <= 104 && b.s.ms.g.cl[0].slip < 0.1 && Math.abs(m1 - m2) < 3;
+    const c = moon('mssea'); c.sim.run(5); let rev = 0, still = 0, lo = 999, hi = 0; const k0 = c.s.ship.kn; c.sim.bridge(0); c.sim.telegraph(0); for (let i = 1; i <= 900 && !still; i++) { c.sim.run(1); const n = c.s.ms.e.map((e) => e.rpm); lo = Math.min(lo, ...n); hi = Math.max(hi, ...n); if (!rev && c.s.ms.cpp.pct < -50) rev = i; if (c.s.ship.kn < 0.3) still = i; } const pc = rev && rev < 50 && still && still < 600 && lo > 400 && hi < 792 && c.s.ms.g.cl.every((q) => q.lock);
+    return { pass: !!(pa && pb && pc), obs: `(a) clutch ${open ? 'open within 3 s' : 'NOT OPEN'}, engine 2 above 104 % for ${high} s, later up to ${f0(top)} %, ${f1(kn)} kn on one engine; (b) alarm after ${f0(ts)} s, slip ${f1(sl)} % with plates of ${f0(pl)} °C, loads ${f0(l1)} and ${f0(l2)} %; at FULL AHEAD slip ${f1(b.s.ms.g.cl[0].slip)} %, loads ${f0(m1)} and ${f0(m2)} %; (c) blades astern after ${rev} s, ${f1(k0)} kn to rest in ${f1(still / 60)} min, engines ${f0(lo)}–${f0(hi)} r/min` };
   });
 
 // ------------------------------------------------------------------ Table 4-4 behavioural realism
@@ -1593,8 +1659,8 @@ test('B-57', 'Table 4-4 (provided in addition: enclosed space entry - the meters
   });
 
 test('B-58', 'Table 4-4 (provided in addition: engine room flooding and damage control)', 'Engine room flooding: a half-bore burst of the main sea water line against the emergency bilge suction and the ballast pumps, the isolation, the sinkage, trim and free-surface loss; the flooding ignored - the pumps, the engine and the generators lost',
-  'At sea burst the main sea water line to half its bore. Five minutes later open the emergency bilge suction and put both ballast pumps on the bilge; isolate the line; read the time to pump the space down and the draught and trim before and after. Repeat and do nothing: read when the pump motors, the main engine and the generators go, and the trim and the loss of metacentric height then.',
-  'About 950 m3/h come in and the level rises a quarter of a metre in five minutes with the rising alarm; the three pumps give 1150 m3/h and the isolation stops the ingress within two minutes; the space is dry within half an hour and the draught and trim are back. Ignored, the pump motors go under in about 28 minutes and every pump in the space stops, the engine shuts down at its crankcase doors, the generators trip at their flat in about two hours with the main bus dead, the stern goes down by more than a metre of trim and the free surface takes about a metre of metacentric height.',
+  'At sea burst the main sea water line to half its bore. Five minutes later open the emergency bilge suction and put both ballast pumps on the bilge; isolate the line; read the time to pump the space down and the draught and trim before and after. Repeat and do nothing: read when the main engine, the pump motors and the generators go, and the trim and the loss of metacentric height then.',
+  'About 950 m3/h come in and the level rises a quarter of a metre in five minutes with the rising alarm; the three pumps give 1150 m3/h and the isolation stops the ingress within two minutes; the space is dry within half an hour and the draught and trim are back. Ignored, the engine shuts down after about 20 minutes with the water at its crankcase doors, the pump motors go under after about 29 minutes and every pump in the space stops, the generators trip at their flat in about two hours with the main bus dead, the stern goes down by more than a metre of trim and the free surface takes about a metre of metacentric height.',
   'Flooding is the casualty in which the engine room loses its own means of fighting it; the ingress, the pumping and the hydrostatics are solved so that the trainee sees the race against the height of the motors and learns to stop the ingress first.',
   () => {
     const sim = ic('sea'), s = sim.s, x = s.fld; s.mt.rate = 30; sim.set('mec.loc', 'ecr', null); const al = (sm, k) => !!(sm.s.al.st[k] && sm.s.al.st[k].a);
@@ -1704,7 +1770,7 @@ test('B-64', 'Table 4-4 (provided in addition: condition monitoring by vibration
   'Condition monitoring is taught from readings that behave as a meter\u2019s do - a baseline, a signature per defect, a trend that accelerates - so the trainee learns to act on zone C before the failure, not after it.',
   () => {
     const sim = ic('sea'); const s = sim.s; sim.set('mec.loc', 'ecr', null); sim.run(30);
-    const sound = Object.keys(VM.list).filter((id) => s.m[id].on).map((id) => components(s, id).overall);
+    const sound = machinesOn(s).filter((id) => s.m[id].on).map((id) => components(s, id).overall);
     sim.fault('vib_unb_erf1', 0.5); sim.fault('vib_mis_lop1', 0.5); sim.fault('vib_loose_bap1', 0.5); sim.fault('vib_bear_swp1', 0.4); sim.motor('bap1', 'start'); sim.run(40);
     const u = components(s, 'erf1').c, m = components(s, 'lop1').c, l = components(s, 'bap1').c, b = components(s, 'swp1');
     sim.motor('bap1', 'stop'); s.vm.scale = 600; let tFail = -1; for (let t = 0; t < 7200 && tFail < 0; t += 30) { sim.run(30); if (s.vm.m.swp1.failed) tFail = t; }
@@ -1936,6 +2002,32 @@ test('B-76', 'Table 4-4 (closed-circuit television of the engine room and the fu
   });
 
 // ------------------------------------------------------------------ Table 4-5 operating environment
+test('B-77', 'Table 4-3 item 1.1.2; Table 4-4 item 2.1.1', 'Medium-speed engine and controllable-pitch propeller against published figures and against their own balances',
+  'Run the model of one engine alone at 720 r/min on distillate fuel at 25 °C with 100, 85, 75, 50 and 25 % load until it is steady; compare it with the tables of a public project guide for a nine-cylinder engine of the same rating. Compare thrust and torque of the blades at eleven points with the published polynomials of the B-series. Sail the second ship for a quarter of an hour at sea speed and compare the power of the engines with that of the propeller and the losses of the gear, and the thrust with the resistance of the hull.',
+  'Engine: fuel consumption within 4 %, charge air pressure within 10 %, air consumption within 12 %, exhaust gas behind the turbine within 40 K of the tables; work, cooling, oil, radiation and exhaust together within 1.5 % of the heat of the fuel. Blades: thrust and torque within 4 % of the series. Ship: power and thrust in balance within 1 %, and no alarm.',
+  'Physical realism can only be shown against figures that do not come from the simulator. The tolerances are those of an engine of another make year and of a propeller that is turned away from the pitch it was made for; the balances must close in every model.',
+  () => {
+    const R = GUIDE.map((g) => [g, onBed(g[0])]), big = (i, f) => Math.max(...R.filter(([g]) => g[i]).map(([g, e]) => Math.abs(100 * (f(e) / g[i] - 1)))), fuel = big(1, (e) => e.sfoc), air = big(2, (e) => e.pc), per = big(4, airPer), gas = Math.max(...R.filter(([g]) => g[5]).map(([g, e]) => Math.abs(e.tto - g[5]))), heat = Math.max(...R.slice(0, 4).map(([, e]) => Math.abs(heatLeft(e))));
+    const dev = bladeDeviation(), kt = Math.max(...dev.map((d) => Math.abs(d[0]))), kq = Math.max(...dev.map((d) => Math.abs(d[1])));
+    const x = moon('mssea'), { sim, s } = x; sim.run(900); const shaft = s.ms.e.reduce((a, e) => a + e.pe, 0), prop = s.ms.cpp.Q * 2 * Math.PI * s.ms.g.n, left = 100 * ((prop + s.ms.g.loss) / shaft - 1), hf = hullFactors(s), v = s.ship.kn * 0.514444, res = SHIP.kR * v * v * (1 + hf.sea + hf.foul) * hf.draft * (1 + hf.trim), thr = 100 * (s.ship.thrust * (1 - SHIP.t) / res - 1);
+    return { pass: fuel <= 4 && air <= 10 && per <= 12 && gas <= 40 && heat <= 1.5 && kt <= 4 && kq <= 4 && Math.abs(left) < 1 && Math.abs(thr) < 1 && !Object.keys(x.al).length,
+      obs: `engine: fuel ${R.map(([g, e]) => `${f1(e.sfoc)}/${g[1]}`).join(', ')} g/kWh, largest deviation ${f1(fuel)} %; charge air ${f1(air)} %, air consumption ${f1(per)} %, exhaust ${f0(gas)} K; heat not accounted for ${f2(heat)} %. Blades: thrust ${f1(kt)} %, torque ${f1(kq)} %. Ship at ${f1(s.ship.kn)} kn: engines ${f0(shaft / 1e3)} kW, propeller ${f0(prop / 1e3)} and gear ${f0(s.ms.g.loss / 1e3)} kW (${f2(Math.abs(left))} %), thrust ${f0(s.ship.thrust * (1 - SHIP.t) / 1e3)} kN against ${f0(res / 1e3)} kN (${f2(Math.abs(thr))} %); ${Object.keys(x.al).length} alarms` };
+  });
+
+test('B-78', 'Table 4-3 item 1.1.2; Table 4-4 items 2.1.1 and 2.1.5', 'Medium-speed plant: a main bearing that runs hot, the engine taken off, repaired under its permit and put back while the other one carries the ship',
+  'Full away at sea let a main bearing of engine 2 be damaged. Note the temperatures of its bearings, the oil mist and the alarms. Apply for the work in the crankcase while the engine runs. At the alarm stop the engine (its clutch opens), engage the turning gear, shut its fuel and stop its oil pumps, and apply again while it is hot. When twenty minutes are over do the work; put everything back, start the engine and clutch it in. On a second plant leave the same damage alone.',
+  'One bearing leaves the others by more than 8 K, and its alarm comes before that of the oil mist and before any shut-down. The work is refused on the running and on the hot engine with the reason. The ship sails on with the other engine at more than 11 kn. After the work the bearing is within 3 K of those of the other engine, both engines carry the same load and nothing of this engine is in alarm. Left alone the damage ends in the shut-down of the engine.',
+  'This is the reason for which ships of this type have two engines, and the order of the signs is what a watch-keeper has to know: a bearing temperature leaves time, oil mist does not.',
+  () => {
+    const x = moon('mssea'), { sim, s, P, h, al } = x; s.mt.rate = 60; sim.run(5); const why = () => { sim.set('mt.req', 'start:ms2crank', 'Permit to work signed'); sim.run(2); const on = s.mt.jobs.some((j) => j.id === 'ms2crank'); return on ? '' : (s.log.filter((l) => /^MAINT .*not started/.test(l.x)).pop() || { x: 'no reason' }).x.replace(/^MAINT +/, ''); };
+    const no1 = why(); sim.fault('ms2_brg', 1); until(sim, () => alarm(s, 'M2-BRG-TH'), 900, 1); const tA = al['M2-BRG-TH'] - 7, b = s.ms.e[1].brg, top = Math.max(...b), rest = b.filter((v) => v !== top), lift = top - rest.reduce((p, q) => p + q, 0) / rest.length, mistThen = alarm(s, 'M2-OMH') || alarm(s, 'M2-SD');
+    sim.run(10); sim.ack(); P('stop', 2); until(sim, () => s.ms.c.e[1].ph === 'stop' && s.ms.e[1].rpm < 0.5, 600, 2); h.isolate(2); h.oilOff(2); sim.run(10); const no2 = why(); until(sim, () => s.ms.e[1].still > 1230, 1600, 5); const kn = s.ship.kn, sd = 'M2-SD' in al; h.job('ms2crank'); h.restore(2); until(sim, () => s.ms.c.e[1].ready, 1800, 5); h.start(2); sim.run(70); h.inn(2); sim.run(1800);
+    const [l1, l2] = s.ms.e.map((e) => e.load), dT = Math.max(...s.ms.e[1].brg) - Math.max(...s.ms.e[0].brg), left = Object.entries(s.al.st).filter(([k, v]) => v.a && /^M2-/.test(k)).map(([k]) => k);
+    const y = moon('mssea'); y.sim.run(5); y.sim.fault('ms2_brg', 1); until(y.sim, () => 'M2-SD' in y.al, 2400, 2); const tS = y.al['M2-SD'] - 5, order = y.al['M2-BRG-TH'] < (y.al['M2-OMH'] ?? 1e9) && y.al['M2-BRG-TH'] < tS + 5;
+    return { pass: lift > 8 && !mistThen && !!no1 && !!no2 && !sd && kn > 11 && !s.f.ms2_brg && Math.abs(dT) < 3 && Math.abs(l1 - l2) < 3 && !left.length && order && tS > tA,
+      obs: `alarm after ${f1(tA / 60)} min with the bearing ${f0(top)} °C, ${f0(lift)} K above the others, ${mistThen ? 'OIL MIST ALREADY' : 'no oil mist yet'}; running: "${no1 || 'WORK STARTED'}"; hot: "${no2 || 'WORK STARTED'}"; ${f1(kn)} kn on engine 1; after the work ${f1(Math.abs(dT))} K beside the other engine, loads ${f0(l1)} and ${f0(l2)} %${left.length ? ', standing ' + left.join(' ') : ', nothing in alarm'}; left alone: bearing ${f1((y.al['M2-BRG-TH'] - 5) / 60)} min, oil mist ${y.al['M2-OMH'] ? f1((y.al['M2-OMH'] - 5) / 60) + ' min' : 'none'}, shut-down ${f1(tS / 60)} min` };
+  });
+
 test('B-04', 'Table 4-4 item 2.1.1 (provided in addition: fuel and carbon account, hull and propeller reference)', 'Speed, trim and hull condition on the propeller load; fuel account and carbon intensity',
   'At NAV. FULL keep the fuel account for half an hour and compare it with the tank contents. Reduce to 100 rpm and wait for steady speed. Fill the fore peak to 900 m³ (about one metre by the head). Empty it again and set 50 % hull fouling.',
   'Fuel counted at the consumers agrees with the fall of the tank contents within 3 %, CO2 follows with 3.114 and 3.206 t/t. At 100 rpm the fuel per mile is at least 15 % lower and the ship still lies on her clean-ship curve within 1 %; the carbon intensity improves by a rating. The trim by the head costs about 2 % of resistance. The fouled hull shows as more than 10 % power for the speed with a higher slip.',
@@ -2165,7 +2257,7 @@ test('I-05', '[2.2.1.5], [2.2.1.7] (provided in addition: training programmes, a
   });
 
 test('I-06', '[2.2.1.2 g], [2.2.1.5], [2.2.1.7] (provided in addition: watch drills with hidden malfunctions)', 'Watch drill: malfunctions that nobody has announced, the same on every station',
-  'Make the watch drills No. 1 to 40 of every level at sea and in port twice. Take No. 4711 of level 2 at sea. Start it on one station and let it run to its end without any action; read the event log and the list of objectives half-way. Start it on a second station, report each malfunction half a minute after its first sign and put right what can be put right without stopping the ship, with the machine isolated and under a permit.',
+  'Make the watch drills No. 1 to 40 of every level at sea and in port on both ships twice. Take No. 4711 of level 2 at sea. Start it on one station and let it run to its end without any action; read the event log and the list of objectives half-way. Start it on a second station, report each malfunction half a minute after its first sign and put right what can be put right without stopping the ship, with the machine isolated and under a permit.',
   'The same number, level and condition give the same malfunctions at the same times, different numbers give different ones. Half-way through the drill neither the event log nor the objectives that are shown name a malfunction or say that one was found or missed. At the end the objectives about the malfunctions are in the event log. Without action the drill is failed; reported and put right it is passed with at least 90 %, and no malfunction is left that could be put right.',
   'Assessment in the same conditions for every trainee needs the same drill on every station. A drill trains the watch only if its content is not known before, and a score that rises after a correct report would give the answer away.',
   () => {

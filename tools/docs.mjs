@@ -9,7 +9,11 @@ import { SCENARIOS } from '../js/core/scenarios.js';
 import { PROGRAMMES, programmeMinutes } from '../js/core/training.js';
 import { FAULTS } from '../js/core/faults.js';
 import { ALARMS } from '../js/core/alarms.js';
+import { GUIDES } from '../js/core/guided.js';
 import { VESSEL, MOTORS, FEEDERS, TELEGRAPH } from '../js/core/plant.js';
+import { SHIPS, icShip } from '../js/core/ships.js';
+import { CP } from '../js/models/cpp.js';
+import { GB } from '../js/models/gearbox.js';
 import { RELEASE } from '../js/core/version.js';
 import { SIGNALS } from '../js/ui/signals.js';
 import { CONDITIONS } from '../js/core/custom.js';
@@ -25,11 +29,16 @@ const dir = new URL('../docs/dnv-st-0033/', import.meta.url);
 mkdirSync(dir, { recursive: true });
 const head = (title) => `# ${title}\n\n*Engine Room Simulator ${RELEASE.version} (${RELEASE.date}) · ${RELEASE.model}*\n*Generated from the simulator definitions by \`node tools/docs.mjs\` – do not edit by hand.*\n`;
 const IC = {};
-for (const k of ['cold', 'power', 'inport', 'standby', 'sea', 'dock']) IC[k] = JSON.parse(readFileSync(new URL(`../ics/${k}.json`, import.meta.url), 'utf8')).name;
+for (const k of ['cold', 'power', 'inport', 'standby', 'sea', 'dock', 'mscold', 'msinport', 'msstandby', 'mssea']) IC[k] = JSON.parse(readFileSync(new URL(`../ics/${k}.json`, import.meta.url), 'utf8')).name;
 
 // ------------------------------------------------------------------ pages (read from the registry source: it imports DOM code)
 const src = readFileSync(new URL('../js/ui/pages.js', import.meta.url), 'utf8');
-const PAGES = [...src.matchAll(/P\('(\w+)', '([^']+)', '([^']+)'/g)].map((m) => ({ id: m[1], group: m[2], name: m[3] }));
+const PAGES = [...src.matchAll(/P\('(\w+)', '([^']+)', '([^']+)', [\w.]+(?:, \[[^\]]*\])?(?:, '(ls|ms)')?(?:, \{[^}]*\})?\)/g)].map((m) => ({ id: m[1], group: m[2], name: m[3], ship: m[4] }));
+if (PAGES.length !== (src.match(/P\('\w+', '/g) || []).length) throw new Error('a page of the registry was not read');
+/** Entries of a list fitted on one of the ships: what both have and its own. */
+const of = (list, ship) => list.filter((x) => !x.ship || x.ship === ship);
+const both = (list) => `${of(list, 'ls').length} on ${SHIPS.ls.name}, ${of(list, 'ms').length} on ${SHIPS.ms.name}`, mark = (x) => (x.ship ? { ls: 'first', ms: 'second' }[x.ship] : 'both');
+const NP = { ls: of(PAGES, 'ls').length, ms: of(PAGES, 'ms').length };
 const ABOUT = {
   session: 'Release identification, initial conditions, exercise list with briefing, start of an exercise, watch drills with hidden malfunctions chosen by level, machinery, condition and number, snapshots (save / load to file), time factor and freeze.',
   assess: 'Objectives of the running exercise with their state and time of achievement, score, penalties, fault report form for diagnosed malfunctions, printable debriefing report with the course of the exercise, replay. When the exercise has ended: its malfunctions with the times when they were set, reported and put right, for a watch drill also what there was to see and the repair; until then its objectives about the malfunctions and the score are closed. An exercise started as an assessment shows no hints; the guided procedures, the help page and the replay stay closed until it ends.',
@@ -144,6 +153,15 @@ const ABOUT = {
   logbook: 'Engine log book: watch readings of the plant taken manually or automatically, CSV export.',
   help: 'Operating procedures (check lists) for every system, description of the mathematical models, keyboard short-cuts.',
 };
+/** The pages of the second ship's propulsion plant; the other pages are the same program on both ships and show what is fitted on the ship of the state. */
+const ABOUT_MS = {
+  ecr: 'Propulsion control panel of the second ship: telegraph with the order of the bridge and the lever of the control room; dials for pitch, shaft speed, speed and load of both engines; control position bridge or control room, COMBINATOR or CONSTANT speed, load sharing, cancelling of the load programme; for each engine START, STOP, CLUTCH IN, CLUTCH OUT, LOCAL, reset and emergency stop with lamps for ready, running, clutched in, load reduction and shut-down, and in words what blocks a start or the clutch.',
+  mseng: 'One of the two main engines, chosen by a button: exhaust temperature of the nine cylinders with their mean, a switch that cuts the fuel of one cylinder, main bearing temperatures, oil mist; turbocharger and charge air from the filter to the exhaust pipe with pressures, temperatures, air flow and a lamp for surging; governor with set point, fuel rack, consumption, fuel pressure, leakage of the high-pressure pipes and the fuel valve; balance of the heat of the fuel; compressor map with the working point.',
+  msoil: 'Lubricating oil and high-temperature cooling water of the engine chosen: wet sump with filling valve, engine-driven and stand-by pump, pre-lubricating pump in AUTO, duplex filter with its change-over, cooler, pressure and temperature at the engine; purifier that works on one sump at a time, water, insolubles and base number of the oil; water circuit with engine-driven and stand-by pump, expansion tank, preheater, cooler, heat to the fresh water generator and the cross connection that keeps a stopped engine warm.',
+  msgear: 'Drive train seen from above: two engines, two multi-plate clutches with slip, plate temperature and oil pressure, pinions and wheel, thrust bearing, shaft brake, shaft generator and propeller; torque of each clutch against what its oil pressure can hold; buttons that open a clutch at once; oil of gear and clutches with gear-driven and electric pump, duplex filter and its change-over, cooler, sump; bearing temperatures.',
+  mscpp: 'Hydraulics of the propeller pitch: tank, two pumps, duplex filter with its change-over, relief valve, proportional valve, locking valve, oil distribution box and servo piston in the hub, pressure now and pressure the blades need; the blade at 0.7 of the radius with the water that meets it, thrust, torque and efficiency; local control with the valve AHEAD and ASTERN, the hand pump and the mechanical lock, the scale at the box; order and position of the last three minutes as curves.',
+  msload: 'Load diagram of one engine with both engines as points and their track, the limit curves and the power permitted now; the combinator: pitch and speed for every position of the lever in both modes; table that compares each engine with the shop trial at equal power, corrected to the air and the fuel of the trial, with marks outside the usual band.',
+};
 
 const ui = [head('Description of the User Interface')];
 ui.push(`Document required by DNV-ST-0033 [1.8.2.3].
@@ -155,10 +173,15 @@ first browser window runs the plant, and the ⧉ button of the top bar opens fur
 the same plant, one for each monitor. Several stations can be joined into a watch team that operates one plant
 together. All operation is by mouse or touch.
 
+**Two ships.** The initial condition decides which ship the station shows. ${SHIPS.ls.name} has one low-speed two-stroke engine on a
+fixed-pitch propeller, ${SHIPS.ms.name} two medium-speed four-stroke engines with clutches, a reduction gear and a controllable-pitch
+propeller in the same hull with the same auxiliary machinery. The navigation column, the lists and the texts follow the ship; exercises,
+guided procedures and malfunctions that belong to one of them are marked with its name.
+
 | Area of the screen | Function |
 |---|---|
 | Top bar | Ship time and exercise time, plant state (RUN / FREEZE, time factor), alarm counter with acknowledge and silence of the loudspeaker, replay button, button for a further window, panel dimmer, zoom, spoken messages on/off, machinery sound on/off and volume; under the bar the lights that name the audible signals; a tag next to the title names the plant shown when the window is a further screen or a station of a watch team |
-| Navigation column | The ${PAGES.length} pages in ${new Set(PAGES.map((p) => p.group)).size} groups; a badge on a page shows alarms standing in that system |
+| Navigation column | The pages of the ship of the plant (${NP.ls} on ${SHIPS.ls.name}, ${NP.ms} on ${SHIPS.ms.name}) in ${new Set(PAGES.map((p) => p.group)).size} groups; a badge on a page shows alarms standing in that system |
 | Page | Mimic diagram or panel. Pumps, fans, valves, breakers and controllers are operated by clicking the symbol; values are shown next to the measuring point; colours follow the state (running green, tripped red flashing, stand-by amber) |
 | Alarm line | Latest alarm with tag and time, always visible |
 | Replay bar | Shown in replay mode: start, previous / next action, play / pause, time slider, speed ¼× … 30×, resume from here, save and open recording, exit |
@@ -227,8 +250,9 @@ names the role behind every action taken on another station.
 `);
 let g = '';
 for (const p of PAGES) {
-  if (p.group !== g) { g = p.group; ui.push(`\n### ${g}\n\n| Page | Content and controls |\n|---|---|`); }
-  ui.push(`| ${p.name} | ${ABOUT[p.id] || ''} |`);
+  if (p.group !== g) { g = p.group; ui.push(`\n### ${g}\n\n| Page | Ship | Content and controls |\n|---|---|---|`); }
+  const text = p.ship === 'ms' ? ABOUT_MS[p.id] : ABOUT[p.id]; if (!text) throw new Error(`no description of the page ${p.id}`);
+  ui.push(`| ${p.name} | ${mark(p)} | ${text} |`);
 }
 ui.push(`
 ## Controls common to all mimic pages
@@ -284,13 +308,24 @@ simulated machinery, which is identical on every station because it is part of t
 The simulator needs no licence dongle, no database and no connection to the internet. For remote (cloud) delivery
 the same folder is placed on a web server reachable by the students; see the operation manual.
 
-## B. Simulated vessel and machinery
+## B. Simulated vessels and machinery
 
-| | |
+The two ships have the same hull and the same auxiliary machinery; they differ in the propulsion plant.
+
+| | First ship: ${SHIPS.ls.name} | Second ship: ${SHIPS.ms.name} |
+|---|---|---|
+| Main engines | ${SHIPS.ls.me} | ${SHIPS.ms.me} |
+| Gear and clutches | none, the engine drives the shaft directly | Reduction gear ${GB.i} : 1, one multi-plate clutch per engine (oil pressure ${GB.pHold} bar), thrust bearing in the casing, shaft brake, turning gear at each engine |
+| Propeller | Fixed pitch, diameter 5.8 m | Controllable pitch, ${CP.D} m, four blades; two hydraulic pumps, hand pump, mechanical lock in the position ahead |
+| Reversing | Engine reversed with starting air | Blades turned; the engines run in one direction only |
+| Cooling of the cylinders | One jacket water circuit with two electric pumps | High-temperature circuit for each engine with engine-driven and electric stand-by pump, cross connection |
+| Lubrication | Main pumps, back-flushing filter, cylinder lubricators | Wet sump for each engine with engine-driven, stand-by and pre-lubricating pump; purifier for one sump at a time |
+| Control | Electronically controlled engine with hydraulic power supply | Speed governors with load sharing, combinator or constant speed, pitch control, load programme and overload protection |
+
+| Both ships | |
 |---|---|
-| Vessel | ${VESSEL.name}, ${VESSEL.type} |
+| Type | ${VESSEL.type} |
 | Dimensions | Length ${VESSEL.loa} m, beam ${VESSEL.beam} m, draught ${VESSEL.draught} m, displacement ${VESSEL.displacement} t |
-| Main engine | ${VESSEL.me}, fixed-pitch propeller |
 | Diesel generators | ${VESSEL.dg} |
 | Shaft generator | 800 kW with frequency converter, full output from 86 rpm |
 | Turbo generator | 300 kW condensing steam turbine on the exhaust gas economiser |
@@ -303,25 +338,25 @@ the same folder is placed on a web server reachable by the students; see the ope
 | 24 V DC control supply | Battery for 30 minutes of the control load (${INS.iLoad} A) with charger from the emergency switchboard; low voltage alarm ${INS.vLow} V |
 | Telegraph | ${TELEGRAPH.map((t) => t.short).join(' · ')} |
 
-### Electric motors with starters (${Object.keys(MOTORS).length})
+### Electric motors with starters (${both(Object.values(MOTORS))})
 
-| Motor | Rating kW | Supplied from | Restart sequence step | Preferential trip stage |
-|---|---|---|---|---|`);
-for (const m of Object.values(MOTORS)) eq.push(`| ${m.name} | ${m.kW} | ${bus[m.bus] || m.bus} | ${m.seq || '–'} | ${m.ne || '–'} |`);
+| Motor | Ship | Rating kW | Supplied from | Restart sequence step | Preferential trip stage |
+|---|---|---|---|---|---|`);
+for (const m of Object.values(MOTORS)) eq.push(`| ${m.name} | ${mark(m)} | ${m.kW} | ${bus[m.bus] || m.bus} | ${m.seq || '–'} | ${m.ne || '–'} |`);
 eq.push(`\n### Feeders\n\n| Feeder | Load kW | Supplied from | Preferential trip stage |\n|---|---|---|---|`);
 for (const f of Object.values(FEEDERS)) eq.push(`| ${f.name} | ${f.kW} | ${bus[f.bus] || f.bus} | ${f.ne || '–'} |`);
 const ag = {};
 for (const a of ALARMS) (ag[a.grp] = ag[a.grp] || []).push(a);
 const GN = { ME: 'Main engine and remote control', ELEC: 'Electrical power plant', COOL: 'Cooling water', FUEL: 'Fuel oil', AIR: 'Compressed air', STEAM: 'Steam plant', AUX: 'Auxiliary systems, hull and deck', FIRE: 'Fire and safety', AC: 'Air conditioning', DW: 'Domestic fresh water', REF: 'Provision refrigeration' };
-eq.push(`\n### Alarm and monitoring system (${ALARMS.length} alarm points)\n\n| Group | Points | With automatic action (slow-down, shut-down, trip) |\n|---|---|---|`);
-for (const [k, v] of Object.entries(ag)) eq.push(`| ${GN[k] || k} | ${v.length} | ${v.filter((a) => a.act).length} |`);
+eq.push(`\n### Alarm and monitoring system (alarm points: ${both(ALARMS)})\n\n| Group | Points, first ship | Points, second ship | With automatic action (slow-down, shut-down, trip), first ship | second ship |\n|---|---|---|---|---|`);
+for (const [k, v] of Object.entries(ag)) { const a = of(v, 'ls'), b = of(v, 'ms'); eq.push(`| ${GN[k] || k} | ${a.length} | ${b.length} | ${a.filter((x) => x.act).length} | ${b.filter((x) => x.act).length} |`); }
 eq.push(`\nThe complete alarm list with limits and delays is printed in the instructor guide (\`docs/instructor-guide.md\`).\n`);
 const fg = {};
 for (const f of FAULTS) (fg[f.sys] = fg[f.sys] || []).push(f);
-eq.push(`### Malfunction library (${FAULTS.length})\n\n| System | Malfunctions | Of which with variable severity |\n|---|---|---|`);
-for (const [k, v] of Object.entries(fg)) eq.push(`| ${k} | ${v.length} | ${v.filter((f) => f.sev).length} |`);
-eq.push(`\n### Initial conditions\n\n| File | Plant state |\n|---|---|`);
-for (const [k, n] of Object.entries(IC)) eq.push(`| ics/${k}.json | ${n} |`);
+eq.push(`### Malfunction library (${both(FAULTS)})\n\n| System | First ship | Second ship | Of all with variable severity |\n|---|---|---|---|`);
+for (const [k, v] of Object.entries(fg)) eq.push(`| ${k} | ${of(v, 'ls').length || '–'} | ${of(v, 'ms').length || '–'} | ${v.filter((f) => f.sev).length} |`);
+eq.push(`\n### Initial conditions\n\n| File | Ship | Plant state |\n|---|---|---|`);
+for (const [k, n] of Object.entries(IC)) eq.push(`| ics/${k}.json | ${icShip(k) === 'ms' ? 'second' : 'first'} | ${n} |`);
 eq.push('');
 writeFileSync(new URL('equipment-list.md', dir), eq.join('\n'));
 
@@ -337,6 +372,7 @@ const MAP = {
   deadship: ['1.6', '1.4'], steam: ['4.2', '1.5', '1.4'], prepare: ['1.4', '1.5'], manoeuvre: ['1.4'], seawatch: ['1.4', '1.5', '2.4'],
   anomalies: ['1.4', '1.5'], blackout: ['1.6', '1.4'], steering: ['1.4', '1.6'], scavfire: ['1.4'], flooding: ['1.5'], erfire: ['1.4', '1.6'],
   arrival: ['1.4', '4.2'], round: ['1.4', '1.5'], marpol: ['1.5'], bunker: ['1.5', '2.4'], ballast: ['1.5', '2.4'], sgops: ['1.6', '1.4'], eca: ['1.4', '1.5'], steerleak: ['1.4', '1.5'], hculeak: ['1.4', '1.5'], sternseal: ['1.4', '1.5'], tcsurge: ['1.4'], firemain: ['1.5', '1.4'], erco2: ['4.2', '1.5'], erhot: ['1.4', '1.5'], blgwell: ['1.4', '1.5'], seachest: ['1.5', '1.4'], drumlevel: ['1.4', '1.5'], oilmist: ['1.4', '1.5'], jwgas: ['1.4', '1.5'], fopress: ['1.4', '1.5'], savstuck: ['1.4', '1.5'], sootfire: ['1.4', '1.5'], owsvalve: ['1.5'], ctlairloss: ['1.4', '1.6'], edgready: ['1.6', '1.4'], incburn: ['1.5', '1.4'], sewupset: ['1.5', '1.4'], cargo: ['1.5', '1.6', '1.4'], eltest: ['1.6'], hcstart: ['1.6', '1.4'], btarr: ['1.6', '1.4'], wmdg: ['1.4', '1.6'], deballast: ['1.5', '2.4'], chydis: ['1.5', '1.6', '1.4'], chheat: ['1.4', '1.5'], anchoring: ['1.4', '1.6'], deckfire: ['4.2', '1.5', '1.4'], dgready: ['1.4', '1.6', '2.4'], dgfuel: ['1.4', '1.5', '1.6', '2.4'], balance: ['1.4'], ecsfail: ['1.4', '2.4'], hullcare: ['1.6', '1.4'], gasalarm: ['1.5', '2.4'], undock: ['1.4', '2.4'], gaschange: ['1.4', '2.4'], lngbunker: ['1.5', '2.4'], bsrpass: ['1.4', '2.4'], crankdefl: ['1.4', '2.4'], ccxdrill: ['1.4', '1.5'], esentry: ['1.5', '1.4'], erflood: ['1.5', '1.4'], deckwarm: ['4.2', '1.4'], scfault: ['1.5', '1.4'], blrvapour: ['4.2', '1.5'], heavyweather: ['1.4', '1.5'], bessfault: ['1.5', '1.4'], vibround: ['1.4', '2.4'], fuelbunker: ['2.4', '1.5', '1.4'], fuelsludge: ['2.4', '1.5', '1.4'], egcport: ['1.4', '1.5'], slopdecant: ['1.5', '2.4'], bwexchange: ['2.4', '1.5'], cowash: ['1.5', '1.4'], gasfree: ['1.5', '1.4'], firedetect: ['1.6', '1.4'], cylcond: ['1.4'], eplreserve: ['1.4', '1.6'], shorepower: ['1.6', '1.4'], blrhydro: ['1.4', '4.2'], blrvalves: ['4.2', '1.4'], funsmoke: ['1.4', '1.5'], callwatch: ['1.4', '1.6'], localctl: ['1.4'], economy: ['2.4', '1.4', '1.5'], repair: ['1.4', '1.5'], boilerwater: ['4.2', '1.4'], catfines: ['1.5', '1.4'], tropics: ['1.4', '1.5'], cyloil: ['2.4', '1.4', '1.5'], dglocal: ['1.4', '1.6'], hvac: ['1.4', '1.5'], domestic: ['1.5', '1.4'], provision: ['1.5', '1.4'], separator: ['1.5', '1.4'], compressor: ['1.4', '1.5'], evaporator: ['1.4', '1.5'], combustion: ['1.4', '1.5'],
+  msdepart: ['1.4', '1.5'], msoneeng: ['1.4', '2.4'], msbearing: ['1.4', '1.5'], mspitch: ['1.4', '1.5'], msclutch: ['1.4', '1.5'], mscompare: ['1.4'], msshaftgen: ['1.6', '1.4'], mslock: ['1.4', '1.5'],
 };
 const missing = SCENARIOS.filter((s) => !MAP[s.id]).map((s) => s.id);
 const unknown = Object.entries(MAP).filter(([, v]) => v.some((k) => !COMP[k])).map(([k]) => k);
@@ -352,16 +388,17 @@ and which STCW competences its exercises address.
 |---|---|
 | Function area | Machinery operation (DNV-ST-0033 Section 4) |
 | Simulator class aimed at | **Class C (ENG)** – limited task, interactive, instructor-led (synchronous), in the classroom or remote; and **Class D (ENG)** – detached, student-led (asynchronous) with automated instructor functions |
-| Simulated plant | Low-speed two-stroke diesel engine with fixed-pitch propeller (Table 4-3 item 1.1.1, principle "diesel combustion" of item 1.1.5) |
+| Simulated plants | Two ships with the same hull and auxiliary machinery: ${SHIPS.ls.name} with a low-speed two-stroke diesel engine and a fixed-pitch propeller (Table 4-3 item 1.1.1, principle "diesel combustion" of item 1.1.5); ${SHIPS.ms.name} with two medium-speed four-stroke engines, clutches, reduction gear and a controllable-pitch propeller (item 1.1.2) |
 | Training objectives | Procedures, system understanding, watch-keeping routines, response to alarms and malfunctions, at operational and management level |
 | Not intended for | Maker-specific type training, manual skills of maintenance and repair, qualification for work on high voltage or on ships using fuels with a low flashpoint, liquid cargo handling, team training in a physical control room (class A and B) |
 
 ## 2. Capabilities
 
-- Complete plant operation from dead ship to full sea speed and back, with ${Object.keys(MOTORS).length} motor starters, ${ALARMS.length} alarm points and ${PAGES.length} operating pages.
+- Complete plant operation from dead ship to full sea speed and back on two ships: motor starters ${both(Object.values(MOTORS))}; alarm points ${both(ALARMS)}; operating pages ${both(PAGES)}.
 - Deterministic, first-principles models (mass, energy and momentum balances; see the software description) computed with a fixed time step of 0.05 s; time factor 1× to 60×, freeze.
-- ${FAULTS.length} malfunctions, with severity where physically meaningful, activated at once, at a set time or from the exercise programme.
-- ${SCENARIOS.length} exercises with briefing, objectives, automatic scoring and debriefing report; ${Object.keys(IC).length} initial conditions; snapshots.
+- ${FAULTS.length} malfunctions (${both(FAULTS)}), with severity where physically meaningful, activated at once, at a set time or from the exercise programme.
+- ${SCENARIOS.length} exercises with briefing, objectives, automatic scoring and debriefing report, ${SCENARIOS.filter((x) => icShip(x.ic) === 'ms').length} of them on the second ship; ${GUIDES.length} guided procedures; ${Object.keys(IC).length} initial conditions; snapshots.
+- Second ship: start, clutching in and load sharing of two engines on one gear, one engine or two at sea, combinator and constant speed with the shaft generator, pitch control by hand and with the blades locked, work on one engine while the other drives.
 - Recording of every exercise with replay at ¼× to 30×, restart from any replay position, recordings saved to a file.
 - Exercise editor: instructors define further exercises (events, objectives, scoring) from a library of ${CONDS} plant conditions; they are scored, recorded and reported like the built-in ones.
 - Classroom network: monitoring and control of all stations by the instructor, text communication, telephone calls with voice, collection of results.
@@ -434,7 +471,7 @@ console.log(`written: docs/dnv-st-0033/user-interface.md (${PAGES.length} pages)
 // follow from the definitions: the exercises of each STCW competence (the same mapping as the
 // performance description), the number of functional tests and of operating check-lists.
 const nTests = (readFileSync(new URL('./dnv.mjs', import.meta.url), 'utf8').match(/^test\('/gm) || []).length;
-const nLists = (readFileSync(new URL('../js/ui/pages/info.js', import.meta.url), 'utf8').match(/'\d+ (?:·|\\u00b7) /g) || []).length;
+const nLists = (readFileSync(new URL('../js/ui/pages/info.js', import.meta.url), 'utf8').match(/'\d+ (?:·|\\u00b7) /g) || []).length + (readFileSync(new URL('../js/ui/pages/mshelp.js', import.meta.url), 'utf8').match(/^ *\['M\d+ · /gm) || []).length;
 const exNo = (k) => SCENARIOS.filter((s) => MAP[s.id].includes(k)).map((s) => Number(s.title.replace(/^(\d+)\. .*/, '$1')));
 const ranges = (ns) => { const r = []; for (let i = 0; i < ns.length; i++) { let j = i; while (j + 1 < ns.length && ns[j + 1] === ns[j] + 1) j++; r.push(j - i >= 2 ? `${ns[i]}–${ns[j]}` : ns.slice(i, j + 1).join(', ')); i = j; } return r.join(', '); };
 const FIG = {
