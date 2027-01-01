@@ -214,9 +214,9 @@ export function lngBunkerAction(s, op, arg) {
     case 'ssltest': { if (!b.ssl.connected) return 'ship-shore link not connected'; b.ssl.tested = f.lb_ssl ? 0 : 1; return f.lb_ssl ? 'ship-shore link test FAILED: no signal from the tanker' : ''; }
     case 'gastest': { if (f.lb_gasdet) return 'station gas detector does not respond to the test gas'; b.gas.tested = 1; return ''; }
     case 'esdtest': { if (!b.hose.connected) return 'no tanker connected'; if (b.phase !== 'connected') return 'test only before the transfer'; if (f.lb_esdv_stuck) return 'shutdown valve did not close in the test'; b.esd.tested = 1; return ''; }
-    case 'manual': b.valves.manual = b.valves.manual ? 0 : 1; return '';
-    case 'esdv': { if (b.esd.active) return 'emergency shutdown active: reset first'; b.valves.esdv = b.valves.esdv ? 0 : 1; return ''; }
-    case 'vapour': b.valves.vapour = b.valves.vapour ? 0 : 1; return '';
+    case 'manual': if (!b.valves.manual && !b.hose.connected) return 'the blank flange is on the manifold: connect the hose first'; b.valves.manual = b.valves.manual ? 0 : 1; return '';
+    case 'esdv': { if (!b.valves.esdv && !b.hose.connected) return 'the blank flange is on the manifold: connect the hose first'; if (b.esd.active) return 'emergency shutdown active: reset first'; b.valves.esdv = b.valves.esdv ? 0 : 1; return ''; }
+    case 'vapour': if (!b.valves.vapour && !b.hose.connected) return 'the blank flange is on the manifold: connect the hose first'; b.valves.vapour = b.valves.vapour ? 0 : 1; return '';
     case 'purge': {
       if (!b.hose.connected) return 'no hose connected';
       if (b.phase !== 'connected') return 'purging only with the line idle';

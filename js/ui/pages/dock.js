@@ -1,13 +1,14 @@
 // Dry dock: the dock's water level and the dock master's flooding and pumping, the sea chest blanks and the dock's
 // cooling water, the docking list, the undocking conditions, and the events of the docking.
 import { Mimic } from '../svg.js';
-import { DK, dockAction, dockList, dockWater, dockDry } from '../../models/dock.js';
+import { operate } from '../act.js';
+import { DK, dockList, dockWater, dockDry } from '../../models/dock.js';
 import { fmt } from '../../core/util.js';
 
 export function dock(host, ui) {
   const m = new Mimic(host, ui), sim = ui.sim;
   const Dk = (s) => s.dock;
-  const go = (op, arg, label) => { const why = dockAction(sim.s, op, arg); if (why) return ui.toast(why, 'bad'); sim.log('ACTION ' + label, 'action'); };
+  const go = operate(ui, 'dock');
   m.title('Dry Dock: Docking and Undocking', 'The ship on the blocks · the dock master floods or pumps the dock in about an hour · sea chests blanked while dry, the dock\u2019s cooling water on the sea water main · the docking list · the main engine blocked in the dock');
   // ------------------------------------------------------------------ the dock
   m.box(20, 90, 760, 310, 'THE DOCK');

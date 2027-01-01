@@ -1,6 +1,6 @@
 # Performance Description and STCW Cross-Reference
 
-*Engine Room Simulator 1.87.0 (2026-12-31) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.91.0 (2027-01-01) · MT TRAINING STAR · two-stroke diesel product tanker*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.3]. It states what the simulator can be used for, within which limits,
@@ -18,13 +18,14 @@ and which STCW competences its exercises address.
 
 ## 2. Capabilities
 
-- Complete plant operation from dead ship to full sea speed and back, with 90 motor starters, 685 alarm points and 109 operating pages.
+- Complete plant operation from dead ship to full sea speed and back, with 90 motor starters, 685 alarm points and 112 operating pages.
 - Deterministic, first-principles models (mass, energy and momentum balances; see the software description) computed with a fixed time step of 0.05 s; time factor 1× to 60×, freeze.
-- 699 malfunctions, with severity where physically meaningful, activated at once, at a set time or from the exercise programme.
-- 97 exercises with briefing, objectives, automatic scoring and debriefing report; 6 initial conditions; snapshots.
+- 700 malfunctions, with severity where physically meaningful, activated at once, at a set time or from the exercise programme.
+- 98 exercises with briefing, objectives, automatic scoring and debriefing report; 6 initial conditions; snapshots.
 - Recording of every exercise with replay at ¼× to 30×, restart from any replay position, recordings saved to a file.
-- Exercise editor: instructors define further exercises (events, objectives, scoring) from a library of 177 plant conditions; they are scored, recorded and reported like the built-in ones.
+- Exercise editor: instructors define further exercises (events, objectives, scoring) from a library of 182 plant conditions; they are scored, recorded and reported like the built-in ones.
 - Classroom network: monitoring and control of all stations by the instructor, text communication, telephone calls with voice, collection of results.
+- Walk through the engine room in three dimensions with 133 machines and stations on 6 decks, 231 local instruments, local operation and the watch-keeper’s round with a sheet for readings and findings.
 - Watch team: several stations operate one plant together with roles (control room, engine room, switchboard, bridge, observer); the instructor can join the plant of any station live. Several monitors per station: further windows show and operate the same plant.
 - Bridge end of the propulsion plant: telegraph with reply, sub-telegraph, bridge panel of the remote control, steering stand, group alarm panel; wrong-way alarm; local (emergency) control stand with emergency telegraph for manoeuvring without the remote control.
 - Environment: sea water temperature 0–34 °C, air temperature −10 to +45 °C, weather with sea state acting on the propeller (load fluctuation, racing in heavy weather), ice concentration, electrical hotel load, cargo discharge rate asked by the cargo control room, sea area with its sulphur and NOx limits.
@@ -38,7 +39,7 @@ and which STCW competences its exercises address.
 ## 3. Limitations
 
 - The plant is generic. Values are representative for a ship of this size and are not those of a particular engine maker or ship.
-- Panels are emulated on screens (graphics); there is no physical console, no machinery-space mock-up and no 3D walk-through.
+- Panels are emulated on screens (graphics); there is no physical console and no machinery-space mock-up. The walk through the engine room is a picture on the screen, without a headset: the arrangement is a typical one and not that of a certain ship, machines and pipes are simplified, and small pipes, cables and gratings are left out or only indicated. Valves and push buttons are used by clicking; the walk trains where to go, what to look at and what to notice, not the use of tools or the force of a hand.
 - Control is by mouse or touch. Sound is synthesised and its level is not calibrated.
 - Not simulated: methanol, ammonia and other fuels besides oil and natural gas, generator engines and boiler on gas, exhaust gas recirculation, measurement of the gaseous emissions of the generator engines and the boiler, high-voltage switchboards and machines of the ship (the plant is 450 V; only the shore connection is above), electric propulsion.
 - The cargo system is that of the engineer: tanks, pumps with their hydraulic power, heating, inert gas, washing, gas-freeing and the slops. Cargo lines and valves, loading, segregation and the cargo plan are not simulated; they belong to a liquid cargo handling simulator.
@@ -150,14 +151,15 @@ and which STCW competences its exercises address.
 | 95. Boiler safety devices with the surveyor: the steam gauge reads high, the low-water cut-off does not trip, safety valve No.1 is set too high, the accumulation of pressure, the valves sealed, back in service | Operational / Management | 150 min | ○ |  |  |  | ● |
 | 96. Black smoke from the funnel in waters with a 20 % rule: the camera, the source, the smoke gone within three minutes, the damper linkage, an opacity meter that does not tell the truth, the record | Operational | 60 min | ● | ○ |  |  |  |
 | 97. Internal communication, the calls of a watch before arrival: a notice repeated back, all lines tried, a weak sound-powered line, the generators changed over, a slow-down told at once, the engine stopped with permission | Operational | 70 min | ● |  | ○ |  |  |
+| 98. The round: the alarm list is empty and five things are wrong; found with eyes, ears, hand and nose, entered in the round sheet, reported and put right | Operational | 90 min | ● | ○ |  |  |  |
 
 ● main competence of the exercise · ○ also exercised
 
 ### Exercises per competence
 
-**Table A-III/1.4 Operate main and auxiliary machinery and associated control systems.** 84 exercises: 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 48, 49, 50, 51, 53, 54, 55, 56, 57, 59, 60, 61, 62, 63, 64, 65, 66, 67, 69, 70, 72, 73, 74, 75, 76, 77, 78, 80, 81, 82, 83, 84, 85, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97.
+**Table A-III/1.4 Operate main and auxiliary machinery and associated control systems.** 85 exercises: 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 48, 49, 50, 51, 53, 54, 55, 56, 57, 59, 60, 61, 62, 63, 64, 65, 66, 67, 69, 70, 72, 73, 74, 75, 76, 77, 78, 80, 81, 82, 83, 84, 85, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98.
 
-**Table A-III/1.5 Operate fuel, lubrication, ballast and other pumping systems and associated control systems.** 61 exercises: 2, 3, 5, 6, 10, 13, 14, 15, 17, 18, 21, 22, 24, 25, 26, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 50, 51, 52, 53, 54, 58, 59, 60, 62, 64, 68, 71, 74, 75, 76, 78, 79, 80, 81, 83, 84, 85, 86, 87, 88, 89, 96.
+**Table A-III/1.5 Operate fuel, lubrication, ballast and other pumping systems and associated control systems.** 62 exercises: 2, 3, 5, 6, 10, 13, 14, 15, 17, 18, 21, 22, 24, 25, 26, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 50, 51, 52, 53, 54, 58, 59, 60, 62, 64, 68, 71, 74, 75, 76, 78, 79, 80, 81, 83, 84, 85, 86, 87, 88, 89, 96, 98.
 
 **Table A-III/1.6 Operate electrical, electronic and control systems.** 22 exercises: 1, 7, 8, 11, 16, 18, 19, 27, 48, 49, 55, 56, 57, 59, 61, 63, 64, 67, 90, 92, 93, 97.
 
@@ -285,6 +287,7 @@ and are not part of the class C / D claim.
 | 95. Boiler safety devices with the surveyor: the steam gauge reads high, the low-water cut-off does not trip, safety valve No.1 is set too high, the accumulation of pressure, the valves sealed, back in service | In port - plant warm | 10 | 100 | – |
 | 96. Black smoke from the funnel in waters with a 20 % rule: the camera, the source, the smoke gone within three minutes, the damper linkage, an opacity meter that does not tell the truth, the record | In port - plant warm | 8 | 105 | 2 |
 | 97. Internal communication, the calls of a watch before arrival: a notice repeated back, all lines tried, a weak sound-powered line, the generators changed over, a slow-down told at once, the engine stopped with permission | Full away at sea | 13 | 145 | 2 |
+| 98. The round: the alarm list is empty and five things are wrong; found with eyes, ears, hand and nose, entered in the round sheet, reported and put right | Full away at sea | 16 | 165 | 5 |
 
 The pass mark is 70 %. Briefings, objectives and guidance of every exercise are printed in the instructor guide.
 
@@ -292,7 +295,7 @@ The pass mark is 70 %. Briefings, objectives and guidance of every exercise are 
 
 | Programme | Level | Tables of the STCW Code | Days | Hours |
 |---|---|---|---|---|
-| Engine-room simulator · operational level | Operational | A-III/1 | 10 | 60.0 |
+| Engine-room simulator · operational level | Operational | A-III/1 | 11 | 64.2 |
 | Engine-room simulator · management level | Management | A-III/2 | 9 | 54.4 |
 | Electro-technical officer · power, control and high voltage | Electro-technical | A-III/6 | 5 | 24.7 |
 | Boiler watch and boiler survey | Operational | A-III/4, A-III/1 | 4 | 22.5 |

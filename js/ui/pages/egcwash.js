@@ -1,14 +1,15 @@
 // Scrubber wash water against the guidelines: the compliance panel, the allowances, the recorder, the bleed-off
 // treatment, the residue, the port's rule and the EGC log.
 import { Mimic } from '../svg.js';
-import { EW, egcwashAction, washNeeded, pahLimitOf } from '../../models/egcwash.js';
+import { operate } from '../act.js';
+import { EW, washNeeded, pahLimitOf } from '../../models/egcwash.js';
 import { EGC, ratioLimit } from '../../models/emission.js';
 import { fmt, hms } from '../../core/util.js';
 
 export function egcwash(host, ui) {
   const m = new Mimic(host, ui), sim = ui.sim;
   const X = (s) => s.ew, G = (s) => s.egc;
-  const go = (op, arg, label) => { const why = egcwashAction(sim.s, op, arg); if (why) return ui.toast(why, 'bad'); if (label) sim.log('ACTION ' + label, 'action'); };
+  const go = operate(ui, 'egcwash');
   const clock = (c) => `${String(Math.floor(c / 3600) % 24).padStart(2, '0')}:${String(Math.floor(c / 60) % 60).padStart(2, '0')} UTC`;
   m.title('Scrubber Wash Water: the Criteria, the Allowances, the Recorder, the Bleed-off and the Residue', 'IMO 2015 EGCS guidelines (MEPC.259(68)) paraphrased \u00b7 pH by the plume criterion \u00b7 PAH normalised by the wash water per MWh \u00b7 turbidity as a 15-min rolling difference \u00b7 15 minutes in 12 hours \u00b7 the recorder at 5 minutes \u00b7 residues ashore');
   // ---------------------------------------------------------------- compliance

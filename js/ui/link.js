@@ -18,10 +18,13 @@
 import { net } from './net.js';
 import { validate } from '../core/custom.js';
 import { SCENARIOS } from '../core/scenarios.js';
+import { COMMANDS } from '../core/sim.js';
+import { forInstructor, plainAct } from '../core/actions.js';
+import { harmless } from '../core/outside.js';
 
-const CMD = ['motor', 'valve', 'set', 'ack', 'telegraph', 'bridge', 'gen', 'edg', 'incin', 'sgen', 'tgen', 'bunker', 'burnerReset', 'com', 'fault', 'schedule', 'unschedule', 'log'];
+const CMD = [...COMMANDS.filter((n) => n !== 'exercise'), 'log'];      // reports and the end of an exercise have messages of their own, with their rights
 const INSTR_CMD = ['fault', 'schedule', 'unschedule'];                 // instructor functions
-const PROTECTED = ['ver', 't', 'clock', 'seed', 'f', 'scn', 'log', 'sched', 'name', 'al'];   // not settable from another station (al: only the channel test)
+const PROTECTED = ['ver', 't', 'clock', 'seed', 'f', 'scn', 'log', 'sched', 'name', 'al', 'rnd', 'exam', 'readings'];   // not settable from another station (al: only the channel test)
 const SPEEDS = [1, 2, 5, 10, 30, 60];
 const PERIOD = 200;                                                    // ms between frames
 export const ROLES = ['Control room', 'Engine room', 'Switchboard', 'Bridge', 'Observer'];
@@ -175,6 +178,7 @@ export const link = {
       if (who.role === 'Observer') return say('Observer: this station only watches the plant');
       if (m.k === 'cmd') {
         if (!CMD.includes(m.m) || !Array.isArray(m.a) || m.a.length > 4 || JSON.stringify(m.a).length > 400000) return undefined;
+        harmless(m.a);
         if (INSTR_CMD.includes(m.m) && !instr) return say('Instructor function: not available on this station');
         if (m.m === 'bridge' && !who.local && !instr && who.role !== 'Bridge') return say('Telegraph orders are given by the bridge station or by the instructor');
         if (m.m === 'set') {
@@ -190,8 +194,9 @@ export const link = {
           return undefined;
         }
         sim.actor = who.local ? '' : who.role || who.name || '';
-        if (m.m === 'com' && m.a[0] === 'ear' && !instr) return say('Instructor function: not available on this station');
-        if (m.m === 'com') m.a[1] = { ...(plain(m.a[1]) ? m.a[1] : {}), who: who.local ? net.id : who.id };            // who speaks is not taken from the command
+        if (((m.m === 'com' && m.a[0] === 'ear') || (m.m === 'exam' && !['answer', 'done'].includes(m.a[0]))) && !instr) return say('Instructor function: not available on this station');
+        if (m.m === 'act') { if (!plainAct(...m.a)) return undefined; if (forInstructor(m.a[0], m.a[1]) && !instr) return say('The instructor sets this'); m.a[3] = String(m.a[3] || '').replace(/[\u0000-\u001f]/g, ' ').slice(0, 200); }
+        if (m.m === 'com' || m.m === 'round') m.a[1] = { ...(plain(m.a[1]) ? m.a[1] : {}), who: who.local ? net.id : who.id };            // who speaks is not taken from the command
         const r = sim[m.m](...m.a);
         if (typeof r === 'string' && r) say(r);
       } else if (m.k === 'ctl') {
@@ -200,8 +205,8 @@ export const link = {
         if (m.frozen !== undefined) sim.frozen = !!m.frozen;
         if (SPEEDS.includes(m.speed)) sim.speed = m.speed;
       } else if (m.k === 'station') {
-        const c = m.c && typeof m.c === 'object' ? m.c : {};
-        if (c.type === 'report') { if (scn.active) { sim.actor = who.local ? '' : who.role || who.name || ''; const ok = scn.report(String(c.id)); say(ok ? 'Fault report confirmed' : 'Fault report not confirmed', ok ? '' : 'bad'); } return undefined; }
+        const c = m.c && typeof m.c === 'object' ? m.c : {}; if (!who.local && c.type !== 'restore') harmless(c);
+        if (c.type === 'report') { if (scn.active) { sim.actor = who.local ? '' : who.role || who.name || ''; const ok = scn.report(String(c.id)); say(ok === null ? 'replay: plant is read-only' : ok ? 'Fault report confirmed' : 'Fault report not confirmed', ok ? '' : 'bad'); } return undefined; }
         if (!who.local && !instr) return say('Initial conditions and exercises are controlled from the station that runs the plant, or by the instructor');
         this.chain = this.chain.then(() => this.station(c)).catch((e) => say('Not accepted: ' + e.message));
       }
@@ -217,9 +222,10 @@ export const link = {
       case 'startCustom': scn.startCustom(validate(c.def), c.opt); break;
       case 'stop': scn.stop(); break;
       case 'finish': if (scn.active) scn.finish(); break;
-      case 'restore': ui.restore(String(c.json)); scn.attach(); break;
+      case 'restore': ui.restore(String(c.json)); break;
       case 'ff': sim.run(Math.max(0, Math.min(3600, +c.sec || 0))); break;
       case 'replay': ui.replay(); break;
+      case 'examAsk': await ui.examAsk(c.a, c.prep); break;
       default: break;
     }
   },
@@ -314,12 +320,12 @@ export const link = {
   /** Back to the own plant of this station. */
   leave(why) {
     if (this.role !== 'member') return;
-    const { sim, scn } = this.ui;
+    const { sim } = this.ui;
     if (this.es) { this.es.close(); this.es = null; }
     ss('ers.team', null);
     this.detach();
     if (this.stash) { try { sim.restore(this.stash); } catch (e) { /* keeps the last state shown */ } this.stash = null; }
-    scn.attach(); this.app.TREND.reset(); this.app.rebuild();
+    this.app.TREND.reset(); this.app.rebuild();
     if (why) this.ui.toast(why, 'bad');
     net.beat();
   },
@@ -328,7 +334,7 @@ export const link = {
   attach(role, hostId, hostName, myRole) {
     const { sim, scn } = this.ui, ui = this.ui;
     this.role = role; this.panel = true; this.hostId = hostId; this.hostName = hostName; this.myRole = myRole;
-    this.synced = false; this.n = 0; this.logSeq = 0; this.lastRx = performance.now(); this.rEpoch = undefined; this.scnKey = undefined; this.out = []; this.tries = 0;
+    this.synced = false; this.n = 0; this.logSeq = 0; this.lastRx = performance.now(); this.rEpoch = undefined; this.out = []; this.tries = 0;
     if (role === 'member') this.stash = sim.snapshot();
     // the command interface of the simulator goes to the host
     const sv = this.saved = { sim: {}, scn: {}, ui: {}, frozen: sim.frozen, speed: sim.speed };
@@ -340,8 +346,8 @@ export const link = {
     for (const n of ['start', 'startCustom', 'stop', 'finish', 'report']) sv.scn[n] = scn[n];
     scn.start = (id, opt) => st({ type: 'start', id, opt }); scn.startCustom = (def, opt) => st({ type: 'startCustom', def, opt }); scn.stop = () => st({ type: 'stop' });
     scn.finish = () => st({ type: 'finish' }); scn.report = (id) => { st({ type: 'report', id }); return null; };
-    for (const n of ['loadIC', 'restore', 'replay']) sv.ui[n] = ui[n];
-    ui.loadIC = async (ic) => st({ type: 'loadIC', ic }); ui.restore = (json) => st({ type: 'restore', json }); ui.replay = () => st({ type: 'replay' });
+    for (const n of ['loadIC', 'restore', 'replay', 'examAsk']) sv.ui[n] = ui[n];
+    ui.loadIC = async (ic) => st({ type: 'loadIC', ic }); ui.restore = (json) => st({ type: 'restore', json }); ui.replay = () => st({ type: 'replay' }); ui.examAsk = async (a, prep) => st({ type: 'examAsk', a, prep });
   },
   detach() {
     const { sim, scn } = this.ui, ui = this.ui, sv = this.saved;
@@ -371,7 +377,7 @@ export const link = {
   ask(force) { const now = performance.now(); if (!force && now - this.lastAsk < 700) return; this.lastAsk = now; this.send({ k: 'sync' }); },
   /** A frame from the host: complete state or the parts that changed. */
   onFrame(text) {
-    let m; try { m = JSON.parse(text); } catch (e) { return; }
+    let m; try { m = harmless(JSON.parse(text)); } catch (e) { return; }
     if (!m || m.k !== 'state' || !(m.full ? m.s : m.p)) return;
     const { sim, scn } = this.ui;
     if (this.screens.size && this.bc && this.role === 'member') this.bc.postMessage({ k: 'frame', host: net.id, text });     // screens of this member station
@@ -389,9 +395,7 @@ export const link = {
     sim.s = s; this.synced = true;
     this.rx = { frozen: !!m.frozen, speed: m.speed || 1, replay: !!m.replay, locked: !!m.locked, pin: !!m.pin };
     if (m.name) this.hostName = m.name;
-    const key = s.scn ? `${s.scn.id}@${s.scn.t0}` : '';
-    if (key !== this.scnKey) { this.scnKey = key; scn.attach(); }
-    if (m.epoch !== this.rEpoch) { this.rEpoch = m.epoch; this.app.TREND.reset(); scn.attach(); this.app.rebuild(); }
+    if (m.epoch !== this.rEpoch) { this.rEpoch = m.epoch; this.app.TREND.reset(); this.app.rebuild(); }
     for (const r of m.res || []) if (r.to === this.me()) this.ui.toast(r.text, r.cls || '');
   },
   panelTick(now) {

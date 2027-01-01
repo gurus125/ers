@@ -8,6 +8,12 @@ const path = require('node:path'), fs = require('node:fs'), os = require('node:o
 const { training } = require('./e2e-training.cjs');
 const { drills } = require('./e2e-drill.cjs');
 const { calls, ARGS } = require('./e2e-comms.cjs');
+const { rounds, GLARGS } = require('./e2e-walk.cjs');
+const { exams } = require('./e2e-exam.cjs');
+const { courses } = require('./e2e-course.cjs');
+const { controls } = require('./e2e-controls.cjs');
+const { recordings } = require('./e2e-recording.cjs');
+const { fullClass } = require('./e2e-class.cjs');
 let chromium;
 try { ({ chromium } = require('playwright')); } catch (e) { console.log('Playwright is not installed - browser check skipped.'); process.exit(0); }
 
@@ -717,7 +723,10 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
     // ---------------- training programmes, groups, assessment, records ----------------
     await training(browser, URL, PIN, check);
     await drills(browser, URL, PIN, check);
+    await controls(browser, URL, check);
     const talking = await chromium.launch({ args: ARGS }); try { await calls(talking, URL, PIN, check, '', PORT + 1); } finally { await talking.close(); }      // with the artificial microphone of the browser
+    const walking = await chromium.launch({ args: GLARGS }); try { await rounds(walking, URL, PIN, check); await exams(walking, URL, PIN, check); await courses(walking, URL, PIN, check); await recordings(walking, URL, PIN, check); } finally { await walking.close(); }      // with the graphics computed by the processor
+    await fullClass(browser, check);
     // ---------------- classroom: instructor -> trainee ----------------
     const tr = await (await browser.newContext({ viewport: { width: 1366, height: 768 } })).newPage();
     const terr = []; tr.on('pageerror', (e) => terr.push(e.message));
@@ -754,6 +763,10 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
     check('second screen follows in real time', t2 - t1 > 1.2 && t2 - t1 < 2.9, `${(t2 - t1).toFixed(2)} s of plant time in 2 s`);
     await scr.evaluate(() => ers.sim.motor('swp2', 'start')); await scr.waitForTimeout(700);
     check('pump started from the second screen', await host.evaluate(() => ers.sim.s.m.swp2.cmd === 1) && await scr.evaluate(() => ers.sim.s.m.swp2.cmd === 1));
+    // the buttons of a page are pressed with the mouse: what they do must arrive at the plant, whichever window they are in
+    const pushIn = async (pg, page, text) => { await pg.evaluate((p) => ers.ui.go(p), page); await pg.waitForTimeout(300); await pg.locator('#page').getByText(text, { exact: true }).first().click({ force: true }); await pg.waitForTimeout(700); };
+    await pushIn(scr, 'gasdet', 'FLUSH LINES'); await pushIn(scr, 'logbook', 'TAKE READINGS NOW'); await pushIn(scr, 'sewage', '+'); await pushIn(scr, 'strength', 'DILUTION');
+    check('buttons of the system pages work from the second screen and are in the recording', await host.evaluate(() => ers.sim.s.gd.flushing === 1 && ers.sim.s.readings.length === 1 && ers.sim.s.str.bwe.method === 'dilution' && ers.rec.cmds.filter((c) => c.m === 'act').length === 3 && ers.rec.cmds.some((c) => c.m === 'sewage')) && await scr.evaluate(() => ers.sim.s.readings.length === 1 && ers.sim.s.gd.flushing === 1), await host.evaluate(() => ers.rec.cmds.slice(-5).map((c) => `${c.m} ${c.a.slice(0, 2).join(' ')}`).join(', ')));
     await scr.evaluate(() => { ers.sim.frozen = true; }); await scr.waitForTimeout(600);
     check('freeze from the second screen', await host.evaluate(() => ers.sim.frozen === true) && await scr.evaluate(() => ers.sim.frozen === true));
     await scr.evaluate(() => { ers.sim.frozen = false; }); await scr.waitForTimeout(400);
@@ -776,6 +789,8 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
     const nrep = await host.evaluate(() => ers.sim.s.voy.rep.length);
     await mem.evaluate(() => ers.sim.set('voy.req', 'noon', 'Voyage report: Noon')); await mem.waitForTimeout(1200);
     check('voyage report taken by a team member is on file on all stations', await host.evaluate((n) => ers.sim.s.voy.rep.length === n + 1, nrep) && await mem.evaluate((n) => ers.sim.s.voy.rep.length === n + 1 && ers.sim.s.voy.rep.at(-1).k === 'noon', nrep));
+    await pushIn(mem, 'gasdet', 'FLUSH LINES'); await pushIn(mem, 'seakeeping', 'HEAD SEA'); await mem.waitForTimeout(600);
+    check('a button of a system page works at a station of the watch team, the sea is set by the instructor', await host.evaluate(() => ers.sim.s.gd.flushing === 1 && ers.sim.s.log.some((l) => l.w === 'Engine room' && /flushed with compressed air/.test(l.x)) && !ers.rec.cmds.some((c) => c.a[0] === 'seakeeping')));
     await mem.evaluate(() => { ers.sim.fault('lo_leak', 0.5); ers.sim.frozen = true; ers.sim.bridge(2); }); await mem.waitForTimeout(1000);
     check('malfunction, freeze and telegraph order refused from a trainee member', await host.evaluate(() => !ers.sim.s.f.lo_leak && !ers.sim.frozen && ers.sim.s.mec.bridgeOrder === 4));
     const brg = await (await browser.newContext({ viewport: { width: 1600, height: 1000 } })).newPage(); watch(brg, 'bridge station');

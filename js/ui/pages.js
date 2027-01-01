@@ -47,6 +47,7 @@ import { fuelq } from './pages/fuelq.js';
 import { egcwash } from './pages/egcwash.js';
 import { funnel } from './pages/funnel.js';
 import { cctv } from './pages/cctv.js';
+import { walk } from './pages/walk.js';
 import { comms } from './pages/comms.js';
 import { odme } from './pages/odme.js';
 import { strength } from './pages/strength.js';
@@ -86,6 +87,8 @@ import { lab } from './pages/lab.js';
 import { orb } from './pages/orb.js';
 import { guide } from './pages/guide.js';
 import { training } from './pages/training.js';
+import { exam } from './pages/exam.js';
+import { debrief } from './pages/debrief.js';
 
 const P = (id, group, name, build, al = []) => ({ id, group, name, build, alarms: al });
 
@@ -93,7 +96,9 @@ export const PAGES = [
   P('session', 'Training', 'Session & exercises', session),
   P('guide', 'Training', 'Guided procedures', guide),
   P('assess', 'Training', 'Assessment', assess),
+  P('debrief', 'Training', 'Debriefing: course of the exercise', debrief),
   P('training', 'Training', 'Programmes & records', training),
+  P('exam', 'Training', 'Examination: oral, practical, self-study', exam),
   { ...P('instructor', 'Training', 'Instructor station', instructor), instr: true },
   P('class', 'Training', 'Classroom network', classroom),
   { ...P('editor', 'Training', 'Exercise editor', editor), instr: true },
@@ -190,6 +195,7 @@ export const PAGES = [
   P('domestic', 'Systems', 'Domestic fresh water', domestic, ['DW']),
   P('provision', 'Systems', 'Provision refrigeration', provision, ['REF']),
   P('alarms', 'Monitoring', 'Alarm list', alarms),
+  P('walk', 'Monitoring', 'Walk through the engine room: 3D view, local instruments, the round', walk),
   P('cctv', 'Monitoring', 'Camera monitors: funnel, engine room, deck', cctv),
   P('comms', 'Monitoring', 'Internal communication: telephone, talk-back, noise', comms),
   P('trends', 'Monitoring', 'Trends', trends),

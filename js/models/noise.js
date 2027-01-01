@@ -116,23 +116,23 @@ export const SPACES = [
 export const SPACE_BY_ID = Object.fromEntries(SPACES.map((x) => [x.id, x]));
 const directOf = (q, d) => (q.bx ? 1 / box(q.bx, d) : 2 / (4 * Math.PI * (d + 0.5) ** 2));
 
-/** Noise in a space now: { b: octaves [dB], a: dB(A), sil, parts: what makes it, loudest first }. src may be handed over to save time. */
+/** Noise in a space now (its id, or a space with the machines round about: round.js): { b: octaves [dB], a: dB(A), sil, parts: what makes it, loudest first }. src may be handed over to save time. */
 export function noiseAt(s, id, src = sourcesOf(s)) {
-  const P = SPACE_BY_ID[id], acc = new Float64Array(8), parts = []; if (!P) return null;
-  const put = (name, b) => { let a = 0; for (let i = 0; i < 8; i++) { const e = p10(b[i]); acc[i] += e; a += e * p10(AW[i]); } parts.push({ name, a: 10 * lg(a + 1e-3) }); };
+  const P = typeof id === 'string' ? SPACE_BY_ID[id] : id, zone = P && (P.zone || P.id), acc = new Float64Array(8), parts = []; if (!P) return null;
+  const put = (name, b, src = '') => { let a = 0; for (let i = 0; i < 8; i++) { const e = p10(b[i]); acc[i] += e; a += e * p10(AW[i]); } parts.push({ name, a: 10 * lg(a + 1e-3), id: src }); };
   if (P.hall) {
     put('Ventilation and pipes', shaped(NS.quiet, VENT));
     for (const q of src) {
-      const L = LOSS[q.at] || null, near = P.near[q.id]; if (!L && near === undefined) continue; const dl = L ? L[id] : 0, dir = near !== undefined ? directOf(q, near) : 0;
-      put(q.name, q.b.map((x, i) => x + 10 * lg(dir + (4 / NS.hall[i]) * p10(-dl))));
+      const L = LOSS[q.at] || null, near = P.near[q.id]; if (!L && near === undefined) continue; const dl = L ? L[zone] : 0, dir = near !== undefined ? directOf(q, near) : 0;
+      put(q.name, q.b.map((x, i) => x + 10 * lg(dir + (4 / NS.hall[i]) * p10(-dl))), q.id);
     }
   } else {
     if (P.from) { const h = noiseAt(s, P.from, src), k = 10 * lg(0.25 + P.sw / P.R); put('Engine room, through the wall', h.b.map((x, i) => x - TL[P.tl][i] + k)); }
-    if (P.own) for (const q of src) if (q.at === P.own) { const k = 10 * lg(directOf(q, P.d) + 4 / P.R); put(q.name, q.b.map((x) => x + k)); }
+    if (P.own) for (const q of src) if (q.at === P.own) { const k = 10 * lg(directOf(q, P.d) + 4 / P.R); put(q.name, q.b.map((x) => x + k), q.id); }
     const n = Math.abs(s.me.rpm) / NS.me.rpm;
     if (P.screw && n > 0.1) put('Propeller and hull', shaped(P.screw + 40 * lg(n), RUMBLE));
-    if (P.me && n > 0.1) put('Main engine, through the ship', shaped(P.me + 30 * lg(n), RUMBLE)); else if (P.me && src.some((q) => q.bx)) put('Generators, through the ship', shaped(P.me - 10, RUMBLE));
-    if (P.hyd) for (const q of src) if (q.at === 'hyd') put(q.name, shaped(P.hyd, VENT));
+    if (P.me && n > 0.1) put('Main engine, through the ship', shaped(P.me + 30 * lg(n), RUMBLE), 'me'); else if (P.me && src.some((q) => q.bx)) put('Generators, through the ship', shaped(P.me - 10, RUMBLE), 'dg1');
+    if (P.hyd) for (const q of src) if (q.at === 'hyd') put(q.name, shaped(P.hyd, VENT), q.id);
     if (P.wind) { const u = s.env.wind >= 0 ? s.env.wind : windOf(s.sk && s.sk.hs !== undefined ? s.sk.hs : 0); put('Wind and sea', shaped(P.wind + 25 * lg(Math.max(u, 2) / 10), WIND)); }
     if (P.vent) put(s.el.bus.live ? 'Ventilation' : 'Quiet', shaped(s.el.bus.live ? P.vent : 34, VENT));
   }

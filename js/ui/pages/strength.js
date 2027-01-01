@@ -2,14 +2,15 @@
 // permissible values, GM with free surface, the draughts; the tanks' exchange status, the conditions, the what-if
 // check of a step, the method and the record.
 import { Mimic } from '../svg.js';
-import { ST, strengthAction, d1Of, permissible } from '../../models/strength.js';
+import { operate } from '../act.js';
+import { ST, d1Of, permissible } from '../../models/strength.js';
 import { BAL } from '../../models/ballast.js';
 import { fmt, hms } from '../../core/util.js';
 
 export function strength(host, ui) {
   const m = new Mimic(host, ui), sim = ui.sim;
   const X = (s) => s.str;
-  const go = (op, arg, label) => { const why = strengthAction(sim.s, op, arg); if (why) return ui.toast(why, 'bad'); if (label) sim.log('ACTION ' + label, 'action'); };
+  const go = operate(ui, 'strength');
   const clock = (c) => `${String(Math.floor(c / 3600) % 24).padStart(2, '0')}:${String(Math.floor(c / 60) % 60).padStart(2, '0')}`;
   m.title('Loading Computer and Ballast Water Exchange: Shear Force, Bending Moment, GM, the Draughts, the D-1 Standard', 'the still-water curves from the weights on board against the loading manual\u2019s permissible values \u00b7 free surface on GM \u00b7 the forward draught and the propeller \u00b7 the exchange by the sequential, flow-through or dilution method to 95 % or three volumes \u00b7 the conditions (G6, regulation B-4 paraphrased) \u00b7 the what-if of a step \u00b7 the record');
   // ---------------------------------------------------------------- the curves

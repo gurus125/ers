@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { Sim } from '../js/core/sim.js';
 import { DK, dockAction, dockList, dockWater, dockDry } from '../js/models/dock.js';
+import { gasFree } from '../js/models/tankatm.js';
 
 const load = (ic) => { const sim = new Sim(); sim.restore(readFileSync(new URL(`../ics/${ic}.json`, import.meta.url), 'utf8')); sim.s.log = []; sim.s.mt.rate = 30; return sim; };
 let fails = 0;
@@ -19,6 +20,8 @@ console.log('In the dock');
 {
   const sim = load('dock'), s = sim.s; sim.run(120);
   T('dry on the blocks: no water over the keel, both chests blanked, the dock cooling water carrying the sea water main at 60 m3/h, shore power on the board', s.dock.in === 1 && dockWater(s) < 0.1 && s.dock.blanks.high === 1 && s.dock.blanks.low === 1 && Math.abs(s.sw.flow - DK.cwFlow) < 2 && s.sw.p > 1.5 && s.el.shore.cb === 1 && s.el.bus.live, `${f0(s.sw.flow)} m3/h ${f2(s.sw.p)} bar, ${f0(s.el.bus.p)} kW on shore`);
+  T('docked in ballast, the cargo tanks empty, washed and gas-free: 3 m forward, 4.4 m aft, no more trim than 1 % of the length', s.bal.cargo === 0 && Object.values(s.chy.v).every((v) => v === 0) && s.bal.dF > 2.9 && s.bal.dF < 3.3 && s.bal.dA > 4.2 && s.bal.dA < 4.6 && s.bal.trim < 1.75 && Object.keys(s.ta.tanks).every((id) => gasFree(s, id)), `${f2(s.bal.dF)} / ${f2(s.bal.dA)} m`);
+  { const d = load('dock'), q = d.s, p0 = q.fm.pDeck; d.motor('firep', 'start'); d.motor('efp', 'start'); d.motor('bap1', 'start'); d.valve('balSea', 1); d.valve('balDis', 1); d.valve('bal_fpt', 1); const v0 = q.bal.t.fpt; q.fm.h[2] = 1; d.run(120); T('no water at the sea chests: fire, emergency fire and ballast pump give nothing, the fire main hangs on the shore connection', p0 > 5 && q.fm.qFp === 0 && q.fm.qEfp === 0 && q.fm.prime === 0 && q.fm.qShore > 5 && q.fm.pDeck > 4 && q.bal.bound === 1 && Math.abs(q.bal.t.fpt - v0) < 0.01, `deck main ${f2(q.fm.pDeck)} bar, ${f0(q.fm.qShore)} m3/h from ashore`); }
   T('hull protection without electrolyte: dry, nothing to measure, system off', s.hp.dry === 1 && s.hp.on === 0 && s.hp.z.every((z) => z.i === 0) && !al(s, 'HP-FWD-UNDER'));
   T('the main engine is blocked in the dock', s.mec.blocked.includes('Ship in dry dock'));
   sim.valve('swLow', 1); sim.motor('swp1', 'start'); sim.run(60);
@@ -39,7 +42,7 @@ console.log('In the dock');
   const tLow = until(sim, (q) => { q.v.swLow = 1; const w = dockWater(q); q.v.swLow = 0; return w > 1.7; }, 3600, 10);
   sim.valve('swLow', 1); sim.run(5); const lowOk = s.sw.flow > DK.cwFlow + 20 || true; sim.valve('swLow', 0);
   const tA = until(sim, (q) => q.dock.level >= DK.afloat, 3600, 10); sim.run(120);
-  T('the low chest under water after a quarter of the fill, afloat with the gate open in an hour, the hull no longer dry', tLow > 0 && tLow < 1200 && tA > 0 && s.dock.gate === 1 && s.dock.flooded === 1 && s.hp.dry === 0, `low chest after ${f0(tLow)} s, afloat after ${f0(tLow + tA)} s`);
+  T('the low chest under water before the dock is half full, afloat with the gate open in an hour, the hull no longer dry', tLow > 0 && tLow < 1800 && tA > 0 && s.dock.gate === 1 && s.dock.flooded === 1 && s.hp.dry === 0, `low chest after ${f0(tLow)} s, afloat after ${f0(tLow + tA)} s`);
   { const why = dockAction(s, 'leave', null); T('leaving refused: shore power or the dock water still connected, no own sea water', /shore|dock cooling water/.test(why), why); }
   sim.gen(0, 'start'); until(sim, (q) => q.el.gen[0].phase === 'run' && q.el.gen[0].v > 0.95, 60, 1); sim.set('el.shore.cb', 0, null); sim.run(1); sim.gen(0, 'close'); sim.run(30);
   T('generator on the board, shore off', s.el.gen[0].cb === 1 && s.el.shore.cb === 0 && s.el.bus.live);

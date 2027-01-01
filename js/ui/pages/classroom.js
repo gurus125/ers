@@ -6,14 +6,19 @@ import { SCENARIOS } from '../../core/scenarios.js';
 import { customList, keepExercise } from './editor.js';
 import { drill } from '../../core/drill.js';
 import { signText } from '../../core/signs.js';
+import { foundBy } from '../../models/senses.js';
 import { MAINT_JOBS } from '../../models/maint.js';
 import { FAULTS, FAULT_BY_ID } from '../../core/faults.js';
 import { TELEGRAPH } from '../../core/plant.js';
 import { hms } from '../../core/util.js';
 import { ICS, drillRow, bindDrill } from './info.js';
+import { openKept, replayKept } from './debrief.js';
+import { resultKey } from '../../core/training.js';
+import { arrange, CARE, COLUMNS, DOWN, GROUPS, span, stationRow } from '../stations.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+const VIEW = { key: 'name', dir: 1, only: 'all', find: '' };              // what the instructor has chosen for the table, kept while the page is left
 export function classroom(host, ui) {
   const d = document.createElement('div'); d.className = 'hpage'; host.appendChild(d);
   const groups = {}; for (const f of FAULTS) (groups[f.sys] = groups[f.sys] || []).push(f);
@@ -36,12 +41,12 @@ export function classroom(host, ui) {
         <div class="row" style="margin-top:8px"><input id="say" maxlength="200" style="flex:1" placeholder="Message to the bridge / instructor"><button id="saybtn" class="on">CALL</button></div>
         <p style="margin:10px 0 0;color:var(--dim);font-size:12.5px">Within a watch team people speak to each other: ☎ in the top bar, or key T, calls the bridge, the engine room or the control room, and the one who is called answers. The instructor who has joined with LIVE can call, answer and listen; both are told when somebody listens. The browser gives the microphone only on the server itself or over https: start the server with <code>--https</code>. What is said is not recorded. <a href="#comms" style="color:var(--accent)">Internal communication</a></p></div>
       <div class="card"><h3 style="margin-top:0">Exercise results <span id="rsrc" style="color:var(--dim);text-transform:none;letter-spacing:0;font-weight:400"></span></h3>
-        <div style="max-height:150px;overflow:auto"><table class="tbl"><thead><tr><th>Date</th><th>Station · people</th><th>Exercise</th><th>Score</th><th>Time</th></tr></thead><tbody id="res"></tbody></table></div>
+        <div style="max-height:150px;overflow:auto"><table class="tbl"><thead><tr><th>Date</th><th>Station · people</th><th>Exercise</th><th>Score</th><th>Time</th><th title="Number of alarms, and the time within which half of them were acknowledged">Alarms</th><th></th></tr></thead><tbody id="res"></tbody></table></div>
         <div class="row" style="margin-top:8px"><a id="csv" href="#" style="color:var(--accent)">Download all results (CSV)</a><span class="spacer"></span><a id="toprog" href="#" style="color:var(--accent)">Programmes, progress and records</a></div></div>
     </div>
     <div id="inst">
-    <h3>Stations</h3>
-    <div class="card" style="padding:0;overflow:auto"><table class="tbl"><thead><tr><th style="width:30px"><input type="checkbox" id="selall" title="Select all"></th><th>Station</th><th>Condition / exercise</th><th>Score</th><th>Time</th><th>Alarms</th><th>Order</th><th>ME rpm</th><th>Speed</th><th>Bus</th><th>Faults</th><th>Sim</th><th>Page</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+    <div class="row sthead"><h3>Stations</h3><span id="grp" class="stgrp"></span><span class="spacer"></span><input id="find" type="search" maxlength="60" placeholder="station, person or exercise" aria-label="Find a station, a person or an exercise" style="width:210px"></div>
+    <div class="card sttab"><table class="tbl stations"><thead><tr><th style="width:30px"><input type="checkbox" id="selall" title="Select all stations shown"></th>${COLUMNS.map(([k, t]) => `<th data-col="${k}"><button data-sort="${k}" title="Sort by this column">${t}</button></th>`).join('')}<th></th></tr></thead><tbody id="tb"></tbody></table></div>
     <h3>Send to selected stations <span id="nsel" style="color:var(--dim);text-transform:none;letter-spacing:0"></span></h3>
     <div class="grid g2">
       <div class="card">
@@ -94,6 +99,7 @@ export function classroom(host, ui) {
   q('#pin').value = net.pin;
   const sayIt = () => { const t = q('#say').value.trim(); if (!t) return; if (net.available !== true) return ui.toast('No classroom relay: messages need the bundled server', 'bad'); net.say(t).then(() => { q('#say').value = ''; ui.sim.log('ECR    ' + t, 'msg2'); lastTalk = 0; }).catch((e) => ui.toast(e.message, 'bad')); };
   q('#saybtn').onclick = sayIt; q('#say').onkeydown = (e) => { if (e.key === 'Enter') sayIt(); };
+  let kept = []; q('#res').addEventListener('click', (e) => { const b = e.target.closest('[data-course],[data-rec]'), r = b && kept.find((x) => resultKey(x) === (b.dataset.course || b.dataset.rec)); if (r && b.dataset.rec) replayKept(ui, r, { page: 'overview' }); else if (r) openKept(ui, r); });
   q('#toprog').onclick = (e) => { e.preventDefault(); ui.go('training'); };
   q('#csv').onclick = async (e) => {
     e.preventDefault(); if (net.available !== true) return ui.toast('The CSV download needs the classroom server; results of this PC are listed above.');
@@ -104,7 +110,8 @@ export function classroom(host, ui) {
   const side = () => {
     const now = performance.now(); if (now - lastTalk < 3000) return; lastTalk = now;
     const showRes = (list, src) => {
-      const h = list.slice().reverse().slice(0, 100).map((r) => `<tr><td>${esc(String(r.at).slice(0, 16).replace('T', ' '))}</td><td>${esc(r.name)}${(r.who || []).length ? `<br><small style="color:var(--dim)">${esc(r.who.map((w) => w.name).join(', '))}</small>` : ''}</td><td>${esc(r.title)}${r.mode === 'assess' ? ' <span class="tag stby">assessment</span>' : ''}${r.left ? ' <span class="tag trip">left before the end</span>' : ''}</td><td>${r.kind === 'guide' ? '<span class="tag">carried out</span>' : `<span class="tag ${r.score >= 70 ? 'run' : 'trip'}">${r.score} %</span>`}</td><td>${hms(r.elapsed || 0)}</td></tr>`).join('') || '<tr><td colspan="5" style="padding:12px;color:var(--dim)">No finished exercises yet</td></tr>';
+      kept = list;
+      const h = list.slice().reverse().slice(0, 100).map((r) => `<tr><td>${esc(String(r.at).slice(0, 16).replace('T', ' '))}</td><td>${esc(r.name)}${(r.who || []).length ? `<br><small style="color:var(--dim)">${esc(r.who.map((w) => w.name).join(', '))}</small>` : ''}</td><td>${esc(r.title)}${r.mode === 'assess' ? ' <span class="tag stby">assessment</span>' : ''}${r.left ? ' <span class="tag trip">left before the end</span>' : ''}</td><td>${r.kind === 'guide' ? '<span class="tag">carried out</span>' : `<span class="tag ${r.score >= 70 ? 'run' : 'trip'}">${r.score} %</span>`}</td><td>${hms(r.elapsed || 0)}</td><td>${r.al ? `${r.al.n}${r.al.ack ? `, ${r.al.med} s` : ''}` : '–'}</td><td style="white-space:nowrap">${r.course ? `<button class="sm" data-course="${esc(resultKey(r))}" title="Time axis, alarms and answers of this exercise">COURSE</button>` : ''}${r.rec ? ` <button class="sm" data-rec="${esc(resultKey(r))}" title="The whole exercise again on this PC, with every page and at any speed">REPLAY</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" style="padding:12px;color:var(--dim)">No finished exercises yet</td></tr>';
       if (h !== resHtml) { q('#res').innerHTML = h; resHtml = h; } q('#rsrc').textContent = src;
     };
     if (net.available === true) {
@@ -132,17 +139,20 @@ export function classroom(host, ui) {
     if (closed()) return;
     if (W('sol').innerHTML) { W('sol').innerHTML = ''; return; } const x = def(); if (!x) return;
     const rep = (id) => x.tasks.some((k) => k.cond === 'cured' && k.v === id) ? (MAINT_JOBS.find((j) => j.fix.includes(id)) || {}).name || '' : 'not while the ship goes on';
-    W('sol').innerHTML = `<table class="tbl"><thead><tr><th>Set at</th><th>Malfunction</th><th>What the trainee sees when nothing is done</th><th>Repair</th></tr></thead><tbody>${x.events.map((ev) => `<tr><td>${hms(ev.at)}</td><td>${esc(FAULT_BY_ID[ev.id].sys)}: ${esc(FAULT_BY_ID[ev.id].name)}</td><td>${esc(signText(ev.id, x.ic))}<div style="color:var(--dim);font-size:12px">${esc(FAULT_BY_ID[ev.id].hint)}</div></td><td>${esc(rep(ev.id))}</td></tr>`).join('')}</tbody></table>`;
+    W('sol').innerHTML = `<table class="tbl"><thead><tr><th>Set at</th><th>Malfunction</th><th>What the trainee sees when nothing is done</th><th>Repair</th></tr></thead><tbody>${x.events.map((ev) => `<tr><td>${hms(ev.at)}</td><td>${esc(FAULT_BY_ID[ev.id].sys)}: ${esc(FAULT_BY_ID[ev.id].name)}</td><td>${esc(signText(ev.id, x.ic))}${foundBy(ev.id) ? `<div>${esc(`On the round: ${foundBy(ev.id)}`)}</div>` : ''}<div style="color:var(--dim);font-size:12px">${esc(FAULT_BY_ID[ev.id].hint)}</div></td><td>${esc(rep(ev.id))}</td></tr>`).join('')}</tbody></table>`;
   };
   for (const k of ['level', 'field', 'ic', 'n', 'new']) W(k).addEventListener(k === 'new' ? 'click' : 'change', () => { W('sol').innerHTML = ''; });
   W('edit').onclick = () => { if (closed()) return; const x = def(); if (!x) return; if (keepExercise(x)) { ui.toast('Kept as an exercise of this PC: ' + x.title); ui.go('editor'); } else ui.toast('This browser does not allow storage', 'bad'); };
   d.addEventListener('click', async (e) => {
     const b = e.target.closest('button'); if (!b || b.dataset.wd) return;
+    if (b.dataset.sort) { const k = b.dataset.sort; if (VIEW.key === k) VIEW.dir = -VIEW.dir; else Object.assign(VIEW, { key: k, dir: DOWN.has(k) ? -1 : 1 }); return render(); }
+    if (b.dataset.only) { VIEW.only = b.dataset.only; if (VIEW.only === 'care') Object.assign(VIEW, { key: 'care', dir: -1 }); else if (VIEW.key === 'care') Object.assign(VIEW, { key: 'name', dir: 1 }); return render(); }
     if (b.dataset.speed) return send({ type: 'speed', x: +b.dataset.speed }, `Speed ${b.dataset.speed}×`);
     if (b.dataset.tg) return send({ type: 'bridge', i: +b.dataset.tg }, `Bridge order ${TELEGRAPH[+b.dataset.tg].name}`);
     if (b.dataset.live) { link.join(b.dataset.live, {}, 'Instructor').catch((er) => ui.toast(er.message, 'bad')); return; }
+    if (b.dataset.back) { const s = net.stations.find((x) => x.id === b.dataset.back); b.disabled = true; try { await ui.openRecording({ station: b.dataset.back, key: 'now' }, { label: `${s ? s.name : 'station'} · until now`, page: 'overview' }); } finally { b.disabled = false; } return; }
     if (b.dataset.view) {
-      try { const j = await net.fetchSnapshot(b.dataset.view); ui.restore(j); if (ui.sim.s.scn) ui.sim.s.scn.copy = 1; ui.scn.attach(); ui.toast('Showing a copy of the station\'s plant on this PC'); ui.go('overview'); } catch (er) { ui.toast(er.message, 'bad'); }
+      try { const j = JSON.parse(await net.fetchSnapshot(b.dataset.view)); if (j.scn) j.scn.copy = 1; ui.restore(JSON.stringify(j)); ui.toast('Showing a copy of the station\'s plant on this PC'); ui.go('overview'); } catch (er) { ui.toast(er.message, 'bad'); }
       return;
     }
     switch (b.dataset.do) {
@@ -160,22 +170,24 @@ export function classroom(host, ui) {
       default: return;
     }
   });
-  q('#tb').addEventListener('change', (e) => { const id = e.target.dataset.sel; if (!id) return; if (e.target.checked) sel.add(id); else sel.delete(id); });
-  q('#selall').addEventListener('change', (e) => { for (const s of net.stations) if (s.id !== net.id) { if (e.target.checked) sel.add(s.id); else sel.delete(s.id); } lastHtml = ''; });
-  let lastPoll = 0, lastHtml = '', polling = false;
+  q('#tb').addEventListener('change', (e) => { const id = e.target.dataset.sel; if (!id) return; if (e.target.checked) sel.add(id); else sel.delete(id); render(); });
+  q('#selall').addEventListener('change', (e) => { for (const s of arrange(net.stations, VIEW, net.id)) if (s.id !== net.id) { if (e.target.checked) sel.add(s.id); else sel.delete(s.id); } render(); });
+  q('#find').value = VIEW.find; q('#find').oninput = () => { VIEW.find = q('#find').value; render(); };
+  let lastPoll = 0, lastHtml = '', polling = false, groupHtml = '';
   const render = () => {
-    const rows = net.stations.slice().sort((a, b) => a.name.localeCompare(b.name)).map((s) => {
-      const m = s.summary || {}, me = s.id === net.id;
-      return `<tr class="${s.online ? '' : 'al-norm'}"><td>${me ? '' : `<input type="checkbox" data-sel="${esc(s.id)}" ${sel.has(s.id) ? 'checked' : ''}>`}</td><td><b>${esc(s.name)}</b>${me ? ' <span class="tag">this PC</span>' : ''}${(s.who || []).length ? `<br><small style="color:var(--dim)">${esc(s.who.join(', '))}</small>` : ''}${s.online ? '' : ' <span class="tag trip">offline</span>'}${s.member ? ` <span class="tag stby" title="This station works on the plant of ${esc(s.member.name)}">team ${esc(s.member.name)} · ${esc(s.member.role)}</span>` : s.team ? ` <span class="tag run" title="Plant open for a watch team">team · ${(s.members || []).length}</span>` : ''}</td>
-        <td>${esc(m.scn || m.ic || '')}</td><td>${m.score === null || m.score === undefined ? '' : `<span class="tag ${m.score >= 70 ? 'run' : ''}">${m.score} %${m.ended ? ' final' : ''}</span>`}</td><td>${hms(m.elapsed || 0)}</td>
-        <td>${m.alarms ? `<span class="tag ${m.unack ? 'trip' : 'stby'}">${m.alarms}${m.unack ? ' (' + m.unack + ' new)' : ''}</span>` : '0'}</td><td>${esc(m.order || '')}</td>
-        <td>${m.rpm ?? ''}${m.sd ? ' <span class="tag trip">SHD</span>' : m.sld ? ' <span class="tag stby">SLD</span>' : ''}</td><td>${m.kn ?? ''} kn</td>
-        <td>${m.bus < 0 ? '<span class="tag trip">BLACK-OUT</span>' : `${m.gens} gen · ${m.bus} kW`}</td><td>${m.faults ?? '–'}</td><td>${m.frozen ? '<span class="tag stby">frozen</span>' : (m.speed || 1) + '×'}</td><td>${esc(m.page || '')}</td>
-        <td style="white-space:nowrap">${me || !s.online || s.member ? '' : `${s.live ? `<button data-live="${esc(s.id)}" class="green" title="Work on this station's plant live from this PC: watch it, operate it, insert malfunctions">LIVE</button>` : ''}<button data-view="${esc(s.id)}" title="Copy this station's plant to this PC to look at it">VIEW</button>`}</td></tr>`;
-    }).join('') || '<tr><td colspan="14" style="padding:16px;color:var(--dim)">No stations yet</td></tr>';
-    if (rows !== lastHtml && !d.querySelector('#tb input:focus')) { q('#tb').innerHTML = rows; lastHtml = rows; }
-    q('#nsel').textContent = `(${targets().length} selected)`;
+    const all = net.stations, list = arrange(all, VIEW, net.id), others = all.filter((s) => s.id !== net.id);
+    const rows = list.map((s) => stationRow(s, { me: s.id === net.id, picked: sel.has(s.id) })).join('') || `<tr><td colspan="${COLUMNS.length + 2}" style="padding:16px;color:var(--dim)">${others.length ? 'No station of this kind' : 'No stations yet'}</td></tr>`;
+    if (rows !== lastHtml) {                                       // the field that has the keyboard keeps it when the rows are drawn anew
+      const f = q('#tb').contains(document.activeElement) ? Object.entries(document.activeElement.dataset)[0] : null; q('#tb').innerHTML = rows; lastHtml = rows;
+      if (f) { const n = [...q('#tb').querySelectorAll(`[data-${f[0]}]`)].find((x) => x.dataset[f[0]] === f[1]); if (n) n.focus({ preventScroll: true }); }
+    }
+    const h = Object.entries(GROUPS).map(([k, [t, is]]) => { const n = others.filter(is).length; return `<button class="sm ${VIEW.only === k ? 'on' : k === 'care' && n ? 'amber on' : ''}" data-only="${k}" ${k === 'care' ? `title="Black-out, engine shut down, an alarm not acknowledged for ${span(CARE.ack)}, no action for ${span(CARE.idle)}, no contact (simulated time)"` : ''}>${t} ${n}</button>`; }).join('');
+    if (h !== groupHtml) { q('#grp').innerHTML = h; groupHtml = h; }
+    d.querySelectorAll('[data-col]').forEach((th) => { const on = th.dataset.col === VIEW.key; th.setAttribute('aria-sort', on ? (VIEW.dir > 0 ? 'ascending' : 'descending') : 'none'); });
+    const shown = list.filter((s) => s.id !== net.id), n = shown.filter((s) => sel.has(s.id)).length, box = q('#selall'); box.checked = n > 0 && n === shown.length; box.indeterminate = n > 0 && n < shown.length;
+    const t = targets(), away = t.filter((id) => !shown.some((s) => s.id === id)).length; q('#nsel').textContent = `(${t.length} selected${away ? `, ${away} of them not shown above` : ''})`;
   };
+  let top = false;
   return {
     update() {
       side(); teamUpdate();
@@ -183,6 +195,7 @@ export function classroom(host, ui) {
       st.textContent = net.available ? `connected · ${net.stations.filter((s) => s.online).length} station(s) online` : net.available === false ? 'stand-alone (no relay)' : 'looking for relay…';
       st.className = 'tag ' + (net.available ? 'run' : '');
       q('#inst').hidden = net.available === false; q('#off').hidden = net.available !== false;
+      const first = net.available === true && net.pinRequired && net.authed; if (first !== top) { top = first; if (first) d.insertBefore(q('#inst'), q('#team')); else d.insertBefore(q('#inst'), q('#off')); }        // on the PC of an instructor the class comes first
       const now = performance.now();
       if (net.available && now - lastPoll > 2000 && !polling) { lastPoll = now; polling = true; net.list().then(render).catch(() => {}).finally(() => { polling = false; }); }
       else if (net.available) render();

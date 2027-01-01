@@ -2,13 +2,14 @@
 // breaker and the transformer, the transfer to and from the shore with its parallel window, the capacity against the
 // ship's load, the emergency stop, the events and the log.
 import { Mimic } from '../svg.js';
-import { HV, hvscAction, loopOk } from '../../models/hvsc.js';
+import { operate } from '../act.js';
+import { HV, loopOk } from '../../models/hvsc.js';
 import { fmt, hms } from '../../core/util.js';
 
 export function hvsc(host, ui) {
   const m = new Mimic(host, ui), sim = ui.sim;
   const X = (s) => s.hv;
-  const go = (op, arg, label) => { const why = hvscAction(sim.s, op, arg, (t, k) => sim.log(t, k)); if (why) return ui.toast(why, 'bad'); if (label) sim.log('ACTION ' + label, 'action'); };
+  const go = operate(ui, 'hvsc');
   const clock = (c) => `${String(Math.floor(c / 3600) % 24).padStart(2, '0')}:${String(Math.floor(c / 60) % 60).padStart(2, '0')}`;
   m.title('High-voltage Shore Connection: the Cable and its Safety Loop, the Energising, the Synchronised Transfer, the Capacity', `the berth\u2019s supply ${HV.kV} kV ${HV.f} Hz, ${HV.cap} kW \u00b7 the pilot loop proven and the earthing switch open before the shore energises \u00b7 the transfer synchronised with a short parallel running \u00b7 the ship\u2019s load against the capacity \u00b7 the loss of the supply`);
   // ---------------------------------------------------------------- the connection

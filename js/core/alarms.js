@@ -534,7 +534,7 @@ def('FLD-ME', 'Water at the main engine crankcase doors - SHUT DOWN', 'ME', (s) 
 def('FLD-GEN', 'Water at the generator flat: generators tripped', 'ELEC', (s) => (s.fld ? s.fld.gensLost : 0), 'on', 1, 0);
 def('FLD-GM', 'Stability: the free surface of the flooded engine room has taken more than half a metre of metacentric height', 'AUX', (s) => (s.fld ? s.fld.dGM : 0), 'hi', FLD.gmLoss, 0);
 def('FLD-WTD', 'Watertight door to the steering gear room open at sea', 'AUX', (s) => (s.fld && s.fld.wtd && !s.env.inPort ? 1 : 0), 'on', 1, 30);
-def('FLD-SG', 'Steering gear room flooding through the open watertight door', 'AUX', (s) => (s.fld && s.fld.sgV > 5 ? 1 : 0), 'on', 1, 0);
+def('FLD-SG', 'Water on the floor of the steering gear room', 'AUX', (s) => (s.fld && s.fld.sgV > 2.5 ? 1 : 0), 'on', 1, 5);
 // ---- the deck steam line (steamline.js)
 def('STL-HAMMER', 'WATER HAMMER in the deck steam line - shut the valve, open the drains, warm the line through', 'STEAM', (s) => (s.stl && s.t - s.stl.tHammer < 120 ? 1 : 0), 'on', 1, 0);
 def('STL-COND', 'Condensate collecting in the deck steam line (drains shut, trap not coping)', 'STEAM', (s) => (s.stl ? s.stl.mCond : 0), 'hi', 10, 20);
@@ -634,7 +634,7 @@ def('CW-ANALYSER', 'Crude oil washing: the portable instrument reads oxygen abov
 def('ST-BM', 'Still-water bending moment above the permissible value of the loading manual', 'AUX', (s) => (s.str ? s.str.pctBM : 0), 'hi', 100, 10);
 def('ST-SF', 'Still-water shear force above the permissible value of the loading manual', 'AUX', (s) => (s.str ? s.str.pctSF : 0), 'hi', 100, 10);
 def('ST-GM', 'Metacentric height with free surface below 1.0 m', 'AUX', (s) => (s.str ? s.str.gm : 9), 'lo', ST.gm.min, 30);
-def('ST-DRAFT', 'Forward draught below the minimum (slamming) or the propeller not immersed', 'AUX', (s) => (s.str && (!s.str.fwdOk || !s.str.propOk) ? 1 : 0), 'on', 1, 60);
+def('ST-DRAFT', 'Forward draught below the minimum (slamming) or the propeller not immersed', 'AUX', (s) => (s.str && !s.env.inPort && (!s.str.fwdOk || !s.str.propOk) ? 1 : 0), 'on', 1, 60);
 def('BWE-COND', 'Ballast exchange under way where the conditions are not met (200 nm, 200 m, the weather)', 'AUX', (s) => (s.str && s.str.bwe.active && !s.str.bwe.condOk ? 1 : 0), 'on', 1, 30);
 def('BWE-SLOSH', 'Partially filled ballast tank in a sea above 3 m: sloshing loads', 'AUX', (s) => (s.str && s.str.bwe.slosh ? 1 : 0), 'on', 1, 60);
 // ---- slop tank decanting and the oil discharge monitor (odme.js)
@@ -725,6 +725,7 @@ export function umsReady(s) {
 export function initAlarms() { return { st: {}, n: 0, unack: 0, horn: 0, sdReq: '', sldReq: '', sldCancellable: 0, hist: 0, test: '', testT: 0, tests: 0 }; }
 /** Channel test: the monitoring system simulates the transmitter signal of one channel for its delay plus this time [s]. */
 export const CHANNEL_TEST = 15;
+const five = (v) => +v.toPrecision(5);
 
 // The points are scanned in turns, as the alarm system of a ship does it: those that act on the engine and those without a delay in
 // every step (group 0), the delayed ones and the motor trips four times a second (groups 1 to 5), the slow quantities once a second (groups 6 to 25).
@@ -746,9 +747,11 @@ function point(s, al, a, st, dt, log, tst) {
   const val = +a.fn(s); st.v = val;
   const inh = a.inh ? a.inh(s) : false, on = st.a;
   let cond = !inh && (a.type === 'hi' ? val > (on ? a.lim * 0.985 : a.lim) : a.type === 'lo' ? val < (on ? a.lim * 1.015 + 1e-9 : a.lim) : val >= 1);
+  // w: the worst value since the condition began; the log keeps the value that raised the alarm and, when it is over, the worst one
+  const num = a.type !== 'on' && !tst; if (cond && num) st.w = st.c > 0 && st.w !== undefined ? (a.type === 'lo' ? Math.min(st.w, val) : Math.max(st.w, val)) : val;
   if (tst) cond = true;                                         // channel test: simulated input, alarm path only
-  if (cond) { st.c += dt; if (!on && st.c >= a.dly) { st.a = 1; st.k = 0; st.t = s.t; al.horn = 1; if (tst) al.tests = (al.tests || 0) + 1; log(`ALARM  ${a.tag}  ${a.text}${tst ? '  (CHANNEL TEST)' : ''}`, 'alarm'); } }
-  else { if (st.c) st.c = 0; if (on) { st.a = 0; log(`NORMAL ${a.tag}  ${a.text}`, 'normal'); } }
+  if (cond) { st.c += dt; if (!on && st.c >= a.dly) { st.a = 1; st.k = 0; st.t = s.t; al.horn = 1; if (tst) { al.tests = (al.tests || 0) + 1; st.w = undefined; } log(`ALARM  ${a.tag}  ${a.text}${tst ? '  (CHANNEL TEST)' : ''}`, 'alarm', num ? five(val) : undefined); } }
+  else { if (st.c) st.c = 0; if (on) { st.a = 0; log(`NORMAL ${a.tag}  ${a.text}`, 'normal', num && st.w !== undefined ? five(st.w) : undefined); } }
 }
 function scan(s, al, L, g, dt, log, test) {
   const list = SCAN[g]; let n = 0, u = 0;

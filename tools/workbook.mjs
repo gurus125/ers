@@ -5,6 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { Sim } from '../js/core/sim.js';
 import { READINGS } from '../js/core/readings.js';
 import { ALARMS } from '../js/core/alarms.js';
+import { limitOf } from '../js/core/points.js';
 import { TELEGRAPH } from '../js/core/plant.js';
 import { RELEASE } from '../js/core/version.js';
 import { CYL, cylFeedOrder } from '../js/models/lube.js';
@@ -26,7 +27,7 @@ const key = (n, title, text) => K.push(`### Worksheet ${n} – ${title}\n\n${tex
 // ------------------------------------------------------------------ 1: readings at sea
 {
   const sim = ic('sea'), s = sim.s; sim.run(600);
-  const lim = (re) => ALARMS.filter((a) => re.test(a.tag) && (a.type === 'hi' || a.type === 'lo')).map((a) => `${a.type === 'hi' ? 'high' : 'low'} ${a.lim}`).join(', ');
+  const lim = (re) => ALARMS.filter((a) => re.test(a.tag) && (a.type === 'hi' || a.type === 'lo')).map((a) => `${a.type === 'hi' ? 'high' : 'low'} ${limitOf(a.tag).replace(/^[<>] /, '')}`).join(', ');
   const pick = [['LO inlet press.', /^ME-LO-PL/], ['LO inlet temp', /^ME-LO-TH/], ['JCW outlet', /^ME-JW-TH/], ['Scav. air temp', /^ME-SCAV-TH$/], ['Thrust brg', /^ME-THR/], ['FO visc.', /^ME-FO-V/], ['Start air', /^AIR-ST/], ['Steam press.', /^BLR-P/], ['Boiler level', /^BLR-L/], ['Frequency', /^EL-F/]];
   sheet(1, 'The watch at sea: readings and their limits', 'Full away at sea', 30, 'Engine log book, Alarm list, the system pages',
     `Taking over the watch means knowing what is normal. Take a set of readings with TAKE READINGS on the page *Engine log book*, copy them into the table, and take a second set a quarter of an hour later.

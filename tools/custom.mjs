@@ -38,9 +38,9 @@ const DEF = {
 {
   const sim = load('sea'), eng = new ScenarioEngine(sim), rec = new Recorder(sim); eng.startCustom(DEF); rec.reset();
   sim.run(45); sim.ack(); sim.run(100);
-  const sim2 = new Sim(), eng2 = new ScenarioEngine(sim2); sim2.restore(sim.snapshot()); eng2.attach();
+  const sim2 = new Sim(), eng2 = new ScenarioEngine(sim2); sim2.restore(sim.snapshot());
   check('snapshot restores the exercise on a station that never saw it', !!eng2.active && eng2.active.title === DEF.title && eng2.score().got === eng.score().got);
-  const end = JSON.stringify(sim.s.scn.done); rec.enter(); rec.seek(rec.t0 + 20); eng.attach(); rec.runTo(rec.liveT);
+  const end = JSON.stringify(sim.s.scn.done); rec.enter(); rec.seek(rec.t0 + 20); rec.runTo(rec.liveT);
   check('replay reproduces the exercise and its score', JSON.stringify(sim.s.scn.done) === end);
 }
 // 4. rejection of malformed definitions

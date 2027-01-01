@@ -2,7 +2,8 @@
 // their selectivity against the consumer breakers (the time-current curves), the record of the last fault,
 // the damage and the repairs.
 import { Mimic } from '../svg.js';
-import { SC, FAULT_SITES, CHECK_SITES, prospective, selectivity, allSelective, acbSettings, maxOneGen, sourceCurrent, shortCircuitAction, motorIn } from '../../models/shortcircuit.js';
+import { operate } from '../act.js';
+import { SC, FAULT_SITES, CHECK_SITES, prospective, selectivity, allSelective, acbSettings, maxOneGen, sourceCurrent, motorIn } from '../../models/shortcircuit.js';
 import { EL, ocTripTime } from '../../models/electrical.js';
 import { MOTORS } from '../../core/plant.js';
 import { fmt, hms } from '../../core/util.js';
@@ -10,7 +11,7 @@ import { fmt, hms } from '../../core/util.js';
 export function shortcircuit(host, ui) {
   const m = new Mimic(host, ui), sim = ui.sim;
   const X = (s) => s.sc;
-  const go = (op, arg, label) => { const why = shortCircuitAction(sim.s, op, arg); if (why) return ui.toast(why, 'bad'); if (label) sim.log('ACTION ' + label, 'action'); };
+  const go = operate(ui, 'shortcircuit');
   m.title('Short Circuit on the 440 V System: Fault Currents, Protection and Selectivity', 'the current every source gives into a fault and what each breaker sees \u00b7 the elements of the generator breakers against the consumer breakers (46 CFR 111.51: the fault at the load terminals of the device, cleared by the nearest device alone) \u00b7 the arc, the damage, the repair');
   // ---------------------------------------------------------------- sources and prospective currents
   m.box(20, 90, 760, 260, 'THE SOURCES AND THE PROSPECTIVE FAULT CURRENTS (three-phase, rms, at the instant of the fault)');

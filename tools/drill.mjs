@@ -11,6 +11,9 @@ import { drill, pool, LEVELS, FIELDS, CONDS } from '../js/core/drill.js';
 import { signs, SIGN } from '../js/core/signs.js';
 import { validate, compile } from '../js/core/custom.js';
 import { JOB_BY_ID, permit } from '../js/models/maint.js';
+import { walkTime } from '../js/models/arrange.js';
+import { gaugesAt, placeOf } from '../js/models/senses.js';
+import { AREAS } from '../js/models/round.js';
 
 let bad = 0; const T = (name, ok, info = '') => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name.padEnd(78)} ${info}`); };
 const load = (ic) => { const sim = new Sim(); sim.restore(readFileSync(new URL(`../ics/${ic}.json`, import.meta.url), 'utf8')); return sim; };
@@ -43,6 +46,20 @@ export function expert(def, opt = {}) {
   while (!s.scn.ended) { sim.run(0.5); if (s.al.unack && Math.round(s.t * 2) % 40 === 0) sim.ack(); look(); if (todo.length) { const id = todo.shift(), left = repair(sim, signs(id)[def.ic].job, wait); if (left.length) notes.push(`${id}: ${left[0]}`); if (s.f[id]) notes.push(`${id} still there`); } }
   return { sim, eng, sc: eng.score(), notes };
 }
+/** A round drill: this person visits every machine of the sheet with all senses, enters what is wrong, closes the sheet, reports and repairs. */
+export function walker(def) {
+  const sim = load(def.ic), eng = new ScenarioEngine(sim), s = sim.s, r = s.rnd, notes = []; eng.startCustom(def); let n = 0;
+  const wait = (cond, sec, dt = 0.5) => { for (let t = 0; t < sec; t += dt) { if (cond()) return true; if (s.scn.ended) return false; sim.run(dt); if (++n % 40 === 0 && s.al.unack) sim.ack(); } return cond(); };
+  sim.run(20); sim.round('ear', { on: 1 }); sim.round('start'); const left = new Set(AREAS.filter((a) => !a.opt).flatMap((a) => a.th)); let at = 'con';
+  while (left.size) {
+    const th = [...left].reduce((a, b) => (walkTime(at, b) < walkTime(at, a) ? b : a)); left.delete(th); at = th; sim.round('go', { th }); wait(() => r.at === th, 300);
+    for (const k of ['see', 'hear', 'feel', 'smell']) { sim.round('look', { k }); wait(() => !r.lk, 20); for (const x of r.last ? r.last.L : []) if (x.bad) sim.round('note', { c: x.c, k: x.k }); }
+    for (const g of gaugesAt(s, th)) if (g.bad) sim.round('note', { c: g.c });
+  }
+  sim.round('go', { th: 'con' }); wait(() => r.at === 'con', 300); sim.round('end'); const q = r.sheets[0], min = Math.round((q.t1 - q.t0) / 60);
+  for (const e of def.events) if (q.notes.some((x) => x.th === placeOf(e.id))) eng.report(e.id); for (const e of def.events) { const j = signs(e.id)[def.ic].job; if (j && s.f[e.id]) { const l = repair(sim, j, wait); if (l.length) notes.push(`${e.id}: ${l[0]}`); } }
+  while (!s.scn.ended) { sim.run(5); if (s.al.unack) sim.ack(); } return { sim, eng, sc: eng.score(), notes, min };
+}
 const idle = (def) => { const sim = load(def.ic), eng = new ScenarioEngine(sim); eng.startCustom(def); const given = []; while (!sim.s.scn.ended) { sim.run(30); if (!sim.s.scn.ended) for (const l of sim.s.log) if (l.k === 'score' && /alfunction/.test(l.x)) given.push(l.x); } return { sim, sc: eng.score(), given }; };
 
 const isMain = process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop());
@@ -55,9 +72,9 @@ if (isMain) {
   T('level 1 has alarms only and no slow-down; level 3 more than level 2', CONDS.every(([ic]) => pool(1, 'any', ic).every((q) => q.x.a.length && !q.x.sld && !q.x.sd && !q.x.bo) && pool(3, 'any', ic).length > pool(2, 'any', ic).length && pool(2, 'any', ic).length > pool(1, 'any', ic).length));
   T('numbers out of range and unknown choices are put right', drill({ n: -5, level: 9, field: 'nonsense', ic: 'moon' }).title === drill({ n: 1, level: 3 }).title);
   // ---- the trainee who does nothing, and the one who works
-  const list = [[4711, 1, 'any', 'sea'], [4711, 1, 'any', 'inport'], [2041, 2, 'aux', 'sea'], [2042, 2, 'any', 'inport'], [3001, 3, 'any', 'sea'], [3002, 3, 'power', 'inport']].map(([n, level, field, ic]) => ({ n, level, field, ic }));
+  const list = [[4711, 1, 'any', 'sea'], [4711, 1, 'any', 'inport'], [2041, 2, 'aux', 'sea'], [2042, 2, 'any', 'inport'], [3001, 3, 'any', 'sea'], [3002, 3, 'power', 'inport'], [5001, 1, 'round', 'sea'], [5002, 2, 'round', 'sea'], [5003, 3, 'round', 'inport']].map(([n, level, field, ic]) => ({ n, level, field, ic }));
   for (const o of list) {
-    const d = drill(o), a = idle(d), b = expert(d), st = b.sim.s.scn;
+    const d = drill(o), a = idle(d), b = o.field === 'round' ? walker(d) : expert(d), st = b.sim.s.scn;
     T(`${d.title}: nothing done fails, nothing given away`, a.sc.pct < 50 && !a.given.length, `${a.sc.pct} %${a.given.length ? ' ' + a.given[0] : ''}`);
     T(`${d.title}: found, reported, repaired`, b.sc.pct >= 90, `${b.sc.pct} % (${b.sc.got}/${b.sc.max}) ${d.events.map((e) => `${e.id}@${e.at}`).join(' ')} ${b.notes.join('; ')}${b.sc.pct < 90 ? ' not reached: ' + d.tasks.filter((k, i) => st.done[i] === undefined || st.failed[i]).map((k) => k.text).join(' | ') : ''}`);
   }

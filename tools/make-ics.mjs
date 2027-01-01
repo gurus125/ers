@@ -26,6 +26,7 @@ const save = (file, name, clock) => {
   delete j.com; upgradeComms(j);                                      // the lines free, nothing owed, no call of the start-up in the log
   Object.assign(j.tv, { passes: 0, slow: 0, hist: [] }); j.bm.events = []; Object.assign(j.ew, { rec: [], recT: 0 });   // shaft line, burner and wash water: no records of the start-up
   initEse(j);                                                         // the closed spaces as described, not rusted through the hours of the start-up
+  delete j.rnd;                                                       // no round of the start-up: the readings of the last watch are taken when the condition is loaded (round.js)
   initOrb(j); j.orb.trk[0].t = j.t;                                    // empty Oil Record Book, track starts here
   for (const k of Object.keys(j.al.st)) { j.al.st[k].k = 1; j.al.st[k].t = 0; }
   writeFileSync(new URL(file + '.json', out), JSON.stringify(j));

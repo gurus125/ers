@@ -1,12 +1,13 @@
 // Funnel smoke: the plume seen across the wind, to scale, with its dark and its white part; the sources with their smoke
 // numbers; the readings of the last hour against the rule; the opacity meter, the record.
 import { Mimic } from '../svg.js';
-import { MODES, PL, STACKS, STACK_BY_ID, minutesLeft, plumeAction, plumeAt } from '../../models/plume.js';
+import { operate } from '../act.js';
+import { MODES, PL, STACKS, STACK_BY_ID, minutesLeft, plumeAt } from '../../models/plume.js';
 import { clamp, fmt } from '../../core/util.js';
 
 export function funnel(host, ui) {
   const m = new Mimic(host, ui), sim = ui.sim, X = (s) => s.fu;
-  const go = (op, arg) => () => { const why = plumeAction(sim.s, op, arg, (t, k) => sim.log(t, k)); if (why) ui.toast(why, 'bad'); };
+  const act = operate(ui, 'plume'), go = (op, arg) => () => act(op, arg);
   const job = (id, text) => () => sim.set('mt.req', 'start:' + id, 'Permit to work signed: ' + text), doing = (id) => (s) => s.mt.jobs.some((j) => j.id === id);
   m.title('Funnel Smoke: Plume, Sources, Readings, the Rule', `soot from the smoke number, opacity by the extinction of light across the outlet \u00b7 the white part is condensed water and does not count \u00b7 read every ${PL.rd.dt} s to the nearest ${PL.rd.step} % (EPA Method 9) \u00b7 not above ${PL.lim} % but for the minutes the rule allows (Alaska 18 AAC 50.070)`);
 

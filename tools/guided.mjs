@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { Sim } from '../js/core/sim.js';
 import { STAGES, until } from '../js/core/procedures.js';
 import { GUIDES, GUIDE_BY_ID, guideProgress } from '../js/core/guided.js';
+import { demoSteps } from '../js/core/exam-run.js';
 import { TELEGRAPH } from '../js/core/plant.js';
 
 // SHARD=i/n runs every n-th part only (tools/test-all.mjs spreads a long check over the processor cores)
@@ -45,13 +46,13 @@ function follow(sim, id, script) {
   const g = GUIDE_BY_ID[id], latched = [], order = [], viol = new Set(); let acc = 0;
   const look = () => { const before = latched.slice(); const p = guideProgress(g, sim.s, latched); latched.forEach((v, i) => { if (v && !before[i]) order.push(i + 1); }); p.st.forEach((x, i) => { if (x === 'viol') viol.add(i + 1); }); return p; };
   const hook = (sm, dt) => { acc += dt; if (acc >= 1) { acc = 0; look(); } };
-  look(); sim.hooks.push(hook);
-  script(sim);
+  look(); sim.exam('ask', { text: 'Demonstration of the procedure', gd: id }); sim.hooks.push(hook);                          // the same procedure as a question of an examination
+  script(sim); sim.run(1.1);
   sim.hooks.splice(sim.hooks.indexOf(hook), 1);
-  const p = look();
-  return { p, order, viol: [...viol], g };
+  const p = look(), left = demoSteps(sim.s).map((x, i) => (x.met ? 0 : i + 1)).filter(Boolean); sim.exam('end');
+  return { p, order, viol: [...viol], g, left };
 }
-const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions held`, r.p.complete && r.viol.length === 0 && !r.p.st.includes('lost'), r.p.complete ? `order ${r.order.join(' ')}` : `open: ${r.p.st.map((x, i) => (x === 'next' || x === 'todo' || x === 'lost' ? i + 1 : '')).filter(Boolean).join(' ')}${r.viol.length ? ' violated: ' + r.viol.join(' ') : ''}`);
+const report = (r) => T(`"${r.g.id}": all ${r.p.total} steps met, conditions held`, r.p.complete && r.viol.length === 0 && !r.p.st.includes('lost') && !r.left.length, r.left.length ? `in the examination not ticked: ${r.left.join(' ')}` : r.p.complete ? `order ${r.order.join(' ')}` : `open: ${r.p.st.map((x, i) => (x === 'next' || x === 'todo' || x === 'lost' ? i + 1 : '')).filter(Boolean).join(' ')}${r.viol.length ? ' violated: ' + r.viol.join(' ') : ''}`);
 if (mine()) {
   const sim = new Sim(); sim.run(5);
   report(follow(sim, 'power', (x) => { STAGES.power(x); until(x, (s) => s.fw.p > 3, 600, 1); }));   // the hydrophore takes some minutes to fill

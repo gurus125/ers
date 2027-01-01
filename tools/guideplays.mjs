@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { Sim } from '../js/core/sim.js';
 import { until } from '../js/core/procedures.js';
 import { GUIDES, GUIDE_BY_ID, guideProgress } from '../js/core/guided.js';
-import { takeReadings as hpReadings } from '../js/models/hullprot.js';
+import { demoSteps } from '../js/core/exam-run.js';
 import { gasDetAction } from '../js/models/gasdet.js';
 import { dockAction } from '../js/models/dock.js';
 import { gasFuelAction } from '../js/models/gasfuel.js';
@@ -20,7 +20,7 @@ import { steamLineAction, SL } from '../js/models/steamline.js';
 import { burnerAction } from '../js/models/burner.js';
 import { seakeepingAction } from '../js/models/seakeeping.js';
 import { bessAction } from '../js/models/bess.js';
-import { VM, measure } from '../js/models/vibration.js';
+import { VM } from '../js/models/vibration.js';
 import { egcwashAction } from '../js/models/egcwash.js';
 import { odmeAction } from '../js/models/odme.js';
 import { strengthAction } from '../js/models/strength.js';
@@ -33,12 +33,15 @@ import { hvscAction } from '../js/models/hvsc.js';
 import { shortCircuitAction } from '../js/models/shortcircuit.js';
 import { boilerSurveyAction, hydroTarget } from '../js/models/boilersurvey.js';
 import { plumeAction } from '../js/models/plume.js';
+import { AREAS } from '../js/models/round.js';
+import { ACTIONS } from '../js/core/actions.js';
 
 const wanted = process.argv.slice(2).filter((a) => !a.startsWith('-'));
 const [shardI, shardN] = (process.env.SHARD || '0/1').split('/').map(Number);
 let refused = [];
 /** One of the actions of the models, as the button on the page calls it; what it refuses is remembered. */
-const doer = (sim, fn) => (op, arg, label) => { const why = fn(sim.s, op, arg, (t, k) => sim.log(t, k)); if (why) refused.push(`${op}: ${why}`); else sim.log('ACTION ' + (label || op), 'action'); return !why; };
+const NAME = new Map(Object.entries(ACTIONS).map(([k, f]) => [f, k]));         // through the command interface, as from the page
+const doer = (sim, fn) => (op, arg, label) => { const why = sim.act(NAME.get(fn), op, arg, label || op); if (why) refused.push(`${op}: ${why}`); return !why; };
 const jobDone = (id) => (s) => s.mt.hist.some((r) => r.id === id && r.res === 'done');
 
 const PLAYS = {
@@ -92,12 +95,12 @@ const PLAYS = {
     job('ckdefl', 1500); job('ckclear', 1500); job('ckrenew4', 6000); const n = sim.s.ck.n; sim.set('mt.req', 'start:ckdefl', 'Permit to work signed'); wait((s) => s.ck.n > n, 1500, 5); sim.run(5);
   },
   crankcaseexplosion({ sim, wait }) {
-    wait((s) => s.lo.ccx === 1, 900, 1); sim.telegraph(4); sim.bridge(4); sim.valve('meStartV', 0); sim.set('cx.fireParty', 1, 'Fire party mustered at the engine'); wait((s) => s.cx.tSince >= 1810 && s.mec.tStop > 1205 && s.cx.tHot < 420, 5400, 5);
+    wait((s) => s.lo.ccx === 1, 900, 1); sim.telegraph(4); sim.bridge(4); sim.valve('meStartV', 0); sim.act('crankcase', 'fireparty', null, 'Fire party mustered at the engine'); wait((s) => s.cx.tSince >= 1810 && s.mec.tStop > 1205 && s.cx.tHot < 420, 5400, 5);
     sim.set('mec.tgEngaged', 1, 'Turning gear engaged'); sim.motor('lop1', 'stop'); sim.motor('lop2', 'stop'); sim.run(2);
     for (const id of ['ccxinsp', 'ccxvalves']) { sim.set('mt.req', 'start:' + id, 'Permit to work signed'); wait(jobDone(id), 4000, 5); } sim.run(10);
   },
   vibround({ sim, wait }) {
-    const meas = (id) => { const why = measure(sim.s, id, 'de'); if (why) refused.push(`${id}: ${why}`); sim.log(`ACTION Vibration measured: ${id}, drive end`, 'action'); }, s = sim.s;
+    const meas = (id) => { const why = sim.act('vibration', 'measure', { id, point: 'de' }); if (why) refused.push(`${id}: ${why}`); sim.log(`ACTION Vibration measured: ${id}, drive end`, 'action'); }, s = sim.s;
     for (const id of Object.keys(VM.list)) {
       if (s.m[id].on) { meas(id); sim.run(20); continue; }
       const stby = s.m[id].stby; sim.motor(id, 'start'); wait((x) => x.m[id].on, 60, 1); sim.run(20); meas(id); sim.run(5); sim.motor(id, 'stop'); sim.run(5); if (stby && !s.m[id].stby) sim.motor(id, 'stby'); sim.run(5);
@@ -117,7 +120,7 @@ const PLAYS = {
   },
   // ---------------------------------------------------------------- hull, dock and the high-voltage connection
   hullcheck({ sim, wait }) {
-    const s = sim.s; hpReadings(s); sim.log('ACTION ICCP daily readings taken and logged', 'action'); sim.run(30); if (s.hp.mgps.chest.every((c) => !c.inUse || c.ppb < 1.5)) sim.set('hp.mgps.on', 1, 'MGPS ON'); wait((x) => x.hp.mgps.chest.some((c) => c.inUse && c.ppb >= 1.5) && x.sft.mV < 40, 900, 5);
+    const s = sim.s; sim.act('hullprot', 'readings', null, 'ICCP daily readings taken and logged'); sim.run(30); if (s.hp.mgps.chest.every((c) => !c.inUse || c.ppb < 1.5)) sim.set('hp.mgps.on', 1, 'MGPS ON'); wait((x) => x.hp.mgps.chest.some((c) => c.inUse && c.ppb >= 1.5) && x.sft.mV < 40, 900, 5);
     const act = doer(sim, gasDetAction); if (s.gd.set > 30) act('set', 30, 'Alarm set point 30 % LEL'); act('flush', null, 'Sampling lines flushed'); wait((x) => x.gd.flushed === 1 && Object.values(x.gd.rd).every((r) => r.at > x.gd.lastFlush && r.st === 'ok'), 5400, 10);
   },
   undocking({ sim, wait }) {
@@ -228,6 +231,12 @@ const PLAYS = {
     sim.set('mt.req', 'start:fuopm', 'Permit to work signed'); wait(jobDone('fuopm'), 1800, 5); act('record');
   },
   // ---------------------------------------------------------------- internal communication
+  round({ sim, wait }) {
+    const s = sim.s, r = s.rnd, go = (th) => { sim.round('go', { th }); wait(() => r.at === th, 300, 0.5); }, use = (k) => { sim.round(k === 'read' ? 'read' : 'look', { k }); wait(() => !r.lk, 30, 0.25); }, enter = () => { const x = r.last.L.find((q) => q.bad); if (x) sim.round('note', { c: x.c, k: x.k }); };
+    sim.round('ear', { on: 1 }); sim.set('watch.dm', 1, 'Dead man alarm ON'); sim.round('start'); go('lop1'); use('read'); go('ltv'); use('see'); enter(); go('swp1'); use('hear'); enter(); use('read');
+    for (let k = 1; k <= 6; k++) { go('cyl' + k); use('feel'); } go('dg1'); use('smell'); for (const A of AREAS) if (!A.opt) for (const th of A.th.slice(0, A.n)) if (!r.seen[th]) { go(th); use('see'); }
+    go('con'); sim.round('end'); sim.com('dial', { to: 'che', line: 'px' }); const c = () => s.com.calls.find((q) => q.st === 'talk'); wait(() => !!c(), 120, 1); sim.com('say', { id: c().id, k: 'rn' }); sim.run(12); sim.com('end', { id: c().id });
+  },
   comtry({ sim, wait }) {
     const x = sim.s.com, com = (op, a) => { const why = sim.com(op, a); if (why) refused.push(`${op}: ${why}`); }, mine = () => x.calls.find((c) => c.st === 'talk' && c.from === 'ecr');
     const say = (to, line, k) => { com('dial', { to, line }); wait(() => !!mine(), 130, 1); const c = mine(); if (!c) return; com('say', { id: c.id, k }); wait(() => !c.next, 20, 1); com('end', { id: c.id }); };
@@ -238,6 +247,7 @@ const PLAYS = {
 
 let fails = 0, k = 0;
 const T = (name, ok, info = '') => { if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name.padEnd(78)} ${info}`); };
+for (const id of wanted) if (!PLAYS[id]) T(`there is a play for "${id}"`, false, 'see guided.mjs for the others');
 if (!wanted.length && shardI === 0) {
   const other = readFileSync(new URL('./guided.mjs', import.meta.url), 'utf8');
   const none = GUIDES.filter((g) => !PLAYS[g.id] && !new RegExp(`follow\\([^;]*'${g.id}'`).test(other)).map((g) => g.id), gone = Object.keys(PLAYS).filter((id) => !GUIDE_BY_ID[id]);
@@ -249,11 +259,12 @@ for (const [id, play] of Object.entries(PLAYS)) {
   sim.restore(readFileSync(new URL(`../ics/${g.ic}.json`, import.meta.url), 'utf8')); if (g.prepare) g.prepare(sim);
   const latched = [], met = [], viol = new Set(), t0 = sim.s.t; let acc = 0;
   const look = () => { const before = latched.slice(), p = guideProgress(g, sim.s, latched); latched.forEach((v, i) => { if (v && !before[i]) met.push([i + 1, sim.s.t - t0]); }); p.st.forEach((x, i) => { if (x === 'viol') viol.add(`${i + 1} at ${(sim.s.t - t0).toFixed(0)} s`); }); return p; };
-  const first = look(); sim.hooks.push((sm, dt) => { acc += dt; if (acc >= 1) { acc = 0; look(); } });
+  const first = look(); sim.exam('ask', { text: 'Demonstration of the procedure', gd: id });                                // the same procedure as a question of an examination: its steps have to be ticked as well
+  sim.hooks.push((sm, dt) => { acc += dt; if (acc >= 1) { acc = 0; look(); } });
   const wait = (cond, timeout, chunk = 1) => { if (until(sim, cond, timeout, chunk) < 0) refused.push(`waited ${timeout} s in vain: ${String(cond).replace(/\s+/g, ' ').slice(0, 110)}`); };
   try { play({ sim, wait }); } catch (e) { refused.push('error: ' + (e.stack || e).toString().split('\n').slice(0, 2).join(' ')); }
-  const p = look(), open = p.st.map((x, i) => (x === 'done' || x === 'ok' || x === 'hold' ? '' : `${i + 1} ${x}: ${g.steps[i].text.slice(0, 60)}`)).filter(Boolean);
-  T(`"${id}": all ${p.total} steps met, conditions held, nothing refused`, !first.complete && p.complete && viol.size === 0 && !p.st.includes('lost') && refused.length === 0, `${((sim.s.t - t0) / 60).toFixed(0)} min`);
+  sim.run(1.1); const p = look(), exam = demoSteps(sim.s), left = exam.map((x, i) => (x.met ? 0 : i + 1)).filter(Boolean), open = p.st.map((x, i) => (x === 'done' || x === 'ok' || x === 'hold' ? '' : `${i + 1} ${x}: ${g.steps[i].text.slice(0, 60)}`)).filter(Boolean);
+  T(`"${id}": all ${p.total} steps met, conditions held, nothing refused`, !first.complete && p.complete && viol.size === 0 && !p.st.includes('lost') && refused.length === 0 && exam.length === g.steps.length && !left.length, `${left.length ? `in the examination not ticked: ${left.join(', ')}, ` : ''}${((sim.s.t - t0) / 60).toFixed(0)} min`);
   if (wanted.length || !p.complete || viol.size || refused.length) { if (met.length) console.log('        met: ' + met.map(([i, t]) => `${i} at ${t.toFixed(0)} s`).join(', ')); if (!p.complete && open.length) console.log('        open: ' + open.join('; ')); if (viol.size) console.log('        broken: ' + [...viol].slice(0, 5).join(', ')); for (const r of refused.slice(0, 8)) console.log('        refused: ' + r); }
 }
 console.log(fails ? `\n${fails} FAILED` : '\nguided procedures carried out: all checks passed'); process.exit(fails ? 1 : 0);

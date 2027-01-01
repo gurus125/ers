@@ -2,7 +2,8 @@
 // electrodes, controller), the propeller through the shaft earthing device, the readings log, and the marine
 // growth prevention system of the sea chests.
 import { Mimic } from '../svg.js';
-import { HP, takeReadings } from '../../models/hullprot.js';
+import { operate } from '../act.js';
+import { HP } from '../../models/hullprot.js';
 import { SFT } from '../../models/shaft.js';
 import { fmt } from '../../core/util.js';
 
@@ -46,7 +47,7 @@ export function hullprot(host, ui) {
   m.dyn(40, 436, (s) => `propeller potential ${fmt(H(s).eProp, 3)} V through the earthing device: shaft to hull ${fmt(s.sft ? s.sft.mV : 0, 0)} mV (below 40 acceptable, alarm at ${SFT.mvAlarm}) · propeller ${fmt(H(s).prop * 100, 0)} % protected`, { cls: 'note' });
   m.text(40, 460, 'Published: steel protected at −0.80 V or more negative vs Ag/AgCl/sea water, −1.10 V the limit for mild steel; on a lost control electrode the output', { cls: 'note' });
   m.text(40, 476, 'is regulated to zero - the auxiliary electrode takes over; daily readings of current, voltage and potentials; switched off during diving.', { cls: 'note' });
-  m.button(40, 486, 190, 28, 'TAKE DAILY READINGS', () => { takeReadings(sim.s); sim.log('ACTION ICCP daily readings taken and logged', 'action'); }, { active: () => false });
+  m.button(40, 486, 190, 28, 'TAKE DAILY READINGS', () => operate(ui, 'hullprot')('readings', null, 'ICCP daily readings taken and logged'), { active: () => false });
   m.dyn(244, 505, (s) => `${H(s).log.length} reading(s) in the log`, { cls: 'note' });
   // ------------------------------------------------------------------ log
   m.box(1040, 90, 540, 430, 'READINGS LOG (LAST EIGHT)');

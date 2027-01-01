@@ -12,11 +12,15 @@ import { sound } from './sound.js';
 import { signals } from './signals.js';
 import { voice } from './voice.js';
 import { tel } from './tel.js';
+import { examCard } from './examcard.js';
+import { carryExam } from '../core/exam-run.js';
 import { Recorder } from '../core/recorder.js';
 import { RELEASE } from '../core/version.js';
 import { WATCH } from '../core/alarms.js';
 import { GUIDE_BY_ID, guideProgress } from '../core/guided.js';
 import { CTL, TREND } from './trend.js';
+import { harmlessState } from '../core/outside.js';
+import { canZip, unzip, zip } from '../core/zip.js';
 
 const $ = (q) => document.querySelector(q);
 const sim = new Sim();
@@ -50,7 +54,13 @@ function openDlg(html, anchor) {
 function closeDlg() { pop.hidden = true; pop.innerHTML = ''; ui.dlgUpdate = null; }
 pop.addEventListener('mousedown', (e) => { if (e.target === pop) closeDlg(); });
 document.addEventListener('mousedown', (e) => { ui.lastClick = { x: e.clientX, y: e.clientY }; }, true);
+// Pages draw tables and cards anew while the plant runs. A button that is replaced between pressing and letting go would lose its click: the one that has taken its place gets it.
+const CLICKS = 'button, a[href], input[type=checkbox], input[type=radio], summary, tr', face = (b) => [b.tagName, b.id, JSON.stringify(b.dataset), b.id || Object.keys(b.dataset).length ? '' : b.textContent].join('|'); let pressed = null;
+document.addEventListener('pointerdown', (e) => { const b = e.button === 0 && e.target.closest ? e.target.closest(CLICKS) : null; pressed = b ? { b, f: face(b) } : null; }, true);
+document.addEventListener('pointercancel', () => { pressed = null; }, true);
+document.addEventListener('pointerup', (e) => { const p = pressed; pressed = null; if (!p || p.b.isConnected) return; const at = document.elementFromPoint(e.clientX, e.clientY), b = at && at.closest(CLICKS); if (b && face(b) === p.f) setTimeout(() => b.click(), 0); }, true);
 
+const ANEW = 'EXAM   The plant was loaded anew during the examination';
 export const ui = {
   sim, scn, rec, lastClick: null, dlgUpdate: null, muted: false,
   toast(text, cls = '') {
@@ -131,14 +141,29 @@ export const ui = {
   go(id) { show(id); },
   async loadIC(file, name) {
     const r = await fetch(`ics/${file}.json`); if (!r.ok) { ui.toast('Cannot load initial condition ' + file, 'bad'); return; }
-    const json = await r.text(); endAssess();
-    sim.restore(json); sim.s.log = []; TREND.reset(); scn.stop(); rec.reset(); replayBar();
-    sim.log(`INSTR  Initial condition loaded: ${sim.s.name}`, 'instr'); ui.toast('Loaded: ' + sim.s.name);
+    const json = await r.text(), was = sim.s.exam, tWas = sim.s.t; endAssess();
+    sim.restore(json); sim.s.log = []; const exam = carryExam(sim.s, was, tWas); TREND.reset(); scn.stop(); rec.reset(); replayBar();
+    sim.log(`INSTR  Initial condition loaded: ${sim.s.name}`, 'instr'); ui.toast('Loaded: ' + sim.s.name); if (exam) sim.log(ANEW, 'event');
     rebuild();
   },
   /** A saved plant state. An exercise that goes on in it is marked: it was continued, not carried out in one piece. */
-  restore(json) { endAssess(); sim.restore(json); if (sim.s.scn && !sim.s.scn.ended) sim.s.scn.again = 1; TREND.reset(); rec.reset(); replayBar(); rebuild(); },
+  restore(json) { const was = sim.s.exam, tWas = sim.s.t, state = harmlessState(json); endAssess(); sim.restore(state); if (carryExam(sim.s, was, tWas)) sim.log(ANEW, 'event'); if (sim.s.scn && !sim.s.scn.ended) sim.s.scn.again = 1; TREND.reset(); rec.reset(); replayBar(); rebuild(); },
   replay() { openReplay(); },
+  /** The replay from a moment of the recording (time of the simulation). */
+  replayAt(t) { openReplay(); if (!rec.replaying) return; rec.playing = false; rec.go(t); TREND.reset(); },
+  /** The recording kept with a result of the class (station, key), or what a station has recorded so far (key 'now'), shown in the replay of this station.
+   *  o: at = moment of the exercise, label = whose recording it is, page = shown with it, shown and back = called when it is open and when it is left. */
+  async openRecording(r, o = {}) {
+    if (link.panel) { ui.toast(link.role === 'member' ? 'Leave the watch team first: a recording is shown in place of the plant of this station' : 'Recordings are opened in the main window of the station', 'bad'); return false; }
+    if (inAssess()) { ui.toast('The replay opens when the assessment has ended', 'bad'); return false; }
+    const slow = setTimeout(() => ui.toast(r.key === 'now' ? 'The station is asked for its recording …' : 'Fetching the recording …'), r.key === 'now' ? 0 : 900);
+    try { const text = await (r.key === 'now' ? net.lookBack(r.station) : net.recording(r)); if (inAssess()) throw new Error('an assessment has begun on this station'); showRecording(text, { ...o, kept: 1 }); return true; } catch (e) { noRecording(e); return false; } finally { clearTimeout(slow); }
+  },
+  /** A question for the candidate. prep: the plant is first brought to the state the demonstration starts from. */
+  async examAsk(a, prep) {
+    const g = prep && a ? GUIDE_BY_ID[a.gd] : null, q = (sim.s.exam || {}).q; if (g) { await ui.loadIC(g.ic); if (g.prepare) { g.prepare(sim); rec.reset(); sim.log('INSTR  Situation set for the examination', 'instr'); } }
+    if (rec.replaying) closeReplay(); ui.guideStop(); const r = sim.exam('ask', { ...a, q }); if (r) ui.toast('Examination: ' + r, 'bad'); return r;
+  },
 };
 
 // ---------------- navigation ----------------
@@ -158,7 +183,7 @@ function buildNav() {
 }
 function show(id) {
   const p = PAGES.find((x) => x.id === id && !absent(x)) || PAGES.find((x) => x.id === 'overview');
-  cur = p; host.innerHTML = ''; host.scrollTop = 0;
+  if (curPage && curPage.leave) curPage.leave(); cur = p; host.innerHTML = ''; host.scrollTop = 0;
   const own = link.role === 'member' && !link.inst && (p.id === 'session' || p.id === 'editor');
   curLocked = pageLocked(p); curShut = pageShut(p);
   curPage = curLocked ? lockedPage(host) : curShut ? shutPage(host) : own ? teamPage(host) : p.build(host, ui);
@@ -168,10 +193,11 @@ function show(id) {
 }
 let curLocked = false, curShut = false;
 // During an assessment the pages that give the procedures away are closed; the plant and its instruments are not.
-const pageShut = (p) => (p.id === 'guide' || p.id === 'help') && inAssess();
+const pageShut = (p) => (['guide', 'help', 'debrief'].includes(p.id) && inAssess()) || ((['guide', 'help', 'exam', 'debrief'].includes(p.id) || (p.instr && !p.bridge && !(link.role === 'member' && link.inst))) && examCard.closed(sim.s));
 function shutPage(h) {
   const d = document.createElement('div'); d.className = 'hpage';
-  d.innerHTML = `<h2>Closed during the assessment</h2><p class="lead">Guided procedures and the procedures of the help page are not available while an assessment is running. The objectives and their points are listed on the Assessment page.</p><button class="on">Assessment page</button>`;
+  if (examCard.closed(sim.s)) { d.innerHTML = '<h2>Closed during the examination</h2><p class="lead">Guided procedures, the help page, the questions for self-study, the course of the exercise and the pages of the instructor are not available while an examination runs on this plant; the examiner ends it. The plant and its instruments are.</p>'; h.appendChild(d); return { update() {} }; }
+  d.innerHTML = `<h2>Closed during the assessment</h2><p class="lead">Guided procedures, the procedures of the help page and the course of the exercise are not available while an assessment is running. The objectives and their points are listed on the Assessment page.</p><button class="on">Assessment page</button>`;
   d.querySelector('button').onclick = () => show('assess'); h.appendChild(d); return { update() {} };
 }
 // Instructor pages are locked on trainee stations of a PIN-protected classroom; the bridge page is open for the bridge station of a team.
@@ -200,7 +226,7 @@ function teamPage(h) {
   h.appendChild(d); d.querySelector('#tl').onclick = () => link.leave();
   return { update() {} };
 }
-function rebuild() { link.epoch++; show(cur ? cur.id : PAGES[0].id); }
+function rebuild(page) { link.epoch++; show(page || (cur ? cur.id : PAGES[0].id)); }
 
 // ---------------- guided procedure ----------------
 // One procedure can be followed at a time: its steps latch as the plant shows them done.
@@ -212,15 +238,15 @@ ui.people = () => net.who.w.map((w) => w.name).join(', ');
 ui.pageName = (id) => (PAGES.find((p) => p.id === id) || { name: id }).name;
 ui.guideStart = (id) => {
   const g = GUIDE_BY_ID[id]; if (!g) return;
-  if (inAssess()) { ui.toast('Guided procedures are closed during an assessment', 'bad'); return; }
+  if (inAssess() || examCard.closed(sim.s)) { ui.toast('Guided procedures are closed during an assessment or an examination', 'bad'); return; }
   guide.follow = id; guide.latch = []; guide.t = guide.t0 = sim.s.t; guide.told = false; guide.prog = guideProgress(g, sim.s, guide.latch);
   sim.log(`GUIDE  Guided procedure followed: ${g.title}`, 'event'); updateGuide(sim.s);
 };
 /** Load the plant state a procedure starts from, set its situation and follow it. */
 ui.guidePrepare = async (id) => {
   const g = GUIDE_BY_ID[id]; if (!g) return;
-  if (inAssess()) { ui.toast('Guided procedures are closed during an assessment', 'bad'); return; }
-  await ui.loadIC(g.ic); if (g.prepare) { g.prepare(sim); sim.log(`GUIDE  Situation set: ${g.situation}`, 'event'); }
+  if (inAssess() || examCard.closed(sim.s)) { ui.toast('Guided procedures are closed during an assessment or an examination', 'bad'); return; }
+  await ui.loadIC(g.ic); if (g.prepare) { g.prepare(sim); rec.reset(); sim.log(`GUIDE  Situation set: ${g.situation}`, 'event'); }
   ui.guideStart(id); show('guide');
 };
 ui.guideStop = () => { guide.follow = ''; guide.prog = null; updateGuide(sim.s); };
@@ -230,6 +256,7 @@ gbar.addEventListener('click', (e) => {
   show(t && t.dataset.go ? t.dataset.go : 'guide');
 });
 function updateGuide(s) {
+  if (rec.replaying || (link.panel && link.rx.replay)) { gbar.hidden = true; document.body.classList.remove('guiding'); return; }       // what is shown now is not what the procedure is carried out on
   const g = GUIDE_BY_ID[guide.follow];
   document.body.classList.toggle('guiding', !!g);
   if (!g) { if (!gbar.hidden) gbar.hidden = true; return; }
@@ -238,7 +265,7 @@ function updateGuide(s) {
   const p = guide.prog = guideProgress(g, s, guide.latch), esc = (x) => x.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const bad = p.st.map((x, i) => (x === 'viol' || x === 'lost' ? i + 1 : 0)).filter(Boolean);
   const step = p.next >= 0 ? g.steps[p.next] : null;
-  if (!step && !guide.told && !rec.replaying) { guide.told = true; if (s.t - guide.t0 > 20) net.guideDone(g, guide.t0); }         // met at once: the plant was already in that state, nobody has carried it out
+  if (!step && !guide.told) { guide.told = true; if (s.t - guide.t0 > 20) net.guideDone(g, guide.t0); }         // met at once: the plant was already in that state, nobody has carried it out
   const html = `<span class="gtag">GUIDE</span><b>${esc(g.title)}</b>` +
     (step ? `<span style="color:var(--dim)">step ${p.next + 1} · ${p.n} of ${p.total} done</span><span class="gstep" title="Show all steps">▶ ${esc(step.text)}</span><button data-go="${step.page}">${esc(ui.pageName(step.page))}</button>`
       : `<span class="gstep" style="color:#34d17a;font-weight:600">✓ Procedure complete: all ${p.total} steps carried out</span>`) +
@@ -334,20 +361,21 @@ const speak = (text) => { if (voice.on && link.role !== 'screen' && !ui.muted &&
 // ---------------- main loop ----------------
 const onLog = (text, kind) => { if (kind === 'bridge') ui.toast(text.replace('BRIDGE ', 'Bridge: '), 'bridge'); if (kind === 'msg') ui.toast(text.replace(/^\S+\s+/, ''), 'bridge'); if (kind === 'bridge' || kind === 'msg') speak(text); };
 sim.onLog = onLog;
-let lastT = performance.now(), lastUi = 0, lastSave = 0;
+let lastT = performance.now(), lastUi = 0, lastSave = 0, lastEnd = 0;
 function tick() {
   const now = performance.now();
-  if (link.panel) { /* the plant runs on another station: its state arrives through the link */ }
+  if (link.panel) { if (link.synced && !link.rx.replay) rec.follow(sim.s); }                // the plant runs on another station: its state arrives through the link
   else if (rec.replaying) rec.play((now - lastT) / 1000); else sim.advance((now - lastT) / 1000);
   net.clock((now - lastT) / 1000); lastT = now;
   link.tick(now);
   TREND.sample(sim.s);
+  const end = scn.active && !rec.replaying && !link.panel ? sim.s.scn.ended || 0 : 0; if (end !== lastEnd) { lastEnd = end; if (end) net.reportResult(); }        // at once: the next exercise may be loaded in a moment
   if (now - lastUi > 110) {
     lastUi = now;
     audible(sim.s); tel.update(sim.s, ui.muted || link.role === 'screen' || sim.frozen || rec.replaying);
     if (!document.hidden) {                                  // a hidden window keeps the plant running but draws nothing
       updateTop(sim.s);
-      updateGuide(sim.s);
+      updateGuide(sim.s); examCard.update(sim.s);
       if (curPage && curPage.update) curPage.update(sim.s);
       if (ui.dlgUpdate) ui.dlgUpdate(sim.s);
       sound.update(sim.s, sim.frozen || (rec.replaying && !rec.playing));
@@ -368,48 +396,61 @@ document.addEventListener('keydown', (e) => {
 
 // ---------------- replay (debriefing) ----------------
 const RSPEED = [0.25, 0.5, 1, 2, 5, 10, 30];
-const rbar = $('#replay');
-function replayBar() { rbar.hidden = !rec.replaying; document.body.classList.toggle('replaying', rec.replaying); }
+const rbar = $('#replay'); let opened = null, drag = null;             // the recording of somebody else that is shown; the place under the slider while it is moved
+const barHigh = () => document.body.style.setProperty('--rp', `${rbar.hidden ? 0 : rbar.offsetHeight}px`); if (typeof ResizeObserver === 'function') new ResizeObserver(barHigh).observe(rbar);
+function replayBar() { if (!rec.replaying) opened = null; rbar.hidden = !rec.replaying; document.body.classList.toggle('replaying', rec.replaying); barHigh(); }
 function openReplay() {
   if (rec.replaying) return;
   if (inAssess()) { ui.toast('The replay opens when the assessment has ended', 'bad'); return; }
   if (rec.duration < 5) { ui.toast('Nothing recorded yet: the recording starts when an initial condition or exercise is loaded.'); return; }
-  rec.enter(); scn.attach(); TREND.reset(); buildReplay(); replayBar(); rebuild();
+  rec.enter(); TREND.reset(); buildReplay(); replayBar(); rebuild();
 }
-function closeReplay() { rec.exit(); scn.attach(); TREND.reset(); replayBar(); rebuild(); }
+function closeReplay() { const o = opened; opened = null; rec.exit(); TREND.reset(); replayBar(); if (o && o.back) o.back(); rebuild(); }
+/** Shows a recording that was made elsewhere. The plant of this station is laid aside and comes back with EXIT REPLAY. */
+function showRecording(text, o = {}) {
+  const meta = rec.import(text), str = (x) => (typeof x === 'string' ? x.slice(0, 160) : ''), st = rec.final().s.scn, rel = str(meta.release);
+  opened = { ...o, label: o.label || [str(meta.station), str(meta.exercise)].filter(Boolean).join(' · ') || 'recording from a file' };
+  if (o.at !== undefined) rec.go((st ? st.t0 : rec.t0) + o.at); if (o.shown) o.shown();
+  TREND.reset(); buildReplay(); replayBar(); rebuild(o.page);
+  if (rel && rel !== RELEASE.version) ui.toast(`This recording was made with release ${rel}; this station runs ${RELEASE.version}. What is computed between two stored states may differ a little.`, 'bad');
+  ui.toast(`Recording opened: ${opened.label}. EXIT REPLAY brings back the plant of this station.`);
+}
+function noRecording(e) { if (!rec.replaying && !rbar.hidden) { opened = null; TREND.reset(); replayBar(); rebuild(); } ui.toast('Cannot open the recording: ' + e.message, 'bad'); }
 function buildReplay() {
-  rbar.innerHTML = `<b>REPLAY</b><button id="rpStart" title="Back to the start">⏮</button><button id="rpPrev" title="Previous operator action">◀ action</button><button id="rpPlay" class="on"></button><button id="rpNext" title="Next operator action">action ▶</button>
+  drag = null;
+  rbar.innerHTML = `<b>REPLAY</b><span id="rpWho"></span><button id="rpStart" title="Back to the start">⏮</button><button id="rpPrev" title="Previous operator action">◀ action</button><button id="rpPlay" class="on"></button><button id="rpNext" title="Next operator action">action ▶</button>
     <input id="rpPos" type="range" min="0" max="1000" step="1"><span id="rpTime"></span>
     <span class="rps">${RSPEED.map((x) => `<button data-x="${x}">${x < 1 ? (x === 0.25 ? '¼' : '½') : x}×</button>`).join('')}</span>
     <button id="rpResume" class="amber" title="Discard the rest of the recording and let the trainee continue from this moment">RESUME FROM HERE</button>
-    <button id="rpSave" title="Save the recording to a file">SAVE</button><button id="rpLoad" title="Open a recording file">OPEN</button><button id="rpExit" class="red">EXIT REPLAY</button><input id="rpFile" type="file" accept=".json,.ersrec" hidden>`;
-  const q = (x) => rbar.querySelector(x);
-  const seek = (t) => { rec.seek(t); TREND.reset(); };
+    <button id="rpSave" title="Save the recording to a file">SAVE</button><button id="rpLoad" title="Open a recording file">OPEN</button><button id="rpExit" class="red">EXIT REPLAY</button><input id="rpFile" type="file" accept=".json,.gz,.ersrec" hidden>`;
+  const q = (x) => rbar.querySelector(x), seek = (t) => { rec.go(t); TREND.reset(); };
+  const who = q('#rpWho'); who.textContent = opened ? opened.label : ''; who.title = who.textContent; who.hidden = !opened; q('#rpExit').title = opened ? 'The plant of this station comes back as it was' : '';
   q('#rpStart').onclick = () => seek(rec.t0);
-  q('#rpPlay').onclick = () => { if (!rec.playing && sim.s.t >= rec.tEnd - 0.1) seek(rec.t0); rec.playing = !rec.playing; };
-  q('#rpPrev').onclick = () => { const m = rec.marks().filter((t) => t < sim.s.t - 3); seek(m.length ? m[m.length - 1] - 2 : rec.t0); };
-  q('#rpNext').onclick = () => { const m = rec.marks().find((t) => t > sim.s.t + 2.5); if (m !== undefined) seek(m - 2); };
-  q('#rpPos').oninput = (e) => { rec.playing = false; seek(rec.t0 + (rec.duration * e.target.value) / 1000); };
+  q('#rpPlay').onclick = () => { if (!rec.playing && rec.place >= rec.tEnd - 0.1) seek(rec.t0); rec.playing = !rec.playing; };
+  q('#rpPrev').onclick = () => { const m = rec.marks().filter((t) => t < rec.place - 3); seek(m.length ? m[m.length - 1] - 2 : rec.t0); };
+  q('#rpNext').onclick = () => { const m = rec.marks().find((t) => t > rec.place + 2.5); if (m !== undefined) seek(m - 2); };
+  // while the slider is moved the last stored state before the place is shown; the place itself is computed when it is let go
+  q('#rpPos').oninput = (e) => { rec.playing = false; drag = rec.t0 + (rec.duration * e.target.value) / 1000; rec.peek(drag); TREND.reset(); };
+  q('#rpPos').onchange = (e) => { drag = null; seek(rec.t0 + (rec.duration * e.target.value) / 1000); };
   rbar.querySelectorAll('[data-x]').forEach((b) => { b.onclick = () => { rec.speed = +b.dataset.x; }; });
   q('#rpExit').onclick = closeReplay;
-  q('#rpResume').onclick = () => ui.confirm('Continue the exercise from this replay position? The later part of the recording is discarded.', () => { rec.resumeHere(); if (sim.s.scn) { delete sim.s.scn.mode; sim.s.scn.again = 1; } scn.attach(); sim.frozen = true; replayBar(); rebuild(); ui.toast('Exercise resumed from the replay position – simulation is frozen, press run to continue.'); });
-  q('#rpSave').onclick = () => {
-    const blob = new Blob([rec.export({ station: net.name, exercise: scn.active ? scn.active.title : sim.s.name, release: RELEASE.version, saved: new Date().toISOString() })], { type: 'application/json' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `ers-recording-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '')}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  q('#rpResume').onclick = () => ui.confirm(opened ? 'Continue this exercise on this station, from this replay position? The plant of this station, which has been laid aside, is given up.' : 'Continue the exercise from this replay position? The later part of the recording is discarded.', () => { rec.resumeHere(); if (sim.s.scn) { delete sim.s.scn.mode; sim.s.scn.again = 1; if (opened && opened.kept) sim.s.scn.copy = 1; } opened = null; rec.capture(true); sim.frozen = true; replayBar(); rebuild(); ui.toast('Exercise resumed from the replay position – simulation is frozen, press run to continue.'); });
+  q('#rpSave').onclick = async () => {
+    const pieces = rec.pieces({ station: net.name, exercise: scn.active ? scn.active.title : sim.s.name, release: RELEASE.version, ...(rec.meta || {}), saved: new Date().toISOString() }), z = canZip();
+    try { const blob = z ? await zip(pieces) : new Blob(pieces, { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `ers-recording-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '')}.json${z ? '.gz' : ''}`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } catch (e) { ui.toast('The recording could not be saved: ' + e.message, 'bad'); }
   };
   q('#rpLoad').onclick = () => q('#rpFile').click();
   q('#rpFile').onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return;
-    try { const meta = rec.import(await f.text()); scn.attach(); TREND.reset(); rebuild(); if (meta.release && meta.release !== RELEASE.version) ui.toast(`This recording was made with release ${meta.release}; this station runs ${RELEASE.version}. The replay may differ slightly between the 10-second key frames.`, 'bad'); ui.toast(`Recording opened${meta.station ? ': ' + meta.station : ''}${meta.exercise ? ' · ' + meta.exercise : ''}. EXIT REPLAY returns to the end of that recording.`); }
-    catch (err) { ui.toast('Cannot open recording: ' + err.message, 'bad'); }
+    try { showRecording(await unzip(f)); } catch (err) { noRecording(err); }
     e.target.value = '';
   };
 }
 function updateReplay() {
   const q = (x) => rbar.querySelector(x); if (!q('#rpPlay')) return;
   q('#rpPlay').textContent = rec.playing ? '❚❚ pause' : '▶ play';
-  if (document.activeElement !== q('#rpPos')) q('#rpPos').value = rec.duration > 0 ? Math.round(((sim.s.t - rec.t0) / rec.duration) * 1000) : 0;
-  q('#rpTime').textContent = `${hms(sim.s.t - rec.t0)} / ${hms(rec.duration)}`;
+  const at = drag ?? rec.place; if (drag === null) q('#rpPos').value = rec.duration > 0 ? Math.round(((at - rec.t0) / rec.duration) * 1000) : 0;
+  q('#rpTime').textContent = `${hms(at - rec.t0)} / ${hms(rec.duration)}`; rbar.classList.toggle('busy', rec.goal !== null);
   rbar.querySelectorAll('[data-x]').forEach((b) => b.classList.toggle('on', +b.dataset.x === rec.speed));
 }
 
@@ -424,7 +465,7 @@ if (/[?&]kiosk=1/.test(location.search)) {
 
 const screenOf = new URLSearchParams(location.search).get('screen');
 try { if (sessionStorage.getItem('ers.nonav')) $('#shell').classList.add('nonav'); } catch (e) { /* ignore */ }
-buildTop(); net.init(ui, screenOf !== null ? { off: true } : {}); link.init(ui, { TREND, rebuild, onLog }); tel.role = () => (link.role === 'member' ? link.myRole : ''); tel.init(ui, speak); buildNav();
+buildTop(); net.init(ui, screenOf !== null ? { off: true } : {}); link.init(ui, { TREND, rebuild, onLog }); tel.role = () => (link.role === 'member' ? link.myRole : ''); tel.init(ui, speak); examCard.init(ui); buildNav();
 show((location.hash || (link.panel ? '#overview' : '#session')).slice(1));
 // typed address, bookmarks and links between pages
 window.addEventListener('hashchange', () => { const id = location.hash.slice(1); if (cur && id && id !== cur.id) show(id); });

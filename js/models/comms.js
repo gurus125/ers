@@ -24,6 +24,7 @@ import { TELEGRAPH, TG_STOP } from '../core/plant.js';
 import { clamp, nth } from '../core/util.js';
 import { DEV, GRADES, SPACE_BY_ID, gradeOf, heard, noiseAt, sourcesOf, speech } from './noise.js';
 import { fireCmd } from './erfire.js';
+import { roundReply, roundWords } from './round.js';
 
 export const CM = {
   tell: 120,                                  // a report is in time within [s]
@@ -96,6 +97,7 @@ export const SAY = {
   fl: { g: 'Report', t: 'Water is entering the engine room.', ok: water, no: 'I have no bilge alarm here. Say again.', r: (s, p) => (p === 'che' ? 'Water in the engine room, understood. Start the pumps and find where it comes from. I am coming.' : 'Flooding of the engine room, understood. Can you hold the water with the pumps?'), come: 1 },
   fk: { g: 'Report', t: 'The flooding is under control.', ok: (s) => !(s.fld && s.fld.rising), no: 'The water is still rising on my panel. Say again.', r: () => 'The flooding is under control, understood.' },
   oi: { g: 'Report', t: 'Oil has gone overboard.', ok: (s) => !!((s.od && s.od.illegal > 0) || s.blg.illegal || s.f.st_seal), no: 'I see no oil on the water. Look again and tell me.', r: () => 'Oil overboard, understood. Stop the discharge. I call the master, who has to report it ashore.' },
+  rn: { g: 'Report', to: ['che'], own: 1, t: (a, s) => roundWords(s), ok: (s) => !!(s.rnd && s.rnd.sheets[0] && s.t - s.rnd.sheets[0].t1 < CM.pre), no: 'Which round? There is no new sheet in the book. Make your round and close the sheet, then call me.', r: (s) => roundReply(s) },
   ge: { g: 'Intention', t: 'I am going to change the generators. The power may be interrupted for a short time.', r: (s) => (atSea(s) ? 'You are going to change the generators, understood. I put hand steering on until you are ready.' : 'You are going to change the generators, understood.') },
   um: { g: 'Intention', t: 'The engine room will be unattended from now on. The duty engineer is on call.', ok: (s) => !!s.watch.ums, no: 'The panel here does not show unattended operation. Is the watch alarm set? Say again.', r: () => 'The engine room is unattended, the duty engineer is on call, understood.' },
   mn: { g: 'Intention', t: 'The engine room is manned.', ok: (s) => !s.watch.ums, no: 'My panel still shows unattended operation. Say again.', r: () => 'The engine room is manned, understood.' },
@@ -213,7 +215,7 @@ function speak(s, c, me, text, src) { const g = gradeOf(linkOf(s, c.line, me, ot
 function sayIt(s, c, at, k, a, log) {
   const x = s.com, p = other(c, at); let text, q = null;
   if (c.o && /^b\d$/.test(k)) { const b = c.o.back[+k[1]]; if (!b) return 'no such answer'; text = b.x; q = { back: b }; }
-  else { q = SAY[k]; if (!q || (q.to && !q.to.includes(p))) return 'that is not for this station'; if (q.a && !(a in q.a)) return 'say where'; text = typeof q.t === 'function' ? q.t(a) : q.t; }
+  else { q = SAY[k]; if (!q || (q.to && !q.to.includes(p))) return 'that is not for this station'; if (q.a && !(a in q.a)) return 'say where'; text = typeof q.t === 'function' ? q.t(a, s) : q.t; }
   const first = !c.tr.some((y) => y.w === at); put(c, at, first && c.from === at ? `${call(p)}, this is the ${low(call(at))}. ${text}` : text, s.t);
   if (c.hum) { note(log, `${call(at)} to ${low(call(p))}, ${LINES[c.line].name}: "${text}"`); if (!q.back) told(s, k, p, true, log); return ''; }
   const src = sourcesOf(s), g = gradeOf(linkOf(s, c.line, at, p, src)); c.g = c.g ? Math.min(c.g, g) : g;
@@ -225,7 +227,7 @@ function sayIt(s, c, at, k, a, log) {
   else if (k === 'sa') { r = c.said ? c.said : 'I have said nothing yet.'; }
   else {
     const rep = q.g === 'Report' || q.g === 'Intention', bad = q.ok && !q.ok(s, a), lead = BRD.includes(p) || p === 'che';
-    if (bad && lead) { r = p === 'che' && rep ? 'I do not see that on the monitor in my cabin. Look again, then call me.' : typeof q.no === 'function' ? q.no(s, a) : q.no; x.st.bad++; }
+    if (bad && lead) { r = p === 'che' && rep && !q.own ? 'I do not see that on the monitor in my cabin. Look again, then call me.' : typeof q.no === 'function' ? q.no(s, a) : q.no; x.st.bad++; }
     else { r = q.r ? (lead || !rep ? q.r(s, p, a) : 'Understood.') : 'Understood.'; if (rep) told(s, k, p, false, log); else x.asked[k] = s.t; eff = q.eff; if (q.come && p === 'che' && !x.ce.in && !x.ce.due) x.ce.due = s.t + 150 + 60 * rnd(s); }
     if (eff) eff(s, p, a);
   }
@@ -351,7 +353,7 @@ export const toTell = (s, at) => (at === 'ecr' ? [] : s.com.owed.filter((o) => !
 /** What can be said in a call from a station: [{ k, g, x, a }]. */
 export function phrasesFor(s, c, at) {
   const p = other(c, at), out = []; if (c.o && !c.o.done && c.to === at) c.o.back.forEach((b, i) => out.push({ k: 'b' + i, g: 'Repeat the message', x: b.x }));
-  for (const k in SAY) { const q = SAY[k]; if (q.to && !q.to.includes(p)) continue; if (q.g !== 'Procedure' && !BRD.includes(p) && p !== 'che' && !q.to) continue; out.push({ k, g: q.g, x: typeof q.t === 'function' ? q.t('') : q.t, a: q.a }); }
+  for (const k in SAY) { const q = SAY[k]; if (q.to && !q.to.includes(p)) continue; if (q.g !== 'Procedure' && !BRD.includes(p) && p !== 'che' && !q.to) continue; out.push({ k, g: q.g, x: typeof q.t === 'function' ? q.t('', s) : q.t, a: q.a }); }
   return out;
 }
 /** Reports owed since a time: [{ id, name, t0, dk, che, info, late }] (seconds, -1 not told, null not asked for). */

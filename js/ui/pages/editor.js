@@ -8,6 +8,7 @@ import { FAULTS } from '../../core/faults.js';
 import { ALARMS } from '../../core/alarms.js';
 import { TELEGRAPH, MOTORS } from '../../core/plant.js';
 import { ICS } from './info.js';
+import { THINGS } from '../../models/arrange.js';
 
 const KEY = 'ers.custom';
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -31,6 +32,7 @@ export function editor(host, ui) {
     if (c.p === 'tg') return `<select data-t="${i}" data-f="v">${TELEGRAPH.map((t, j) => opt(j, t.name, k.v ?? c.def)).join('')}</select>`;
     if (c.p === 'motor') return `<select data-t="${i}" data-f="v" style="max-width:230px">${Object.entries(MOTORS).map(([id, m]) => opt(id, m.name, k.v ?? c.def)).join('')}</select>`;
     if (c.p === 'job') return `<select data-t="${i}" data-f="v" style="max-width:230px">${MAINT_JOBS.map((j) => opt(j.id, j.name, k.v ?? c.def)).join('')}</select>`;
+    if (c.p === 'thing') return `<select data-t="${i}" data-f="v" style="max-width:230px">${THINGS.slice().sort((a, b) => a.n.localeCompare(b.n)).map((t) => opt(t.id, t.n, k.v ?? c.def)).join('')}</select>`;
     if (c.p === 'sample') return `<select data-t="${i}" data-f="v" style="max-width:230px">${Object.entries(SAMPLES).map(([id, v]) => opt(id, v[0], k.v ?? c.def)).join('')}</select>`;
     if (c.p === 'fault') { const set = [...new Set([...cur.events.filter((e) => e.kind === 'fault').map((e) => e.id), k.v].filter(Boolean))], l = cur.events.some((e) => e.kind === 'fault') ? FAULTS.filter((f) => set.includes(f.id)) : FAULTS; return `<select data-t="${i}" data-f="v" style="max-width:230px">${l.map((f) => opt(f.id, f.sys + ': ' + f.name, k.v ?? c.def)).join('')}</select>`; }
     if (c.p === 'alarm') return `<select data-t="${i}" data-f="v" style="max-width:230px">${ALARMS.map((a) => opt(a.tag, a.tag + ' ' + a.text, k.v ?? c.def)).join('')}</select>`;

@@ -1,14 +1,15 @@
 // Condition monitoring by vibration: the round over the pumps, fans and motors with the handheld meter, the
 // zones, the trend, the spectrum of the machine measured and what it names, the repairs.
 import { Mimic } from '../svg.js';
-import { VM, FAULTS, components, zoneOf, vibrationAction, lifeOf } from '../../models/vibration.js';
+import { operate } from '../act.js';
+import { VM, FAULTS, components, zoneOf, lifeOf } from '../../models/vibration.js';
 import { MOTORS } from '../../core/plant.js';
 import { fmt, hms } from '../../core/util.js';
 
 export function vibration(host, ui) {
   const m = new Mimic(host, ui), sim = ui.sim;
   const X = (s) => s.vm;
-  const go = (op, arg, label) => { const why = vibrationAction(sim.s, op, arg); if (why) return ui.toast(why, 'bad'); if (label) sim.log('ACTION ' + label, 'action'); };
+  const go = operate(ui, 'vibration');
   const ZC = { A: '#9bd64a', B: '#35b8ff', C: '#ffb347', D: '#ff5c5c' };
   m.title('Condition Monitoring: the Vibration Round, the Zones, the Spectrum, the Trend', 'the handheld meter on the bearing housings \u00b7 the overall velocity against the evaluation zones of ISO 20816-3 \u00b7 1x unbalance, 2x misalignment, harmonics looseness, the bearing at its own frequency \u00b7 the trend over the running hours \u00b7 the repair before the failure');
   // ---------------------------------------------------------------- the machines

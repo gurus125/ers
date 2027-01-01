@@ -2,7 +2,8 @@
 // against the regulation, the trial for ignition, the trips and the lockout; the oil and vapour in the
 // furnace, the refractory, the puff or the explosion; the purge by hand, the reset, the repairs.
 import { Mimic } from '../svg.js';
-import { BM, purgeTime, burnerAction } from '../../models/burner.js';
+import { operate } from '../act.js';
+import { BM, purgeTime } from '../../models/burner.js';
 import { BLR } from '../../models/boiler.js';
 import { fmt, hms } from '../../core/util.js';
 
@@ -10,7 +11,7 @@ const STATE = { off: 'STOPPED / STAND-BY', purge: 'PRE-PURGE', ign: 'TRIAL FOR I
 export function burner(host, ui) {
   const m = new Mimic(host, ui), sim = ui.sim;
   const X = (s) => s.bm, B = (s) => s.stm.brn;
-  const go = (op, label) => { const why = burnerAction(sim.s, op); if (why) return ui.toast(why, 'bad'); if (label) sim.log('ACTION ' + label, 'action'); };
+  const act = operate(ui, 'burner'), go = (op, label) => act(op, undefined, label);
   m.title('Boiler Burner Management and the Furnace', 'the programmed sequence of 46 CFR 62.35-20: five air changes proven before the igniter, the spark proven before fuel, a trial of ten seconds, the valves shut on a trip, the post-purge \u00b7 what unburnt fuel does in a furnace: vapour, a spark or a hot wall, a puff or an explosion');
   // ---------------------------------------------------------------- the sequence
   m.box(20, 90, 760, 300, 'THE SEQUENCE \u00b7 THE INTERLOCKS');

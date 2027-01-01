@@ -1,14 +1,15 @@
 // Cylinder condition: the six units' liner wear, rates and hours to the limit, the rings and the deposits, the drain oil
 // per unit, the scavenge port inspection and its records, the running-in programme, the wear trend.
 import { Mimic } from '../svg.js';
-import { CC, cylCondAction, wearLimit, runInLoadMax, ringGrade, inspectionDue } from '../../models/cylcond.js';
+import { operate } from '../act.js';
+import { CC, wearLimit, runInLoadMax, ringGrade, inspectionDue } from '../../models/cylcond.js';
 import { ME } from '../../models/mainengine.js';
 import { fmt } from '../../core/util.js';
 
 export function cylcond(host, ui) {
   const m = new Mimic(host, ui), sim = ui.sim;
   const X = (s) => s.cc, U = (s, k) => s.cc.u[k];
-  const go = (op, arg, label) => { const why = cylCondAction(sim.s, op, arg, (t, k) => sim.log(t, k)); if (why) return ui.toast(why, 'bad'); if (label) sim.log('ACTION ' + label, 'action'); };
+  const go = operate(ui, 'cylcond');
   const clock = (c) => `${String(Math.floor(c / 3600) % 24).padStart(2, '0')}:${String(Math.floor(c / 60) % 60).padStart(2, '0')}`;
   m.title('Cylinder Condition: Liner Wear and its Rate, the Rings, the Scavenge Port Inspection, the Drain Oil, the Overhaul and the Running-in', 'the wear limit as a share of the bore, the rate from the cylinder lubrication (residual base number, oil film, cat fines, water) and the rings \u00b7 inspection every 2 500 h with the calliper zeroed \u00b7 the drain oil\u2019s iron per unit \u00b7 a day of running-in after new rings or a liner');
   // ---------------------------------------------------------------- the units

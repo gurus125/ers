@@ -2,13 +2,14 @@
 // three levels, the entry permit of the recommendations' appendix, the entry with attendant and personal gas
 // detector, the alarm, the rescue with breathing apparatus, the drill.
 import { Mimic } from '../svg.js';
-import { ESE, SPACE, PERMIT, permitStatus, eseAction, safe, atmosphere, drillOverdue } from '../../models/ese.js';
+import { operate } from '../act.js';
+import { ESE, SPACE, PERMIT, permitStatus, safe, atmosphere, drillOverdue } from '../../models/ese.js';
 import { fmt, hms } from '../../core/util.js';
 
 export function ese(host, ui) {
   const m = new Mimic(host, ui), sim = ui.sim;
   const E = (s) => s.ese, cur = (s) => s.ese.sp[s.ese.sel], SP = (s) => SPACE[s.ese.sel];
-  const go = (op, arg, label) => { const why = eseAction(sim.s, op, arg, (t, k) => sim.log(t, k)); if (why) return ui.toast(why, 'bad'); if (label) sim.log('ACTION ' + label, 'action'); };
+  const go = operate(ui, 'ese');
   m.title('Enclosed Space Entry: the Atmosphere, the Meters, the Permit, the Attendant and the Rescue', 'Ventilate \u00b7 bump-test the meter \u00b7 test at three levels (20.9 % O\u2082, CO\u2082 < 0.5 %, < 1 % LFL, toxic < half the exposure limit) \u00b7 the permit, never over 8 h \u00b7 attendant, communication, rescue gear \u00b7 out at once if the ventilation stops \u00b7 no rescue without breathing apparatus');
   // ---------------------------------------------------------------- the spaces
   m.box(20, 90, 520, 420, 'ENCLOSED SPACES \u00b7 VENTILATION \u00b7 WHO IS INSIDE');

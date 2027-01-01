@@ -2,12 +2,13 @@
 // hydrostatic test, the safety valves under steam and the accumulation of pressure, the low-water cut-off, the gauge glass
 // and the steam gauge; the calendar, the plates and the allowable pressure; the pressure of the tests and the record.
 import { Mimic } from '../svg.js';
-import { BV, ITEMS, POINTS, boilerGauge, boilerPressure, boilerSurveyAction, dueIn, hydroTarget, rhoCold } from '../../models/boilersurvey.js';
+import { operate } from '../act.js';
+import { BV, ITEMS, POINTS, boilerGauge, boilerPressure, dueIn, hydroTarget, rhoCold } from '../../models/boilersurvey.js';
 import { clamp, fmt } from '../../core/util.js';
 
 export function boilersurvey(host, ui) {
   const m = new Mimic(host, ui), sim = ui.sim, X = (s) => s.bv, H = (s) => s.bv.hy, B = (s) => s.stm.brn;
-  const go = (op, arg) => () => { const why = boilerSurveyAction(sim.s, op, arg, (t, k) => sim.log(t, k)); if (why) ui.toast(why, 'bad'); };
+  const act = operate(ui, 'boilersurvey'), go = (op, arg) => () => act(op, arg);
   const job = (id, text) => () => sim.set('mt.req', 'start:' + id, 'Permit to work signed: ' + text), doing = (id) => (s) => s.mt.jobs.some((j) => j.id === id);
   const hot = (s) => s.stm.p > 0.3, mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
   m.title('Boiler Survey: Opening, Hydrostatic Test, Safety Valves under Steam, Safety Devices, Allowable Pressure', `allowable working pressure ${fmt(BV.mawp, 1)} bar \u00b7 the pressure of the full boiler follows from its water, its air and its temperature \u00b7 each safety valve has its own spring, lift and gag \u00b7 the items of the calendar are credited when the surveyor attends`);

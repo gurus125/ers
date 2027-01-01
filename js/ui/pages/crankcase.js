@@ -1,14 +1,15 @@
 // The crankcase: the oil mist per compartment against the detector's alarm and the ignition limit, the relief
 // valves against the rule, the last explosion's pressure curve, the state after an explosion and the drill.
 import { Mimic } from '../svg.js';
-import { CX, ruleArea, fittedArea, crankcaseAction } from '../../models/crankcase.js';
+import { operate } from '../act.js';
+import { CX, ruleArea, fittedArea } from '../../models/crankcase.js';
 import { LS } from '../../models/losys.js';
 import { fmt, hms } from '../../core/util.js';
 
 export function crankcase(host, ui) {
   const m = new Mimic(host, ui), sim = ui.sim;
   const X = (s) => s.cx;
-  const go = (op, arg, label) => { const why = crankcaseAction(sim.s, op, arg, (t, k) => sim.log(t, k)); if (why) return ui.toast(why, 'bad'); sim.log('ACTION ' + label, 'action'); };
+  const go = operate(ui, 'crankcase');
   m.title('Crankcase: Oil Mist, Explosion Relief Valves and the Drill', 'A hot spot makes oil mist; at the explosive limit it ignites \u00b7 the relief valves vent the primary explosion and re-seat \u00b7 the crankcase stays hot and air comes back: no doors open for 30 minutes, nobody near the valves \u00b7 then the inspection under the permit');
   // ---------------------------------------------------------------- the mist
   m.box(20, 90, 640, 330, 'OIL MIST PER CRANKCASE COMPARTMENT [mg/l of the detector\u2019s scale] \u00b7 THE HOT SPOT');

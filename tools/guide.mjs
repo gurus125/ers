@@ -7,6 +7,7 @@ import { ALARMS } from '../js/core/alarms.js';
 import { GUIDES } from '../js/core/guided.js';
 import { LEVELS, FIELDS, CONDS, pool } from '../js/core/drill.js';
 import { SIGN, signShort } from '../js/core/signs.js';
+import { limitOf } from '../js/core/points.js';
 
 const IC = {};
 for (const k of ['cold', 'power', 'inport', 'standby', 'sea', 'dock']) IC[k] = JSON.parse(readFileSync(new URL(`../ics/${k}.json`, import.meta.url), 'utf8')).name;
@@ -125,8 +126,8 @@ for (const [g, fs] of Object.entries(groups)) {
   for (const f of fs) o.push(`| ${f.name} | ${f.sev ? 'variable' : 'on/off'} | ${f.hint || ''} | ${signShort(f.id, 'sea')} | ${signShort(f.id, 'inport')} |`);
   o.push('');
 }
-o.push(`## Alarm list (${ALARMS.length})\n\n| Tag | Alarm | Limit | Delay s |\n|---|---|---|---|`);
-for (const a of ALARMS) o.push(`| ${a.tag} | ${a.text} | ${a.type === 'hi' ? '> ' + a.lim : a.type === 'lo' ? '< ' + a.lim : 'status'} | ${a.dly ?? ''} |`);
+o.push(`## Alarm list (${ALARMS.length})\n\n| Tag | Alarm | Limit | Delay s |\n|---|---|---|---|`);      // limits as the instruments show them (js/core/points.js)
+for (const a of ALARMS) o.push(`| ${a.tag} | ${a.text} | ${a.type === 'on' ? 'contact' : limitOf(a.tag)} | ${a.dly ?? ''} |`);
 o.push('');
 writeFileSync(new URL('../docs/instructor-guide.md', import.meta.url), o.join('\n'));
 console.log(`docs/instructor-guide.md written: ${SCENARIOS.length} exercises, ${FAULTS.length} malfunctions, ${ALARMS.length} alarms`);

@@ -34,7 +34,7 @@ export const CAMS = [
   { id: 'blr', name: 'Boiler front', at: 'boiler flat', up: 1.2, floor: 10.0 },
   { id: 'pur', name: 'Purifier room', at: 'over the door', up: 1, floor: 7.0, oil: 1 },
   { id: 'blg', name: 'Bilge well, aft starboard', at: 'under the floor plates', up: 0.5, floor: 0.2 },
-  { id: 'sgr', name: 'Steering gear', at: 'steering gear room', up: -1, floor: 2.4 },
+  { id: 'sgr', name: 'Steering gear', at: 'steering gear room', up: -1, floor: 10.0 },
   { id: 'man', name: 'Cargo manifold', at: 'front of the accommodation', up: -1, open: 1 },
 ];
 export const CAM_BY_ID = Object.fromEntries(CAMS.map((x) => [x.id, x]));
@@ -57,7 +57,7 @@ export function upgradeCctv(s) { if (!s.cam) initCctv(s); }
 /** The alarms that call a camera. */
 const LINKS = [
   ['pur', (s) => s.fire.zones[0] === 1], ['dg', (s) => s.fire.zones[1] === 1], ['top', (s) => s.fire.zones[2] === 1], ['blr', (s) => s.fire.zones[3] === 1 || (s.bm && s.t - s.bm.last.t < 5)],
-  ['blg', (s) => s.fld.z > FLD.tankTop + 0.05 || s.blg.wAftS > 2.2], ['bot', (s) => s.cx && s.cx.state === 'after' && s.cx.tSince < 60], ['sgr', (s) => s.fld.sgZ > 2.5 && s.fld.sgV > 0.5 ? 1 : s.sg.tank < 0.5],
+  ['blg', (s) => s.fld.z > FLD.tankTop + 0.05 || s.blg.wAftS > 2.2], ['bot', (s) => s.cx && s.cx.state === 'after' && s.cx.tSince < 60], ['sgr', (s) => s.fld.sgV > 2.5 ? 1 : s.sg.tank < 0.5],
   ['man', (s) => s.foam && s.foam.fire.area > 0 && s.foam.fire.t > 5], ['fun', (s) => s.fu && s.fu.op >= 20],
 ];
 
@@ -70,7 +70,7 @@ export function camView(s, id) {
   if (id === 'bot' && s.cx && s.cx.state === 'after') K += 2.2 * (1 - Math.exp(-s.cx.tSince / 8)) * Math.exp(-s.cx.tSince / 240);                              // the smoke of a crankcase explosion
   if (id === 'blr' && s.bm && s.t - s.bm.last.t < 600) K += 1.2 * (1 - Math.exp(-(s.t - s.bm.last.t) / 4)) * Math.exp(-(s.t - s.bm.last.t) / 120);                   // ... and of a furnace explosion
   if (c.open) K = 0.0015 * (s.env.weather || 0) ** 2 + (s.env.rh > 97 ? 0.004 : 0);
-  const water = c.open ? 0 : id === 'sgr' ? Math.max(0, (s.fld.sgZ || 0) - FLD.sg.sill) : Math.max(0, s.fld.z - Math.max(c.floor, FLD.tankTop)), drowned = !c.open && s.fld.z > (c.floor + (id === 'blg' ? 3.2 : 2.6)) && id !== 'sgr';
+  const water = c.open ? 0 : id === 'sgr' ? Math.max(0, (s.fld.sgZ || 0) - FLD.sg.z) : Math.max(0, s.fld.z - Math.max(c.floor, FLD.tankTop)), drowned = !c.open && s.fld.z > (c.floor + (id === 'blg' ? 3.2 : 2.6)) && id !== 'sgr';
   return { sig: sig || (drowned ? 'CAMERA UNDER WATER' : ''), light, day, K, vis: visibility(K), visLamp: visibility(K, 1), water, dirt: clamp(x.dirt[id] + (id === 'top' ? 0.75 * (f.cam_lens || 0) : 0), 0, 1), ir: !c.open && light === 0 };
 }
 /** A judgement of the picture in a word. */

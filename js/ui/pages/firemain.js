@@ -7,7 +7,7 @@ import { clamp, fmt } from '../../core/util.js';
 
 export function firemain(host, ui) {
   const m = new Mimic(host, ui), sim = ui.sim;
-  m.title('Fire Main & Emergency Fire Pump', 'Fire and general service pump in the engine room · emergency fire pump in the steering gear room · isolating valve · hydrants with hoses and nozzles');
+  m.title('Fire Main & Emergency Fire Pump', 'Fire and general service pump in the engine room · emergency fire pump in its room under the steering gear room · isolating valve · hydrants with hoses and nozzles');
 
   // ------------------------------------------------------------------ ship
   m.box(20, 80, 1560, 470, 'FIRE MAIN (SHIP SEEN FROM STARBOARD, HEIGHTS TO SCALE)');

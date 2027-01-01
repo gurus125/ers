@@ -39,6 +39,7 @@ import { runInLoadMax } from '../models/cylcond.js';
 import { BV, dueIn } from '../models/boilersurvey.js';
 import { PL } from '../models/plume.js';
 import { PA, TESTS, testState } from '../models/comms.js';
+import { complete, lastSheet, roundNote, wrongNotes } from '../models/round.js';
 const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
 const stby = (s, a, b) => (s.m[a].on && s.m[b].stby) || (s.m[b].on && s.m[a].stby);
 const al = (s, tag) => !!(s.al.st[tag] && s.al.st[tag].a);
@@ -674,7 +675,7 @@ export const GUIDES = [
   },
   {
     id: 'efptest', ic: 'inport', title: 'Emergency fire pump: weekly test at a light draught',
-    situation: 'In port. The cargo has been discharged and ballast taken; the draught aft is less than half of the loaded draught, and the emergency fire pump in the steering gear room now stands above the water line. The fire main is not in use.',
+    situation: 'In port. The cargo has been discharged and ballast taken; the draught aft is less than half of the loaded draught, and the emergency fire pump, in its room under the steering gear room, now stands above the water line. The fire main is not in use.',
     prepare: (sim) => { const s = sim.s; s.bal.cargo = 0; Object.assign(s.bal.t, { fpt: 300, w1p: 2400, w1s: 2400, w2p: 2900, w2s: 2900, apt: 780 }); Object.assign(s.fm, { h: [0, 0, 0, 0, 0, 0], noz: 16, anchor: 0, shore: 0, prime: 0, vol: 0 }); Object.assign(s.v, { fmIsoEr: 1, fmIsoMid: 1, efpSuc: 1, efpDis: 1 }); },
     intro: 'The emergency fire pump is the pump that is left when the engine room is lost: it stands outside it, has its own sea suction and is fed from the emergency switchboard. It must be able to give two jets at the required pressure at any hydrant with the engine room section shut off, at any draught the ship can have. At a light draught it stands above the water line: the suction pipe has to be primed before it delivers, and the pressure at its suction is below the atmosphere. What is left of the atmosphere there, less the vapour pressure, is the NPSH available; it falls with the lift and with the flow. Where it meets the NPSH the pump requires, the flow ends, however many hoses are opened: the pump cavitates. The test is done on the deck main alone, with the isolating valve shut, because that is how the pump will have to work. A fire pump must not run long against a closed main: its power turns into heat in the casing.',
     steps: [
@@ -1312,6 +1313,25 @@ export const GUIDES = [
       { text: 'Bridge: "When do you need the main engine?"', page: 'comms', once: true, done: (s) => s.com.asked.qn > 0 },
       { text: 'Bridge: "Do I have permission to turn the main engine?" The propeller has to be clear: wait for the answer', page: 'comms', once: true, done: (s) => !!s.com.perm.turn && !!s.com.perm.turn.ok },
       { text: 'No call to the control room left unanswered', page: 'comms', keep: true, done: (s) => !s.com.st.miss },
+    ],
+  },
+  {
+    id: 'round', ic: 'sea', title: 'The round of the watch: what to do at a machine, the round sheet, the readings beside those of the last round, two findings no alarm reports',
+    situation: 'Sea passage, full away. The alarm list is empty. A sea water pump draws unevenly and a joint of the low temperature cooling water weeps: nobody knows it yet.',
+    intro: 'The engineer officer in charge of the watch has the machinery inspected at suitable intervals, and what does not work as it should is found, recorded and put right (STCW Code, Section A-VIII/2, part 4-2). At a machine you use the eyes, the ears, the back of the hand and the nose, and you compare the instruments with the last round. Page "Walk through the engine room": the buttons are beside the picture, the plan of the deck shows the way.',
+    prepare: (sim) => { sim.fault('swp1_wear', 0.6); sim.fault('lt_leak', 0.15); },
+    steps: [
+      { text: 'Ear muffs on, dead-man alarm on: nobody goes down alone without it', page: 'walk', once: true, done: (s) => !!s.rnd.ear && !!s.watch.dm },
+      { text: 'START ROUND: a new sheet with its areas', page: 'walk', once: true, done: (s) => !!s.rnd.on },
+      { text: 'No.1 main lubricating oil pump: walk there, READ AND ENTER. The table shows the value of the last round beside each', page: 'walk', once: true, done: (s) => !!s.rnd.read.lop1 },
+      { text: 'LT water temperature control valve: LOOK. Water drips from a flange: NOT IN ORDER writes it into the sheet', page: 'walk', once: true, done: (s) => roundNote(s, 'ltv') },
+      { text: 'No.1 main sea water pump: LISTEN, and read its gauges. Compare it with a pump that runs well. Put it into the sheet', page: 'walk', once: true, done: (s) => roundNote(s, 'swp1') },
+      { text: 'Cylinder tops: FEEL the starting air pipe of each of the six units. A hot one has a leaking starting valve behind it', page: 'walk', once: true, done: (s) => [1, 2, 3, 4, 5, 6].every((k) => (s.rnd.seen['cyl' + k] || 0) & 4) },
+      { text: 'No.1 diesel generator: SMELL. Diesel oil in the lubricating oil is noticed here first', page: 'walk', once: true, done: (s) => !!((s.rnd.seen.dg1 || 0) & 8) },
+      { text: 'Go on until every area of the sheet has its mark', page: 'walk', once: true, done: (s) => complete(s.rnd.seen) || !!(lastSheet(s) && lastSheet(s).full) },
+      { text: 'Back in the control room: CLOSE THE SHEET', page: 'walk', once: true, done: (s) => !s.rnd.on && !!lastSheet(s) && !!lastSheet(s).full },
+      { text: 'Telephone, chief engineer: "The round is finished \u2026"', page: 'comms', once: true, done: (s) => !!lastSheet(s) && s.com.know.rn > lastSheet(s).t1 },
+      { text: 'Nothing entered that was in order', page: 'walk', keep: true, done: (s) => !wrongNotes(s) },
     ],
   },
 ];

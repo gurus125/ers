@@ -2,13 +2,14 @@
 // the override by the master or the officer of the watch with the PIN and the reason, the reset, the record page, the
 // notification and the confirmation, the recorder, the defect report.
 import { Mimic } from '../svg.js';
-import { EP, eplAction, pLimKw, beaufortOf } from '../../models/epl.js';
+import { operate } from '../act.js';
+import { EP, pLimKw, beaufortOf } from '../../models/epl.js';
 import { fmt, hms } from '../../core/util.js';
 
 export function epl(host, ui) {
   const m = new Mimic(host, ui), sim = ui.sim;
   const X = (s) => s.ep;
-  const go = (op, arg, label) => { const why = eplAction(sim.s, op, arg, (t, k) => sim.log(t, k)); if (why) return ui.toast(why, 'bad'); if (label) sim.log('ACTION ' + label, 'action'); };
+  const go = operate(ui, 'epl');
   const clock = (c) => `${String(Math.floor(c / 3600) % 24).padStart(2, '0')}:${String(Math.floor(c / 60) % 60).padStart(2, '0')}`;
   const sel = { by: 'master', reason: EP.reasons[0], pin: '' };
   m.title('Engine Power Limitation (EEXI): the Limit, the Power Reserve, the Override by the Master, the Record and the Notification', 'MEPC.335(76) paraphrased \u00b7 the fuel index limiter of the engine control system holds the limited power \u00b7 released only by the master or the OICNW with the PIN, for the safety of the ship \u00b7 every use recorded, notified without delay, the reactivation confirmed');
@@ -27,7 +28,7 @@ export function epl(host, ui) {
   m.box(800, 90, 780, 300, 'THE OVERRIDE (2.2.1): BY WHOM \u00b7 THE REASON \u00b7 THE PIN \u00b7 THE RESET \u00b7 THE RECORD, THE NOTIFICATION, THE CONFIRMATION');
   m.text(820, 122, 'BY', { cls: 'gnum' }); m.button(860, 110, 90, 22, 'MASTER', () => { sel.by = 'master'; }, { active: () => sel.by === 'master' }); m.button(956, 110, 90, 22, 'OICNW', () => { sel.by = 'OICNW'; }, { active: () => sel.by === 'OICNW' }); m.button(1052, 110, 110, 22, 'ENGINEER', () => { sel.by = 'engineer'; }, { active: () => sel.by === 'engineer' });
   m.text(820, 154, 'REASON', { cls: 'gnum' }); EP.reasons.forEach((r, j) => m.button(880 + (j % 3) * 150, 142 + Math.floor(j / 3) * 26, 144, 22, r.toUpperCase(), () => { sel.reason = r; }, { active: () => sel.reason === r }));
-  m.text(820, 206, 'PIN', { cls: 'gnum' }); m.button(860, 194, 90, 22, 'ENTER PIN', () => ui.numPopup('Override PIN (onboard management manual)', 0, (v) => { sel.pin = String(Math.round(v)); }), {}); m.dyn(960, 206, () => (sel.pin ? `PIN entered (${sel.pin.length} digits)` : 'no PIN entered'), { cls: 'note' });
+  m.text(820, 206, 'PIN', { cls: 'gnum' }); m.button(860, 194, 90, 22, 'ENTER PIN', () => ui.numEntry('Override PIN (onboard management manual)', { min: 0, max: 9999 }, (v) => { sel.pin = String(Math.round(v)); }), {}); m.dyn(960, 206, () => (sel.pin ? `PIN entered (${sel.pin.length} digits)` : 'no PIN entered'), { cls: 'note' });
   m.button(820, 226, 170, 30, 'RELEASE THE LIMIT', () => go('override', { by: sel.by, reason: sel.reason, pin: sel.pin }, `Engine power limit released by the ${sel.by}: ${sel.reason}`), { color: 'red' }); m.button(1000, 226, 150, 30, 'RESET THE LIMIT', () => go('reset', null, 'Engine power limit reactivated'), { color: 'green' });
   m.button(1300, 110, 140, 22, 'FIT THE LIMIT', () => go('engage', X(sim.s).active ? 0 : 1, 'Engine power limitation fitted / removed (instructor)'), { active: (s) => !!X(s).active });
   m.button(820, 266, 170, 26, 'RECORD PAGE SIGNED', () => go('record', null, 'Power reserve record page signed'), {}); m.button(1000, 266, 200, 26, 'NOTIFY ADMIN. AND PORT', () => go('notify', null, 'Use of the power reserve notified'), {}); m.button(1210, 266, 150, 26, 'RO CONFIRMATION', () => go('confirm', null, 'Reactivation confirmed by the RO'), {}); m.button(1370, 266, 150, 26, 'REPORT DEFECT', () => go('defect', null, 'Defect of the power limitation reported'), {});

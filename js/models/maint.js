@@ -11,7 +11,7 @@ import { dockDry } from './dock.js';
 import { takeDeflections, measureClearances, renewBearing, crankInspection } from './crank.js';
 import { afterInspection, valvesOverhauled, CX } from './crankcase.js';
 import { metersCalibrated, drillDone } from './ese.js';
-import { pipeRenewed, hullRepaired, sealRenewed, floodedBelow, FLD } from './flooding.js';
+import { pipeRenewed, hullRepaired, sealRenewed, trunkRepacked, overTrunk, floodedBelow, FLD } from './flooding.js';
 import { flangeRenewed } from './steamline.js';
 import { boxRenewed, cubicleRenewed, switchboardRepaired, statorRewound } from './shortcircuit.js';
 import { furnaceCleaned, furnaceRenewed, refractoryRepaired } from './burner.js';
@@ -383,6 +383,7 @@ const DRY = ['Engine room pumped down below the floor plates', (s) => floodedBel
 J('fldpipe', 'Auxiliaries', 'Burst main sea water pipe: the line isolated and drained, the pipe renewed', 6, [DRY, ['Burst line isolated', (s) => !s.fld || !!s.fld.isolated || !(s.f.fld_swpipe > 0)]], ['fld_swpipe'], { done: (s) => pipeRenewed(s) });
 J('fldhull', 'Auxiliaries', 'Hull damage: cement box over the shored damage', 8, [DRY], ['fld_hull'], { done: (s) => hullRepaired(s) });
 J('fldstern', 'Auxiliaries', 'Stern tube aft seal renewed (bonded seal rings), the emergency seal released', 12, [...ME_SAFE, DRY], ['fld_stern'], { done: (s) => sealRenewed(s) });
+J('fldrudder', 'Auxiliaries', 'Rudder trunk: the packing renewed, the gland tightened evenly', 5, [['Top of the rudder trunk above the water (draught aft below 10.1 m)', (s) => overTrunk(s) < -0.05], ['Steering gear pumps stopped', (s) => !s.m.sgp1.on && !s.m.sgp2.on], ['Steering gear room drained', (s) => s.fld.sgV < 1.5]], ['fld_rudder'], { done: (s) => trunkRepacked(s) });
 // enclosed space entry (ese.js)
 J('esecal', 'Safety', 'Portable gas meters: calibration with span gases by the service, sensors renewed', 1, [], ['ese_o2cell', 'ese_lelcell'], { int: 4380, key: 'cal', done: (s) => metersCalibrated(s) });
 J('esedrill', 'Safety', 'Enclosed space entry and rescue drill: rescue equipment, breathing apparatus, resuscitator, communication', 2, [], [], { int: 1460, key: 'cal', done: (s) => drillDone(s) });

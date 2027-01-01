@@ -96,7 +96,7 @@ export function eplAction(s, op, arg, log) {
   }
   if (op === 'record') { if (!x.log.length) return 'nothing to record'; x.recorded = 1; x.log[x.log.length - 1].signed = 1; note(s, 'record page of the onboard management manual completed and signed by the master (3.2)', 'action', log); return ''; }
   if (op === 'notify') { if (!x.pendingNotify && x.notified) return 'no use of the reserve to notify'; x.notified = 1; x.pendingNotify = 0; note(s, `Administration/RO and the port of destination notified of the use of the power reserve after ${Math.round((x.pendingT || 0) / 60)} min (3.4)`, 'action', log); return ''; }
-  if (op === 'confirm') { if (x.override) return 'the limit is not in force'; x.confirmed = 1; note(s, 'reactivation of the limit confirmed by the RO with the engine power log (3.5)', 'action', log); return ''; }
+  if (op === 'confirm') { if (x.override) return 'the limit is not in force'; if (!x.nOverride) return 'nothing to confirm: the limit has not been released'; x.confirmed = 1; note(s, 'reactivation of the limit confirmed by the RO with the engine power log (3.5)', 'action', log); return ''; }
   if (op === 'defect') { if (!(s.f.epl_limiter > 0 || s.f.epl_torque > 0)) return 'no defect to report'; x.defectReported = 1; note(s, 'defect of the power limitation system reported to the Administration/RO (3.6)', 'action', log); return ''; }
   if (op === 'engage') { x.active = +arg ? 1 : 0; x.override = 0; note(s, x.active ? `engine power limitation FITTED and in force: ${pLimKw()} kW (instructor)` : 'engine power limitation removed (instructor)', 'action', log); return ''; }
   if (op === 'reason') { x.reasonSel = arg; return ''; }

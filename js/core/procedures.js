@@ -2,6 +2,7 @@
 // normal operator commands. Used for automated testing and to generate the initial conditions.
 import { TELEGRAPH } from './plant.js';
 import { sewageInService } from '../models/sewage.js';
+import { TA } from '../models/tankatm.js';
 
 /** Run until cond(s) is true or timeout [s]; returns elapsed simulated seconds (or -1 on timeout). */
 export function until(sim, cond, timeout, chunk = 1) {
@@ -16,7 +17,10 @@ export const STAGES = {
     const s = sim.s;
     Object.assign(s.dock, { in: 1, level: 0, fill: 0, blanks: { high: 1, low: 1 }, cw: 1, gate: 0, flooded: 0, undocked: 0, wet: 0 });
     s.env.inPort = 1; s.hp.on = 0; s.hp.mgps.on = 0;
-    for (const id of Object.keys(s.chy.v)) s.chy.v[id] = 0;                                   // discharged for the docking
+    for (const id of Object.keys(s.chy.v)) s.chy.v[id] = 0; s.bal.cargo = 0;                  // discharged for the docking
+    Object.assign(s.bal.t, { fpt: 100, w1p: 1700, w1s: 1700, w2p: 2900, w2s: 2900, apt: 600 }); // ballast for the draught, the trim and the stability on the way into the dock
+    for (const id in s.ta.tanks) { Object.assign(s.ta.tanks[id], { va: 1, a: { hc: 0, ...TA.air }, b: { hc: 0, ...TA.air } }); Object.assign(s.cw.tanks[id], { rob: 0, top: 1, bottom: 1, pool: 0, rinse: 60, washes: 1 }); }   // washed, purged and gas-free: hot work
+    s.fm.shore = 1;                                                                           // the fire main on the shore connection: no water at the sea chests
     s.hp.fc = 0.09; s.f.hull_foul = 0.4; s.f.prop_foul = 0.3; s.f.sw_str_low = 0.5; s.f.sw_str_high = 0.3;   // the work the dock is for
     s.f.iccp_ref1 = 1; s.hp.mgps.chest[0].cu = 2500; s.hp.mgps.chest[1].cu = 3000;
     sim.set('el.shore.avail', 1, 'Shore power cable connected'); sim.set('el.shore.cb', 1, 'Shore connection breaker closed'); sim.run(5);
@@ -25,7 +29,6 @@ export const STAGES = {
     sim.set('dw.sel', 1, 'Hydrophore: pump 1 duty, pump 2 stand-by'); sim.set('dw.uv', 1, 'Fresh water steriliser ON'); sim.run(30);
     sim.set('air.auto1', 1, 'No.1 air compressor AUTO'); sim.valve('airRec2Out', 1); sim.valve('airDg', 1);
     sim.run(900);
-    s.name = 'In dry dock - shore power, hull work in progress';
   },
   /** Dead ship -> one generator on the board, basic services running. */
   power(sim) {
@@ -47,7 +50,6 @@ export const STAGES = {
     sim.set('air.auto1', 1, 'No.1 air compressor AUTO'); sim.set('air.auto2', 1, 'No.2 air compressor AUTO');
     sim.valve('airRec2Out', 1); sim.valve('airDg', 1); sim.valve('airEmOut', 0);
     sim.run(30);
-    s.name = 'In port - one generator running';
   },
   /** Raise steam, heat fuel, start purifiers. */
   steam(sim) {
@@ -85,11 +87,10 @@ export const STAGES = {
     sim.valve('meStartV', 1); sim.valve('meCtlAir', 1);
     sim.motor('egc1', 'start'); sim.motor('egc2', 'stby');
     sim.valve('stmPre', 0);
-    s.env.inPort = 0; s.env.deckLoad = 0.6;
+    sim.set('env.inPort', 0, null); sim.set('env.deckLoad', 0.6, null);
     // high-sulphur fuel: exhaust gas scrubber in open loop on one wash water pump before the engine is started
     sim.valve('scrSea', 1); sim.valve('scrOvb', 1); sim.motor('scrp1', 'start'); sim.run(30); sim.set('egc.damper', 1, 'Scrubber damper: gas through scrubber');
     sim.run(20);
-    s.name = 'Stand-by - ready for departure';
   },
   /** Manoeuvre out and run up to sea speed. */
   sea(sim, tg = 9) {
@@ -102,11 +103,10 @@ export const STAGES = {
       until(sim, (x) => x.fo.eng.x < 0.25 && Math.abs(x.fo.viscMeas - x.ctl.visc.sp) < 1.5, 12000, 5);
       sim.bridge(9); sim.telegraph(9); until(sim, (x) => x.me.rpm > TELEGRAPH[9].rpm - 1, 3600, 5);
     }
-    s.env.deckLoad = 0.2;
+    sim.set('env.deckLoad', 0.2, null);
     sim.motor('sgp2', 'stop'); sim.motor('sgp2', 'stby');
     sim.set('el.pms.minGens', 1, 'PMS minimum generators');
     sim.valve('sewOvbV', 1, 'Sewage plant overboard discharge valve');
     sim.run(270);                                 // the scrubber has been in service since stand-by
-    s.name = 'Full ahead - sea passage';
   },
 };

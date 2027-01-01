@@ -1,14 +1,15 @@
 // The deck steam line: warming through, the drains and the trap, the condensate lying in the line, the steam
 // velocity and the water hammer, the cargo heating behind it.
 import { Mimic } from '../svg.js';
-import { SL, steamLineAction } from '../../models/steamline.js';
+import { operate } from '../act.js';
+import { SL } from '../../models/steamline.js';
 import { tSat } from '../../core/props.js';
 import { fmt, hms, clamp } from '../../core/util.js';
 
 export function steamline(host, ui) {
   const m = new Mimic(host, ui), sim = ui.sim;
   const X = (s) => s.stl;
-  const go = (op, arg, label) => { const why = steamLineAction(sim.s, op, arg); if (why) return ui.toast(why, 'bad'); if (label) sim.log('ACTION ' + label, 'action'); };
+  const go = operate(ui, 'steamline');
   const tNeed = (s) => tSat(Math.max(0, s.stm.pHdr) + 1.013) - SL.warm;
   m.title('Deck Steam Line: Warming Through, Drains and Water Hammer', 'A cold line condenses the steam it is given until its wall is warm \u00b7 drains open, the valve cracked, patience, then open \u00b7 condensate left lying becomes a slug that the steam drives into the first bend: \u0394p = \u03c1 c v (Joukowsky) \u00b7 above the flange\u2019s limit the joint blows');
   // ---------------------------------------------------------------- the line

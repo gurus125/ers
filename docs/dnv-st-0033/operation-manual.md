@@ -1,6 +1,6 @@
 # Operation Manual
 
-*Engine Room Simulator 1.87.0. Document required by DNV-ST-0033 [1.8.2.6] and [2.2.1.3], for regular
+*Engine Room Simulator 1.91.0. Document required by DNV-ST-0033 [1.8.2.6] and [2.2.1.3], for regular
 use at the simulator centre. The plant procedures for the trainee are on the* Procedures & model
 *page of every station; exercises, malfunctions and alarms are listed in* `../instructor-guide.md`.
 
@@ -19,6 +19,7 @@ use at the simulator centre. The plant procedures for the trainee are on the* Pr
 | 2 | Instructor PC: open `http://localhost:8080/`, page *Classroom network*, enter the PIN | Instructor station appears in the navigation |
 | 3 | Trainee PCs: open `http://<server>:8080/?kiosk=1` (section 3) and mark the trainees on the page *Programmes & records* (the names of the group that is open; other names can be typed in). The name of the station itself is on *Classroom network* | The station appears in the instructor's station table within a few seconds |
 | 3a | Voice between stations, if wanted: start the server with `--https` as well (`node tools/serve.mjs 8080 --pin <PIN> --https`) and open the stations at `https://<server>:8081/`. The first time each browser warns that it does not know the certificate: compare its fingerprint with the one the server prints, then continue. Plug in the headsets | The server prints the second address and the fingerprint; ☎ opens the telephone, the first call to a manned station asks for the microphone |
+| 3b | Before the first lesson in a room, and after a change of its network: `node tools/load.mjs <number of stations> http://<server>:8080 --pin <PIN>` from a trainee PC (with Node.js) or from any other computer in the network | Every line says "ok"; the slowest answers are printed. Nothing is written into the results |
 | 4 | Sound: click the loudspeaker button once on each station; set the volume. Spoken messages: click the button with the speaking head; it needs an English voice installed in the operating system | Machinery sound; horn on the first alarm; the test sentence is spoken |
 | 5 | Check the release number on the *Session & exercises* page | The same on all stations, as in the change-log |
 
@@ -67,15 +68,30 @@ selected station loads the initial condition and shows the briefing. During the 
 | Play the cargo control room | *Instructor station*, Cargo control room: ask for a discharge rate (0 – 2800 m³/h). The trainee must have power, inert gas and the cargo power packs ready; the request is also a programme event of the exercise editor (cargo discharge rate) |
 | Have routine electrical tests carried out | The trainee uses the *Insulation & protection* page (insulation tester, relay test set, battery supply test), the alarm channel test on the *Alarm list* page and the test switches on the *Inert gas* page. Every test and every refused unsafe attempt is written to the event log; a hidden defect (relay that does not trip, analyser reading low, earth fault in a standing motor) is set from the malfunction library |
 | See what a trainee is doing | VIEW in the station table opens a copy of that plant. LIVE joins the running plant: every page shows it as the trainee sees it, and the instructor can operate it, insert malfunctions, freeze and change the time factor. LEAVE THE TEAM on the *Classroom network* page returns to the instructor's own plant |
+| Keep an eye on a full class | The station table of *Classroom network*. The column *Needs help* names what calls for the instructor, the most serious first: no contact, black-out, engine shut down, an alarm not acknowledged for more than three minutes, no action for more than ten minutes (in the time of the ship). Click on the heading to have these stations on top; a second click turns the order. ALL, NEED HELP, RUNNING, ENDED and NO EXERCISE show a part of the class, the field beside them finds a station, a person or an exercise. The marks of the selection stay when a part is shown; the line above the table says how many marked stations are out of sight |
+| Show a trainee during the exercise what has happened | LOOK BACK in the station table: the exercise so far as a replay on the instructor's PC. The station goes on undisturbed. EXIT REPLAY brings back the instructor's own plant |
 | Set back and repeat | Load a snapshot or the initial condition, or use replay and RESUME FROM HERE |
 
 **Student-led.** The student opens the address, chooses an exercise on *Session & exercises* and
 starts it. Programmed events take the place of the instructor. At the end the score and the
 objectives are shown, and the result is sent to the server.
 
-**Debriefing.** REPLAY in the top bar. Use the slider and the previous / next action buttons to go to
+**Debriefing with the course of the exercise.** While the exercise runs write down what you want to talk about: *Instructor station* → *Note for the debriefing*. The note is
+kept at its moment and stays closed for the trainees until the end. Then open *Debriefing: course of the exercise*.
+
+1. Begin with the whole figure: orders above, malfunctions, alarms and actions in the middle, curves below. Ask the trainees to tell the exercise from it in their own words before you say anything.
+2. Point at a mark to read what it is, with the values at that moment. Drag over a part to enlarge it; WHOLE EXERCISE shows everything again. With the keyboard: arrow keys, Enter, plus and minus, Home.
+3. Look for the gaps: the time between a malfunction and its first alarm is the plant's, the time after it is the watch's. Look also at what moved *before* the first alarm: could it have been seen on the round?
+4. Mark the decisive moment and press REPLAY FROM. Every page now shows the plant as it was. RESUME FROM HERE lets the trainee try again from there.
+5. The list of alarms gives the worst value of each with its limit: an oil pressure that fell to 1.7 bar for a second and one that stayed at 0.4 bar are the same alarm, and not the same event.
+
+The curves are chosen by the program from what the malfunctions move; choose others in the row above the figure, CHOOSE FOR ME returns to its choice. The times of reaction are facts of this run. They are no marks: an alarm
+that is acknowledged at once and not understood is worse than one that is acknowledged after a look at the page.
+
+**Replay.** REPLAY in the top bar. Use the slider and the previous / next action buttons to go to
 the moments of interest and PLAY at a suitable speed; open any page to see the plant at that moment.
-SAVE keeps the recording as a file. *Assessment* → *Print debriefing report* gives the written
+SAVE keeps the recording as a file, OPEN reads one. In a classroom nothing has to be saved: the recording of every finished exercise goes to the server (section 5), and REPLAY beside the result opens it on the PC of the
+instructor, while the trainees are at the next exercise. The plant of this PC is laid aside meanwhile; EXIT REPLAY brings it back. The page *Debriefing* then offers REPLAY FROM for this exercise too. *Assessment* → *Print debriefing report* gives the written
 record.
 
 ### Several screens and watch teams
@@ -141,9 +157,16 @@ Every finished exercise produces a result record: date and time, station, traine
 score, pass or fail, objectives achieved, duration, software release. With the server running the
 records of all stations are
 
-- listed on the *Classroom network* page,
+- listed on the *Classroom network* page, with the number of alarms and the median time until they were acknowledged, and with the button COURSE, which opens the course of that exercise,
 - downloadable as a spreadsheet file (link *Download all results (CSV)*), and
 - appended to the file `results/results.jsonl` in the simulator folder on the server.
+
+The course of an exercise lies beside its result in the folder `results/courses`, one file for each, about 90 kB for an exercise of an hour. The server keeps the last 500 and gives them out with the PIN only. In a course that is kept
+the curves are drawn from fewer points than on the station itself, with every peak and dip left in.
+
+The recording of the whole exercise lies in the folder `results/recordings`, one packed file for each, about 2.5 MB for an hour. The server keeps the last 200, and not more than 1 GB; the oldest go first. Another number is set with `--recordings <n>` when the server
+is started, 0 keeps none. Recordings are given out with the PIN only. SAVE in the replay bar makes a file of the one that is open: do so with every recording that the centre has to keep longer. A recording holds no names, but the words that were typed on the telephone and the notes of
+the instructor; it is removed together with the results when a person is taken out of the records.
 
 For the first sessions of a class, and for students who work alone, the page *Guided procedures*
 offers the standard sequences of the plant (dead ship to power, raising steam, preparing the main
@@ -243,8 +266,42 @@ Nothing leaves the network of the centre. Start the server with a PIN: without o
 records, and the page warns of it. Ten wrong PINs from one address close the PIN for a minute. The connection is
 encrypted only over https (`--https`, or an HTTPS proxy in front, section 6). Voices are passed on and not stored. Protect the folder on the server, include it in the
 backup, and decide with your administration how long records are kept. TAKE OUT OF ALL RECORDS removes a person from the
-group, the sheets and all results on the server and on that instructor PC; backups, exported files, printed sheets and the
+group, the sheets and all results on the server and on that instructor PC, together with the courses and the recordings of these exercises (they hold no names, but the words that were typed on the telephone and the notes of the instructor); backups, exported files, printed sheets and the
 browsers of other PCs are not reached. On shared PCs clear the browser's site data at the end of a course.
+
+### Examination at the simulator
+
+The page *Examination* has four parts. Trainee stations show the first one only; the others need the PIN.
+
+| Part | Use |
+|---|---|
+| Study | Self-study with the questions: choose the table and, if wanted, a competence or a kind of question. The state of knowledge is kept in the browser of that PC and is not sent anywhere |
+| Hold an examination | Preparing, holding and closing an examination (below) |
+| Records | The examinations stored on the server, each with its questions, key points, remarks and decision; print |
+| Questions of the centre | Own questions with key points ("!" in front of an essential one, "2 of: a; b; c" for a choice), and how often every question was put and how it was answered |
+
+**Before the day.** Choose the level; the number of the paper decides its questions. Read all questions and their key points, exchange those that do not suit your course or your administration,
+add your own. Choose the practical part. Print the paper of the examiner; it also serves when the network fails. The candidate has to know beforehand what is examined and how it is judged (STCW Code, section
+A-I/12, paragraph 8): the kinds of questions, the marks and the pass mark stand at the beginning of `docs/question-bank.md`.
+
+**The day.** Two screens are needed: the candidate at a station of the classroom, at a further window of this PC (button ⧉) or at a station of the watch team; the page with the key points on a
+screen that the candidate does not see.
+
+1. Enter the names and choose the station. BEGIN THE EXAMINATION closes the help, the guided procedures and the questions there.
+2. PUT THE QUESTION ON THE SCREEN shows it above every page of the candidate's station. A demonstration loads its starting state first, if the box is ticked; any other question leaves the plant as it is.
+3. Listen, ask back, tick the key points. What the plant reports - steps done, conditions kept, the machine at which the candidate stands - is ticked by itself and can be changed. The live readings belonging to the
+   question stand beside it, so that a value the candidate reads out can be compared.
+4. Accept the verdict or choose another one; write down why. A question that was put to nobody counts as open and stops the suggestion "competence shown".
+5. START IT AT THE STATION begins the practical part. The help stays closed until the exercise has ended; FETCH THE RESULT takes it over.
+6. CLOSE THE EXAMINATION shows the shares in every function and what speaks against the competence. Decide, write a remark, STORE THE RECORD, print it.
+
+The page keeps an examination that has begun when the browser is closed by mistake. If the candidate's PC was restarted, the page says that the question is no longer on the screen: put it again. If the plant of
+the candidate was loaded anew, the question stays, a demonstration begins with its first step, and the event log of the station says so. An examination that is left running at a station is shown on this page, with a button to end it.
+
+**What it cannot do.** The program does not understand spoken or written answers; it only adds up what the examiner ticks. Its marks (60 % of the points and all essential points, 70 % over all, 50 % in every function) are its own
+and not validated. It cannot see what the candidate looks at besides the station. An administration that examines for a certificate has its own questions, its own examiners and its own rules.
+
+**Personal data.** The records (names, marks, remarks, written answers) lie in the data folder of the server (`exams.jsonl`) and are given out with the PIN only. TAKE OUT OF ALL RECORDS removes them as well.
 
 ## 6. Remote and cloud delivery
 
@@ -273,7 +330,7 @@ control.
 |---|---|---|
 | Daily | Start-up table of section 2 | – |
 | After every software update | `npm test`; release number on all stations; entry in `CHANGELOG.md` | Change-log |
-| Annually (to retain a certificate) | `npm run dnv` – the 102 functional tests – and a manual run of tests P-02, P-07, P-09 and I-02 on one station following `test-programme.md`; sound and kiosk mode on every station | Signed copy of `test-report.md` |
+| Annually (to retain a certificate) | `npm run dnv` – the 106 functional tests – and a manual run of tests P-02, P-07, P-09 and I-02 on one station following `test-programme.md`; sound and kiosk mode on every station | Signed copy of `test-report.md` |
 | Before renewal | All of the above; documents brought up to date; change-log since the last certificate | Submission to the certifying body |
 
 A change to the models, alarm limits, malfunctions or exercises is a change to the simulator: it gets
@@ -291,10 +348,14 @@ certifying body.
 | JOIN is refused | Wrong team code, the plant station has not opened its plant for a team, or the team already has 24 members |
 | The ⧉ button opens nothing | The browser blocked the new window: allow pop-ups for the address of the simulator |
 | "No classroom relay found" on the Classroom page | The simulator is served by a plain web host. It works stand-alone; start `tools/serve.mjs` for the classroom functions |
+| REPLAY is missing beside a result | The recording is no longer kept (older than the last 200), the server was started with `--recordings 0`, the station was closed before it had sent it, or the exercise ended while the server could not be reached and the station has been closed since. The course (COURSE) and the result are there all the same |
+| Stations come late into the table, pages open slowly | Try the room with `tools/load.mjs` (section 2) and compare with the times printed by `node tools/load.mjs 40` on the server itself. Where the room is much slower the network is the limit, not the server: put the stations on cables instead of one wireless access point. The server takes up to 200 stations |
 | No sound | Browsers allow sound only after a click: press the loudspeaker button |
 | ☎: "the browser gives the microphone only over https" | The station was opened with `http://` at the address of the server. Start the server with `--https` and use the second address, or install a certificate of the centre with `--cert` and `--key`. The administrator of a closed classroom can allow the address in Chrome or Edge instead (`--unsafely-treat-insecure-origin-as-secure=http://<server>:8080`, on training PCs only) |
 | ☎: nobody hears me | Hold the button HOLD TO SPEAK or the key V while speaking, or choose LINE OPEN. The left level bar must move with your voice, the right one with the voice of the other. In the settings of the browser: the microphone chosen and allowed for this address |
 | The browser warns of the certificate again | The address of the server has changed, or the certificate is older than two years: the server has made a new one. Compare the fingerprint again |
+| *Walk through the engine room* shows no picture, only the note that the plan of the deck does the same | The browser has no three-dimensional graphics (WebGL): switch on hardware acceleration in its settings and update the graphics driver. The round can be made on the plan as well |
+| The picture of the walk moves in jerks | The view draws fewer points by itself when the computer is slow. Close the further windows of the station, lower the time factor, or use the plan of the deck |
 | Messages are not spoken | Only voices installed on the computer are used, never those of a server: add an English voice in the speech settings of the operating system and restart the browser. Messages are not spoken in a second window, with the bell button on silent, or when the time runs faster than 5× |
 | Simulation runs slowly at 30× or 60× | PC too slow for the time factor; use a lower factor. Simulated time stays correct, it only advances more slowly |
 | Warning when opening a recording | It was made with a different release. It can still be viewed; it replays exactly only on the release that made it, which is stored in the file |

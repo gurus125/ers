@@ -2,47 +2,42 @@
 // Each play-through must reach a pass mark, which proves that every objective is achievable
 // within the time allowed and that the scoring logic recognises correct actions.
 import { levelAtCutOut } from '../js/models/domestic.js';
-import { takeReadings as hpReadings } from '../js/models/hullprot.js';
-import { gasDetAction } from '../js/models/gasdet.js';
-import { dockAction } from '../js/models/dock.js';
-import { gasFuelAction } from '../js/models/gasfuel.js';
-import { eseAction, safe as eseSafe } from '../js/models/ese.js';
-import { floodingAction, FLD } from '../js/models/flooding.js';
-import { steamLineAction, SL } from '../js/models/steamline.js';
-import { shortCircuitAction } from '../js/models/shortcircuit.js';
-import { burnerAction } from '../js/models/burner.js';
-import { seakeepingAction } from '../js/models/seakeeping.js';
-import { bessAction } from '../js/models/bess.js';
-import { VM, measure, zoneOf } from '../js/models/vibration.js';
-import { fuelqAction } from '../js/models/fuelq.js';
-import { egcwashAction } from '../js/models/egcwash.js';
-import { odmeAction, waterHead } from '../js/models/odme.js';
-import { strengthAction } from '../js/models/strength.js';
-import { cowAction } from '../js/models/cow.js';
-import { tankAtmAction, purged as taPurged, gasFree as taGasFree, sample as taSample } from '../js/models/tankatm.js';
-import { fireDetAction } from '../js/models/firedet.js';
-import { cylCondAction } from '../js/models/cylcond.js';
-import { eplAction } from '../js/models/epl.js';
-import { hvscAction } from '../js/models/hvsc.js';
-import { boilerSurveyAction, hydroTarget } from '../js/models/boilersurvey.js';
-import { plumeAction } from '../js/models/plume.js';
+import { safe as eseSafe } from '../js/models/ese.js';
+import { FLD } from '../js/models/flooding.js';
+import { SL } from '../js/models/steamline.js';
+import { VM, zoneOf } from '../js/models/vibration.js';
+import { waterHead } from '../js/models/odme.js';
+import { purged as taPurged, gasFree as taGasFree, sample as taSample } from '../js/models/tankatm.js';
+import { hydroTarget } from '../js/models/boilersurvey.js';
 import { TESTS } from '../js/models/comms.js';
-import { lngBunkerAction, loadingLimit, loadingLimitAt, LB } from '../js/models/lngbunker.js';
+import { loadingLimit, loadingLimitAt, LB } from '../js/models/lngbunker.js';
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { Sim } from '../js/core/sim.js';
+import { Recorder } from '../js/core/recorder.js';
 import { SCENARIOS, ScenarioEngine } from '../js/core/scenarios.js';
 import { STAGES, until } from '../js/core/procedures.js';
-import { takeReadings, READINGS } from '../js/core/readings.js';
+import { READINGS } from '../js/core/readings.js';
 import { passagePlan } from '../js/models/voyage.js';
 import { trimOpt } from '../js/models/ship.js';
+import { walkTime } from '../js/models/arrange.js';
+import { gaugesAt, glassAt, placeOf } from '../js/models/senses.js';
+import { AREAS } from '../js/models/round.js';
+
+// The operations of the pages go through the command interface of the plant, as they do when a person presses the button (js/core/actions.js).
+let SIM = null; const op = (name) => (s, what, arg) => SIM.act(name, what, arg);
+const bessAction = op('bess'), boilerSurveyAction = op('boilersurvey'), burnerAction = op('burner'), cowAction = op('cow'), cylCondAction = op('cylcond'), dockAction = op('dock'), egcwashAction = op('egcwash'), eplAction = op('epl'), eseAction = op('ese'), fireDetAction = op('firedet'), floodingAction = op('flooding'), fuelqAction = op('fuelq'), gasDetAction = op('gasdet'), gasFuelAction = op('gasfuel'), hvscAction = op('hvsc'), lngBunkerAction = op('lngbunker'), odmeAction = op('odme'), plumeAction = op('plume'), seakeepingAction = op('seakeeping'), shortCircuitAction = op('shortcircuit'), steamLineAction = op('steamline'), strengthAction = op('strength'), tankAtmAction = op('tankatm'), hpReadings = () => SIM.act('hullprot', 'readings');
 
 const verbose = process.argv.includes('-v'), only = process.argv.find((a, i) => i > 1 && !a.startsWith('-'));
 
-function play(id, script) {
+/** Carries out an exercise with a script. begun: called with the plant when the exercise has started, e.g. to record it. */
+export function play(id, script, begun) {
   const sc = SCENARIOS.find((x) => x.id === id);
   const sim = new Sim(), eng = new ScenarioEngine(sim);
+  SIM = sim;
   sim.restore(readFileSync(new URL(`../ics/${sc.ic}.json`, import.meta.url), 'utf8'));
-  eng.start(id);
+  eng.start(id); if (begun) begun(sim);
   const t0 = sim.s.t;
   const T = () => sim.s.t - t0;
   /** run until scenario time t [s] */
@@ -62,7 +57,7 @@ function orbEnter(sim, k, more = {}) {
   sim.run(1);
 }
 
-const PLAYS = {
+export const PLAYS = {
   deadship({ sim, wait }) {
     STAGES.power(sim);
     sim.valve('airRec1In', 1); sim.valve('airRec2In', 1); sim.valve('airRec1Out', 1);
@@ -95,11 +90,11 @@ const PLAYS = {
     wait((s) => s.fwg.pShell < 0.12, 900, 5);
     for (const x of [0.25, 0.5]) { sim.valve('fwgJw', x, 'FWG jacket water'); sim.run(120); }
     sim.motor('fwdp', 'start'); wait((s) => s.fwg.sal < 8 && s.fwg.prod > 12, 900, 5); sim.valve('fwgToTank', 1);
-    at(320); takeReadings(sim.s);
+    at(320); sim.act('logbook', 'read');
     // change-over HFO -> MDO in 5 % steps every 2.5 minutes, the viscosity controller takes the heat off
     for (let k = 1; k <= 20; k++) { sim.set('fo.sel', k / 20, 'FO change-over valve'); sim.run(150); }
     wait((s) => s.fo.eng.x > 0.92, 2400, 5);
-    sim.valve('stmFoH', 0); takeReadings(sim.s);
+    sim.valve('stmFoH', 0); sim.act('logbook', 'read');
     if (READINGS[27][0] !== 'MDO in loop') throw new Error('readings index changed');
     if (process.env.DBG) console.log(sim.s.readings.map((r) => [Math.round(r.t), r.v[27]]), sim.s.fo.eng.x, sim.s.scn.t0, sim.s.t);
   },
@@ -121,7 +116,7 @@ const PLAYS = {
     sim.telegraph(9);
   },
   steering({ sim, at, wait, report }) {
-    const steer = (target) => { for (let i = 0; i < 400; i++) { const e = target - sim.s.sg.rudder; if (Math.abs(e) < 0.6) break; sim.s.sg.localCmd = Math.sign(e); sim.run(0.2); } sim.s.sg.localCmd = 0; };
+    const steer = (target) => { for (let i = 0; i < 400; i++) { const e = target - sim.s.sg.rudder; if (Math.abs(e) < 0.6) break; sim.set('sg.localCmd', Math.sign(e), null); sim.run(0.2); } sim.set('sg.localCmd', 0, null); };
     at(110); sim.set('sg.local', 1, 'Steering control LOCAL'); report('sg_ctl_fail'); steer(15);
     at(425); steer(0);
     at(610); sim.motor('sgp2', 'start'); report('trip_sgp1');
@@ -512,6 +507,7 @@ const PLAYS = {
     sim.run(30); sim.motor('bwts', 'start'); wait((x) => x.bal.ready, 300, 2);
     for (const v of ['balSuc', 'balOvb', 'bal_w1p', 'bal_w1s']) sim.valve(v, 1);
     sim.motor('bap1', 'start'); sim.run(30); sim.motor('bap2', 'start');
+    sim.valve('bal_w2p', 1); wait((x) => x.bal.t.w2p < 275, 1800, 2); sim.valve('bal_w2p', 0);           // she lists to port, and more with the free surfaces of half-empty tanks: water of No.2 port goes as well
     at(2470); report('bwts_lamp');                                                   // carries on at the flow the dose allows
     wait((x) => x.bal.bound, 4 * 3600, 5);
     sim.motor('bap1', 'stop'); sim.motor('bap2', 'stop'); sim.motor('bwts', 'stop'); sim.run(40);                   // no flow: the lamps off, or the reactor heats up
@@ -670,7 +666,7 @@ const PLAYS = {
     wait((x) => !!x.lo.ccx, 600, 2); sim.run(5);
     sim.bridge(4); sim.telegraph(4); sim.valve('meStartV', 0);
     sim.log('ACTION Bridge told: crankcase explosion at unit 4 - a crosshead bearing; engine stopped for inspection, no estimate before the crankcase has cooled and is opened', 'action');
-    sim.set('cx.fireParty', 1, 'Fire party mustered at the engine, hoses and extinguishers ready');
+    sim.act('crankcase', 'fireparty', null, 'Fire party mustered at the engine, hoses and extinguishers ready');
     wait((x) => Math.abs(x.me.rpm) < 0.5 && x.mec.state === 'stop', 1200, 5);
     wait((x) => x.mec.tStop >= 1205 && x.cx.tSince >= 1805 && x.cx.tHot < 420, 3000, 5);
     sim.set('mec.tgEngaged', 1, 'Turning gear engaged'); sim.motor('lop1', 'stop'); sim.motor('lop2', 'stop'); sim.run(2);
@@ -712,7 +708,7 @@ const PLAYS = {
     sim.set('mt.req', 'start:bsmodule', 'Permit to work signed');
   },
   vibround({ sim, at, wait }) {
-    const s = sim.s, meas = (id) => { const why = measure(s, id, 'de'); sim.log(why ? `Vibration: ${id} ${why}` : `ACTION Vibration measured: ${id}, drive end`, why ? 'event' : 'action'); };
+    const s = sim.s, meas = (id) => { const why = sim.act('vibration', 'measure', { id, point: 'de' }); sim.log(why ? `Vibration: ${id} ${why}` : `ACTION Vibration measured: ${id}, drive end`, why ? 'event' : 'action'); };
     at(60);
     for (const id of Object.keys(VM.list)) {   // the round: running machines read, stand-by machines run for the reading
       if (s.m[id].on) { meas(id); sim.run(30); continue; }
@@ -809,11 +805,32 @@ const PLAYS = {
     wait((q) => q.mec.bridgeOrder === 4, 60, 1); sim.telegraph(4); wait((q) => Math.abs(q.me.rpm) < 1, 900, 2); sim.run(5); sim.set('mt.req', 'start:cyllub', 'Permit to work signed: cylinder lubricator'); wait(done('cyllub'), 1200, 5);
     sim.run(20); tell('brd', 'rd'); wait((q) => q.mec.bridgeOrder === 7, 90, 1); sim.telegraph(7); wait((q) => q.me.rpm > 60, 600, 2); wait((q) => q.mec.bridgeOrder === 9, 700, 2); sim.telegraph(9);
   },
+  round({ sim, at, wait, report }) {
+    // nobody has told this person where to look: every machine of the sheet, the nearest next, with eyes and ears, the hand and the nose
+    const s = sim.s, r = s.rnd, act = (op, a) => { const why = sim.round(op, a); if (why) sim.log(`Round: ${why}`, 'event'); return why; }, done = (id) => (q) => q.mt.hist.some((h) => h.id === id && h.res === 'done'), permit = (id, label) => { wait(() => s.mt.jobs.length < s.mt.crew, 1200, 2); sim.set('mt.req', 'start:' + id, label); sim.run(1); };
+    const go = (th) => { if (r.at !== th && !act('go', { th })) wait(() => r.at === th, 300, 0.5); }, use = (k) => { if (!act(k === 'read' ? 'read' : 'look', { k })) wait(() => !r.lk, 30, 0.25); for (const x of k === 'read' || !r.last ? [] : r.last.L) if (x.bad) act('note', { c: x.c, k: x.k }); };
+    at(30); sim.com('ack'); sim.set('watch.dm', 1, 'Dead man alarm ON'); sim.set('watch.dmT', 0, 'Dead man alarm reset'); act('ear', { on: 1 }); act('start');
+    const left = new Set(AREAS.filter((a) => !a.opt).flatMap((a) => a.th)); let here = 'con', tDm = s.t;
+    while (left.size) {
+      const th = [...left].reduce((a, b) => (walkTime(here, b) < walkTime(here, a) ? b : a)); left.delete(th); here = th; go(th);
+      for (const k of ['see', 'hear', 'feel', 'smell']) use(k); if (gaugesAt(s, th).length > 1) use('read'); for (const g of gaugesAt(s, th)) if (g.bad) act('note', { c: g.c }); const q = glassAt(s, th); if (q && q.bad) act('note', { c: 'glass' });
+      if (s.t - tDm > 1200) { sim.set('watch.dmT', 0, 'Dead man alarm reset'); tDm = s.t; }
+    }
+    go('con'); act('end'); sim.set('watch.dm', 0, 'Dead man alarm OFF'); for (const id of ['blg_gland', 'blg_float', 'dg_dilut1', 'sav_leak4', 'air_leak']) if (r.sheets[0].notes.some((n) => n.th === placeOf(id))) report(id);
+    const talk = () => s.com.calls.find((c) => c.st === 'talk'), tell = (to, k) => { sim.com('dial', { to, line: 'px' }); wait(() => !!talk(), 120, 1); const c = talk(); if (!c) return; sim.com('say', { id: c.id, k }); wait(() => !c.next, 20, 1); sim.run(6); sim.com('end', { id: c.id }); };
+    tell('che', 'rn');
+    // the well first, then where its water comes from
+    sim.valve('blgAftS', 1); sim.motor('blgp', 'start'); permit('blgfloat', 'Permit to work signed: level switch'); permit('airleak', 'Permit to work signed: starting air leak');
+    sim.motor('swp2', 'start'); wait(() => s.m.swp2.on, 30, 1); sim.run(10); if (s.m.swp1.stby) sim.motor('swp1', 'stby'); sim.motor('swp1', 'stop'); sim.run(5); sim.set('m.swp1.iso', 1, 'Main sea water pump 1 isolated and locked off'); permit('blggland', 'Permit to work signed: gland');
+    wait(() => s.blg.wAftS < 0.35, 1800, 2); sim.motor('blgp', 'stop'); sim.valve('blgAftS', 0);
+    tell('brd', 'ge'); sim.gen(1, 'start'); wait((q) => q.el.gen[1].phase === 'run', 60, 1); sim.gen(1, 'sync'); wait((q) => q.el.gen[1].cb, 180, 1); sim.run(60); sim.gen(0, 'stop'); wait((q) => q.el.gen[0].phase === 'stop', 600, 5); sim.set('el.gen.0.iso', 1, 'DG1 isolated and locked off'); wait(() => s.mt.jobs.length < 2, 900, 5); permit('dgoil1', 'Permit to work signed: oil of generator engine 1');
+    for (const id of ['blgfloat', 'airleak', 'blggland', 'dgoil1']) wait(done(id), 1500, 5); sim.set('m.swp1.iso', 0, 'Main sea water pump 1: isolation removed'); sim.motor('swp1', 'stby'); sim.set('el.gen.0.iso', 0, 'DG1: isolation removed'); sim.set('el.gen.0.mode', 'auto', 'DG1 in AUTO');
+  },
   blrvalves({ sim, at, wait }) {
     const s = sim.s, x = s.bv, b = s.stm.brn, act = (op, arg, label) => { const why = boilerSurveyAction(s, op, arg, (t, k) => sim.log(t, k)); sim.log(why ? `Boiler survey: ${why}` : 'ACTION ' + label, why ? 'event' : 'action'); return !why; };
     const job = (id) => { sim.set('mt.req', 'start:' + id, 'Permit to work signed: ' + id); sim.run(3); wait((q) => q.mt.hist.some((h) => h.id === id && h.res === 'done'), 900, 5); }, sw = (v) => sim.set('stm.brn.sw', v, v ? 'Boiler burner ON' : 'Boiler burner OFF'), hand = (v) => { if (b.auto) sim.set('stm.brn.auto', 0, 'Boiler burner MANUAL'); sim.set('stm.brn.manLoad', v, 'Boiler manual firing rate'); };
     const low = () => { act('lwltest', null, 'Low-water cut-off test'); sim.valve('blrFeedV', 0); sim.valve('blrBlow', 1); wait((q) => !q.bv.lw.on || q.stm.lvl < 10, 1800, 1); if (/^passed/.test(x.lw.res)) sim.log('ACTION The cut-off tripped the burner', 'action'); else sw(0); sim.valve('blrBlow', 0); sim.valve('blrFeedV', 1); wait((q) => q.stm.lvl > 40, 1800, 5); };
-    const refire = () => { if (b.state === 'lockout' || b.trip) { burnerAction(s, 'postpurge', (t, k) => sim.log(t, k)); sim.run(100); burnerAction(s, 'reset', (t, k) => sim.log(t, k)); } sw(1); wait((q) => q.stm.brn.state === 'fire', 600, 2); };
+    const refire = () => { if (b.state === 'lockout' || b.trip) { burnerAction(s, 'postpurge'); sim.run(100); burnerAction(s, 'reset'); } sw(1); wait((q) => q.stm.brn.state === 'fire', 600, 2); };
     at(60); act('attend', null, 'Surveyor on board'); act('tgauge', null, 'Test gauge fitted'); act('gauge', null, 'Steam gauge compared'); if (/high/.test(x.sg)) { job('bvgauge'); act('gauge', null, 'Steam gauge compared again'); }
     low(); if (!/^passed/.test(x.lw.res)) { job('bvlwl'); refire(); wait((q) => q.stm.p > 5.5, 1800, 5); low(); } refire(); wait((q) => q.stm.p > 6.5, 1800, 5);
     sim.valve('stmMain', 0); act('bypass', null, 'High-pressure trip by-passed'); act('dump', null, 'Dump valve isolated'); act('gag', 1, 'Gag on No.2'); hand(0.5); wait((q) => q.bv.sv[0].pop > 0 || q.stm.p > 9.4, 1800, 1);
@@ -1081,16 +1098,32 @@ const PLAYS = {
   },
 };
 
-// SHARD=i/n runs every n-th part only (tools/test-all.mjs spreads a long check over the processor cores)
-const [shardI, shardN] = (process.env.SHARD || '0/1').split('/').map(Number); let shardK = 0; const mine = () => shardK++ % shardN === shardI;
-let worst = 100;
-for (const id of Object.keys(PLAYS)) {
-  if (only ? id !== only : !mine()) continue;
-  const { sc, r, st, sim } = play(id, PLAYS[id]);
-  worst = Math.min(worst, r.pct);
-  console.log(`${id.padEnd(10)} ${String(r.pct).padStart(3)} %  (${r.got}/${r.max}, penalties ${r.pen}: BO ${st.pen.blackout} SD ${st.pen.sd} SLD ${st.pen.sld})`);
-  sc.tasks.forEach((k, i) => { const ok = st.done[i] !== undefined && !st.failed[i]; if (!ok || verbose) console.log(`     ${ok ? '✓' : '✗'} ${k.text}${st.failed[i] ? '  [failed at ' + Math.round(st.failed[i]) + ' s]' : ''}`); });
-  if (verbose) console.log(sim.s.log.filter((l) => l.k === 'alarm' || (process.argv.includes('-vv') && l.k === 'score')).slice(0, 14).map((l) => '       ' + Math.round(l.t) + ' ' + l.x).join('\n'));
+/** The recording of the exercise has one stored state, the one at its start. The replay has nothing but that state, the journal and the
+ *  model, and has to arrive at the same plant in every value and at the same event log line by line. What changes the plant past the
+ *  command interface, what the model takes from anywhere but its own state, and any chance that is not drawn from the seed in the
+ *  state shows up here (DNV-ST-0033 [2.2.1.4], [2.2.1.6]). Returns the first differences. */
+export function replayOf(sim, rec) {
+  const whole = (s) => JSON.stringify({ ...s, log: 0 }), end = whole(sim.s), log = sim.s.log.map((l) => JSON.stringify(l)), out = [];
+  rec.enter(); rec.seek(rec.liveT); const end2 = whole(sim.s), log2 = sim.s.log.map((l) => JSON.stringify(l));
+  const differ = (a, b, p) => { if (out.length >= 8) return; if (a !== null && b !== null && typeof a === 'object' && typeof b === 'object') for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) differ(a[k], b[k], p ? `${p}.${k}` : k); else if (!Object.is(a, b)) out.push(`${p}: ${JSON.stringify(a)} in the exercise, ${JSON.stringify(b)} in the replay`); };
+  if (end !== end2) differ(JSON.parse(end), JSON.parse(end2), ''); if (rec.frames.length !== 1) out.push('more than one stored state');
+  const i = log.findIndex((l, k) => l !== log2[k]); if (i >= 0 || log.length !== log2.length) out.push(`event log ${log.length} / ${log2.length} lines, first difference: ${i < 0 ? log2[log.length] : `${log[i]} / ${log2[i]}`}`);
+  return out;
 }
-console.log(`\nlowest score ${worst} %`);
-process.exit(worst >= 85 ? 0 : 1);
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+  // SHARD=i/n runs every n-th part only (tools/test-all.mjs spreads a long check over the processor cores)
+  const [shardI, shardN] = (process.env.SHARD || '0/1').split('/').map(Number); let shardK = 0; const mine = () => shardK++ % shardN === shardI;
+  let worst = 100, other = 0; const again = !process.argv.includes('--no-replay');
+  for (const id of Object.keys(PLAYS)) {
+    if (only ? id !== only : !mine()) continue;
+    let rec = null; const { sc, r, st, sim } = play(id, PLAYS[id], again ? (s) => { rec = new Recorder(s, { interval: 1e9 }); } : null);
+    worst = Math.min(worst, r.pct);
+    console.log(`${id.padEnd(10)} ${String(r.pct).padStart(3)} %  (${r.got}/${r.max}, penalties ${r.pen}: BO ${st.pen.blackout} SD ${st.pen.sd} SLD ${st.pen.sld})`);
+    sc.tasks.forEach((k, i) => { const ok = st.done[i] !== undefined && !st.failed[i]; if (!ok || verbose) console.log(`     ${ok ? '✓' : '✗'} ${k.text}${st.failed[i] ? '  [failed at ' + Math.round(st.failed[i]) + ' s]' : ''}`); });
+    if (verbose) console.log(sim.s.log.filter((l) => l.k === 'alarm' || (process.argv.includes('-vv') && l.k === 'score')).slice(0, 14).map((l) => '       ' + Math.round(l.t) + ' ' + l.x).join('\n'));
+    if (rec) { const d = replayOf(sim, rec); if (d.length) { other++; console.log(`     the replay from the first state is another one:\n${d.map((x) => '       ' + x).join('\n')}`); } }
+  }
+  console.log(`\nlowest score ${worst} %${again ? other ? `; ${other} exercises were replayed differently` : '; every replay from its first state ends in the same plant' : ''}`);
+  process.exit(worst >= 85 && !other ? 0 : 1);
+}

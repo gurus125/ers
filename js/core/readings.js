@@ -21,9 +21,7 @@ export const READINGS = [
 
 /** One line of readings taken from the plant as it is now. */
 export const readingRow = (s) => ({ t: s.t, c: s.clock, v: READINGS.map((r) => { const x = +r[3](s); return Number.isFinite(x) ? +x.toFixed(r[2]) : 0; }) });
-/** The log book with one more line (at most 200 lines are kept): for sim.set('readings', ...). */
-export const withReading = (s) => (s.readings || []).concat([readingRow(s)]).slice(-200);
-/** Record one line in the engine log (stored in the plant state, so it is part of snapshots). */
+/** Records one line in the engine log book (stored in the plant state, so it is part of snapshots; at most 200 lines are kept). On the page: sim.act('logbook', 'read'). */
 export function takeReadings(s) {
   if (!s.readings) s.readings = [];
   const row = readingRow(s);

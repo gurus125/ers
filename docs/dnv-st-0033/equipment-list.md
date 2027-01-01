@@ -1,6 +1,6 @@
 # Instrument and Equipment List
 
-*Engine Room Simulator 1.87.0 (2026-12-31) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.91.0 (2027-01-01) · MT TRAINING STAR · two-stroke diesel product tanker*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.2.4]. Part A lists what the training centre installs; part B lists the
@@ -17,7 +17,7 @@ simulated machinery, which is identical on every station because it is part of t
 | Server | Any PC with Node.js 18 or later running `tools/serve.mjs` (static files and classroom relay), with `--https` for voice between the stations; or any static web host for stand-alone stations | |
 | Network | Local network or internet between stations and server; about 5 kbit/s per station, about 150 kbit/s to each station of a watch team, about 90 kbit/s for a call while somebody speaks | |
 | Printer (optional) | Any printer of the instructor PC for the alarm and event log and the debriefing report | |
-| Software release | Engine Room Simulator 1.87.0 of 2026-12-31 | |
+| Software release | Engine Room Simulator 1.91.0 of 2027-01-01 | |
 
 The simulator needs no licence dongle, no database and no connection to the internet. For remote (cloud) delivery
 the same folder is placed on a web server reachable by the students; see the operation manual.
@@ -164,7 +164,7 @@ the same folder is placed on a web server reachable by the students; see the ope
 
 The complete alarm list with limits and delays is printed in the instructor guide (`docs/instructor-guide.md`).
 
-### Malfunction library (699)
+### Malfunction library (700)
 
 | System | Malfunctions | Of which with variable severity |
 |---|---|---|
@@ -175,7 +175,7 @@ The complete alarm list with limits and delays is printed in the instructor guid
 | Lubrication | 12 | 11 |
 | Electrical | 136 | 119 |
 | Cargo | 38 | 33 |
-| Auxiliaries | 107 | 69 |
+| Auxiliaries | 108 | 70 |
 | Steam | 33 | 29 |
 | Fire | 37 | 22 |
 | Emissions | 11 | 11 |

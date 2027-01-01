@@ -35,6 +35,7 @@
 // Tank shapes, pump curve, losses and the treatment figures are typical; the others are the simulator's own.
 import { clamp, lag, sat01 } from '../core/util.js';
 import { posAt, posText } from './orb.js';
+import { chestWet } from './dock.js';
 
 export const BAL = {
   tanks: [
@@ -152,7 +153,8 @@ export function stepBallast(s, dt, log = () => {}) {
   b.uv = snap(lag(b.uv, m.bwts.on ? nLamp : 0, m.bwts.on ? (nLamp < b.uv ? 2 : 45) : 8, dt), 1e-5);   // warm-up 45 s; a lamp fails at once
   const life = s.mt && s.mt.h ? sat01(((s.mt.h.bwts || 0) - (s.mt.last.uv || 0)) / 3000) : 0.3;
   const out = b.uv * (1 - 0.25 * life) * (1 - 0.7 * (f.bwts_uv || 0)) * (1 - 0.6 * b.slv);   // UV reaching the water, new lamps and clean sleeves = 1
-  const fill = !!(v.balSea && v.balDis && !v.balSuc), empty = !!(v.balSuc && v.balOvb && !v.balSea), byp = !!v.balByp;
+  // dry: the sea chests of a ship in a dry dock
+  const wet = chestWet(s), dry = !!(v.balSea && !v.balSuc && !wet), fill = !!(v.balSea && v.balDis && !v.balSuc && wet), empty = !!(v.balSuc && v.balOvb && !v.balSea), byp = !!v.balByp;
   const open = B.tanks.filter((t) => valve(t) > 0.001);
   const volOpen = open.reduce((a, t) => a + b.t[t.id], 0);
   const uvtIn = clamp(W.uvt - 0.05 * (f.bwts_filter || 0), 0.3, 0.99);
@@ -167,7 +169,7 @@ export function stepBallast(s, dt, log = () => {}) {
 
   // ---- pumps, lines and tanks ----
   const n = (m.bap1.on ? 1 : 0) + (m.bap2.on ? 1 : 0);
-  if (!n) b.bound = 0; else if (b.air > B.airBound || (b.air > 0.1 && b.flow < 0.1 * n * B.qPump)) b.bound = 1;   // air-bound (or air drawn and the head gone): stop the pump, bring the water over the bellmouth, start again
+  if (!n) b.bound = 0; else if (dry) b.bound = 1; else if (b.air > B.airBound || (b.air > 0.1 && b.flow < 0.1 * n * B.qPump)) b.bound = 1;   // air-bound (or air drawn and the head gone): stop the pump, bring the water over the bellmouth, start again
   const hp = n && !b.bound ? B.h0 * sat01(1 - b.air / 0.35) * (1 - 0.6 * b.cav) : 0;
   const nP = b.bound ? 0 : n, kS = B.kLine * (1 + 30 * (f.bal_strainer || 0));
   const kF = B.kF0 + B.kF1 * b.clog;
@@ -200,8 +202,8 @@ export function stepBallast(s, dt, log = () => {}) {
   const qP = n ? Math.max(Q, 0) / n : 0, npshR = 2.5 + 3 * (qP / B.qPump) ** 2;
   b.cav = snap(lag(b.cav, n && Q > 1 ? sat01((2 * (npshR - b.npsh)) / npshR) : 0, 1, dt), 1e-5);
   b.qP = qP;
-  b.pSuc = snap(lag(b.pSuc, n ? (hSuc - ePump) * 0.1006 : 0, 2, dt), 1e-4);
-  b.pDis = snap(lag(b.pDis, n ? Math.max(hSuc + pumpHead(qP, hp) - ePump, 0) * 0.1006 : 0, 2, dt), 1e-4);
+  b.pSuc = snap(lag(b.pSuc, n && !dry ? (hSuc - ePump) * 0.1006 : 0, 2, dt), 1e-4);
+  b.pDis = snap(lag(b.pDis, n && !dry ? Math.max(hSuc + pumpHead(qP, hp) - ePump, 0) * 0.1006 : 0, 2, dt), 1e-4);
   m.bap1.lf = m.bap2.lf = n ? (air ? 0.25 : (B.p0 + (B.pq * qP) / B.qPump) / B.kW) : 0.26;
 
   // ---- stripping eductor ----

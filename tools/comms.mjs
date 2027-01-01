@@ -108,9 +108,9 @@ T('reports', () => {
   q.com('take', {}); until(q, () => /blackout|lost the power/i.test(talk(q).tr.at(-1).x), 10); ok('... and asks what has happened', /lost the power/.test(talk(q).tr.at(-1).x));
   ok('told now: noted with its time, late', /Blackout, understood/.test(say(q, 'bo')) && owed(q, 'bo').dk > C.CM.tell, `${owed(q, 'bo').dk.toFixed(0)} s`); end(q);
   ok('the chief engineer is told and comes to the control room', /coming/.test(ask(q, 'che', 'bo')) && until(q, (x) => x.com.ce.in, 260) < 260, `after ${(s.com.ce.t - o.t0).toFixed(0)} s`);
-  ok('... on his way and there he does not answer in his cabin', /here in the control room/.test(q.com('dial', { to: 'che', line: 'px' })));
+  ok('... on the way and after that there is no answer from the cabin', /here in the control room/.test(q.com('dial', { to: 'che', line: 'px' })));
   const f = ic('sea'); trip(f); f.run(8); ok('a report within two minutes: in time, the bridge does not call', /understood/.test(ask(f, 'brd', 'bo')) && owed(f, 'bo').dk < C.CM.tell && until(f, (x) => x.com.calls.some((c) => c.from === 'brd'), 200) === Infinity, `${owed(f, 'bo').dk.toFixed(0)} s`);
-  const m = ic('sea'); m.fault('me_sd_false' in FAULT_BY_ID ? 'me_sd_false' : 'me_overspeed', 1); m.set('mec.sd', 1); m.run(20); ok('a shut-down at sea is owed', !!owed(m, 'sd') || !!m.s.mec.sd === false, owed(m, 'sd') ? 'owed' : 'no shut-down');
+  const m = ic('sea'); for (const p of [1, 2]) m.fault('trip_lop' + p, 1); const sd = until(m, (x) => x.mec.sd, 180); m.run(20); ok('a shut-down at sea is owed: both lubricating oil pumps lost', sd < 180 && !!owed(m, 'sd') && owed(m, 'sd').dk === -1, `shut down after ${sd} s`);
   const two = (tell) => { const g = ic('sea'); if (tell) ask(g, 'brd', 'ge'); g.gen(1, 'start'); until(g, (x) => x.el.gen[1].phase === 'run' && x.el.gen[1].v > 0.95, 60); g.gen(1, 'sync'); until(g, (x) => x.el.gen[1].cb, 120); g.run(5); return owed(g, 'ge'); }, e1 = two(1), e0 = two(0);
   ok('a second generator connected: told before when it was announced, otherwise shown as not told', e1 && e1.dk >= 0 && e1.dk <= 1 && e0 && e0.dk === -1 && e0.info === 1 && e0.che === null);
   const h = ic('sea'); const pre = h.s.com.owed.length; ask(h, 'brd', 'qs'); h.telegraph(4); h.run(120); ok('an agreed stop is no failure', !owed(h, 'sd') && h.s.com.owed.length === pre + (owed(h, 'ge') ? 1 : 0));

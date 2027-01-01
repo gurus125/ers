@@ -14,6 +14,7 @@
 // the NPSH the pump requires, 1.5 m + 2.5 m (q / q_rated)^2. Where the two meet the flow ends: cavitation.
 // Heights, pipe sizes, pump curves and the relief valve are the simulator's own, typical for a tanker of this size.
 import { clamp, lag } from '../core/util.js';
+import { chestWet, dockWater } from './dock.js';
 
 const G = 9.81;
 export const FM = {
@@ -90,11 +91,11 @@ const pipe = (dh, k, open) => (open > 0.01 ? Math.sign(dh) * Math.sqrt(Math.abs(
 const out = (h, q0, h0) => (h > 0 ? q0 * Math.sqrt(h / h0) : 0);
 
 export function stepFiremain(s, dt) {
-  const x = s.fm, f = s.f, m = s.m, v = s.v, d = s.bal.dA, E = FM.efp, P = FM.fp;
+  const x = s.fm, f = s.f, m = s.m, v = s.v, d = dockWater(s), wet = chestWet(s), E = FM.efp, P = FM.fp;             // in a dry dock there is no water at the sea chests: the fire main hangs on the shore connection
   const kJet = FM.kHose + kNozzle(x.noz), strainer = f.efp_strainer || 0, lift = suctionLift(d);
   if (!s.env.inPort) x.shore = 0;
   // ---- priming of the emergency fire pump ----
-  if (!(v.efpSuc > 0)) x.prime = m.efp.on ? 0 : x.prime;
+  if (d < 1.5) x.prime = 0; else if (!(v.efpSuc > 0)) x.prime = m.efp.on ? 0 : x.prime;
   else if (lift <= 0.2) x.prime = 1;
   else if (m.efp.on) x.prime = f.efp_prime ? Math.max(x.prime - dt / 20, 0) : Math.min(x.prime + dt / primeTime(d), 1);
   else x.prime = Math.max(x.prime - dt / 120, 0);
@@ -103,7 +104,7 @@ export function stepFiremain(s, dt) {
   const aP = (P.h0 - P.hR) / (P.qR * P.qR), hP0 = d + P.h0 * (1 - 0.3 * (f.firep_wear || 0));
 
   // ---- flows as functions of the node heads ----
-  const qFp = (hE) => (m.firep.on ? Math.min(Math.sqrt(Math.max(hP0 - hE, 0) / aP), 1.6 * P.qR) : 0);
+  const qFp = (hE) => (m.firep.on && wet ? Math.min(Math.sqrt(Math.max(hP0 - hE, 0) / aP), 1.6 * P.qR) : 0);
   const qEfp = (hA) => (efpOk ? Math.min(Math.sqrt(Math.max(d + E.h0 - hA, 0) / aE), qCav) : 0);
   const qRel = (hE) => { const p = barOf(hE - FM.zFp); return f.fm_relief ? out(hE - FM.zFp, 45 * f.fm_relief, 90) + FM.relK * Math.max(p - FM.relSet, 0) : FM.relK * Math.max(p - FM.relSet, 0); };
   const qLeak = (hE) => (f.fm_leak ? out(hE - 4, FM.qLeak * f.fm_leak, FM.hLeak) : 0);
@@ -119,7 +120,7 @@ export function stepFiremain(s, dt) {
     (h) => jets(5, h) + (x.anchor ? out(h - FM.stn[5].z, FM.qAnchor, FM.hAnchor) : 0) + (v.foamMonF ? out(h - FM.stn[5].z, FM.qMon, FM.hMon) : 0),
   ];
   const open = [v.fmIsoEr, v.fmIsoMid, 1], kk = [FM.kEr, FM.kMid, FM.kFwd].map((k, i) => k / Math.max(open[i], 0.01) ** 2);
-  const src = [m.firep.on, efpOk || x.shore, false, false], hh = [x.hE, x.hA, x.hM, x.hF], live = [0, 0, 0, 0];
+  const src = [m.firep.on && wet, efpOk || x.shore, false, false], hh = [x.hE, x.hA, x.hM, x.hF], live = [0, 0, 0, 0];
   for (let i0 = 0, i1 = 0; i1 < 4; i1++) {
     if (i1 < 3 && open[i1] > 0.01) continue;
     let fed = false; for (let j = i0; j <= i1; j++) fed = fed || !!src[j];

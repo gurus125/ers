@@ -14,6 +14,7 @@ import { SCENARIOS } from './scenarios.js';
 import { GUIDE_BY_ID } from './guided.js';
 import { drillOf, kindOf, drillType, LEVELS, FIELDS, CONDS } from './drill.js';
 import { compile } from './custom.js';
+import { validateQuestion } from './exam-record.js';
 
 /** Every exercise of the simulator, for lists. */
 export const ALL_EXERCISES = SCENARIOS;
@@ -79,7 +80,7 @@ const COVER = {
   crankdefl: '2.2 2.7 2.8 2.9', ccxdrill: '1.1 1.4 2.8 2.9 2.13', esentry: '1.1 2.9', erflood: '1.1 1.5 2.8 2.10 2.13', deckwarm: '1.4 4.1 4.2', scfault: '1.1 1.6 2.5 2.6 6.3',
   blrvapour: '1.4 4.1 4.2', heavyweather: '1.1 1.4 2.1', bessfault: '1.1 1.12 2.5 6.1', vibround: '1.1 2.7 2.8', fuelbunker: '1.5 1.10 2.4', fuelsludge: '1.1 2.4 2.8',
   egcport: '1.1 2.1 2.11', slopdecant: '1.1 2.4 2.11', bwexchange: '1.1 2.4 2.10 2.11', cowash: '1.1 2.4 2.11', gasfree: '1.1 2.4 2.9', firedetect: '1.1 1.12 2.1',
-  cylcond: '1.4 2.2 2.7 2.8', eplreserve: '1.1 2.1 2.11', shorepower: '1.1 1.6 2.5 6.4', blrhydro: '1.9 2.2 2.7', blrvalves: '1.4 2.3 2.7', funsmoke: '1.4 1.10 2.3', callwatch: '1.1 1.3 1.4 2.8',
+  cylcond: '1.4 2.2 2.7 2.8', eplreserve: '1.1 2.1 2.11', shorepower: '1.1 1.6 2.5 6.4', blrhydro: '1.9 2.2 2.7', blrvalves: '1.4 2.3 2.7', funsmoke: '1.4 1.10 2.3', callwatch: '1.1 1.3 1.4 2.8', round: '1.1 1.4 1.9 2.8',
 };
 const EX = Object.fromEntries(SCENARIOS.map((x) => [x.id, x]));
 /** Look-up by a name from outside: only what is really in the list, not what every object inherits. */
@@ -165,6 +166,7 @@ export const PROGRAMMES = [
       { title: 'The simulator; electrical power from a dead ship', list: [START(60), G('power'), X('deadship', 2), G('steam'), D()] },
       { title: 'Steam, fuel heating, the main engine made ready', list: [X('steam', 2), G('aux'), X('prepare', 2), G('standby'), G('comtry'), G('sgtest'), D()] },
       { title: 'Manoeuvring and the sea watch', list: [G('departure'), X('manoeuvre', 2), G('fwg'), X('seawatch'), X('callwatch'), X('localctl'), D()] },
+      { title: 'The round: the engine room on foot', list: [G('round'), X('round'), W('1-round-sea'), D()] },
       { title: 'Fuel and lubricating oil', list: [G('sepstart'), X('separator'), G('lofilter'), X('fopress'), G('mdo'), D()] },
       { title: 'The boiler watch', list: [G('combustion'), X('combustion'), G('gglass'), X('drumlevel'), X('boilerwater'), D()] },
       { title: 'Generators and switchboards', list: [G('dgstart'), X('dglocal'), G('edgweekly'), X('edgready'), X('eltest'), D()] },
@@ -322,7 +324,7 @@ export const OBSERVE = [
 export const SCALE = ['not observed', 'not acceptable', 'to be improved', 'good', 'very good'];
 export const DECISIONS = { met: 'objectives met to the satisfaction of the assessor', more: 'further training needed', not: 'objectives not met' };
 
-export const emptyTraining = () => ({ centre: { name: '', approval: '' }, active: '', groups: [], programmes: [], sheets: [] });
+export const emptyTraining = () => ({ centre: { name: '', approval: '' }, active: '', groups: [], programmes: [], sheets: [], questions: [] });
 /** Clean copy of the training data (from the server, a file or this browser). */
 export function validateTraining(o) {
   const r = emptyTraining(); if (!o || typeof o !== 'object') return r;
@@ -339,6 +341,7 @@ export function validateTraining(o) {
     const key = txt(s && s.key, 120), who = txt(s && s.who, 40); if (!key || !who || !own(DECISIONS, s.dec) || keys.has(key + '|' + who)) continue; keys.add(key + '|' + who);
     r.sheets.push({ key, who, dec: s.dec, by: txt(s.by, 80), at: txt(s.at, 30), rem: txt(s.rem, 600), obs: Object.fromEntries(OBSERVE.map(([k]) => [k, int(s.obs && s.obs[k], 0, 4, 0)])) });
   }
+  for (const q of (Array.isArray(o.questions) ? o.questions : []).slice(0, 1000)) { try { const x = validateQuestion(q); if (!r.questions.some((y) => y.id === x.id)) r.questions.push(x); } catch (e) { /* a question without text, competence or key points is left out */ } }
   return r;
 }
 export const programmeOf = (data, id) => own(PROGRAMME_BY_ID, id) || (data.programmes || []).find((p) => p.id === id) || null;
@@ -382,8 +385,8 @@ export function traineeProgress(p, results, sheets, t) {
 }
 export const groupProgress = (data, g, results) => { const p = programmeOf(data, g.prog); return p ? g.trainees.map((t) => traineeProgress(p, results, data.sheets, t)) : []; };
 
-/** Data of the printed course record of one trainee. The page only lays it out. */
-export function courseRecord(data, g, t, results, release) {
+/** Data of the printed course record of one trainee. The page only lays it out. exams: the examinations in short form. */
+export function courseRecord(data, g, t, results, release, exams = []) {
   const p = programmeOf(data, g.prog); if (!p) return null;
   const pr = traineeProgress(p, results, data.sheets, t), names = new Set(exercisesOf(p).map((x) => x.id));
   return {
@@ -392,6 +395,7 @@ export function courseRecord(data, g, t, results, release) {
     ex: pr.ex, extra: pr.all.filter((r) => r.kind !== 'guide' && !names.has(kindOf(r.exercise))).map((r) => ({ title: r.title, at: r.at, score: r.score, mode: r.mode || '' })), guides: pr.guides, gdone: pr.gdone,
     comp: Object.entries(pr.comp).map(([id, q]) => ({ ...COMP_BY_ID[id], ...q })).sort((a, b) => COMP.findIndex((c) => c.id === a.id) - COMP.findIndex((c) => c.id === b.id)),
     complete: pr.ex.every((x) => x.state === 'met'), sheets: pr.ex.filter((x) => x.dec).map((x) => ({ title: x.title, ...x.dec })),
+    exams: exams.filter((e) => isThem({ id: e.who, name: e.name }, t)),
   };
 }
 
@@ -402,20 +406,20 @@ export function dayOf(g, date) {
   return n;
 }
 /** Names taken out of results: the records stay for the statistics of the centre, without the person. */
-export function forgetPerson(results, t) {
+export function forgetPerson(results, t, on = () => {}) {
   let n = 0;
   for (const r of results) {
     let hit = false;
     if (Array.isArray(r.who)) { for (const w of r.who) if (isThem(w, t)) { w.id = ''; w.name = '(removed)'; hit = true; } }
     if (same(r.name, t.name)) { r.name = '(removed)'; hit = true; }
-    if (hit) n++;
+    if (hit) { n++; on(r); }
   }
   return n;
 }
 /** Two books put together: groups, programmes and sheets of b replace those of a with the same identity (a file brought to the server). */
 export function mergeTraining(a, b) {
   const by = (x, y, k) => [...x.filter((p) => !y.some((q) => k(q) === k(p))), ...y];
-  return validateTraining({ centre: { name: b.centre.name || a.centre.name, approval: b.centre.approval || a.centre.approval }, active: a.active || b.active, groups: by(a.groups, b.groups, (g) => g.id), programmes: by(a.programmes, b.programmes, (p) => p.id), sheets: by(a.sheets, b.sheets, (s) => s.key + '|' + s.who) });
+  return validateTraining({ centre: { name: b.centre.name || a.centre.name, approval: b.centre.approval || a.centre.approval }, active: a.active || b.active, groups: by(a.groups, b.groups, (g) => g.id), programmes: by(a.programmes, b.programmes, (p) => p.id), sheets: by(a.sheets, b.sheets, (s) => s.key + '|' + s.who), questions: by(a.questions || [], b.questions || [], (q) => q.id) });
 }
 /** Exercises in numbers over all results of the centre: what a first attempt looks like, and the time it takes. It judges
  *  the exercise, not a person: the grading of a simulator is to be used with care until it has been validated (A-I/12, 8.4). */

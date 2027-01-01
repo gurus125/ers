@@ -2,14 +2,15 @@
 // the three levels read with the three instruments, the flammability diagram with the dilution line, the inert gas main's
 // recorder and the plant space's oxygen.
 import { Mimic } from '../svg.js';
-import { TA, tankAtmAction, sample, reading, purged, gasFree, lflOf, uflOf, dilutionSafe } from '../../models/tankatm.js';
+import { operate } from '../act.js';
+import { TA, sample, reading, purged, gasFree, lflOf, uflOf, dilutionSafe } from '../../models/tankatm.js';
 import { CH } from '../../models/cargohyd.js';
 import { fmt, hms } from '../../core/util.js';
 
 export function tankatm(host, ui) {
   const m = new Mimic(host, ui), sim = ui.sim;
   const X = (s) => s.ta, T = (s) => s.ta.tanks[s.ta.sel], name = (s) => CH.tanks.find((t) => t.id === s.ta.sel).name;
-  const go = (op, arg, label) => { const why = tankAtmAction(sim.s, op, arg); if (why) return ui.toast(why, 'bad'); if (label) sim.log('ACTION ' + label, 'action'); };
+  const go = operate(ui, 'tankatm');
   const clock = (c) => `${String(Math.floor(c / 3600) % 24).padStart(2, '0')}:${String(Math.floor(c / 60) % 60).padStart(2, '0')}`;
   m.title('Cargo Tank Atmosphere: Inerting, Purging and Gas-freeing, the Flammability Diagram, the Instruments', 'FSS Code chapter 15 (MSC.367(93)) and MSC/Circ.387 paraphrased \u00b7 inert gas in at the top, out by the purge pipe (displacement) or the riser (dilution) \u00b7 purge to below 2 % by volume before the fans \u00b7 the tankscope for inerted tanks, the explosimeter only with oxygen');
   // ---------------------------------------------------------------- the tanks

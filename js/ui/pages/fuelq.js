@@ -1,14 +1,15 @@
 // Fuel quality: the stems in the tanks and their blends, the spot test on board, the delivery, the cold flow
 // properties against the tank temperatures, the change-over against the fuel pumps' 2 °C/min, the sludge's effects.
 import { Mimic } from '../svg.js';
-import { FQ, TANKS, TANK_NAME, propsOf, verdictOf, fuelqAction, previewRating, mgoOf } from '../../models/fuelq.js';
+import { operate } from '../act.js';
+import { FQ, TANKS, TANK_NAME, propsOf, verdictOf, previewRating, mgoOf } from '../../models/fuelq.js';
 import { fmt, hms } from '../../core/util.js';
 
 const SHORT = { bunkP: 'bunker P', bunkS: 'bunker S', sett: 'settling', serv: 'service', new: 'the delivery' };
 export function fuelq(host, ui) {
   const m = new Mimic(host, ui), sim = ui.sim;
   const X = (s) => s.fq;
-  const go = (op, arg, label) => { const why = fuelqAction(sim.s, op, arg); if (why) return ui.toast(why, 'bad'); if (label) sim.log('ACTION ' + label, 'action'); };
+  const go = operate(ui, 'fuelq');
   const RC = { 1: '#9bd64a', 2: '#9bd64a', 3: '#ffb347', 4: '#ff5c5c', 5: '#ff5c5c' };
   m.title('Fuel Quality: Stability and Compatibility, the Spot Test, Cold Flow, the Change-over', 'the stems in the tanks and what their blend does \u00b7 ASTM D4740 spot test on board (an hour) \u00b7 pour point and CFPP against the tank temperatures \u00b7 the change-over held to 2 \u00b0C/min at the fuel pumps \u00b7 where the sludge goes: purifier, filter, fuel pumps');
   // ---------------------------------------------------------------- the tanks

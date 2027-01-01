@@ -21,6 +21,8 @@ export function upgradeDock(s) { if (!s.dock) initDock(s); }
 
 /** Water over the keel [m]: the dock's level while in the dock, else the draught. */
 export const dockWater = (s) => (s.dock && s.dock.in ? s.dock.level * s.bal.dA : s.bal.dA);
+/** Is there water at the sea chests? In a dock: over the low chest (its centre 1.2 m above the keel), and one of the chests without its blank. */
+export const chestWet = (s) => !s.dock || !s.dock.in || (dockWater(s) > 1.5 && !(s.dock.blanks.low && s.dock.blanks.high));
 /** The hull out of the water. */
 export const dockDry = (s) => !!(s.dock && s.dock.in && dockWater(s) < DK.dryBelow);
 /** The job that leaves the sea valves open. */

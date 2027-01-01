@@ -47,6 +47,7 @@ import { loadingLimit } from '../models/lngbunker.js';
 import { BV, dueIn, hydroTarget } from '../models/boilersurvey.js';
 import { PL } from '../models/plume.js';
 import { CM, TESTS, ringUp } from '../models/comms.js';
+import { complete, lastSheet, roundNote, wrongNotes } from '../models/round.js';
 const msg = (text) => (sim) => sim.log('BRIDGE ' + text, 'msg');
 const order = (i) => (sim) => sim.bridge(i);
 const fault = (id, sev = 1) => (sim) => sim.fault(id, sev);
@@ -1541,6 +1542,7 @@ export const SCENARIOS = [
     hints: [
       'Treatment plant first: lamps on, READY after about two minutes. Line-up for the discharge: tank suction and overboard open, sea suction and "to tanks" shut, by-pass shut; the two No.1 tank valves, then the pumps.',
       'A ballast pump that draws air is air-bound and gives nothing: stop it. A trim by the stern (aft peak) brings the water to the bellmouths at the aft end of the tanks; what is left goes out with the eductor: fire pump running, driving water and eductor suction open. Lamps off while no water passes the reactor: without flow it heats up and trips.',
+      'She has a small list to port, and it grows while the tanks are half empty: their free surfaces take stability away. A few tens of cubic metres from No.2 port, pumped out with the rest, bring her upright; watch the list, it turns quickly.',
       'A UV lamp fails: the intensity falls and the controller holds the flow at what the dose allows. Renew the lamp (the plant stopped for the job) or carry on at the lower flow; never the by-pass.',
       'Page "Ballast water treatment plant": the organisms in each tank and after the reactor, what the discharge has carried, the log of the operation for the Ballast Water Record Book.',
     ],
@@ -2031,7 +2033,7 @@ export const SCENARIOS = [
     hints: [
       'Page "Engine room flooding": the level against the equipment, the ingress and the pumping, the buttons. EMERGENCY BILGE SUCTION OPEN needs a main sea water pump running (one is); BALLAST PUMPS TO THE BILGE needs the overboard valve open and the pumps started on the ballast page or by their motor buttons.',
       'ISOLATE SW LINE takes two minutes and is refused once the water is 0.8 m up the valves: do it early. It takes No.1 sea water pump out of service: start No.2 at once for the cooling and the emergency suction. The three pumps give 1150 m\u00b3/h against 950: the level falls slowly - the isolation is what wins.',
-      'Shut the watertight door before the water reaches its sill (0.2 m above the plates). Tell the bridge (log entry with "flooding"); note the emergency discharge in the oil record book (log entry with "record book"). RENEW PIPE once the level is below the plates.',
+      'Shut the watertight door to the steering gear room at once: that room, 10 m above the keel over the rudder, is what is left of the ship\u2019s after end when the engine room is lost, and an open door lets the water into it once it stands over the sill. Tell the bridge (log entry with "flooding"); note the emergency discharge in the oil record book (log entry with "record book"). RENEW PIPE once the level is below the plates.',
     ],
     setup: (sim) => { const s = sim.s; s.mt.rate = 10; sim.set('mec.loc', 'ecr', null); s.blg.flood = 0; Object.assign(s.fld, { V: 0, z: FLD.tankTop, mass: 0, isolated: 0, isoT: 0, shored: 0, shoreT: 0, wtd: 1, sgV: 0, sgLost: 0, motorsLost: 0, meFlooded: 0, gensLost: 0, events: [], peak: FLD.tankTop }); s.v.blgEmerg = 0; s.v.balBilge = 0; s.v.efpBilge = 0; },
     events: [
@@ -2641,6 +2643,42 @@ export const SCENARIOS = [
       { text: 'No black-out', pts: 5, maintain: true, check: (s) => !!s.el.bus.live },
     ],
   },
+  {
+    id: 'round', title: '98. The round: the alarm list is empty and five things are wrong; found with eyes, ears, hand and nose, entered in the round sheet, reported and put right', level: 'Operational', ic: 'sea', minutes: 90,
+    stcw: 'A-III/1 \u00b7 maintain a safe engineering watch \u00b7 operate main and auxiliary machinery \u00b7 maintenance and repair of shipboard machinery \u00b7 A-III/2 \u00b7 detect and identify the cause of machinery malfunctions',
+    brief: 'Sea passage, full away, your watch has just begun. The alarm list is empty and will stay empty for a long time: what is wrong on this watch shows itself only to somebody who goes down and looks, listens, feels and smells. Make one complete round of the machinery spaces from the page "Walk through the engine room", enter what is out of order in the round sheet (and only that), close the sheet, report the round to the chief engineer by telephone, and put right what can be put right at sea. Report the causes under "Fault report" on the page "Assessment".',
+    hints: [
+      'Before you go down: ear muffs on, dead-man alarm on (page "Alarms"), then START ROUND. In the picture you walk with the keys or with the stick; on the plan a click on a machine takes you there. The sheet shows which areas are still missing.',
+      'LOOK, LISTEN, FEEL and SMELL take some seconds each, READ AND ENTER puts the values beside those of the last sheet. The button NOT IN ORDER beside what you have noticed writes it into the sheet. A machine that is as it should be does not belong there: a wrong entry costs points.',
+      'Ask at every finding: what becomes of it if nobody does anything, where does it come from, and why has the alarm system said nothing? Two findings may belong together.',
+      'A pump is changed over before it is opened, a generator as well, and the bridge is told before that. Machine stopped, isolated and locked off, then the permit on the page "Maintenance"; the work goes 20 times faster than on board.',
+    ],
+    setup: (sim) => { const s = sim.s; s.mt.rate = 20; sim.fault('blg_float', 1); s.blg.wAftS = 1.7; },
+    events: [
+      { at: 5, run: (sim) => { sim.fault('blg_gland', 1); sim.fault('dg_dilut1', 0.4); sim.fault('sav_leak4', 0.3); sim.fault('air_leak', 0.15); } },
+      { at: 20, run: (sim) => sim.log('CHIEF ENGINEER Good morning. Make your round first, a complete one, with all four senses, and call me when the sheet is closed. I am in my cabin.', 'msg') },
+    ],
+    tick: (sim, st) => { const s = sim.s, r = s.rnd; if (r.in && r.dba > 85 && !r.ear) st.bare = (st.bare || 0) + 0.5; if (r.in && !s.watch.dm) st.alone = (st.alone || 0) + 0.5; st.read = Math.max(st.read || 0, Object.keys(r.read).length); if (r.on && complete(r.seen)) st.full = 1; },
+    diag: ['blg_gland', 'blg_float', 'dg_dilut1', 'sav_leak4', 'air_leak'],
+    tasks: [
+      { text: 'Never more than half a minute in the noise without ear muffs, nor below without the dead-man alarm', pts: 10, maintain: true, check: (s) => (s.scn.bare || 0) <= 30 && (s.scn.alone || 0) <= 30 },
+      { text: 'Something looked at in every area of the sheet on one round, within 45 minutes', pts: 20, within: 2700, check: (s) => !!s.scn.full },
+      { text: 'The instruments of at least twelve machines read for the sheet', pts: 5, check: (s) => s.scn.read >= 12 },
+      { text: 'Round sheet closed and the round reported to the chief engineer', pts: 10, check: (s) => { const q = lastSheet(s, s.scn.t0); return !!q && q.m >= 20 && s.com.know.rn > q.t1; } },
+      { text: 'Not more than one wrong entry in the sheet', pts: 5, maintain: true, check: (s) => wrongNotes(s, s.scn.t0) <= 1 },
+      { text: 'Entered in the sheet: sea water sprays from the gland of No.1 main sea water pump', pts: 10, hidden: true, check: (s) => roundNote(s, 'swp1', s.scn.t0) },
+      { text: 'Entered in the sheet: the aft starboard bilge well is full, or the float of its level switch hangs fast', pts: 10, hidden: true, check: (s) => roundNote(s, 'wlS', s.scn.t0) },
+      { text: 'Entered in the sheet: the oil of No.1 generator engine smells of fuel', pts: 10, hidden: true, check: (s) => roundNote(s, 'dg1', s.scn.t0) },
+      { text: 'Entered in the sheet: the starting air pipe to cylinder 4 is hot', pts: 10, hidden: true, check: (s) => roundNote(s, 'cyl4', s.scn.t0) },
+      { text: 'Entered in the sheet: air hisses at No.1 main starting air receiver', pts: 5, hidden: true, check: (s) => roundNote(s, 'ar1', s.scn.t0) },
+      { text: 'No.2 main sea water pump in service, the gland of No.1 repacked', pts: 10, hidden: true, check: (s) => jobDone('blggland')(s) && !!s.m.swp2.on },
+      { text: 'The aft starboard well pumped down to the holding tank, its level switch renewed', pts: 10, hidden: true, check: (s) => jobDone('blgfloat')(s) && s.blg.wAftS < 0.6 },
+      { text: 'No.2 generator on the switchboard, the oil of No.1 renewed', pts: 10, hidden: true, check: (s) => jobDone('dgoil1')(s) && !!s.el.gen[1].cb },
+      { text: 'The leak of the starting air system stopped', pts: 5, hidden: true, check: (s) => jobDone('airleak')(s) },
+      { text: 'No water above the tank top, nothing discharged overboard except through the separator', pts: 5, maintain: true, hidden: true, check: (s) => s.blg.flood < 0.02 && !s.blg.illegal },
+      { text: 'No black-out', pts: 5, maintain: true, check: (s) => !!s.el.bus.live },
+    ],
+  },
 ];
 
 const cmpGood = (s, i) => { const c = s.air.c[i]; return !!c.ld && c.tOn > 120 && c.pI > 4 && c.pI < 6 && c.tHp < 185 && c.tHp > 120; };
@@ -2648,21 +2686,24 @@ const cmpGood = (s, i) => { const c = s.air.c[i]; return !!c.ld && c.tOn > 120 &
 const sepGood = (s, i) => { const p = s.fo.pur[i]; return p.ok === 1 && p.ri > SEP.rStack && p.ri < SEP.rTop && p.tFeed >= 95 && discOf(s, i) === SEP.discs[discFor(s.fo.sett.rho)]; };
 
 export class ScenarioEngine {
-  constructor(sim) { this.sim = sim; this.active = null; this.acc = 0; sim.hooks.push((sm, dt) => this.hook(dt)); }
+  constructor(sim) { this.sim = sim; sim.engine = this; this.of = null; this.def = null; sim.hooks.push((sm, dt) => this.hook(dt)); }
+  /** The exercise that runs in the plant, found from the plant state: so it is right after a restore, in a replay and in a further window without being told. */
+  get active() {
+    const st = this.sim.s.scn; if (!st) return null; const of = st.def || st.id; if (of === this.of) return this.def;
+    this.of = of; try { this.def = st.def ? compile(st.def) : SCENARIOS.find((x) => x.id === st.id) || null; } catch (e) { this.def = null; } return this.def;
+  }
   /** Start an exercise on the currently loaded initial condition. opt: { mode: 'assess', prog: programme } */
   start(id, opt) {
     const sc = SCENARIOS.find((x) => x.id === id); if (!sc) return;
     const s = this.sim.s;
-    this.active = sc;
-    s.scn = { id, t0: s.t, fired: 0, done: {}, failed: {}, x: 0, reports: [], pen: { blackout: 0, sd: 0, sld: 0, wrong: 0 }, bo0: s.el.boCount, sd: 0, sld: 0, ended: 0 };
+    s.scn = { id, t0: s.t, acc: 0, fired: 0, done: {}, failed: {}, x: 0, reports: [], pen: { blackout: 0, sd: 0, sld: 0, wrong: 0 }, bo0: s.el.boCount, sd: 0, sld: 0, ended: 0 };
     if (sc.setup) sc.setup(this.sim);
     this.mark(opt); this.sim.log(`SCORE  ${s.scn.mode ? 'Assessment' : 'Exercise'} started: ${sc.title}`, 'score');
   }
   /** Start an instructor-defined exercise (see custom.js); the definition is kept in the plant state. */
   startCustom(def, opt) {
-    const sc = compile(def), s = this.sim.s;
-    this.active = sc;
-    s.scn = { id: sc.id, def: sc.def, t0: s.t, fired: 0, done: {}, failed: {}, x: 0, reports: [], pen: { blackout: 0, sd: 0, sld: 0, wrong: 0 }, bo0: s.el.boCount, sd: 0, sld: 0, ended: 0 };
+    const sc = compile(def), s = this.sim.s; this.of = sc.def; this.def = sc;
+    s.scn = { id: sc.id, def: sc.def, t0: s.t, acc: 0, fired: 0, done: {}, failed: {}, x: 0, reports: [], pen: { blackout: 0, sd: 0, sld: 0, wrong: 0 }, bo0: s.el.boCount, sd: 0, sld: 0, ended: 0 };
     if (sc.setup) sc.setup(this.sim);
     this.mark(opt); this.sim.log(`SCORE  ${s.scn.mode ? 'Assessment' : 'Exercise'} started: ${sc.title}`, 'score');
     return sc;
@@ -2675,17 +2716,18 @@ export class ScenarioEngine {
   }
   /** While an assessment runs the hints, the guided procedures and the procedures of the help page stay closed. */
   assessing() { const st = this.sim.s.scn; return !!(this.active && st && !st.ended && st.mode === 'assess'); }
-  stop() { this.active = null; this.sim.s.scn = null; }
-  /** Re-attach after a snapshot restore. */
-  attach() {
-    const st = this.sim.s.scn;
-    if (st && st.def) { try { this.active = compile(st.def); } catch (e) { this.active = null; } return; }
-    this.active = st ? SCENARIOS.find((x) => x.id === st.id) || null : null;
-  }
+  // What a person does with the exercise goes through the command interface of the plant (sim.exercise), so that it is in the recording and is repeated in a replay.
+  /** The exercise is given up. */
+  stop() { this.sim.exercise('stop'); }
+  /** Trainee reports a diagnosed fault: true or false, null when it was not taken (a replay is shown). */
+  report(faultId) { const r = this.sim.exercise('report', faultId); return typeof r === 'boolean' ? r : null; }
+  /** End the exercise. left = the trainee left it before its end (another plant state was loaded, the exercise abandoned). */
+  finish(left) { this.sim.exercise('finish', left); }
+  drop() { this.sim.s.scn = null; return ''; }
   hook(dt) {
     const sc = this.active, s = this.sim.s, st = s.scn;
     if (!sc || !st || st.ended) return;
-    this.acc += dt; if (this.acc < 0.5) return; this.acc = 0;
+    st.acc = (st.acc || 0) + dt; if (st.acc < 0.5) return; st.acc = 0;                 // kept with the exercise: a replay from any moment looks at the same steps
     const t = s.t - st.t0;
     const ev = sc.events || [];
     while (st.fired < ev.length && ev[st.fired].at <= t) { ev[st.fired].run(this.sim); st.fired++; }
@@ -2703,10 +2745,9 @@ export class ScenarioEngine {
     if (s.el.boCount > st.bo0 + st.pen.blackout + boAllow) st.pen.blackout = s.el.boCount - st.bo0 - boAllow;
     if (s.mec.sd && !st.sd) st.pen.sd++; st.sd = s.mec.sd;
     if (s.mec.sld && !st.sld) st.pen.sld++; st.sld = s.mec.sld;
-    if (t > sc.minutes * 60) this.finish();
+    if (t > sc.minutes * 60) this.close();
   }
-  /** Trainee reports a diagnosed fault. */
-  report(faultId) {
+  judge(faultId) {
     const sc = this.active, st = this.sim.s.scn; if (!sc || !st) return false;
     if (st.reports.find((r) => r.id === faultId)) return true;
     const ok = !!this.sim.s.f[faultId] || !!(this.sim.s.mt && this.sim.s.mt.fixed[faultId]) || this.wasInjected(faultId);
@@ -2717,19 +2758,19 @@ export class ScenarioEngine {
   }
   /** Set during this exercise, by its programme or by the instructor (Sim.fault keeps the time). */
   wasInjected(id) { const st = this.sim.s.scn; return !!(st && st.inj && st.inj[id] !== undefined); }
-  /** End the exercise. left = the trainee left it before its end (another plant state was loaded, the exercise abandoned). */
-  finish(left) {
-    const st = this.sim.s.scn; if (!st || st.ended) return;
+  close(left) {
+    const st = this.sim.s.scn; if (!st || st.ended) return '';
     if (left === 1) st.left = 1;
     const sc = this.active;
     // maintained objectives that were never violated count as achieved
     sc.tasks.forEach((k, i) => { if (k.maintain && !st.failed[i]) st.done[i] = this.sim.s.t - st.t0; });
-    st.ended = this.sim.s.t;
+    st.ended = this.sim.s.t || 0.05;                                              // ended in the first moment of a plant whose time begins at zero: ended all the same
+    st.worst = Object.fromEntries(Object.entries(this.sim.s.al.st).filter(([, v]) => v.a && v.w !== undefined).map(([k, v]) => [k, +v.w.toPrecision(5)]));      // how far the alarms that stand now have gone: the plant runs on after the exercise
     sc.tasks.forEach((k, i) => { if (k.hidden) this.sim.log(`SCORE  Objective ${st.failed[i] ? 'missed' : st.done[i] !== undefined ? 'achieved' : 'not reached'}: ${k.text}`, 'score'); });
-    this.sim.log(`SCORE  ${st.mode === 'assess' ? 'Assessment' : 'Exercise'} ${st.left ? 'left before its end' : 'finished'}. Score ${this.score().pct} %`, 'score');
+    this.sim.log(`SCORE  ${st.mode === 'assess' ? 'Assessment' : 'Exercise'} ${st.left ? 'left before its end' : 'finished'}. Score ${this.score().pct} %`, 'score'); return '';
   }
-  score() {
-    const sc = this.active, st = this.sim.s.scn;
+  score(st = this.sim.s.scn) {
+    const sc = this.active;
     if (!sc || !st) return { pct: 0, got: 0, max: 0, pen: 0 };
     // "Maintain" objectives are only worth something if the trainee actually worked the exercise:
     // their points are scaled by the share of action objectives achieved.

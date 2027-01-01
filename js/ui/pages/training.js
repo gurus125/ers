@@ -3,7 +3,9 @@
 // the sheet of the assessor, printed plan, briefing, debriefing and course record.
 import { net } from '../net.js';
 import { link } from '../link.js';
+import { printPage } from '../print.js';
 import * as TR from '../../core/training.js';
+import { OUTCOME } from '../../core/exam-record.js';
 import { SCENARIOS } from '../../core/scenarios.js';
 import { GUIDES } from '../../core/guided.js';
 import { compile } from '../../core/custom.js';
@@ -11,6 +13,7 @@ import { RELEASE } from '../../core/version.js';
 import { customList } from './editor.js';
 import { drill, newNumber, kindOf } from '../../core/drill.js';
 import { ICS } from './info.js';
+import { openKept, replayKept } from './debrief.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const hm = (min) => (min < 60 ? `${Math.round(min)} min` : `${Math.floor(min / 60)} h${Math.round(min % 60) ? ' ' + Math.round(min % 60) : ''}`);
@@ -29,7 +32,7 @@ const remarks = (r) => [r.left && '<span class="tag trip">left before the end</s
 const bar = (f, label) => `<span style="display:flex;align-items:center;gap:8px"><span style="flex:0 0 90px;height:8px;border-radius:4px;background:#0b1015;overflow:hidden"><span style="display:block;height:8px;border-radius:4px;width:${Math.round(100 * Math.max(0, Math.min(1, f)))}%;background:var(--accent)"></span></span><span>${label}</span></span>`;
 
 // what is shown survives a rebuild of the page
-const ST = { tab: 'today', prog: 'oper', group: '', cell: '', day: -1, open: '', edit: null, data: null, results: [], roster: null, loaded: false, err: '' };
+const ST = { tab: 'today', prog: 'oper', group: '', cell: '', day: -1, open: '', edit: null, data: null, results: [], exams: [], roster: null, loaded: false, err: '' };
 
 export function training(host, ui) {
   const { scn } = ui, d = document.createElement('div'); d.className = 'hpage'; host.appendChild(d);
@@ -45,10 +48,10 @@ export function training(host, ui) {
   const load = async () => {
     const was = sig;
     try {
-      if (inst()) { ST.data = await net.training(); ST.results = await net.briefResults(); } else { ST.data = null; ST.results = net.localResults(); }
+      if (inst()) { ST.data = await net.training(); ST.results = await net.briefResults(); ST.exams = await net.exams(); } else { ST.data = null; ST.exams = []; ST.results = net.localResults(); }
       ST.roster = net.off ? null : await net.roster(); ST.err = '';
     } catch (e) { ST.err = e.message; }
-    ST.loaded = true; sig = JSON.stringify([ST.data, ST.results.length, ST.roster, ST.err, net.available, inst()]);
+    ST.loaded = true; sig = JSON.stringify([ST.data, ST.results.length, ST.exams.length, ST.roster, ST.err, net.available, inst()]);
     return sig !== was;
   };
   /** Change the training data: the change is made on a fresh copy, stored, and shown. */
@@ -58,11 +61,7 @@ export function training(host, ui) {
     await load(); render();
   };
   const file = (name, o) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(o, null, 1)], { type: 'application/json' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
-  const print = (title, html) => {
-    const w = window.open('', '_blank'); if (!w) return ui.toast('Pop-up blocked: allow pop-ups to print', 'bad');
-    w.document.write(`<title>${esc(title)}</title><style>body{font:13px Arial;margin:30px;color:#111}h1{font-size:20px;margin:0 0 6px}h2{font-size:15px;margin:20px 0 6px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px 8px;text-align:left;vertical-align:top}li{margin:3px 0}.pb{page-break-after:always}.sg td{height:46px;width:33%}small{color:#444}</style>${html}`);
-    w.document.close(); w.focus(); w.print(); return undefined;
-  };
+  const print = (title, html) => printPage(ui, title, html);
 
   // ---------------- sheets on paper and on the screen ----------------
   const briefing = (x, all) => {
@@ -83,6 +82,7 @@ export function training(host, ui) {
     <h2>Exercises</h2><table><tr><th>Exercise</th><th>Kind</th><th>Last attempt</th><th>Attempts</th><th>Best score</th><th>Result</th></tr>${r.ex.map((x) => `<tr><td>${esc(short(x.title))}</td><td>${TR.KINDS[x.kind]}</td><td style="white-space:nowrap">${day10(x.at) || '–'}</td><td>${x.n || '–'}</td><td>${x.best === null ? '–' : x.best + ' %'}</td><td>${x.kind === 'assess' && x.dec ? TR.DECISIONS[x.dec.dec] : STATE[x.state][2]}</td></tr>`).join('')}${r.extra.map((x) => `<tr><td>${esc(short(x.title))}</td><td>additional</td><td>${day10(x.at)}</td><td>1</td><td>${x.score} %</td><td>${x.score >= TR.PASS ? 'done' : ''}</td></tr>`).join('')}</table><p>Guided procedures carried out: ${r.gdone} of ${r.guides}. Pass mark of the exercises ${TR.PASS} %.</p>
     <h2>Competences worked on</h2><table><tr><th>Table</th><th>Competence (short title)</th><th>Exercises passed</th></tr>${r.comp.map((c) => `<tr><td>${c.table}</td><td>${esc(c.title)}${c.sim ? '' : ' *'}</td><td>${c.have} of ${c.need}</td></tr>`).join('')}</table><p><small>* The table names other methods than a simulator for the demonstration of this competence.</small></p>
     ${r.sheets.length ? `<h2>Assessor</h2>${r.sheets.map((x) => `<p><b>${esc(short(x.title))}</b>: ${TR.DECISIONS[x.dec]}. ${TR.OBSERVE.filter(([k]) => x.obs[k]).map(([k, n]) => `${n} ${TR.SCALE[x.obs[k]]}`).join(' · ')}${x.rem ? `<br>${esc(x.rem)}` : ''}<br><small>${esc(x.by)} ${day10(x.at)}</small></p>`).join('')}` : ''}
+    ${r.exams.length ? `<h2>Examinations at the simulator</h2>${r.exams.map((x) => `<p>${day10(x.at)}, paper ${esc(x.no)}: ${x.pct} % (${Object.values(x.v || {}).filter(Boolean).length} of ${x.n} questions marked)${x.prac && x.prac.score !== null ? `, practical part ${x.prac.score} %` : ''}. <b>${OUTCOME[x.dec] || 'no decision'}</b> <small>${esc(x.by)}</small></p>`).join('')}` : ''}
     <p><b>${r.complete ? 'All exercises and assessments of the programme were completed.' : 'The programme has not been completed.'}</b></p>
     <p><small>This record lists the work of the person named above at the engine-room simulator. It is not a certificate of competency or proficiency and does not replace the approval of the course by the administration. Simulator: Engine Room Simulator, release ${esc(r.release)}. Approval or certificate of the simulator, stated by the training centre: ${esc(r.approval) || 'none stated'}.</small></p>
     <table class="sg"><tr><td>Instructor${r.instructor ? ': ' + esc(r.instructor) : ''}</td><td>Assessor${r.assessor ? ': ' + esc(r.assessor) : ''}</td><td>Trainee</td></tr></table>`;
@@ -172,7 +172,7 @@ export function training(host, ui) {
         <tr><td><b>Done</b></td>${R.map((x) => `<td><b>${x.done} of ${x.ex.length}</b>${x.wait ? ` <span class="tag stby">${x.wait} … assessor</span>` : ''}</td>`).join('')}</tr><tr><td>Guided procedures carried out</td>${R.map((x) => `<td>${x.gdone} of ${x.guides}</td>`).join('')}</tr><tr><td>Hours at the simulator (real time of the exercises)</td>${R.map((x) => `<td>${x.hours.toFixed(1)} h</td>`).join('')}</tr></tbody></table></div>
         <div class="row" style="margin-top:8px;font-size:12px;color:var(--dim)">${Object.values(STATE).map((s) => `<span><span class="tag ${s[0]}">${s[1]}</span> ${s[2]}</span>`).join('')}<span>best score in per cent; pass mark ${TR.PASS}</span></div></div>
       ${me ? `<div class="grid g2" style="margin-top:14px;align-items:start"><div class="card"><h3 style="margin-top:0">${esc(me.t.name)} · competences</h3><table class="tbl"><thead><tr><th>Table</th><th>Competence (short title)</th><th>Exercises passed</th></tr></thead><tbody>${TR.COMP.filter((k) => me.comp[k.id]).map((k) => `<tr><td style="white-space:nowrap">${k.table} ${dim(k.id)}</td><td>${esc(k.title)}</td><td>${bar(me.comp[k.id].have / me.comp[k.id].need, `${me.comp[k.id].have} of ${me.comp[k.id].need}`)}</td></tr>`).join('')}</tbody></table><div class="row" style="margin-top:10px"><button id="prec" class="on">PRINT COURSE RECORD</button></div></div>
-        <div class="card"><h3 style="margin-top:0">${esc(me.t.name)} · ${c.id && c.t === me.t.id ? esc(short((exOf(c.id) || { title: c.id }).title)) : 'attempts'}</h3>${c.id && c.t === me.t.id ? (att.length ? `<table class="tbl"><thead><tr><th>Date</th><th>Score</th><th>Real time</th><th>With</th><th>Remark</th></tr></thead><tbody>${att.map((r) => `<tr><td>${stamp(r.at)}</td><td><span class="tag ${r.score >= TR.PASS ? 'run' : 'trip'}">${r.score} %</span></td><td>${r.real ? hm(r.real / 60) : '–'}</td><td>${esc((r.who || []).filter((w) => w.id !== me.t.id && w.name !== me.t.name).map((w) => w.name).join(', ')) || '–'}</td><td>${remarks(r)}</td></tr>`).join('')}</tbody></table>${sheet(g, me.t, att[att.length - 1])}` : dim('Not done yet.')) : dim('Choose an exercise of this trainee in the table above: the attempts and the sheet of the assessor are shown here.')}</div></div>` : ''}`;
+        <div class="card"><h3 style="margin-top:0">${esc(me.t.name)} · ${c.id && c.t === me.t.id ? esc(short((exOf(c.id) || { title: c.id }).title)) : 'attempts'}</h3>${c.id && c.t === me.t.id ? (att.length ? `<table class="tbl"><thead><tr><th>Date</th><th>Score</th><th>Real time</th><th title="Number of alarms, and the time within which half of them were acknowledged">Alarms</th><th>With</th><th>Remark</th><th></th></tr></thead><tbody>${att.map((r) => `<tr><td>${stamp(r.at)}</td><td><span class="tag ${r.score >= TR.PASS ? 'run' : 'trip'}">${r.score} %</span></td><td>${r.real ? hm(r.real / 60) : '–'}</td><td>${r.al ? `${r.al.n}${r.al.ack ? `, ${r.al.med} s` : ''}` : '–'}</td><td>${esc((r.who || []).filter((w) => w.id !== me.t.id && w.name !== me.t.name).map((w) => w.name).join(', ')) || '–'}</td><td>${remarks(r)}</td><td style="white-space:nowrap">${r.course ? `<button class="sm" data-course="${esc(TR.resultKey(r))}">COURSE</button>` : ''}${r.rec ? ` <button class="sm" data-rec="${esc(TR.resultKey(r))}">REPLAY</button>` : ''}</td></tr>`).join('')}</tbody></table>${sheet(g, me.t, att[att.length - 1])}` : dim('Not done yet.')) : dim('Choose an exercise of this trainee in the table above: the attempts and the sheet of the assessor are shown here.')}</div></div>` : ''}`;
   };
 
   // ---------------- exercises in numbers ----------------
@@ -208,6 +208,7 @@ export function training(host, ui) {
     const b = e.target.closest('button'); if (!b || !d.contains(b)) return undefined; const x = b.dataset;
     const redo = () => { dirty = false; render(); };
     if (x.tabgo) { ST.tab = x.tabgo; ST.edit = null; dirty = false; render(); if (await load()) render(); return undefined; }
+    if (x.course || x.rec) { const r = ST.results.find((y) => TR.resultKey(y) === (x.course || x.rec)); return !r ? undefined : x.rec ? replayKept(ui, r, { page: 'overview' }) : openKept(ui, r); }
     // today
     if (x.who) { const t = ST.roster.trainees.find((y) => y.id === x.who), w = net.who.w.filter((y) => y.id !== x.who); net.setWho(w.length < net.who.w.length ? w : [...w, t], ST.roster.group.id); return redo(); }
     if (x.off) { net.setWho(net.who.w.filter((y) => y.name !== x.off), net.who.g); return redo(); }
@@ -248,7 +249,7 @@ export function training(host, ui) {
     // progress
     if (x.person) { ST.cell = x.person + '||'; return redo(); }
     if (x.cell) { ST.cell = x.cell; return redo(); }
-    if (b.id === 'prec' || b.id === 'pall') { const g = group(), l = (b.id === 'prec' ? [person(g)] : g.trainees).map((t) => recordPrint(TR.courseRecord(data(), g, t, ST.results, RELEASE.version))); return print('Record of simulator training', l.join('<div class="pb"></div>')); }
+    if (b.id === 'prec' || b.id === 'pall') { const g = group(), l = (b.id === 'prec' ? [person(g)] : g.trainees).map((t) => recordPrint(TR.courseRecord(data(), g, t, ST.results, RELEASE.version, ST.exams))); return print('Record of simulator training', l.join('<div class="pb"></div>')); }
     if (b.id === 'ssave') { const box = b.closest('[data-sheet]'), g = group(), t = person(g), s = { key: box.dataset.sheet, who: t.id, dec: q('#sdec').value, by: q('#sby').value.trim(), at: today(), rem: q('#srem').value, obs: Object.fromEntries([...box.querySelectorAll('[data-obs]')].map((y) => [y.dataset.obs, +y.value])) }; if (!s.by) return ui.toast('The sheet needs the name of the assessor', 'bad'); return change((D) => { D.sheets = [...D.sheets.filter((y) => !(y.key === s.key && y.who === s.who)), s]; }, 'Sheet saved'); }
     return undefined;
   });

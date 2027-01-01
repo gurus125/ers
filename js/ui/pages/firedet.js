@@ -2,13 +2,14 @@
 // acknowledge, silence, reset, the general alarm, test mode and the detector tests, the disconnection for hot work with
 // the timer and the patrol, the power supplies, the event log.
 import { Mimic } from '../svg.js';
-import { FD, DETS, DET, fireDetAction, typeName, overdueTests, anyIsolated } from '../../models/firedet.js';
+import { operate } from '../act.js';
+import { FD, DETS, DET, typeName, overdueTests, anyIsolated } from '../../models/firedet.js';
 import { fmt } from '../../core/util.js';
 
 export function firedet(host, ui) {
   const m = new Mimic(host, ui), sim = ui.sim;
   const X = (s) => s.fd, P = (s) => s.fd.panel, D = (s) => s.fd.det[s.fd.sel];
-  const go = (op, arg, label) => { const why = fireDetAction(sim.s, op, arg, (t, k) => sim.log(t, k)); if (why) return ui.toast(why, 'bad'); if (label) sim.log('ACTION ' + label, 'action'); };
+  const go = operate(ui, 'firedet');
   const clock = (c) => `${String(Math.floor(c / 3600) % 24).padStart(2, '0')}:${String(Math.floor(c / 60) % 60).padStart(2, '0')}`;
   const ST = ['normal', 'FIRE', 'fault', 'isolated', 'NOT MONITORED'];
   m.title('Fire Detection and Fire Alarm System: the Control Panel, the Sections and their Detectors, the Signals, the Tests, the Disconnections', 'FSS Code chapter 9 (MSC.311(88)) paraphrased \u00b7 addressable detectors in six sections \u00b7 fire and fault signals, acknowledge, silence, reset \u00b7 the general alarm two minutes after an unacknowledged fire signal \u00b7 two power supplies \u00b7 disconnection for hot work restored by a timer');

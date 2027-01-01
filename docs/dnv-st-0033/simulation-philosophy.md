@@ -52,7 +52,10 @@ Training follows the cycle **briefing – exercise – debriefing**.
    malfunctions and emergencies (black-out, fire, flooding, loss of steering).
 3. *Debriefing.* The replay shows what the trainee did and how the plant answered, at any speed.
    The instructor stops at the decisive moments, and can let the trainee try again from that point.
-   The report lists objectives achieved with their times, penalties and the event log.
+   The course of the exercise puts orders, malfunctions, alarms, actions and readings on one time
+   axis, so that the discussion starts from what happened and not from what is remembered. The times
+   of reaction are shown as facts; they are not marked.
+   The report lists objectives achieved with their times, penalties, the course of the exercise and the event log.
 
 Instructor-led (synchronous) training uses all three steps with the instructor present, in the room
 or online. Student-led (asynchronous) training uses the same exercises: programmed events replace

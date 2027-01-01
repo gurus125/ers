@@ -2,13 +2,14 @@
 // in, the modules' temperatures and the cooling, the battery space with its ventilation, gas detection and
 // suppression, the runaway record, the repairs.
 import { Mimic } from '../svg.js';
-import { BS, bessAction, bessAvail } from '../../models/bess.js';
+import { operate } from '../act.js';
+import { BS, bessAvail } from '../../models/bess.js';
 import { fmt, hms } from '../../core/util.js';
 
 export function bess(host, ui) {
   const m = new Mimic(host, ui), sim = ui.sim;
   const X = (s) => s.bs;
-  const go = (op, arg, label) => { const why = bessAction(sim.s, op, arg); if (why) return ui.toast(why, 'bad'); if (label) sim.log('ACTION ' + label, 'action'); };
+  const go = operate(ui, 'bess');
   m.title('Battery Energy Storage: Peak Shaving, Spinning Reserve, the Cells\u2019 Heat and the Battery Space', 'a 1 MWh pack on the main switchboard through its converter \u00b7 the power management uses it to shave the peaks, as a spinning reserve and to carry the board through a blackout \u00b7 a faulty cell heats itself, the cooling and the management hold it, or it runs away: off-gas, hydrogen, the suppression');
   // ---------------------------------------------------------------- the pack and the converter
   m.box(20, 90, 760, 290, 'THE PACK AND THE CONVERTER \u00b7 THE MODE');

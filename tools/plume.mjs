@@ -53,7 +53,7 @@ console.log('The ship');
   T('main engine: a dripping injector and a scavenge fire make smoke', g > f + 0.08 && x.st.me.fsn > g + 0.3, `smoke number ${f2(f)}, ${f2(g)}, ${f2(x.st.me.fsn)}`);
 }
 {
-  const sim = load('inport'), s = sim.s, x = s.fu; sim.run(60); const f = x.st.dg1.fsn; sim.motor('fifi1', 'start'); let top = f; for (let i = 0; i < 40; i++) { sim.motor(i === 0 ? 'bap1' : 'bap2', 'start'); sim.run(0.5); top = Math.max(top, x.st.dg1.fsn); } sim.run(120);
+  const sim = load('inport'), s = sim.s, x = s.fu; sim.run(60); const f = x.st.dg1.fsn; sim.motor('firep', 'start'); let top = f; for (let i = 0; i < 40; i++) { sim.motor(i === 0 ? 'bap1' : 'bap2', 'start'); sim.run(0.5); top = Math.max(top, x.st.dg1.fsn); } sim.run(120);
   T('generator engine: a puff when load is thrown on, gone when the charge air has followed', top > f + 0.15 && x.st.dg1.fsn < top - 0.1, `smoke number ${f2(f)}, ${f2(top)} at the step, ${f2(x.st.dg1.fsn)} later`);
 }
 {

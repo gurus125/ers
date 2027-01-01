@@ -122,6 +122,7 @@ export function stepSteering(s, dt) {
 
   // ---- pump stroke: follow-up control from the bridge, or the push buttons at the gear
   let u = 0;
+  if (!sg.local) sg.localCmd = 0;                       // nobody holds a push button at the gear any more
   if (sg.local) u = sg.localCmd;
   else if (!f.sg_ctl_fail) {
     const seen = sg.rudder + SG.fbErr * (f.sg_fb || 0), e = sg.cmd - seen, dead = SG.dead * (1 + 6 * sg.air);

@@ -260,7 +260,7 @@ export function voyage(host, ui) {
 // ============================================================ voyage reports
 const page = (host, html) => { const d = document.createElement('div'); d.className = 'hpage'; d.innerHTML = html; host.appendChild(d); return d; };
 const setHtml = (el, html) => { if (el._h !== html) { el.innerHTML = html; el._h = html; } };
-const t3 = (kg) => (kg / 1000).toFixed(3);
+const t3 = (kg) => (kg / 1000).toFixed(3), esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 /** Columns of a voyage report: heading, unit, value. */
 const COLS = [
   ['Report', '', (r) => ({ dep: 'Departure', noon: 'Noon', arr: 'Arrival' }[r.k] || r.k)], ['Ship time', '', (r) => hms(r.c)],
@@ -293,7 +293,7 @@ export function reports(host, ui) {
       const rows = s.voy.rep || [];
       d.querySelector('#n').textContent = `${rows.length} report${rows.length === 1 ? '' : 's'}`;
       setHtml(tb, `<thead><tr>${COLS.map((c) => `<th style="text-align:${c[1] || c[0] === 'Rating' ? 'right' : 'left'};white-space:nowrap">${c[0]}${c[1] ? `<br><span style="color:var(--dim);font-weight:400">${c[1]}</span>` : ''}</th>`).join('')}</tr></thead><tbody>` +
-        (rows.length ? rows.map((r) => `<tr>${COLS.map((c) => { const v = c[2](r); return `<td style="text-align:${c[1] || c[0] === 'Rating' ? 'right' : 'left'};white-space:nowrap${c[0] === 'Rating' && RATE_COL[v] ? ';font-weight:700;color:' + RATE_COL[v] : ''}">${v}</td>`; }).join('')}</tr>`).join('') : `<tr><td colspan="${COLS.length}" style="color:var(--dim)">No report yet. Take a departure report at full away.</td></tr>`) + '</tbody>');
+        (rows.length ? rows.map((r) => `<tr>${COLS.map((c) => { const v = c[2](r); return `<td style="text-align:${c[1] || c[0] === 'Rating' ? 'right' : 'left'};white-space:nowrap${c[0] === 'Rating' && RATE_COL[v] ? ';font-weight:700;color:' + RATE_COL[v] : ''}">${typeof v === 'string' ? esc(v) : v}</td>`; }).join('')}</tr>`).join('') : `<tr><td colspan="${COLS.length}" style="color:var(--dim)">No report yet. Take a departure report at full away.</td></tr>`) + '</tbody>');
     },
   };
 }

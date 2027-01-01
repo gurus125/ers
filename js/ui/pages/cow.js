@@ -1,14 +1,15 @@
 // Crude oil washing: the tanks and their residue, the machines and the programme, the washing pump and the stripping,
 // the inert gas condition at the two sample points, the checks before washing, the dips and the record.
 import { Mimic } from '../svg.js';
-import { CW, cowAction, heaterIsolated, sourceOk, residueShare } from '../../models/cow.js';
+import { operate } from '../act.js';
+import { CW, heaterIsolated, sourceOk, residueShare } from '../../models/cow.js';
 import { CH } from '../../models/cargohyd.js';
 import { fmt, hms } from '../../core/util.js';
 
 export function cow(host, ui) {
   const m = new Mimic(host, ui), sim = ui.sim;
   const X = (s) => s.cw;
-  const go = (op, arg, label) => { const why = cowAction(sim.s, op, arg); if (why) return ui.toast(why, 'bad'); if (label) sim.log('ACTION ' + label, 'action'); };
+  const go = operate(ui, 'cow');
   const clock = (c) => `${String(Math.floor(c / 3600) % 24).padStart(2, '0')}:${String(Math.floor(c / 60) % 60).padStart(2, '0')}`;
   const sel = { tank: '2p' };
   m.title('Crude Oil Washing: the Machines and the Programme, the Stripping, the Inert Gas Condition, the Checks and the Record', '33 CFR 157 subpart D and IMO A.897(21) paraphrased \u00b7 the crude being discharged as the washing medium \u00b7 top and bottom wash at 10 bar \u00b7 the stripping at 1.25 times the bottom rate \u00b7 oxygen not more than 8 % at a metre below deck and at the centre, a positive pressure \u00b7 the dips and the operations manual record');

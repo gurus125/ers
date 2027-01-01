@@ -601,9 +601,55 @@ D)) mm and the power bilge pumps' capacity from it; watertight doors to be kept 
 (regulation 22). MARPOL Annex I regulation 4.1 (paraphrased): a discharge necessary for the purpose
 of securing the safety of a ship is excepted from the discharge rules. The simulator's own: the
 engine room's floor areas, permeabilities and free-surface moments by level, the heights of the pump
-motors, the crankcase doors, the generator flat and the switchboard, the openings and their discharge
+motors, the crankcase doors, the switchboard and the generators, the openings and their discharge
 coefficient, the capacities of the emergency bilge suction (250 m³/h), the ballast pumps (450 m³/h
 each) and the emergency fire pump (60 m³/h), the metacentric heights, the shoring and isolation times.
+
+### Alarms in the debriefing (1.90.0)
+
+Published, paraphrased. The sources are written for process plants on land; none of them is a rule for ships, and the page says so.
+
+- *IChemE Safety Centre, Lead process safety metrics: alarm rationalisation (lc-0151_21)*: an alarm flood is a rate of alarms that an operator can no longer manage, for example more than ten in ten minutes, and it is over when fewer than five come in
+  ten minutes; as an aim about one alarm in ten minutes for each operator; the figures come from large plants and may have to be adapted elsewhere.
+- *IChemE, Alarm management, a practical guide (2021)*: compares IEC 62682 and EEMUA 191: on average one alarm in ten minutes, fewer than ten in the first ten minutes after an upset. The two standards themselves are not reproduced.
+- *Ships*: Lloyd's Register has published measurements on two large cruise ships with about 105 and 77 alarms an hour, against 30 an hour named as good practice on shore.
+
+The simulator's own: the two seconds between two rows of readings, what counts as a clear movement of a reading, the choice of the curves, the number of alarms in the busiest ten minutes as the figure that is shown, the 500 courses the server keeps. The times of
+reaction are shown without a norm, because no source for ships was found.
+
+### Oral and practical examination (1.89.0)
+
+Published, paraphrased.
+
+- *STCW Code, section A-I/12, paragraph 8* (Manila text): where a simulator is used to assess a candidate, the criteria are laid down clearly and known beforehand, they measure as objectively as possible while leaving room for the
+  judgement of the assessor, the candidate is told what is asked and how it is judged, and automatic marks are used with care until they have been validated.
+- *Tables A-III/1, A-III/2, A-III/4 and A-III/6*: the competences; the short titles are those of the simulator.
+- *What an oral examination covers.* United Kingdom, Maritime and Coastguard Agency, MIN 654 (amendment 1, 2026), syllabus of the oral examinations for engineer and electro-technical officers (Crown copyright): used to see which
+  subjects are examined. No question was taken from it.
+- *Figures in the questions*: each is given with its source in the question; those that could not be confirmed were left out. Sources: STCW Code A-VIII/1 and A-VIII/2; 46 CFR 15.1111, 58.01-10, 58.25-10, 95.15-5, 95.15-30, 112.25-10, 112.50-1 and
+  199.180; 33 CFR 151.10, 151.25, 151.2030 and 164.25; 40 CFR 1043.60; the public pages of the IMO on sulphur, sewage, garbage, ballast water, bunker delivery notes and the carbon intensity indicator; IACS UR M61 (starting air) and UI SC123 (service tanks). The text in force on board counts.
+- *Colours of pipes*: ISO 14726 (title and main colours only; the standard itself is not reproduced).
+
+Not reproduced: SOLAS, MARPOL and the IMO model courses; questions of administrations.
+
+The simulator's own: all questions and key points, what is essential, the spread of a paper over the functions, the marks (60 % and 40 % of the points of a question, 70 % over all, 50 % in every function), the time after which a question comes again in
+self-study, the exercises offered as the practical part.
+
+### The walk through the engine room, the round and the steering gear room (1.88.0)
+
+Published, paraphrased.
+
+- *What a round is for.* STCW Code, section A-VIII/2 part 4-2, in the text of the Manila amendments: the machinery in the charge of the watch is inspected at suitable intervals, and
+  adequate rounds of the machinery and steering-gear spaces are made to observe and report malfunctions (paragraph 69); what the inspection covers and what is done with a malfunction (62, 71 and 73); periodic inspection and frequent rounds in port and at anchor (83.2 and
+  104.3). Which places belong to a round, and how often it is made, the code leaves to the ship.
+- *Noise on the round.* As for the internal communication (1.87.0): 85 dB(A) for eight hours, half the time for every 3 dB more.
+- *Water over a sill.* The weir formula Q = 1.84 b h^1.5 (metres, seconds) and its reduction by (1 − (h₂/h₁)^1.5)^0.385 when the lower side stands above the sill too (Villemonte), as in the textbooks of hydraulics.
+- *Item 1.3 of Table 4-3 of DNV-ST-0033* names the machines of the machinery space that a class A or B simulator shows and lets operate locally. The walk follows that list; class A or B is not claimed.
+
+The simulator's own: the general arrangement with all places, sizes and heights (a typical one, not that of a ship), the shapes and colours, the local instruments and the green ranges on their dials, the wording of the signs and the severity from which they
+are noticed, the time that a look takes, the fourteen areas with the number of machines to be visited, the speed of walking, the losses of sound between the decks, the reaction to the evacuation alarm, the depth of 1.1 m that turns the person back.
+Of the steering gear room: floor 10 m, top of the rudder trunk 10.1 m, a floor area of 78 m² left between the machines, the gap of a worn packing (40 cm²: 29 m³/h with the laden ship at rest), the gland that takes 85 % of it in ten minutes, the drain, the motors half a metre
+above the floor. In earlier releases the room had been put 2.4 m above the keel and the main switchboard at 10.5 m in the flooding model; both follow the general arrangement now (10 m and 7.5 m).
 
 ### Internal communication, noise and voice (1.87.0)
 

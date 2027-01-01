@@ -28,7 +28,7 @@ const ics = (f) => readFileSync(new URL(`../ics/${f}.json`, import.meta.url), 'u
   const few = SCENARIOS.filter((x) => { const q = T.questions(x.id); return q.length < 2 || q.length > 5 || new Set(q).size !== q.length; });
   ok('two to five different questions for every debriefing', !few.length, few.map((x) => x.id).join(' '));
   const K = T.DRILLS.map((id) => T.exercise(id)), tab = (x) => [...new Set([...x.stcw.matchAll(/A-III\/([1246])\b/g)].map((m) => 'A-III/' + m[1]))].sort().join();
-  ok('watch drills as sessions: a title, open objectives, competences and questions, no malfunction and no number', K.length === 30 && K.every((x) => x && x.drill && !x.drill.n && !/No\./.test(x.title) && x.tasks.length >= 2 && !x.tasks.some((k) => k.hidden) && T.competences(x.id).every((c) => T.COMP_BY_ID[c]) && T.questions(x.id).length === 5 && tab(x) === [...new Set(T.competences(x.id).map((c) => T.COMP_BY_ID[c].table))].sort().join()) && new Set(K.map((x) => x.title)).size === 30, `${K.length} kinds`);
+  ok('watch drills as sessions: a title, open objectives, competences and questions, no malfunction and no number', K.length === 36 && K.every((x) => x && x.drill && !x.drill.n && !/No\./.test(x.title) && x.tasks.length >= 2 && !x.tasks.some((k) => k.hidden) && T.competences(x.id).every((c) => T.COMP_BY_ID[c]) && T.questions(x.id).length === 5 && tab(x) === [...new Set(T.competences(x.id).map((c) => T.COMP_BY_ID[c].table))].sort().join()) && new Set(K.map((x) => x.title)).size === 36, `${K.length} kinds`);
   ok('an identity that is no drill gives none', [T.exercise('drill-4-any-sea'), T.exercise('drill-1-any-moon'), T.exercise('drill-1-constructor-sea'), T.exercise('drill-7-1-any-sea'), T.exercise('drill-')].every((x) => x === null) && !T.competences('drill-1-any-moon').length);
 }
 // ---------------------------------------------------------------- ready-made programmes
@@ -123,7 +123,7 @@ const ics = (f) => readFileSync(new URL(`../ics/${f}.json`, import.meta.url), 'u
   ok('the plant does not know the difference', strip(a.sim.s) === strip(b.sim.s));
   c.e.finish(); const l = run({ mode: 'assess' }); l.e.finish(1); l.e.finish();
   ok('left before its end: marked, with the score reached; finished: not marked', l.sim.s.scn.left === 1 && !l.e.assessing() && l.sim.s.log.some((x) => /Assessment left before its end\. Score \d+ %/.test(x.x)) && c.sim.s.scn.left === undefined && c.sim.s.log.some((x) => /Exercise finished/.test(x.x)));
-  const s2 = new Sim(); s2.restore(b.sim.snapshot()); const e2 = new ScenarioEngine(s2); e2.attach();
+  const s2 = new Sim(); s2.restore(b.sim.snapshot()); const e2 = new ScenarioEngine(s2);
   ok('it survives a snapshot and ends with the exercise', e2.assessing() && (e2.finish(), !e2.assessing()) && s2.s.scn.mode === 'assess' && s2.s.log.some((l) => /Assessment started/.test(l.x)));
 }
 

@@ -7,6 +7,109 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.91.0 – 2027-01-01
+
+Every exercise at the desk of the instructor, and a class of forty stations.
+
+- **Recordings on the server.** When an exercise ends, its whole recording goes to the server. REPLAY in the list of results and in the records of a trainee opens it on the instructor's PC: all pages, any speed, from any moment, and RESUME FROM HERE. The plant of that PC is laid aside and comes back with
+  EXIT REPLAY. The last 200 are kept (`--recordings n`), with the PIN only.
+- **LOOK BACK** in the table of the stations: an exercise that is still running, as a replay, without disturbing the station.
+- **The table of the stations** says who needs help (no contact, black-out, engine shut down, alarm not acknowledged for more than three minutes, no action for more than ten), is sorted by any column, shows parts of the class and finds stations, people and exercises.
+- **Files of recordings** are packed (about a quarter of the size) and can be opened as they are; older ones are read as before.
+- The replay computes its way to a distant moment in pieces, so that the page stays alive; the bar of the replay has two lines and says whose exercise it is.
+- **`tools/load.mjs`**: a class of any size played by a program, as a test of the release and as a check of a room's server and network before the lesson.
+- The server sends the files of the program packed and only when they have changed: a class that opens the page at the same moment gets it quickly (forty stations at once in 2.0 s on the computer that made the release, 63 MB together).
+
+Corrected.
+
+- **Lost clicks.** A button in a table that is drawn again while the pointer is down lost its click, most often in the table of the stations. It gets the click now.
+- The table of the stations stood still while a box in it had the keyboard, and it put PC 10 before PC 2.
+- A station could report a result, a course or a name for another station. The server takes them only from the station itself now.
+- Words from another station, from a saved plant or from a recording were written into the event log, the engine log book and the voyage reports as they came; with a tag in them they would have become a part of the page. They are words now, on every page, and the
+  page runs no scripts but those of its server.
+- The replay at real speed and slower fell behind: two minutes at half speed took five minutes instead of four. Less than a step is not thrown away any more.
+- A saved plant with an unknown place of the person on the round stopped the page *Walk through the engine room*.
+- Documents: the description of the user interface had no text for the page *Guided procedures*, and the compliance matrix said of items 1.2 to 1.5 of table 4-3 that they are for class A, B and S only. Items 1.2.1 and 1.2.3 are asked of every class where the
+  ship has electric propulsion, which is not simulated.
+- Eight tests named malfunctions, a pump, a valve or a repair job that do not exist, and so tested less than they said. They name real ones now; one of them, the silencing of the fire alarm at the panel, has got the check it lacked.
+
+- Functional test I-11 (106 tests). In `npm test`: `tools/recordings.mjs`, `tools/stations.mjs`, `tools/load.mjs`, `tools/words.mjs`. In the browser checks: `tools/e2e-recording.cjs` and `tools/e2e-class.cjs`.
+
+## 1.90.0 – 2027-01-01
+
+The course of the exercise for the debriefing, and alarms that say how far it went.
+
+- **Page *Debriefing: course of the exercise*** (112 pages): the whole exercise on one time axis, with lanes for orders, malfunctions, alarms, alarms standing, actions by station, telephone calls, objectives and notes, and the curves of four readings with the limits
+  of their alarms. Pointer, keys, zoom; the replay opens at the moment that is marked.
+- **Numbers**: alarms in the busiest ten minutes, time until they were acknowledged, and for every malfunction the first alarm, the first action, the report and the repair.
+- **Notes of the instructor** during the exercise, kept at their moment, closed for the trainees until the end.
+- **The course is kept with the result** on the server of the classroom; the instructor opens it with COURSE from the list of results or from the records of a trainee. It is part of the printed debriefing report. Taking a person out of the records removes the courses as well.
+- **Alarm channels with units.** The alarm list shows value, worst value since the condition began, limit and delay, and finds a channel by tag or words, also by what the short forms stand for. In the event log an alarm carries the value that raised it, its return the worst value.
+- The recorder looks at the plant at every step and keeps short dips and peaks in the curves.
+- The instructor guide prints the limits of all channels with their units. Six questions of the examination have got a limit they lacked or a better unit.
+
+Corrected.
+
+- **Buttons that did nothing.** On 26 pages of single systems, from the battery room to the vibration round, and on those of the engine room ventilation, the fire control station and the sewage plant, a button that was pressed in a further
+  window or at a station of a watch team was not carried out. At the plant station it worked, but a replay showed its effect only with the next key frame, up to ten seconds later, and did not refuse it while it was running. All buttons go through one
+  command interface now, and a check presses every control of every page and fails when one does not.
+- Engine power limitation: ENTER PIN ended with a script error, so that the limit could not be released from the page (since 1.81.0).
+- Engine log book: TAKE READINGS NOW had no effect from a further window as long as the book was empty.
+- On the pages of single systems the sea, the distance to land, the special area, the depth, the rule of the port on wash water and the power limit of the ship are set by the instructor. At trainee stations of a classroom with a PIN they are refused now.
+- The cable of the shore connection can be connected alongside only, the valves of the bunker manifold open only with a hose on the flange, and a recognised organisation confirms the power limit only after it has been released.
+- An exercise that was ended in its first moment counted as still running.
+- **Recording.** What a page writes into the event log itself (messages and notes of the instructor, messages of the bridge, work by hand such as a filter that is cleaned), fault reports, the end of an exercise and the name of the station that
+  gave a command were not in the journal. A replay that began between two stored states left them out until the next one. Now everything that reaches the plant from outside is in the journal, a note that is written while a replay is shown
+  belongs to the recording, and a recording that is opened from a file checks each of its commands.
+- The moment at which the objectives of an exercise are looked at is kept in the state of the exercise. Before, a replay could reach an objective up to half a second earlier or later than the exercise had.
+- **Exercise 58, de-ballasting.** The scripted watch-keeper lost the objective for list and trim (90 %), although the instructor guide says that it reaches 100 % in every exercise. The ship has a small list to port, and the free surfaces of the
+  half-empty tanks bring it to 1.7 degrees. The watch-keeper now takes a few tens of cubic metres out of No.2 port as well, and the hints of the exercise say that the list has to be watched. The exercise itself and its marks are unchanged.
+
+- Functional test I-10 (105 tests). In `npm test`: `tools/course.mjs` and `tools/pages.mjs`, and the check of the scripted watch-keepers also replays every exercise from its first state. In the browser checks: `tools/e2e-course.cjs` and
+  `tools/e2e-controls.cjs`.
+
+## 1.89.0 – 2027-01-01
+
+Oral and practical examination at the simulator, and self-study with the same questions.
+
+- **Page *Examination*** (111 pages). 263 questions with 1 274 key points, 203 questions made from the ship (alarms, limits, places, operations to be shown) and 279 cases from the measured signs of the malfunctions, on the competences of tables A-III/1, 2, 4
+  and 6 of the STCW Code. Printed in `docs/question-bank.md`, which is generated.
+- **Self-study** for every station, with questions that come again until they are known.
+- **An examination between two stations**, two windows of one PC or two PCs of a watch team. The paper comes from its number and can be changed and printed; the question stands above every page of the candidate; help, guided procedures
+  and the questions are closed there; written answers, live readings and the time reach the examiner.
+- **Demonstrations.** 41 guided procedures are carried out without the guide. The plant finds the steps that are done and the conditions that were not kept.
+- **Practical part**: an exercise of the same table without hints at the same station.
+- **The examiner decides.** The program suggests by written marks and gives its reasons; every verdict and the decision can be changed, and the record shows both. Printed record, list of the records, a line in the course record.
+- **Questions of the centre**, and for every question how often it was put and how it was answered.
+- The signs of 124 kinds of malfunctions have got a text: how to make sure of the cause, and the first measure.
+- Every scripted guided procedure of the tests also proves that its steps and conditions are recognised without the guide.
+- Functional test I-09 (104 tests), `tools/exam.mjs` in `npm test`, `tools/e2e-exam.cjs` in the browser checks.
+
+## 1.88.0 – 2027-01-01
+
+The engine room in three dimensions, and the watch-keeper's round.
+
+- **Page *Walk through the engine room*** (110 pages): six decks with 133 machines, drawn in the browser without a graphics library from the state of the plant. Shafts, needles, level glasses, lamps, valve wheels,
+  beacons, leaks, steam, smoke, fire and water on the floor plates move with the simulation; after a black-out only the emergency lights burn. Keys, mouse, touch and a list of the machines; a plan of every deck.
+- **Local operation.** Push buttons and valves are used in the picture or beside it; main engine, generators and steering gear are taken over at their local stands; every space has its telephone.
+- **Four senses.** 300 malfunctions leave a sign at their machine that is seen, heard, felt or smelled. The sound is that of the place; with the listening rod one machine stands out from the others.
+- **The round.** A sheet with fourteen areas, readings beside those of the round before, findings, and what was missed; a needle outside its range for a good reason counts neither way. The noise that the person has taken, with and without ear muffs, and the time without the dead-man alarm. Evacuation alarm, carbon dioxide and
+  deep water concern whoever is down there.
+- **Exercise 98**, five things wrong and an empty alarm list, a guided procedure (80), check-list 106 and functional test I-08 (103 tests). Watch drills of the group *Found on a round only, no alarm comes* at three levels. A day of rounds in the training programmes: 288 hours.
+- **For the instructor**: the library of malfunctions shows where a sign is found and can be filtered by it; the solution of a drill and the table of the stations show where the watch-keeper is.
+- **Rudder trunk.** A worn packing lets the sea into the steering gear room of the laden ship (malfunction, job, sign). Its gland is tightened, the water goes down to the aft bilge well by a drain that somebody has to open. The page of the flooding shows the room, its door and
+  its sill.
+- `tools/round.mjs` in `npm test`, `tools/e2e-walk.cjs` in the browser checks.
+
+Corrected.
+
+- Engine room flooding: the steering gear room had been put 2.4 m above the keel, so that an open door flooded it from the first water on the floor plates. It lies 10 m above the keel. The main switchboard stood at 10.5 m, above the generators; it stands beside them at 7.5 m, and with it every breaker
+  opens. The emergency fire pump stands in a room of its own under the steering gear room, as its own page had it.
+- Dry dock: the fire pump, the emergency fire pump and the ballast pumps drew water from the dry dock, and a burst pipe or an open stern seal flooded the ship there. Now nothing comes in or out until the dock is flooded, and the fire main hangs on the shore connection.
+- The initial condition in the dry dock had full cargo tanks. The ship is docked discharged, washed and gas-free, 3.1 m forward and 4.35 m aft.
+- The alarm on the draught is for the passage, not for the ship in port.
+- The helm push buttons at the steering gear act while they are held. They went on acting when the page was left with the button down.
+
 ## 1.87.0 – 2026-12-31
 
 Internal communication: who is called on which line, what is understood in the noise, and who has to be told.

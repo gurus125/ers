@@ -2,13 +2,14 @@
 // unit with its sampling cycle, mode, flushing and set point, the readings of every sampling point, the portable
 // instrument and the deck's ventilation, the published requirements and the alarms of the system.
 import { Mimic } from '../svg.js';
-import { GD, gasDetAction, POINT } from '../../models/gasdet.js';
+import { operate } from '../act.js';
+import { GD, POINT } from '../../models/gasdet.js';
 import { fmt } from '../../core/util.js';
 
 export function gasdet(host, ui) {
   const m = new Mimic(host, ui), sim = ui.sim;
   const G = (s) => s.gd, act = (s, tag) => !!(s.al.st[tag] && s.al.st[tag].a);
-  const go = (op, arg, label) => { const why = gasDetAction(sim.s, op, arg); if (why) return ui.toast(why, 'bad'); sim.log('ACTION ' + label, 'action'); };
+  const go = operate(ui, 'gasdet');
   m.title('Fixed Hydrocarbon Gas Detection: Ballast Tanks and Void Spaces beside the Cargo Tanks', 'Sampling system: each line drawn in turn, 75 s a line, a cycle of ten minutes (limit 30) · alarm at a set point not above 30 % LEL · cabinet point shuts the unit down at 30 %');
   // ------------------------------------------------------------------ unit
   m.box(20, 90, 560, 310, 'ANALYSING UNIT (cargo control room)');

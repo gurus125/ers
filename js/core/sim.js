@@ -76,6 +76,9 @@ import { initBoilerSurvey, stepBoilerSurvey, upgradeBoilerSurvey } from '../mode
 import { initPlume, stepPlume, upgradePlume } from '../models/plume.js';
 import { initCctv, stepCctv, upgradeCctv } from '../models/cctv.js';
 import { comAction, heardMsg, initComms, stepComms, upgradeComms } from '../models/comms.js';
+import { initRound, roundAction, stepRound, upgradeRound } from '../models/round.js';
+import { examAction, initExam, stepExam, upgradeExam } from './exam-run.js';
+import { ACTIONS } from './actions.js';
 import { initThruster, stepThruster, upgradeThruster, thrusterBlock } from '../models/thruster.js';
 import { initWaterMist, stepWaterMist, upgradeWaterMist } from '../models/watermist.js';
 import { initInsul, stepInsul } from '../models/insul.js';
@@ -90,6 +93,11 @@ import { fastLayout } from './util.js';
 
 export const VERSION = 3;
 export const DT = 0.05;
+/**
+ * The command interface. Whatever a person does to the plant goes through one of these: so it is kept in the journal of the recording, is refused
+ * while a replay is shown, and reaches the plant from a further window or from a station of a watch team. The recorder and the link take their lists from here.
+ */
+export const COMMANDS = ['motor', 'valve', 'set', 'ack', 'telegraph', 'bridge', 'gen', 'edg', 'incin', 'sgen', 'tgen', 'bunker', 'burnerReset', 'vent', 'fire', 'sewage', 'com', 'round', 'exam', 'act', 'exercise', 'fault', 'schedule', 'unschedule'];
 
 // duty / stand-by pump pairs: [a, b, pressure function, low limit]
 const PAIRS = [
@@ -112,7 +120,7 @@ export function coldState() {
   s.hps = newHps();
   initShaft(s);
   initFiremain(s);
-  initComms(s);
+  initComms(s); initRound(s); initExam(s);
   s.sa = newStartAir(); s.sa.tStill = 86400;
   return s;
 }
@@ -157,7 +165,7 @@ export class Sim {
     stepCow(s, dt, this.log);
     if (turn === 2) { stepTankAtm(s, dt5, this.log); stepCctv(s, dt5, this.log); }
     if (turn === 3) { stepFireDet(s, dt5, this.log); stepComms(s, dt5, this.log); }
-    if (turn === 4) stepCylCond(s, dt5, this.log);
+    if (turn === 4) { stepCylCond(s, dt5, this.log); stepRound(s, dt5, this.log); stepExam(s, dt5); }
     stepEpl(s, dt, this.log);
     stepHvsc(s, dt, this.log);
     stepBoilerSurvey(s, dt, this.log);
@@ -238,9 +246,9 @@ export class Sim {
   }
 
   // ---------------- event log ----------------
-  log(text, kind = 'event') {
+  log(text, kind = 'event', v) {
     const s = this.s;
-    const e = { t: s.t, c: s.clock, k: kind, x: text };
+    const e = { t: s.t, c: s.clock, k: kind, x: text }; if (v !== undefined) e.v = v;          // the value of the channel that gave the alarm
     if (this.actor && (kind === 'action' || kind === 'instr' || kind === 'bridge')) e.w = this.actor;
     s.log.push(e); if (kind === 'msg' && s.com) heardMsg(s, text);
     if (s.log.length > 3000) s.log.splice(0, 500);
@@ -368,6 +376,15 @@ export class Sim {
   bunker(op, val) { const r = bunkerCmd(this.s, op, val); this.log(`ACTION Bunker station: ${op.toUpperCase()}${val !== undefined ? ' ' + val : ''}${r ? ' -> ' + r : ''}`, 'action'); return r; }
   /** Telephone, sound-powered line, talk-back, public address (js/models/comms.js). */
   com(op, a) { return comAction(this.s, op, a && typeof a === 'object' ? a : {}, this.log); }
+  round(op, a) { return roundAction(this.s, op, a && typeof a === 'object' ? a : {}, this.log); }
+  exam(op, a) { return examAction(this.s, op, a && typeof a === 'object' ? a : {}, this.log); }
+  /** An operation of a system with its own page (js/core/actions.js). Gives the reason when it is refused; the label goes into the event log when it was carried out. */
+  /** The running exercise from outside: a fault report of the trainee ('report', id), its end ('finish', 1 = left before its end), given up ('stop'). The exercise engine (js/core/scenarios.js) enters itself as this.engine. */
+  exercise(op, arg) { const e = this.engine; return !e ? 'no exercise' : op === 'report' ? e.judge(arg) : op === 'finish' ? e.close(arg) : op === 'stop' ? e.drop() : 'unknown operation'; }
+  act(name, op, arg, label) {
+    const why = Object.hasOwn(ACTIONS, name) ? ACTIONS[name](this.s, op, arg, this.log) : 'unknown operation'; if (why) return String(why);
+    if (label) this.log('ACTION ' + label, 'action'); return '';
+  }
   burnerReset() { const why = burnerReset(this.s); this.log(why ? `ACTION Boiler burner lock-out reset refused - ${why}` : 'ACTION Boiler burner lock-out reset', 'action'); return why; }
   fault(id, sev) {
     if (sev) this.s.f[id] = sev; else delete this.s.f[id];
@@ -451,6 +468,7 @@ export class Sim {
     if (s.lo.frf === undefined) upgradeLube(s.lo, s.v);             // states saved before the cylinder oil feed rate control
     if (s.env.rh === undefined) s.env.rh = 60;                      // states saved before air humidity was modelled
     if (s.v.blrBlow === undefined) { s.v.blrBlow = 0; s.v.hwDrain = 0; }
+    upgradeRound(s); upgradeExam(s);                                // at the end: the first round of a state reads every gauge of the plant
     this.s = s; fastLayout(s.v); this.acc = 0;
   }
 }

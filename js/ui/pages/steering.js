@@ -2,6 +2,7 @@
 // the isolating valves, control positions, and the torque on the rudder stock against what the
 // gear can give.
 import { Mimic } from '../svg.js';
+import { whileHeld } from '../held.js';
 import { SG, waterTorque, gearK } from '../../models/steering.js';
 import { clamp, fmt } from '../../core/util.js';
 
@@ -83,9 +84,7 @@ export function steering(host, ui) {
   m.text(1205, 190, 'Local push buttons, pump stroke by hand (hold to move):', { cls: 'note' });
   const hold = (x, label, dir) => {
     const b = m.button(x, 198, 176, 56, label, () => {}, { active: (s) => s.sg.local && s.sg.localCmd === dir, color: 'amber' });
-    const on = (e) => { e.preventDefault(); if (sim.s.sg.local) { sim.set('sg.localCmd', dir, null); sim.log(`ACTION Local steering: ${label.replace('\n', ' ')}`, 'action'); } };
-    const off = () => { if (sim.s.sg.localCmd) sim.set('sg.localCmd', 0, null); };
-    b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off);
+    whileHeld(b, () => { if (sim.s.sg.local) { sim.set('sg.localCmd', dir, null); sim.log(`ACTION Local steering: ${label.replace('\n', ' ')}`, 'action'); } }, () => { if (sim.s.sg.localCmd) sim.set('sg.localCmd', 0, null); });
   };
   hold(1205, '◀ PORT', -1); hold(1389, 'STARBOARD ▶', 1);
   m.lamp(1217, 280, { label: 'Follow-up control failure', fn: (s) => s.f.sg_ctl_fail, color: 'red' });

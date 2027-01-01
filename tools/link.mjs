@@ -77,6 +77,15 @@ hs.s.m.swp1.iso = 1; ps.motor('swp1', 'stby'); pump(); publish();
 T('refusal of the plant comes back as a message', toasts.some((x) => /isolated/.test(x)), toasts.at(-1));
 hs.s.m.swp1.iso = 0;
 
+// ---- the systems with operations of their own (js/core/actions.js), ventilation, fire control station, sewage plant
+
+ps.act('logbook', 'read', null, 'Engine log book: readings recorded'); ps.act('strength', 'whatifpair', { ids: ['w1p', 'w1s'], level: 0 }, 'What-if: No.1 pair empty'); ps.act('tankatm', 'select', '2p'); pump(); hs.run(0.2); publish();
+T('operations of the system pages reach the plant', hs.s.readings.length === 1 && ps.s.readings.length === 1 && hs.s.ta.sel === '2p' && hrec.cmds.filter((c) => c.m === 'act').length === 3 && hs.s.log.some((l) => /No.1 pair empty/.test(l.x)));
+const doseWas = hs.s.wst.stp.set; ps.sewage('dose+'); ps.vent('auto'); ps.fire('bc'); pump(); hs.run(0.2); publish();
+T('sewage plant, ventilation and fire control station too', hs.s.wst.stp.set !== doseWas && hrec.cmds.slice(-3).map((c) => c.m).join() === 'sewage,vent,fire' && ps.s.wst.stp.set === hs.s.wst.stp.set);
+toasts.length = 0; ps.act('hvsc', 'cable', null, 'Cable connected'); pump(); publish();
+T('an operation that is refused says why', toasts.length === 1 && !hs.s.log.some((l) => /Cable connected/.test(l.x)), toasts[0]);
+
 // ---- a lost frame
 hs.run(0.2); hs.log('TEST   entry in the lost frame', 'event'); publish(true);
 hs.run(0.2); publish();
@@ -124,6 +133,13 @@ T('only the operator commands are accepted', hs.s.t === t0 && hs.s.name === nm);
 link.exec({ k: 'cmd', m: 'set', a: ['orb.ops', [], null] }, member); link.exec({ k: 'cmd', m: 'set', a: ['orb.ent', [{ k: 'ows' }], null] }, member);
 link.exec({ k: 'cmd', m: 'set', a: ['orb.req', { op: 'add', k: 'inv', ret: 2 }, 'Oil Record Book: entry signed'] }, member); hs.run(1);
 T('Oil Record Book: a member signs entries through the book only, the plant record cannot be set', hs.s.orb.ent.length === 1 && hs.s.orb.ent[0].k === 'inv' && Array.isArray(hs.s.orb.ops) && hs.s.orb.trk.length >= 1);
+const act = (who, ...a) => link.exec({ k: 'cmd', m: 'act', a }, who), hs0 = hs.s.env.hs;
+act(member, 'logbook', 'read', null, 'Engine log book:\u0000 readings recorded');
+T('a member operates the systems with pages of their own', (hs.s.readings || []).length === 1 && hs.s.log.at(-1).w === 'Engine room' && !/\u0000/.test(hs.s.log.at(-1).x), hs.s.log.at(-1).x);
+act(member, 'seakeeping', 'sea', { hs: 9 }); act(member, 'odme', 'land', 12); act(member, 'egcwash', 'ban', 1); act(member, 'epl', 'engage', 0);
+T('sea, place, port rule and power limit are set by the instructor', hs.s.env.hs === hs0 && hs.s.od.land !== 12 && !hs.s.ew.ban && link.remote.replies.filter((x) => /The instructor sets this/.test(x.text)).length === 4);
+{ const was = JSON.stringify({ ...hs.s, log: [] }); act(member, 'constructor', 'name'); act(member, '__proto__', 'x'); act(member, 'bess', 5); act(member, 'bess', 'mode', { a: { b: 1 } }); act(member, 'ese', 'select', '__proto__'); act(member, 'strength', 'whatifpair', { ids: new Array(50).fill('w1p'), level: 0 }); act(member, 'hvsc', 'x'.repeat(400)); link.exec({ k: 'cmd', m: 'set', a: ['readings', [], null] }, member);
+  T('unknown or malformed operations change nothing', JSON.stringify({ ...hs.s, log: [] }) === was); }
 link.exec({ k: 'ctl', frozen: 1 }, member); link.exec({ k: 'ctl', speed: 60 }, member);
 T('time control refused for a trainee member', !hs.frozen && hs.speed === 1);
 link.exec({ k: 'station', c: { type: 'loadIC', ic: 'cold' } }, member); await link.chain;
@@ -140,7 +156,8 @@ link.exec({ k: 'cmd', m: 'bridge', a: [5] }, { ...member, role: 'Bridge' });
 T('bridge station gives telegraph orders', hs.s.mec.bridgeOrder === 5 && hs.s.log.at(-1).w === 'Bridge');
 // ---- instructor joined with the PIN
 const instr = { id: 'st-ins', name: 'Instructor', role: 'Instructor', inst: true };
-link.exec({ k: 'cmd', m: 'fault', a: ['lo_leak', 0.5] }, instr);
+link.exec({ k: 'cmd', m: 'fault', a: ['lo_leak', 0.5] }, instr); act(instr, 'seakeeping', 'sea', { hs: 6.5 });
+T('instructor sets the sea from another station', hs.s.env.hs === 6.5);
 link.exec({ k: 'ctl', frozen: 1 }, instr);
 T('instructor inserts malfunctions and freezes', hs.s.f.lo_leak === 0.5 && hs.frozen === true);
 link.exec({ k: 'ctl', frozen: 0 }, instr);

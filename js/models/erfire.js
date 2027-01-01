@@ -177,7 +177,7 @@ export function stepErFire(s, dt) {
   if (x.evac) {
     x.evacT += dt;
     if (x.in > 0 && x.evacT >= ERF.react) x.in = Math.max(0, ERF.crew - x.cas - 1 - Math.floor((x.evacT - ERF.react) / ERF.leave));
-    if (!x.muster && x.in === 0 && x.evacT >= ERF.react + (ERF.crew - 1) * ERF.leave + ERF.count) x.muster = 1;
+    if (!x.muster && x.in === 0 && !(s.rnd && s.rnd.in) && x.evacT >= ERF.react + (ERF.crew - 1) * ERF.leave + ERF.count) x.muster = 1;
   }
   // ---- detection ----
   const loop = f.fd_loop ? 1 : 0;

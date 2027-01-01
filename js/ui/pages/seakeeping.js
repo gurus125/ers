@@ -2,14 +2,15 @@
 // in the troughs, and what the motions do below: the sump suctions, the boiler's level, the sea chests; the
 // engineer's advice to the bridge; the instructor's sea.
 import { Mimic } from '../svg.js';
-import { SK, conditions, rollPeriod, seakeepingAction } from '../../models/seakeeping.js';
+import { operate } from '../act.js';
+import { SK, conditions, rollPeriod } from '../../models/seakeeping.js';
 import { chestNeed, chestCover } from '../../models/cooling.js';
 import { fmt } from '../../core/util.js';
 
 export function seakeeping(host, ui) {
   const m = new Mimic(host, ui), sim = ui.sim;
   const X = (s) => s.sk;
-  const go = (op, arg, label) => { const why = seakeepingAction(sim.s, op, arg); if (why) return ui.toast(why, 'bad'); if (label) sim.log('ACTION ' + label, 'action'); };
+  const go = operate(ui, 'seakeeping');
   m.title('Heavy Weather: Motions, the Dangerous Conditions, Racing and the Engine Room', 'the period of encounter from the wave period, the speed and the heading; the roll at resonance; the propeller lifting out of the troughs; the oil moving away from the sump suctions and the boiler\u2019s level swinging; the advice to the bridge (IMO MSC.1/Circ.1228)');
   // ---------------------------------------------------------------- the sea and the ship
   m.box(20, 90, 760, 260, 'THE SEA AND THE SHIP \u00b7 THE PERIOD OF ENCOUNTER');

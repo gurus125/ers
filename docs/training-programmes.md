@@ -1,6 +1,6 @@
 # Training programmes
 
-*Generated from `js/core/training.js` by `node tools/programmes.mjs` – do not edit by hand. Engine Room Simulator 1.87.0.*
+*Generated from `js/core/training.js` by `node tools/programmes.mjs` – do not edit by hand. Engine Room Simulator 1.91.0.*
 
 Ready-made programmes for courses at the simulator. They are proposals of the simulator, not approved courses: their hours,
 their order and their questions are its own. A training centre adapts them to its trainees (page *Programmes & records*, COPY AS
@@ -20,7 +20,7 @@ Guided procedures and exercises run faster than real time for long waits: the mi
 
 | Programme | Level | Tables of the STCW Code | Days | Hours | Exercises | Assessments |
 |---|---|---|---|---|---|---|
-| Engine-room simulator · operational level | Operational | A-III/1 | 10 | 60.0 | 28 | 3 |
+| Engine-room simulator · operational level | Operational | A-III/1 | 11 | 64.2 | 30 | 3 |
 | Engine-room simulator · management level | Management | A-III/2 | 9 | 54.4 | 26 | 3 |
 | Electro-technical officer · power, control and high voltage | Electro-technical | A-III/6 | 5 | 24.7 | 10 | 2 |
 | Boiler watch and boiler survey | Operational | A-III/4, A-III/1 | 4 | 22.5 | 9 | 1 |
@@ -33,7 +33,7 @@ Guided procedures and exercises run faster than real time for long waits: the mi
 
 ## Engine-room simulator · operational level
 
-Operational · A-III/1 · 10 days · 60.0 hours
+Operational · A-III/1 · 11 days · 64.2 hours
 
 The trainees learn to
 
@@ -66,28 +66,33 @@ The trainees learn to
 | | Internal communication, the calls of a watch before arrival: a notice repeated back, all lines tried, a weak sound-powered line, the generators changed over, a slow-down told at once, the engine stopped with permission (exercise 97) | exercise | on request | 95 (10 + 5 + 65 + 15) |
 | | Remote control failure: manoeuvring from the local control stand (exercise 20) | exercise | on request | 60 (10 + 5 + 30 + 15) |
 | | The day in review: what went well, what to do differently, questions | review |  | 15 |
-| **4** | **Fuel and lubricating oil** | | | **5:25** |
+| **4** | **The round: the engine room on foot** | | | **4:10** |
+| | The round of the watch: what to do at a machine, the round sheet, the readings beside those of the last round, two findings no alarm reports | guided procedure |  | 50 |
+| | The round: the alarm list is empty and five things are wrong; found with eyes, ears, hand and nose, entered in the round sheet, reported and put right (exercise 98) | exercise | on request | 95 (10 + 5 + 65 + 15) |
+| | Watch drill, level 1: at sea, on the round (watch drill, the number is drawn at the start) | exercise | none | 90 (10 + 5 + 60 + 15) |
+| | The day in review: what went well, what to do differently, questions | review |  | 15 |
+| **5** | **Fuel and lubricating oil** | | | **5:25** |
 | | Fuel separator: putting the stand-by purifier in service | guided procedure |  | 50 |
 | | Fuel separators: a new fuel, the gravity disc and a cold feed (exercise 31) | exercise | on request | 105 (10 + 5 + 75 + 15) |
 | | LO automatic filter: cycles that follow each other, candles cleaned on the by-pass filter | guided procedure |  | 40 |
 | | At sea: fuel oil pressure falling and swinging (exercise 44) | exercise | on request | 75 (10 + 5 + 45 + 15) |
 | | Change-over from heavy fuel oil to diesel oil at sea | guided procedure |  | 40 |
 | | The day in review: what went well, what to do differently, questions | review |  | 15 |
-| **5** | **The boiler watch** | | | **6:00** |
+| **6** | **The boiler watch** | | | **6:00** |
 | | Boiler: checking the combustion and setting the air | guided procedure |  | 35 |
 | | Boiler: black smoke in port (exercise 34) | exercise | on request | 100 (10 + 5 + 70 + 15) |
 | | Boiler gauge glass: blowing it down, finding a false level | guided procedure |  | 40 |
 | | Boiler in port: a water level that lies (exercise 41) | exercise | on request | 70 (10 + 5 + 40 + 15) |
 | | Boiler water: sea water in the condensate (exercise 23) | exercise | on request | 100 (10 + 5 + 70 + 15) |
 | | The day in review: what went well, what to do differently, questions | review |  | 15 |
-| **6** | **Generators and switchboards** | | | **6:05** |
+| **7** | **Generators and switchboards** | | | **6:05** |
 | | Generator engine: start at the engine after work and hand-over to the control room | guided procedure |  | 45 |
 | | Generator engines: local start after overhaul, exhaust temperature deviation (exercise 27) | exercise | on request | 90 (10 + 5 + 60 + 15) |
 | | Emergency generator: weekly test with black-out simulation and second means of starting | guided procedure |  | 45 |
 | | In port: weekly test of the emergency generator (exercise 49) | exercise | on request | 95 (10 + 5 + 65 + 15) |
 | | Earth fault tracing and protection tests (exercise 19) | exercise | on request | 75 (10 + 5 + 45 + 15) |
 | | The day in review: what went well, what to do differently, questions | review |  | 15 |
-| **7** | **Pollution prevention** | | | **6:30** |
+| **8** | **Pollution prevention** | | | **6:30** |
 | | Bilge water: wells to the holding tank, holding tank through the 15 ppm separator | guided procedure |  | 40 |
 | | Pollution prevention watch: bilge, sludge and sewage (exercise 13) | exercise | on request | 95 (10 + 5 + 65 + 15) |
 | | Oily water separator: back in service after an overhaul, checks before a discharge | guided procedure |  | 50 |
@@ -95,14 +100,14 @@ The trainees learn to
 | | Sewage plant: sample, change over to the holding tank before port | guided procedure |  | 35 |
 | | Watch drill, level 1: in port, electrical plant (watch drill, the number is drawn at the start) | exercise | none | 60 (10 + 5 + 30 + 15) |
 | | The day in review: what went well, what to do differently, questions | review |  | 15 |
-| **8** | **Bunkers, bilges and sea water** | | | **6:50** |
+| **9** | **Bunkers, bilges and sea water** | | | **6:50** |
 | | Bunkering heavy fuel oil | guided procedure |  | 55 |
 | | Bunkering heavy fuel oil (exercise 14) | exercise | on request | 105 (10 + 5 + 75 + 15) |
 | | River passage in ballast: muddy water, a blocked cooler and the sea chests (exercise 40) | exercise | on request | 75 (10 + 5 + 45 + 15) |
 | | At sea: a bilge well that fills and a pump that does not lift (exercise 54) | exercise | on request | 100 (10 + 5 + 70 + 15) |
 | | Watch drill, level 1: in port, auxiliary machinery (watch drill, the number is drawn at the start) | exercise | none | 60 (10 + 5 + 30 + 15) |
 | | The day in review: what went well, what to do differently, questions | review |  | 15 |
-| **9** | **Finding faults; the first actions in an emergency** | | | **6:20** |
+| **10** | **Finding faults; the first actions in an emergency** | | | **6:20** |
 | | Equipment anomalies at sea (fault finding) (exercise 6) | exercise | on request | 75 (10 + 5 + 45 + 15) |
 | | Emergency: black-out at sea | guided procedure |  | 40 |
 | | Black-out at sea (exercise 7) | exercise | on request | 55 (10 + 5 + 25 + 15) |
@@ -110,14 +115,14 @@ The trainees learn to
 | | Fire on deck: fire main burst in the engine room, emergency fire pump (exercise 39) | exercise | on request | 70 (10 + 5 + 40 + 15) |
 | | Turbocharger surging: compressor fouled by dust (exercise 38) | exercise | on request | 75 (10 + 5 + 45 + 15) |
 | | The day in review: what went well, what to do differently, questions | review |  | 15 |
-| **10** | **A last watch drill; assessment** | | | **5:40** |
+| **11** | **A last watch drill; assessment** | | | **5:40** |
 | | Watch drill, level 2: at sea (watch drill, the number is drawn at the start) | exercise | none | 75 (10 + 5 + 45 + 15) |
 | | Arrival and finished with engines (exercise 12) | assessment | none | 60 (10 + 0 + 40 + 10) |
 | | At sea: control air pressure falling (exercise 48) | assessment | none | 80 (10 + 0 + 60 + 10) |
 | | At sea: gas in the jacket cooling water (exercise 43) | assessment | none | 65 (10 + 0 + 45 + 10) |
 | | Results and course review; the record of every trainee | review |  | 60 |
 
-Competences worked on: A-III/1 keep a safe engineering watch (12, assessed 1); A-III/1 use the internal communication systems (3, assessed 1); A-III/1 operate main and auxiliary machinery and its control systems (19, assessed 3); A-III/1 operate fuel, lubrication, ballast and other pumping systems (10); A-III/1 operate electrical, electronic and control systems (6); A-III/1 maintain and repair shipboard machinery and equipment (4); A-III/1 comply with the requirements for pollution prevention (4); A-III/1 prevent, control and fight fires on board (1); A-III/1 watch over the compliance with the legislation (1); A-III/2 operate, survey and assess the performance and the safety of the plant (1); A-III/2 manage fuel, lubrication and ballast operations (2); A-III/2 manage the operation of electrical and electronic control equipment (1); A-III/2 find the cause of machinery malfunctions and correct faults (11, assessed 2); A-III/2 plan for and handle emergencies and damage (1); A-III/4 carry out the watch routine of an engine-room rating (1); A-III/4 keep a boiler watch: water level and steam pressure (1); A-III/6 monitor electrical, electronic and control systems (2); A-III/6 operate generators and distribution systems (3).
+Competences worked on: A-III/1 keep a safe engineering watch (14, assessed 1); A-III/1 use the internal communication systems (3, assessed 1); A-III/1 operate main and auxiliary machinery and its control systems (21, assessed 3); A-III/1 operate fuel, lubrication, ballast and other pumping systems (10); A-III/1 operate electrical, electronic and control systems (6); A-III/1 maintain and repair shipboard machinery and equipment (6); A-III/1 comply with the requirements for pollution prevention (4); A-III/1 prevent, control and fight fires on board (1); A-III/1 watch over the compliance with the legislation (1); A-III/2 operate, survey and assess the performance and the safety of the plant (1); A-III/2 manage fuel, lubrication and ballast operations (2); A-III/2 manage the operation of electrical and electronic control equipment (1); A-III/2 find the cause of machinery malfunctions and correct faults (13, assessed 2); A-III/2 plan for and handle emergencies and damage (1); A-III/4 carry out the watch routine of an engine-room rating (1); A-III/4 keep a boiler watch: water level and steam pressure (1); A-III/6 monitor electrical, electronic and control systems (2); A-III/6 operate generators and distribution systems (3).
 
 ## Engine-room simulator · management level
 
@@ -532,12 +537,12 @@ table A-III/6, at management level also on judging the performance and the safet
 
 | Table | Competence (short title) | Simulator | Exercises |
 |---|---|---|---|
-| A-III/1 | Keep a safe engineering watch | yes | 4, 5, 6, 7, 8, 10, 20, 35, 41, 42, 46, 48, 49, 53, 57, 62, 63, 64, 67, 70, 71, 72, 74, 75, 76, 78, 80, 81, 82, 84, 85, 86, 87, 88, 89, 90, 92, 93, 97 |
+| A-III/1 | Keep a safe engineering watch | yes | 4, 5, 6, 7, 8, 10, 20, 35, 41, 42, 46, 48, 49, 53, 57, 62, 63, 64, 67, 70, 71, 72, 74, 75, 76, 78, 80, 81, 82, 84, 85, 86, 87, 88, 89, 90, 92, 93, 97, 98 |
 | A-III/1 | Use the internal communication systems | yes | 4, 12, 20, 97 |
-| A-III/1 | Operate main and auxiliary machinery and its control systems | yes | 1, 2, 3, 4, 5, 8, 12, 20, 23, 25, 26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 43, 44, 45, 46, 48, 50, 51, 53, 54, 60, 61, 63, 64, 65, 66, 67, 69, 70, 72, 74, 77, 79, 80, 91, 95, 96, 97 |
+| A-III/1 | Operate main and auxiliary machinery and its control systems | yes | 1, 2, 3, 4, 5, 8, 12, 20, 23, 25, 26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 43, 44, 45, 46, 48, 50, 51, 53, 54, 60, 61, 63, 64, 65, 66, 67, 69, 70, 72, 74, 77, 79, 80, 91, 95, 96, 97, 98 |
 | A-III/1 | Operate fuel, lubrication, ballast and other pumping systems | yes | 2, 3, 5, 10, 14, 15, 18, 24, 29, 31, 40, 44, 47, 54, 58, 59, 68, 76, 83 |
 | A-III/1 | Operate electrical, electronic and control systems | yes | 1, 7, 16, 18, 19, 27, 49, 55, 56, 57, 59, 67, 78, 93 |
-| A-III/1 | Maintain and repair shipboard machinery and equipment | other methods | 22, 32, 33, 34, 45, 94 |
+| A-III/1 | Maintain and repair shipboard machinery and equipment | other methods | 22, 32, 33, 34, 45, 94, 98 |
 | A-III/1 | Comply with the requirements for pollution prevention | other methods | 13, 14, 37, 47, 50, 51, 54, 83, 96 |
 | A-III/1 | Prevent, control and fight fires on board | other methods | 39, 62, 81, 90 |
 | A-III/1 | Watch over the compliance with the legislation | other methods | 13 |
@@ -548,7 +553,7 @@ table A-III/6, at management level also on judging the performance and the safet
 | A-III/2 | Manage the operation of electrical and electronic control equipment | yes | 19, 56, 78, 81, 93 |
 | A-III/2 | Manage the trouble-shooting and restoration of electrical and electronic control equipment | yes | 66, 78 |
 | A-III/2 | Manage safe and effective maintenance and repair | other methods | 69, 73, 82, 91, 94, 95 |
-| A-III/2 | Find the cause of machinery malfunctions and correct faults | yes | 6, 7, 9, 32, 33, 36, 37, 38, 39, 40, 41, 42, 43, 48, 49, 57, 59, 60, 61, 64, 65, 66, 68, 73, 74, 76, 82, 84, 91, 97 |
+| A-III/2 | Find the cause of machinery malfunctions and correct faults | yes | 6, 7, 9, 32, 33, 36, 37, 38, 39, 40, 41, 42, 43, 48, 49, 57, 59, 60, 61, 64, 65, 66, 68, 73, 74, 76, 82, 84, 91, 97, 98 |
 | A-III/2 | Ensure safe working practices | other methods | 22, 73, 74, 75, 89 |
 | A-III/2 | Control trim, stability and stress | yes | 76, 87 |
 | A-III/2 | Control the compliance with legislation: safety, security, environment | yes | 15, 17, 21, 58, 85, 86, 87, 88, 92 |

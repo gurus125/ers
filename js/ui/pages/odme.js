@@ -1,13 +1,14 @@
 // The slop tank decanted through the oil discharge monitoring and control system: the tank and its interface, the
 // pump, the monitor's display and alarms, the conditions of the regulation, the recorder and the Oil Record Book.
 import { Mimic } from '../svg.js';
-import { OD, odmeAction, waterHead, oilLayer } from '../../models/odme.js';
+import { operate } from '../act.js';
+import { OD, waterHead, oilLayer } from '../../models/odme.js';
 import { fmt, hms } from '../../core/util.js';
 
 export function odme(host, ui) {
   const m = new Mimic(host, ui), sim = ui.sim;
   const X = (s) => s.od;
-  const go = (op, arg, label) => { const why = odmeAction(sim.s, op, arg); if (why) return ui.toast(why, 'bad'); if (label) sim.log('ACTION ' + label, 'action'); };
+  const go = operate(ui, 'odme');
   const clock = (c) => `${String(Math.floor(c / 3600) % 24).padStart(2, '0')}:${String(Math.floor(c / 60) % 60).padStart(2, '0')}`;
   m.title('Slop Tank Decanting and the Oil Discharge Monitor: the Interface, 30 l/nm, the Total, the Record', 'MARPOL Annex I regulation 34 (paraphrased) \u00b7 MEPC.108(49) \u00b7 the settled water decanted from the bottom while the oil layer comes down \u00b7 the monitor computes litres per nautical mile and the total \u00b7 the starting interlock and the automatic stop \u00b7 the recorder and the Oil Record Book');
   // ---------------------------------------------------------------- the slop tank

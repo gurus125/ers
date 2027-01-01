@@ -2,14 +2,15 @@
 // loading limit and valves, the agreement and the checks before the transfer, the bunker safety
 // checklist, the transfer and its emergency shutdown, the bunker delivery note.
 import { Mimic } from '../svg.js';
-import { LB, LB_PHASES, CHECKLIST, lngBunkerAction, loadingLimit, esdCloseLimit, checklistStatus } from '../../models/lngbunker.js';
+import { operate } from '../act.js';
+import { LB, LB_PHASES, CHECKLIST, loadingLimit, esdCloseLimit, checklistStatus } from '../../models/lngbunker.js';
 import { GF, rhoCH4 } from '../../models/gasfuel.js';
 import { fmt } from '../../core/util.js';
 
 export function lngbunker(host, ui) {
   const m = new Mimic(host, ui), sim = ui.sim;
   const B = (s) => s.lb, T = (s) => s.gf.tank;
-  const go = (op, arg, label) => { const why = lngBunkerAction(sim.s, op, arg); if (why) return ui.toast(why, 'bad'); sim.log('ACTION ' + label, 'action'); };
+  const go = operate(ui, 'lngbunker');
   m.title('LNG Bunkering: Truck to Ship at the Bunkering Station', 'IGF Code: the loading limit by density, the line purged and gas-free, manual and remote valves in series, the ship-shore link, 20 / 40 % LEL at the station, the checklist signed by both persons in charge, the bunker delivery note \u00b7 the tanker and the timing are the simulator\u2019s own');
   // ------------------------------------------------------------------ tanker, hose, station
   m.box(20, 90, 520, 330, 'ROAD TANKER \u00b7 HOSE \u00b7 BUNKERING STATION');

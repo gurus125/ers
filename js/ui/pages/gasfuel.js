@@ -2,14 +2,15 @@
 // hydrocarbon detection, the sealing oil and the nitrogen, the engine's fuel mode and the gas sequence,
 // the cylinders' gas cut-out and the emissions on gas.
 import { Mimic } from '../svg.js';
-import { GF, GF_STATES, gasFuelAction, gasInLine, rhoCH4 } from '../../models/gasfuel.js';
+import { operate } from '../act.js';
+import { GF, GF_STATES, gasInLine, rhoCH4 } from '../../models/gasfuel.js';
 import { ratioLimit } from '../../models/emission.js';
 import { fmt } from '../../core/util.js';
 
 export function gasfuel(host, ui) {
   const m = new Mimic(host, ui), sim = ui.sim;
   const G = (s) => s.gf;
-  const go = (op, arg, label) => { const why = gasFuelAction(sim.s, op, arg); if (why) return ui.toast(why, 'bad'); sim.log('ACTION ' + label, 'action'); };
+  const go = operate(ui, 'gasfuel');
   m.title('Gas Fuel: LNG Tank, Fuel Gas Supply and the Engine in Dual Fuel', 'ME-GI type: gas injected at up to 300 bar with 5 % pilot oil · double-walled pipes vented 30 times an hour, hydrocarbon alarm 30 % LEL, gas shutdown 60 % · every failure stops the gas and the engine continues on fuel oil');
   // ------------------------------------------------------------------ tank and supply
   m.box(20, 90, 500, 330, 'LNG TANK (TYPE C, DECK) · FUEL GAS SUPPLY');

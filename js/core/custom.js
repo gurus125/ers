@@ -24,6 +24,8 @@ import { SAMPLES, LIMITS, coolPh } from '../models/chem.js';
 import { orbAudit } from '../models/orb.js';
 import { dgStandbyBlock } from '../models/dgaux.js';
 import { pmaxDeviation } from '../models/mop.js';
+import { THING } from '../models/arrange.js';
+import { lastSheet, roundNote, wrongNotes } from '../models/round.js';
 
 const inRange = (id, v) => Object.entries(LIMITS[id]).every(([k, [lo, hi]]) => v[k] >= lo && v[k] <= hi);
 
@@ -31,6 +33,7 @@ const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
 const active = (s, tag) => !!(s.al.st[tag] && s.al.st[tag].a);
 const READ = Object.fromEntries(READINGS.map((r) => [r[0], r]));
 
+const since = (s) => (s.scn ? s.scn.t0 : -1);
 /** Parameter kinds: num (number with unit), tg (telegraph position), motor, alarm, reading (measured value + number). */
 export const CONDITIONS = [
   { id: 'me_run', grp: 'Main engine', text: 'Main engine running', check: (s) => s.mec.state === 'run' },
@@ -207,6 +210,11 @@ export const CONDITIONS = [
   { id: 'clear', grp: 'Watch-keeping', text: 'No alarm standing', check: (s) => s.al.n === 0 },
   { id: 'no_alarm', grp: 'Watch-keeping', text: 'Alarm not active:', p: 'alarm', def: 'ME-LO-PL', check: (s, v) => !active(s, v) },
   // the wording for the trainee does not name the malfunction (condText); set and removed by the exercise itself or by its instructor
+  { id: 'rnd_note', grp: 'Round', text: 'Entered in the round sheet, and rightly so, at this machine:', plain: 'A finding of the round entered in the sheet', p: 'thing', def: 'swp1', check: (s, v) => roundNote(s, v, since(s)) },
+  { id: 'rnd_done', grp: 'Round', text: 'A complete round made: every area of the sheet visited, the sheet closed', check: (s) => { const q = lastSheet(s, since(s)); return !!q && !!q.full; } },
+  { id: 'rnd_wrong', grp: 'Round', text: 'Wrong entries in the round sheet, not more than', p: 'num', unit: 'entries', def: 1, check: (s, v) => wrongNotes(s, since(s)) <= v },
+  { id: 'rnd_ear', grp: 'Round', text: 'Time in the noise without ear muffs on the last round, not more than', p: 'num', unit: 's', def: 30, check: (s, v) => { const q = lastSheet(s, since(s)); return !!q && q.bare <= v; } },
+  { id: 'rnd_tell', grp: 'Round', text: 'The round reported to the chief engineer by telephone', check: (s) => { const q = lastSheet(s, since(s)); return !!q && s.com.know.rn > q.t1; } },
   { id: 'found', grp: 'Malfunction', text: 'Malfunction found and reported:', plain: 'A malfunction found and reported', p: 'fault', def: 'trip_ltp1', check: (s, v) => !!s.scn && (s.scn.reports || []).some((r) => r.id === v && r.ok) },
   { id: 'cured', grp: 'Malfunction', text: 'Malfunction put right:', plain: 'A malfunction put right', p: 'fault', def: 'trip_ltp1', check: (s, v) => !!s.scn && !!s.scn.inj && s.scn.inj[v] !== undefined && !s.f[v] },
   { id: 'above', grp: 'Measured value', text: 'Value at least:', p: 'reading', def: 'ME rpm', check: (s, v, n) => READ[v][3](s) >= n },
@@ -228,6 +236,7 @@ export function condText(k) {
   if (c.p === 'tg') return `${c.text} ${TELEGRAPH[k.v].name}`;
   if (c.p === 'motor') return `${c.text} ${MOTORS[k.v].name}`;
   if (c.p === 'job') return `${c.text} ${JOB_BY_ID[k.v].name}`;
+  if (c.p === 'thing') return `${c.text} ${THING[k.v].n}`;
   if (c.p === 'sample') return `${c.text} ${SAMPLES[k.v][0]}`;
   if (c.p === 'alarm') return `${c.text} ${ALARM_BY_TAG[k.v].text}`;
   if (c.p === 'reading') return `${c.text} ${k.v} ${k.n} ${READ[k.v][1]}`;
@@ -263,6 +272,7 @@ export function validate(d) {
     else if (c.p === 'tg') r.v = Math.round(num(k.v, 0, TELEGRAPH.length - 1, c.def));
     else if (c.p === 'motor') { if (!has(MOTORS, k.v)) throw new Error('unknown motor'); r.v = k.v; }
     else if (c.p === 'job') { if (!has(JOB_BY_ID, k.v)) throw new Error('unknown maintenance job'); r.v = k.v; }
+    else if (c.p === 'thing') { if (!has(THING, k.v)) throw new Error('unknown machine'); r.v = k.v; }
     else if (c.p === 'sample') { if (!has(SAMPLES, k.v)) throw new Error('unknown sample point'); r.v = k.v; }
     else if (c.p === 'alarm') { if (!has(ALARM_BY_TAG, k.v)) throw new Error('unknown alarm'); r.v = k.v; }
     else if (c.p === 'reading') { if (!has(READ, k.v)) throw new Error('unknown measured value'); r.v = k.v; r.n = num(k.n, -1e6, 1e6, 0); }
