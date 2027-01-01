@@ -27,6 +27,9 @@ const ics = (f) => readFileSync(new URL(`../ics/${f}.json`, import.meta.url), 'u
   ok('no competence without an exercise', !idle.length, idle.map((c) => c.id).join(' '));
   const few = SCENARIOS.filter((x) => { const q = T.questions(x.id); return q.length < 2 || q.length > 5 || new Set(q).size !== q.length; });
   ok('two to five different questions for every debriefing', !few.length, few.map((x) => x.id).join(' '));
+  const K = T.DRILLS.map((id) => T.exercise(id)), tab = (x) => [...new Set([...x.stcw.matchAll(/A-III\/([1246])\b/g)].map((m) => 'A-III/' + m[1]))].sort().join();
+  ok('watch drills as sessions: a title, open objectives, competences and questions, no malfunction and no number', K.length === 30 && K.every((x) => x && x.drill && !x.drill.n && !/No\./.test(x.title) && x.tasks.length >= 2 && !x.tasks.some((k) => k.hidden) && T.competences(x.id).every((c) => T.COMP_BY_ID[c]) && T.questions(x.id).length === 5 && tab(x) === [...new Set(T.competences(x.id).map((c) => T.COMP_BY_ID[c].table))].sort().join()) && new Set(K.map((x) => x.title)).size === 30, `${K.length} kinds`);
+  ok('an identity that is no drill gives none', [T.exercise('drill-4-any-sea'), T.exercise('drill-1-any-moon'), T.exercise('drill-1-constructor-sea'), T.exercise('drill-7-1-any-sea'), T.exercise('drill-')].every((x) => x === null) && !T.competences('drill-1-any-moon').length);
 }
 // ---------------------------------------------------------------- ready-made programmes
 {
@@ -103,6 +106,12 @@ const ics = (f) => readFileSync(new URL(`../ics/${f}.json`, import.meta.url), 'u
   ok('exercises in numbers: first attempts of each trainee or team, no guided procedure among them', !st.some((q) => q.id === 'power') && ds.n === 3 && ds.people === 3 && Math.abs(ds.mean - (55 + 90 + 40) / 3) < 1e-9 && Math.abs(ds.pass - 1 / 3) < 1e-9 && ds.real === 20 && bo.assess === 1 && bo.n === 2, JSON.stringify(ds));
   const m = T.mergeTraining(data, T.validateTraining({ centre: { approval: 'No. 5' }, groups: [{ id: 'g', title: 'Group, corrected', prog: 'own-1', trainees: [] }, { id: 'g2', title: 'Second', prog: 'oper' }], sheets: [{ key: T.resultKey(res[5]), who: 't1', dec: 'more' }] }));
   ok('two books put together: the same identity is replaced, the rest stays', m.groups.length === 2 && m.groups.find((q) => q.id === 'g').title === 'Group, corrected' && m.programmes.length === 1 && m.sheets.length === 2 && m.sheets.find((q) => q.who === 't1').dec === 'more' && m.centre.name === 'Test Centre' && m.centre.approval === 'No. 5' && m.active === 'g');
+  {
+    const p = T.validateProgramme({ title: 'Drills', aims: ['a'], days: [{ title: '1', list: [{ kind: 'exercise', id: 'drill-1-any-sea', guid: 0 }, { kind: 'assess', id: 'drill-2-power-inport' }] }] }), t = { id: 't1', name: 'Ada One' };
+    const R2 = [R({ key: 'q1', at: '2026-01-08T09:00:00Z', exercise: 'custom-drill-4711-1-any-sea', title: 'Watch drill No. 4711', score: 40, who: [t] }), R({ key: 'q2', at: '2026-01-08T10:00:00Z', exercise: 'drill-12-1-any-sea', title: 'Watch drill No. 12', score: 85, who: [t] }), R({ key: 'q3', at: '2026-01-08T11:00:00Z', exercise: 'drill-12-2-power-inport', mode: 'assess', score: 90, who: [t] }), R({ key: 'q4', at: '2026-01-08T12:00:00Z', exercise: 'drill-12-3-any-sea', score: 90, who: [t] })];
+    const g2 = T.traineeProgress(p, R2, [], t), rec = T.courseRecord({ ...data, programmes: [p] }, { ...g, prog: p.id, trainees: [t] }, { ...t, days: [] }, R2, '9'), s2 = T.exerciseStats(R2).find((q) => q.id === 'drill-1-any-sea');
+    ok('drills with different numbers count for the session of their kind', g2.ex[0].n === 2 && g2.ex[0].best === 85 && g2.ex[0].state === 'met' && g2.ex[1].n === 1 && g2.ex[1].state === 'wait' && rec.extra.length === 1 && s2.n === 2 && s2.people === 1 && s2.title === 'Watch drill, level 1: at sea');
+  }
   const n = T.forgetPerson(res, { id: 't1', name: 'Ada One' }), t = JSON.stringify(res);
   ok('a person taken out of the results: the records stay, the name does not', n === 7 && !/ada\s+one/i.test(t) && !t.includes('"t1"') && t.includes('Ben Two') && res.length === 7, `${n} records`);
 }
@@ -158,6 +167,8 @@ try {
   await post('api/training', { pin: PIN, rev: 1, data: gone }); r = await post('api/forget', { pin: PIN, id: 't1', name: 'Ada One' }); j = await r.json();
   const files = ['results.jsonl', 'results.jsonl.before', 'training.json', 'training.json.before'].map((f) => (existsSync(path.join(dir, f)) ? readFileSync(path.join(dir, f), 'utf8') : '')).join('\n');
   ok('a person taken out is in none of the files any more', j.n === 2 && !/Ada One|secret-101/.test(files) && files.includes('Ben Two'), `${j.n} result`);
+  const more = { ...gone, groups: [{ ...gone.groups[0], trainees: [...gone.groups[0].trainees, { id: 't9', name: 'Cleo Nine', no: '' }] }] }, j1 = await (await post('api/training', { pin: PIN, rev: 2, data: more })).json(), j2 = await (await post('api/training', { pin: PIN, rev: 3, data: gone })).json(); j = await (await post('api/forget', { pin: PIN, id: 't9', name: 'Cleo Nine' })).json();
+  ok('a person who had no result yet is not left in the copy of the version before either', j1.rev === 3 && j2.rev === 4 && j.n === 0 && !['training.json', 'training.json.before'].some((f) => existsSync(path.join(dir, f)) && readFileSync(path.join(dir, f), 'utf8').includes('Cleo Nine')), `revision ${j2.rev}`);
   // wrong PINs: late answers, then none for a minute; what needs no PIN goes on
   const t0 = Date.now(), codes = await Promise.all(Array.from({ length: 14 }, (_, i) => post('api/training', { pin: 'x' + i, rev: 2, data: {} }).then((q) => q.status))); r = await get('api/training?pin=' + PIN);
   ok('guessing the PIN: every wrong one costs time, after ten the station waits a minute', codes.every((c) => c === 403 || c === 429) && codes.filter((c) => c === 429).length >= 3 && r.status === 429 && Date.now() - t0 > 600, codes.join(' '));

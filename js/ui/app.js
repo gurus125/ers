@@ -11,6 +11,7 @@ import { link } from './link.js';
 import { sound } from './sound.js';
 import { signals } from './signals.js';
 import { voice } from './voice.js';
+import { tel } from './tel.js';
 import { Recorder } from '../core/recorder.js';
 import { RELEASE } from '../core/version.js';
 import { WATCH } from '../core/alarms.js';
@@ -343,7 +344,7 @@ function tick() {
   TREND.sample(sim.s);
   if (now - lastUi > 110) {
     lastUi = now;
-    audible(sim.s);
+    audible(sim.s); tel.update(sim.s, ui.muted || link.role === 'screen' || sim.frozen || rec.replaying);
     if (!document.hidden) {                                  // a hidden window keeps the plant running but draws nothing
       updateTop(sim.s);
       updateGuide(sim.s);
@@ -423,7 +424,7 @@ if (/[?&]kiosk=1/.test(location.search)) {
 
 const screenOf = new URLSearchParams(location.search).get('screen');
 try { if (sessionStorage.getItem('ers.nonav')) $('#shell').classList.add('nonav'); } catch (e) { /* ignore */ }
-buildTop(); net.init(ui, screenOf !== null ? { off: true } : {}); link.init(ui, { TREND, rebuild, onLog }); buildNav();
+buildTop(); net.init(ui, screenOf !== null ? { off: true } : {}); link.init(ui, { TREND, rebuild, onLog }); tel.role = () => (link.role === 'member' ? link.myRole : ''); tel.init(ui, speak); buildNav();
 show((location.hash || (link.panel ? '#overview' : '#session')).slice(1));
 // typed address, bookmarks and links between pages
 window.addEventListener('hashchange', () => { const id = location.hash.slice(1); if (cur && id && id !== cur.id) show(id); });
@@ -433,4 +434,4 @@ try {
   const w = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 50);'], { type: 'text/javascript' })));
   w.onmessage = tick; w.onerror = () => setInterval(tick, 50);
 } catch (e) { setInterval(tick, 50); }
-window.ers = { sim, ui, scn, net, rec, link };
+window.ers = { sim, ui, scn, net, rec, link, tel };

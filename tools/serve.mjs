@@ -1,5 +1,5 @@
 // Static file server with a small classroom relay.
-//   node tools/serve.mjs [port] [--pin 1234] [--data directory]
+//   node tools/serve.mjs [port] [--pin 1234] [--data directory] [--https [port]] [--cert file --key file]
 // The relay keeps everything in memory: stations report a status summary every two seconds and
 // collect commands queued for them by the instructor station. With --pin, commands are only
 // accepted when the instructor supplies the same PIN.
@@ -9,7 +9,11 @@
 // Training data (groups, trainees, sheets of the assessor, results) are kept in files in the directory
 // results/, or in the one given with --data. They are personal data: with a PIN only instructor stations
 // get them, and the stations get the names of the active group to choose who is sitting there.
+// With --https the same server also answers on a second port (the next one, or the one given) over https: browsers give a page the
+// microphone only there or on the computer itself, and the telephone between two stations needs it. The certificate is made on this
+// computer and kept with the training data (every browser warns once), or comes from the files given with --cert and --key.
 import { createServer } from 'node:http';
+import { createServer as createSecure } from 'node:https';
 import { readFile } from 'node:fs/promises';
 import { readFileSync, writeFileSync, renameSync, copyFileSync, existsSync, appendFileSync, mkdirSync } from 'node:fs';
 import { extname, join, normalize, resolve, sep } from 'node:path';
@@ -17,13 +21,15 @@ import { createHash, timingSafeEqual, randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { networkInterfaces } from 'node:os';
 import { validateTraining, forgetPerson } from '../js/core/training.js';
+import { fingerprint, keptCert } from './cert.mjs';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const args = process.argv.slice(2);
 const pinAt = args.indexOf('--pin'), dataAt = args.indexOf('--data');
 const PIN = pinAt >= 0 ? String(args[pinAt + 1] || '') : '';
 const DATA = dataAt >= 0 && args[dataAt + 1] ? resolve(args[dataAt + 1]) : join(root, 'results');
-const port = +(args.find((a, i) => /^\d+$/.test(a) && (pinAt < 0 || i !== pinAt + 1) && (dataAt < 0 || i !== dataAt + 1)) || 8080);
+const port = +(args.find((a, i) => /^\d+$/.test(a) && !['--pin', '--data', '--https', '--cert', '--key'].includes(args[i - 1])) || 8080);
+const tlsAt = args.indexOf('--https'), TLS = tlsAt < 0 ? 0 : /^\d+$/.test(args[tlsAt + 1] || '') ? +args[tlsAt + 1] : port + 1, fileOf = (o) => { const i = args.indexOf(o); return i >= 0 ? args[i + 1] : ''; };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 
 const results = [];               // finished exercises and procedures reported by the stations (also appended to results.jsonl)
@@ -78,6 +84,14 @@ const raw = (req) => new Promise((ok, fail) => {
   let n = 0; const parts = [];
   req.on('data', (c) => { n += c.length; if (n > MAX_BODY) { fail(new Error('too large')); req.destroy(); } else parts.push(c); });
   req.on('end', () => ok(Buffer.concat(parts).toString('utf8')));
+  req.on('error', fail);
+});
+/** A packet of speech: 160 ms are 1280 bytes; so many a second from one station, so many at once. */
+const VOICE = { max: 2560, rate: 12, burst: 24 };
+const bytes = (req, max) => new Promise((ok, fail) => {
+  let n = 0; const parts = [];
+  req.on('data', (c) => { n += c.length; if (n > max) { fail(new Error('too large')); req.destroy(); } else parts.push(c); });
+  req.on('end', () => ok(Buffer.concat(parts)));
   req.on('error', fail);
 });
 const sse = (res) => { res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' }); res.write('retry: 1500\n\n'); };
@@ -195,7 +209,8 @@ async function api(req, res, url) {
   if (p === '/api/forget' && req.method === 'POST') {
     const b = await body(req); if (!await mayInstruct(req, res, b.pin)) return undefined;
     const n = forgetPerson(results, { id: clean(b.id, 40), name: clean(b.name, 80) });
-    if (n) try { replaceFile(RESULT_FILE, results.map((r) => JSON.stringify(r)).join('\n') + '\n'); writeFileSync(RESULT_FILE + '.before', ''); if (existsSync(TRAINING_FILE + '.before')) writeFileSync(TRAINING_FILE + '.before', ''); } catch (e) { return json(res, 507, { error: 'the results could not be stored' }); }      // the versions before still hold the name
+    if (n) try { replaceFile(RESULT_FILE, results.map((r) => JSON.stringify(r)).join('\n') + '\n'); writeFileSync(RESULT_FILE + '.before', ''); } catch (e) { return json(res, 507, { error: 'the results could not be stored' }); }      // the versions before still hold the name
+    if (existsSync(TRAINING_FILE + '.before')) try { writeFileSync(TRAINING_FILE + '.before', ''); } catch (e) { return json(res, 507, { error: 'the training data could not be stored' }); }      // also when the person has no result yet
     return json(res, 200, { n });
   }
   if (p === '/api/talk' && req.method === 'POST') {
@@ -258,10 +273,30 @@ async function api(req, res, url) {
     if (m) { emit(m.res, 'bye', '{"kick":1}'); try { m.res.end(); } catch (e) { /* closed */ } tm.subs.delete(m.id); tellHost(tm); }
     return json(res, 200, { ok: true });
   }
+  // ---------------- voice: the two ends of a telephone call between people. A packet is passed on to the other end, and to an instructor who listens, and not kept. ----------------
+  if (p === '/api/voice/calls' && req.method === 'POST') {
+    // the station that runs the plant says who speaks with whom at present, and which instructor listens; all must belong to its team
+    const b = await body(req), st = stations.get(clean(b.id, 40)), tm = st && st.team;
+    if (!tm || tm.key !== String(b.key || '')) return json(res, 404, { error: 'no plant registered for this station' });
+    const of = (c) => [clean(c && c.c, 24), { w: (c && Array.isArray(c.w) ? c.w : []).slice(0, 2).map((w) => clean(w, 40)), e: clean(c && c.e, 40) }];
+    tm.calls = new Map((Array.isArray(b.calls) ? b.calls : []).slice(0, 8).map(of).filter(([c, { w }]) => c && w.length === 2 && w[0] !== w[1] && w.every((x) => x === st.id || tm.subs.has(x))));
+    for (const q of tm.calls.values()) if (q.w.includes(q.e) || !(q.e === st.id || (tm.subs.get(q.e) || {}).inst)) q.e = '';           // only an instructor listens to two others
+    return json(res, 200, { n: tm.calls.size });
+  }
+  if (p === '/api/voice' && req.method === 'POST') {
+    const q = url.searchParams, st = stations.get(q.get('host') || ''), tm = st && st.team, id = clean(q.get('id'), 40), key = String(req.headers['x-ers-key'] || ''), m = tm && tm.subs.get(id);
+    if (!tm || !key || !(id === st.id ? tm.key === key : m && m.token === key)) return json(res, 403, { error: 'not a member of this team' });
+    const call = clean(q.get('call'), 24), line = tm.calls && tm.calls.get(call), ends = line ? line.w : []; if (!ends.includes(id)) return json(res, 403, { error: 'not a party to this call' });
+    const v = tm.rate = tm.rate || new Map(), r = v.get(id) || { t: Date.now(), n: VOICE.burst }, now = Date.now(); r.n = Math.min(VOICE.burst, r.n + ((now - r.t) * VOICE.rate) / 1000); r.t = now; v.set(id, r);
+    if (r.n < 1) return json(res, 429, { error: 'too many packets' }); r.n--;
+    const d = await bytes(req, VOICE.max), f = ends.indexOf(id), pack = JSON.stringify({ c: call, f, n: Math.max(0, Math.min(1e9, +q.get('n') | 0)), d: d.toString('base64') }); if (!d.length) return json(res, 400, { error: 'empty packet' });
+    for (const to of [ends[1 - f], line.e]) { const out = !to ? null : to === st.id ? tm.host : (tm.subs.get(to) || {}).res; if (out && out.writableLength < 65536) emit(out, 'voice', pack); }           // a slow receiver loses packets instead of hearing them late
+    return res.writeHead(204, { 'Cache-Control': 'no-store' }).end();
+  }
   return json(res, 404, { error: 'unknown endpoint' });
 }
 
-createServer(async (req, res) => {
+const handle = async (req, res) => {
   try {
     const url = new URL(req.url, 'http://x');
     if (url.pathname.startsWith('/api/')) return await api(req, res, url);
@@ -273,9 +308,18 @@ createServer(async (req, res) => {
     const data = await readFile(file);
     res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' }).end(data);
   } catch (e) { if (!res.headersSent) res.writeHead(e.code === 'ENOENT' || e.code === 'EISDIR' ? 404 : 400, { 'Content-Type': 'text/plain' }); res.end(e.code === 'ENOENT' ? 'Not found' : 'Bad request'); }
-}).listen(port, () => {
+};
+createServer(handle).listen(port, () => {
   console.log(`Engine Room Simulator: http://localhost:${port}/`);
   for (const list of Object.values(networkInterfaces())) for (const a of list || []) if (a.family === 'IPv4' && !a.internal) console.log(`  trainee stations on the network: http://${a.address}:${port}/`);
   console.log(PIN ? '  instructor PIN is set' : '  no instructor PIN: everybody on the network can use the instructor functions and read the records of the trainees (start with --pin 1234)');
   console.log(`  results and training data: ${DATA}`);
 });
+if (TLS) {
+  const own = fileOf('--cert') && fileOf('--key'); let c; try { c = own ? { cert: readFileSync(fileOf('--cert')), key: readFileSync(fileOf('--key')) } : keptCert(join(DATA, 'tls')); } catch (e) { console.error(`  https is not available, the certificate cannot be read or kept: ${e.message}`); }
+  if (c) createSecure({ key: c.key, cert: c.cert }, handle).listen(TLS, () => {
+    console.log(`  with microphone, for calls between stations: https://localhost:${TLS}/`);
+    for (const list of Object.values(networkInterfaces())) for (const a of list || []) if (a.family === 'IPv4' && !a.internal) console.log(`    on the network: https://${a.address}:${TLS}/${own ? '' : ' (the certificate is made on this computer: every browser warns once)'}`);
+    if (!own) console.log(`    fingerprint of the certificate (SHA-256), to compare before continuing past the warning:\n    ${fingerprint(c.cert)}`);
+  });
+}

@@ -151,6 +151,14 @@ add('fu_opm', 'Main engine', 'Opacity meter in the main engine uptake: windows f
 add('cam_net', 'Auxiliaries', 'Camera system: network switch failed', false, 'No picture from any camera. Renew the switch (job); send people on rounds in the meantime.');
 add('cam_pur', 'Auxiliaries', 'Camera in the purifier room failed', false, 'No picture of the space where a fire is most likely. Renew the camera (job).');
 add('cam_lens', 'Auxiliaries', 'Camera over the cylinder tops: lens covered with oil mist', true, 'The picture dims and blurs. Wipe the lenses (job) and look for the leak the mist comes from.');
+// ---- internal communication (comms.js)
+add('com_px', 'Auxiliaries', 'Telephone exchange: processor card failed', false, 'No dialling tone anywhere. Use the sound-powered line and the talk-back, renew the card (job).');
+add('com_bat', 'Auxiliaries', 'Telephone exchange: battery dead', false, 'Noticed only when the supply fails, unless its alarm is heeded: the telephones go dead with the lights. Renew the battery (job).');
+add('com_spk', 'Auxiliaries', 'Sound-powered line: handset in the steering gear room shorted', false, 'Every voice on the line is faint. Switch the stations off the line one after the other until it is loud again, then renew the handset (job).');
+add('com_lamp', 'Auxiliaries', 'Engine room call signal: relay of horn and red beacon failed', false, 'Nobody in the engine room answers a call: neither horn nor beacon works. Renew the relay (job); call him by the public address meanwhile.');
+add('com_pa', 'Auxiliaries', 'Public address: amplifier No.1 failed', false, 'The announcement is not heard. Select amplifier No.2, repair No.1 (job).');
+add('com_tb', 'Auxiliaries', 'Talk-back station at the local control stand dead', false, 'The stand does not answer on the talk-back, the other stations do. Use the telephone or the sound-powered line, renew the station (job).');
+add('com_hand', 'Auxiliaries', 'Telephone in the control room: cord of the handset worn', true, 'Crackling, words are lost in both directions, on this telephone only. Renew the cord (job).');
 // ---- the high-voltage shore connection (hvsc.js)
 add('hv_pilot', 'Electrical', 'Shore cable: pilot circuit open (plug contact)', true, 'The pilot loop test fails; the shore will not energise the cable; repair the plug (job).');
 add('hv_cable', 'Electrical', 'Shore cable: insulation failing (earth fault)', true, 'The insulation falls after connection; the shore protection trips on the earth fault; renew the cable (job).');

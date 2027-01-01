@@ -39,6 +39,8 @@ import { EP, eplAction, pLimKw } from '../js/models/epl.js';
 import { HV, hvscAction } from '../js/models/hvsc.js';
 import { BV, boilerSurveyAction, dueIn, hydroTarget } from '../js/models/boilersurvey.js';
 import { minutesLeft, plumeAction } from '../js/models/plume.js';
+import { drill, LEVELS, CONDS } from '../js/core/drill.js';
+import { expert as drillExpert } from './drill.mjs';
 import { CAMS, camView } from '../js/models/cctv.js';
 import { umsReady } from '../js/core/alarms.js';
 import { Sim } from '../js/core/sim.js';
@@ -93,6 +95,7 @@ import { DGF } from '../js/models/dgfuel.js';
 import { MOP, pmaxDeviation } from '../js/models/mop.js';
 import { PROGRAMMES, checkProgramme, validateTraining, groupProgress, courseRecord, resultKey } from '../js/core/training.js';
 import { DGE } from '../js/models/electrical.js';
+import { reportsOwed, ringUp } from '../js/models/comms.js';
 const ic = (name) => { const sim = new Sim(); sim.restore(readFileSync(new URL(`../ics/${name}.json`, import.meta.url), 'utf8')); sim.s.log = []; return sim; };
 const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
 const alarm = (s, tag) => !!(s.al.st[tag] && s.al.st[tag].a);
@@ -2150,6 +2153,37 @@ test('I-05', '[2.2.1.5], [2.2.1.7] (provided in addition: training programmes, a
     const s0 = state(); data.sheets.push({ key: resultKey(res[0]), who: 't1', dec: 'met', by: 'Assessor', at: '2026-01-05', rem: '', obs: {} }); const s1 = state(), r = g.trainees.map((t) => courseRecord(data, g, t, res, RELEASE.version));
     return { pass: !bad.length && !!P && same && open && st.left === 1 && st.mode === 'assess' && s0.join() === 'wait,wait' && s1.join() === 'met,wait' && !r[0].complete && !r[1].complete && r[0].sheets.length === 1 && r[1].sheets.length === 0,
       obs: `${PROGRAMMES.length} programmes, ${bad.length} findings to be corrected; plant after ten minutes ${same ? 'identical' : 'DIFFERENT'}; assessment left with ${score} % and ${st.left ? 'marked' : 'NOT marked'}; before the decision: ${s0.join(' / ')}, after it: ${s1.join(' / ')}; course records complete: ${r.map((x) => (x.complete ? 'yes' : 'no')).join(' / ')}` };
+  });
+
+test('I-06', '[2.2.1.2 g], [2.2.1.5], [2.2.1.7] (provided in addition: watch drills with hidden malfunctions)', 'Watch drill: malfunctions that nobody has announced, the same on every station',
+  'Make the watch drills No. 1 to 40 of every level at sea and in port twice. Take No. 4711 of level 2 at sea. Start it on one station and let it run to its end without any action; read the event log and the list of objectives half-way. Start it on a second station, report each malfunction half a minute after its first sign and put right what can be put right without stopping the ship, with the machine isolated and under a permit.',
+  'The same number, level and condition give the same malfunctions at the same times, different numbers give different ones. Half-way through the drill neither the event log nor the objectives that are shown name a malfunction or say that one was found or missed. At the end the objectives about the malfunctions are in the event log. Without action the drill is failed; reported and put right it is passed with at least 90 %, and no malfunction is left that could be put right.',
+  'Assessment in the same conditions for every trainee needs the same drill on every station. A drill trains the watch only if its content is not known before, and a score that rises after a correct report would give the answer away.',
+  () => {
+    let same = 0, n = 0; const kinds = new Set(); for (const L of LEVELS) for (const [ic0] of CONDS) for (let k = 1; k <= 40; k++) { const o = { n: k, level: L.id, field: 'any', ic: ic0 }, a = JSON.stringify(drill(o)); n++; if (a === JSON.stringify(drill(o))) same++; kinds.add(a.slice(a.indexOf('"events"'))); }
+    const d = drill({ n: 4711, level: 2, field: 'any', ic: 'sea' }), ids = d.events.map((e) => e.id), names = ids.map((id) => FAULTS.find((f) => f.id === id).name), sim = ic('sea'), eng = new ScenarioEngine(sim), sc = eng.startCustom(d);
+    sim.run(30 * 60); const half = sim.s.log.filter((l) => l.k === 'score').map((l) => l.x).concat(sc.tasks.filter((k) => !k.hidden).map((k) => k.text)), told = half.filter((x) => /alfunction/.test(x) || names.some((m) => x.includes(m))), active = ids.filter((id) => sim.s.f[id]).length;
+    sim.run(d.minutes * 60 - 30 * 60 + 5); const idle = eng.score().pct, after = sim.s.log.filter((l) => l.k === 'score' && /alfunction/.test(l.x)).length, hidden = sc.tasks.filter((k) => k.hidden).length;
+    const e = drillExpert(d), curable = d.tasks.filter((k) => k.cond === 'cured').map((k) => k.v), left = curable.filter((id) => e.sim.s.f[id]);
+    return { pass: same === n && kinds.size > 0.9 * n && active === ids.length && !told.length && sim.s.scn.ended > 0 && after === hidden && hidden >= 2 * ids.length && idle < 70 && e.sc.pct >= 90 && !left.length && !e.notes.length,
+      obs: `${same} of ${n} drills the same when made again, ${kinds.size} different; No. 4711: ${names.map((x, i) => `${x} at ${Math.round(d.events[i].at / 60)} min`).join(', ')}; half-way ${active} active, ${told.length} entries that name one; at the end ${after} of ${hidden} closed objectives in the log; without action ${idle} %, reported and put right ${e.sc.pct} %${left.length ? ', left: ' + left.join(' ') : ''}${e.notes.length ? ' ' + e.notes.join('; ') : ''}` };
+  });
+
+test('I-07', '[2.2.1.2 c], [2.2.1.2 d]; Table 4-3 item 1.1.9', 'Internal communication: the lines and their supplies, the noise, a call repeated back, the reports owed',
+  'At sea, call the bridge and the local control stand on the three lines and ask "How do you read me?"; stop the main engine and ask the local stand by talk-back once more. Cause a black-out, tell the bridge and the chief engineer by telephone. Repeat this without a report. Fail the exchange and call the steering gear room on the sound-powered line. Let the bridge give a notice by telephone and repeat it once wrongly, once rightly. Put a person on the bridge station and call it.',
+  'The telephone hood and the sound-powered headset are understood beside the running engine (3 or better), the talk-back loudspeaker is not (2 or less) before the engine has stopped. Both reports are answered and noted within two minutes. Without a report the bridge calls by itself within three minutes and asks. With the exchange dead there is no dialling tone, the sound-powered line works. The wrong repetition is corrected, the right one confirmed. A station manned by a person is not answered by the simulator, and the conversation is visible in the state that the instructor sees.',
+  'Learners report to and receive orders from persons outside the engine room. The answers have to follow the state of the plant, and a line has to fail with its supply and with the noise as on board.',
+  () => {
+    const sim = ic('sea'), s = sim.s, hang = (q) => { const c = q.s.com.calls.find((x) => x.from === 'ecr' || x.to === 'ecr'); if (c) q.com('end', { id: c.id }); };
+    const ask = (q, to, k, line = 'px') => { const r = q.com('dial', { to, line }); if (r) return r; for (let i = 0; i < 130 && !q.s.com.calls.some((c) => c.st === 'talk'); i++) q.run(1); const c = q.s.com.calls.find((x) => x.st === 'talk'); if (!c) { hang(q); return 'no answer'; } q.com('say', { id: c.id, k }); for (let i = 0; i < 20 && c.next; i++) q.run(1); const x = c.said; hang(q); return x; };
+    const read = (x) => +(/, (\d)\.$/.exec(x) || [0, 1])[1], run = ['px', 'sp', 'tb'].map((l) => read(ask(sim, 'loc', 'ck', l))), brd = ['px', 'sp', 'tb'].map((l) => read(ask(sim, 'brd', 'ck', l)));
+    const st = ic('standby'), still = read(ask(st, 'loc', 'ck', 'tb')), trip = (q) => { for (const g of [1, 2, 3]) q.fault('dg_trip' + g, 1); q.run(6); };
+    const b = ic('sea'); trip(b); const a1 = ask(b, 'brd', 'bo'), a2 = ask(b, 'che', 'bo'), o = reportsOwed(b.s).find((x) => x.id === 'bo'), n = ic('sea'); trip(n); let tCall = 0; for (; tCall < 240 && !n.s.com.calls.some((c) => c.from === 'brd'); tCall++) n.run(1);
+    const p = ic('sea'); p.fault('com_px', 1); p.run(5); const dead = p.com('dial', { to: 'sgr', line: 'px' }), sp = read(ask(p, 'sgr', 'ck', 'sp'));
+    ringUp(s, { id: 'n', from: 'brd', x: 'Reduce to 90 revolutions at 15 hours 30.', back: [{ x: '90 revolutions at 13 hours 30.', ok: 0 }, { x: '90 revolutions at 15 hours 30.', ok: 1 }] }); sim.run(2); sim.com('take', {}); sim.run(3); const c = s.com.calls.find((x) => x.st === 'talk'); sim.com('say', { id: c.id, k: 'b0' }); sim.run(4); const w = c.said; sim.com('say', { id: c.id, k: 'b1' }); sim.run(4); const ok = c.said; hang(sim);
+    sim.com('man', { at: 'brd', on: 1, hold: 60 }); sim.com('dial', { to: 'brd', line: 'px' }); sim.run(12); const hum = s.com.calls.find((x) => x.to === 'brd'), silent = hum && hum.st === 'ring' && hum.hum === 1; sim.com('take', { at: 'brd' }); sim.com('text', { id: hum.id, text: 'Pilot on board' }); const seen = JSON.parse(sim.snapshot()).com.calls.some((x) => x.tr.some((l) => l.x === 'Pilot on board'));
+    return { pass: run[0] >= 3 && run[1] >= 3 && run[2] <= 2 && still >= 3 && brd.every((x) => x >= 4) && /understood/.test(a1) && /understood/.test(a2) && o.dk >= 0 && o.dk < 120 && o.che >= 0 && o.che < 120 && tCall > 60 && tCall < 180 && /no dialling tone/.test(dead) && sp >= 4 && /^Mistake\. Correction/.test(w) && /correct/.test(ok) && silent && seen,
+      obs: `read at the local stand beside the running engine: telephone ${run[0]}, sound-powered ${run[1]}, talk-back ${run[2]}, engine stopped ${still}; bridge ${brd.join(', ')}; black-out told to the bridge after ${o.dk.toFixed(0)} s, to the chief engineer after ${o.che.toFixed(0)} s; not told: the bridge calls after ${tCall + 6} s; exchange dead: ${dead ? 'no dialling tone' : 'TONE'}, sound-powered ${sp}; wrong figure corrected ${/^Mistake/.test(w) ? 'yes' : 'NO'}, right one confirmed ${/correct/.test(ok) ? 'yes' : 'NO'}; manned bridge not answered by the simulator ${silent ? 'yes' : 'NO'}` };
   });
 
 // ------------------------------------------------------------------ run

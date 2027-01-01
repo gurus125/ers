@@ -18,7 +18,7 @@ This folder holds the documentation that the standard (edition April 2025) asks 
 | 1.8.2.5 | [Software functions and mathematical models](software-description.md) | written |
 | 1.8.2.6, 2.2.1.3 | [Operation manual](operation-manual.md), [instructor guide](../instructor-guide.md), [trainee workbook](../trainee-workbook.md) | written / generated |
 | 1.8.3 | [Performance description and STCW cross-reference](performance-description.md) | generated |
-| 1.8.4 | [Test programme](test-programme.md) – 100 functional tests with procedure, acceptance criterion and justification | generated |
+| 1.8.4 | [Test programme](test-programme.md) – 102 functional tests with procedure, acceptance criterion and justification | generated |
 | 1.9 | [Test report](test-report.md) – result of the last automatic run | generated |
 | 1.9.1.5 | [Change-log](../../CHANGELOG.md) | written |
 
@@ -44,7 +44,7 @@ A-III/1.4, A-III/1.5, A-III/1.6, A-III/2.4 and A-III/4.2.
 | Table 4-5 item 3.1.3 | Ice concentration with hull resistance and indicated ice pressure |
 | 2.1.1.5 c | Panel dimmer |
 | 2.1.1.6 | Trainee kiosk mode |
-| 2.2.1.2 c, d | Two-way text communication, visible to the instructor |
+| 2.2.1.2 c, d | Two-way text communication, visible to the instructor; since release 1.87.0 telephone calls with voice between stations |
 | 2.2.1.4, 2.2.1.6 | Exercise recorder, replay at ¼× to 30×, restart from any replay position, recording files |
 | 2.2.1.7 | Results of student-led exercises collected on the server, CSV export |
 | 1.8, 1.9 | This documentation set, the functional test programme, release number and change-log |
@@ -57,7 +57,7 @@ A-III/1.4, A-III/1.5, A-III/1.6, A-III/2.4 and A-III/4.2.
 | STCW A-III/1 (maintenance and repair: safe isolation of machinery before work) | Release 1.9.0: running hours, planned maintenance, permits to work tested against the plant, repairs that remove the defect, exercise 22. Not an item of the standard; provided in addition |
 | STCW A-III/1, A-III/4 (boiler water treatment; fuel treatment) | Release 1.10.0: boiler and cooling water chemistry, laboratory tests, dosing and blow-down, condenser leak and its repair, cat fines from bunkers to engine, exercises 23 and 24. Not an item of the standard; provided in addition |
 | MARPOL Annex I regulation 17, STCW A-III/1 (compliance with pollution prevention requirements) | Release 1.11.0: Oil Record Book kept by the trainee and compared with the operations found by the plant; objectives in exercises 13 and 14. Not an item of the standard; provided in addition |
-| STCW A-III/1, A-III/2, A-III/4 and A-III/6; section A-I/12 | Releases 1.12.0 to 1.85.0: the systems of the plant one after the other in detail, exercises 25 to 96, guided procedures, cameras, training programmes with the records of the trainees and the sheet of the assessor. The change-log describes each release. Mostly not items of the standard; provided in addition |
+| STCW A-III/1, A-III/2, A-III/4 and A-III/6; section A-I/12 | Releases 1.12.0 to 1.87.0: the systems of the plant one after the other in detail, exercises 25 to 97, guided procedures, cameras, training programmes with the records of the trainees and the sheet of the assessor, watch drills with hidden malfunctions, internal communication with voice between the stations. The change-log describes each release. Mostly not items of the standard; provided in addition |
 
 ## Road to a certificate
 

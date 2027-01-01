@@ -10,9 +10,12 @@ import { link } from '../link.js';
 import { READINGS, withReading } from '../../core/readings.js';
 import { RELEASE } from '../../core/version.js';
 import { indicators, cargoMass, ciiRating } from '../../models/voyage.js';
-import { JOB_BY_ID } from '../../models/maint.js';
+import { JOB_BY_ID, MAINT_JOBS } from '../../models/maint.js';
 import { SAMPLES, LIMITS } from '../../models/chem.js';
 import { orbAudit, opText, entryText } from '../../models/orb.js';
+import { drill, LEVELS, FIELDS, CONDS, newNumber } from '../../core/drill.js';
+import { signs, signText, SIGN } from '../../core/signs.js';
+import { CM, reportsOwed } from '../../models/comms.js';
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const page = (host, html) => { const d = document.createElement('div'); d.className = 'hpage'; d.innerHTML = html; host.appendChild(d); return d; };
@@ -28,6 +31,16 @@ export const ICS = [
   ['dock', 'In dry dock', 'Hull dry on the blocks, shore power on the board, sea chests blanked, the dock cooling water on the sea water main; the docking list open.'],
 ];
 
+// ============================================================ watch drill: the choice of level, machinery, condition and number (session and classroom page)
+export const drillRow = (more = '') => `<div class="row"><select data-wd="level" title="Level">${LEVELS.map((l) => `<option value="${l.id}">Level ${l.id} · ${esc(l.name)} · ${l.minutes} min</option>`).join('')}</select><select data-wd="field" title="Machinery">${FIELDS.map((f) => `<option value="${f.id}">${esc(f.name)}</option>`).join('')}</select><select data-wd="ic" title="Condition">${CONDS.map(([k, t]) => `<option value="${k}">${esc(t)}</option>`).join('')}</select>
+      <label>No.</label><input data-wd="n" type="number" min="1" max="999999" value="${newNumber()}" style="width:84px"><button data-wd="new" title="Another number, another drill">NEW NUMBER</button><button data-wd="go" class="on">START</button>${more}</div><p data-wd="txt" style="margin:8px 0 0;color:var(--dim);font-size:12.5px"></p>`;
+/** Binds the row and returns a function that gives the choice. */
+export function bindDrill(el) {
+  const q = (k) => el.querySelector(`[data-wd="${k}"]`), txt = () => { const l = LEVELS[+q('level').value - 1]; q('txt').textContent = `Level ${l.id}: ${l.text}.`; };
+  q('level').onchange = txt; q('new').onclick = () => { q('n').value = newNumber(); }; txt();
+  return () => ({ level: +q('level').value, field: q('field').value, ic: q('ic').value, n: +q('n').value || 1 });
+}
+
 // ============================================================ session
 const AS = { on: false };                                                // how an exercise chosen on this page is started
 export function session(host, ui) {
@@ -40,6 +53,7 @@ export function session(host, ui) {
       <div class="card scn" id="resume"><h4>Resume last session</h4><p>Continue from the automatic save kept in this browser (saved every 20 s).</p></div></div>
     <h3>Exercises (objectives checked automatically, scored for debriefing)</h3>
     <div class="row" style="margin-bottom:10px"><button id="asm"></button><span id="asmt" style="color:var(--dim)"></span><span class="spacer"></span><a href="#" id="toprog" style="color:var(--accent)">Training programmes, trainees and records</a></div>
+    <div class="card" id="wd" style="margin-bottom:14px"><h4 style="margin:0 0 4px">Watch drill: something goes wrong, and nobody has told you what</h4><p style="margin:0 0 8px;color:var(--dim);font-size:13px">A quiet watch with one, two or more hidden malfunctions. Find the cause, report it, put it right and keep the plant in service. The same number gives the same drill on every station; the solution with its times is in the debriefing.</p>${drillRow()}</div>
     <div class="grid g3">${SCENARIOS.map((x) => `<div class="card scn" data-scn="${x.id}"><h4>${esc(x.title)}</h4><p>${esc(x.brief)}</p>
       <p style="margin-top:8px"><span class="tag">${x.minutes} min</span> <span class="tag">${esc(x.level)}</span> <span class="tag instr">${esc(x.stcw)}</span></p></div>`).join('')}</div>
     <div id="cust"></div>
@@ -63,6 +77,8 @@ export function session(host, ui) {
     const sc = SCENARIOS.find((x) => x.id === c.dataset.scn);
     await ui.loadIC(sc.ic); ui.scn.start(sc.id, opt()); ui.go('assess');
   }));
+  const wd = bindDrill(d.querySelector('#wd'));
+  d.querySelector('#wd [data-wd="go"]').onclick = async () => { try { const def = drill(wd()); await ui.loadIC(def.ic); ui.scn.startCustom(def, opt()); ui.go('assess'); } catch (e) { ui.toast('Cannot start: ' + e.message, 'bad'); } };
   // instructor-defined exercises kept in this browser (Exercise editor)
   let custom = []; try { custom = JSON.parse(localStorage.getItem('ers.custom') || '[]') || []; } catch (e) { custom = []; }
   if (custom.length) {
@@ -193,11 +209,11 @@ export function logFilter(s) {
 /** The malfunctions of an exercise that has ended: when they were set, how severe, when they were reported. */
 export function faultsOf(s) {
   const st = s.scn, r = []; if (!st || !st.ended) return r;
-  for (const l of s.log) { const m = l.t >= st.t0 && l.t <= st.ended && l.k === 'instr' && SET.exec(l.x); if (!m) continue; const x = r.find((y) => y.id === m[1] && y.off === undefined); if (m[3]) { if (x) x.off = l.t - st.t0; } else if (!x) r.push({ id: m[1], name: FAULT_BY_ID[m[1]] ? FAULT_BY_ID[m[1]].name : m[1], on: l.t - st.t0, sev: +m[2], rep: (st.reports.find((y) => y.id === m[1] && y.ok) || {}).t }); }
+  for (const l of s.log) { const m = l.t >= st.t0 && l.t <= st.ended && l.k === 'instr' && SET.exec(l.x); if (!m) continue; const x = r.find((y) => y.id === m[1] && y.off === undefined); if (m[3]) { if (x) x.off = l.t - st.t0; } else if (!x) r.push({ id: m[1], name: FAULT_BY_ID[m[1]] ? FAULT_BY_ID[m[1]].name : m[1], on: l.t - st.t0, sev: +m[2], rep: (st.reports.find((y) => y.id === m[1] && y.ok) || {}).t, fix: s.mt.fixed[m[1]] > st.t0 && s.mt.fixed[m[1]] <= st.ended ? s.mt.fixed[m[1]] - st.t0 : undefined }); }
   return r;
 }
 export function eventLog(host, ui) {
-  const KINDS = [['alarm', 'Alarms'], ['normal', 'Returns'], ['action', 'Operator actions'], ['event', 'Automatic events'], ['bridge', 'Bridge'], ['msg', 'Messages'], ['instr', 'Instructor'], ['score', 'Assessment']];
+  const KINDS = [['alarm', 'Alarms'], ['normal', 'Returns'], ['action', 'Operator actions'], ['event', 'Automatic events'], ['bridge', 'Bridge'], ['msg', 'Messages'], ['tel', 'Calls'], ['instr', 'Instructor'], ['score', 'Assessment']];
   const d = page(host, `<h2>Event Log</h2><p class="lead">Every alarm, automatic action and operator command is recorded for debriefing. The malfunctions of an exercise appear here when it has ended.</p>
     <div class="row" style="margin-bottom:10px">${KINDS.map(([k, n]) => `<label><input type="checkbox" data-k="${k}" checked> ${n}</label>`).join('')}<span class="spacer"></span><button id="exp">Export as text</button></div>
     <div class="card log" id="lg" style="max-height:calc(100vh - 230px);overflow:auto"></div>`);
@@ -238,11 +254,12 @@ export function instructor(host, ui) {
         <h3>Active malfunctions</h3><div id="act" style="font-size:13px"></div><div class="row" style="margin-top:8px"><button id="clr" class="red">CLEAR ALL MALFUNCTIONS</button></div></div>
     </div>
     <h3>Malfunction library (${FAULTS.length})</h3>
-    <div class="row" style="margin-bottom:8px"><input id="q" placeholder="Search…" style="width:260px"><label>Severity for new faults</label><input type="range" id="sev" min="10" max="100" step="10" value="60"><b id="sevv">60 %</b>
+    <div class="row" style="margin-bottom:8px"><input id="q" placeholder="Search…" style="width:260px"><label>Signs</label><select id="sgc">${SIGN.conds.map((c) => `<option value="${c}">${SIGN.names[c].toLowerCase()}</option>`).join('')}</select><select id="sgk"><option value="">all malfunctions</option><option value="fast">alarm within 1 minute</option><option value="slow">alarm later than 1 minute</option><option value="quiet">no alarm, but a value moves</option><option value="trip">slow-down, shut-down or black-out</option><option value="none">nothing to see in this condition</option></select><span id="sgn" style="color:var(--dim)"></span></div>
+    <div class="row" style="margin-bottom:8px"><label>Severity for new faults</label><input type="range" id="sev" min="10" max="100" step="10" value="60"><b id="sevv">60 %</b>
       <label>Activate</label><select id="dly"><option value="0">immediately</option><option value="60">after 1 min</option><option value="120">after 2 min</option><option value="300">after 5 min</option><option value="600">after 10 min</option><option value="1200">after 20 min</option><option value="1800">after 30 min</option><option value="3600">after 1 h</option></select>
       <span style="color:var(--dim)">simulated time – armed faults are saved with snapshots</span></div>
     <div id="lib">${Object.entries(groups).map(([g, fs]) => `<details class="card" style="margin-bottom:8px"><summary style="cursor:pointer;font-weight:600">${esc(g)} <span style="color:var(--dim);font-weight:400">(${fs.length})</span></summary>
-      <table class="tbl" style="margin-top:8px"><tbody>${fs.map((f) => `<tr data-f="${f.id}" data-t="${esc((f.name + ' ' + g).toLowerCase())}"><td style="width:70px"><button data-tog="${f.id}">OFF</button></td><td>${esc(f.name)}</td><td style="color:var(--dim)">${esc(f.hint || '')}</td><td style="width:60px" data-sv="${f.id}"></td></tr>`).join('')}</tbody></table></details>`).join('')}</div>`);
+      <table class="tbl" style="margin-top:8px"><tbody>${fs.map((f) => `<tr data-f="${f.id}" data-t="${esc((f.name + ' ' + g).toLowerCase())}"><td style="width:70px"><button data-tog="${f.id}">OFF</button></td><td>${esc(f.name)}</td><td style="color:var(--dim)">${esc(f.hint || '')}<div data-sg="${f.id}" style="font-size:12px;color:var(--accent)"></div></td><td style="width:60px" data-sv="${f.id}"></td></tr>`).join('')}</tbody></table></details>`).join('')}</div>`);
   const q = (x) => d.querySelector(x);
   // a label and its buttons stay together when the line breaks
   q('#env').parentNode.querySelectorAll('.row').forEach((row) => { if (row.querySelectorAll(':scope > label').length < 2) return; let g = null; for (const e of [...row.childNodes]) { if (e.nodeName === 'LABEL') { g = document.createElement('span'); g.className = 'grp'; row.insertBefore(g, e); e.style.marginLeft = ''; } if (g && !(e.classList && e.classList.contains('spacer'))) g.append(e); else g = null; } });
@@ -281,11 +298,17 @@ export function instructor(host, ui) {
     else if (dly > 0) sim.schedule(id, sev, dly);
     else sim.fault(id, sev);
   });
-  q('#q').oninput = (e) => {
-    const t = e.target.value.trim().toLowerCase();
-    d.querySelectorAll('#lib tr').forEach((r) => { r.hidden = !!t && !r.dataset.t.includes(t); });
-    d.querySelectorAll('#lib details').forEach((x) => { x.open = !!t && [...x.querySelectorAll('tr')].some((r) => !r.hidden); });
+  // the library by name and by what there is to see (signs.js: measured, nothing done against the malfunction)
+  const rows = [...d.querySelectorAll('#lib tr')].map((r) => ({ r, id: r.dataset.f, sg: r.querySelector('[data-sg]') }));
+  const kindOf = (id, c) => { const S = signs(id), x = S && S[c]; if (!x) return ['none']; const k = x.a.length ? [x.a[0][1] <= 60 ? 'fast' : 'slow'] : x.r.length || x.p.length ? ['quiet'] : ['none']; if (x.sld || x.sd || x.bo) k.push('trip'); return k; };
+  const choose = () => {
+    const t = q('#q').value.trim().toLowerCase(), c = q('#sgc').value, k = q('#sgk').value; let n = 0;
+    for (const x of rows) { x.r.hidden = (!!t && !x.r.dataset.t.includes(t)) || (!!k && !kindOf(x.id, c).includes(k)); if (!x.r.hidden) n++; }
+    d.querySelectorAll('#lib details').forEach((x) => { const any = [...x.querySelectorAll('tr')].some((r) => !r.hidden); x.open = (!!t || !!k) && any; x.hidden = !any; });
+    q('#sgn').textContent = `${n} malfunctions \u00b7 left alone for ${SIGN.minutes} minutes, ${Math.round(SIGN.sev * 100)} % where the severity can be set`;
   };
+  const writeSigns = () => { const c = q('#sgc').value; for (const x of rows) { const S = signs(x.id), e = S && S.ex.length ? ` Used in: ${S.ex.map((i) => (SCENARIOS.find((y) => y.id === i) || { title: i }).title.split(/[.:]/)[0]).map((y) => (/^\d+$/.test(y) ? 'exercise ' + y : y)).join(', ')}.` : ''; x.sg.textContent = S ? `${SIGN.names[c]}: ${signText(x.id, c)}.${e}` : ''; } };
+  q('#q').oninput = choose; q('#sgk').onchange = choose; q('#sgc').onchange = () => { writeSigns(); choose(); }; writeSigns(); choose();
   q('#act').addEventListener('click', (e) => { if (e.target.dataset.off) sim.fault(e.target.dataset.off, 0); else if (e.target.dataset.unarm) sim.unschedule(e.target.dataset.unarm); });
   const togs = [...d.querySelectorAll('[data-tog]')], svs = {};
   d.querySelectorAll('[data-sv]').forEach((x) => { svs[x.dataset.sv] = x; });
@@ -310,7 +333,14 @@ export function instructor(host, ui) {
 }
 
 // ============================================================ assessment
-const faultTable = (l) => `<table class="tbl"><tr><th>Set at</th><th>Malfunction</th><th>Severity</th><th>Reported</th></tr>${l.map((x) => `<tr><td>${hms(x.on)}</td><td>${esc(x.name)}${x.off !== undefined ? ` <span style="color:var(--dim)">(withdrawn ${hms(x.off)})</span>` : ''}</td><td>${x.sev} %</td><td>${x.rep !== undefined ? hms(x.rep) : 'not reported'}</td></tr>`).join('')}</table>`;
+/** What there was to see: the hint of the malfunction, for a drill the signs measured in its condition, and the job that puts it right. */
+const lesson = (id, sc) => { const F = FAULT_BY_ID[id] || {}, S = sc.def && sc.def.drill ? signs(id) : null, x = S && S[sc.ic], j = MAINT_JOBS.find((k) => k.fix.includes(id)); return [F.hint, x ? `Left alone: ${signText(id, sc.ic)}` : '', j ? `Repair: ${j.name}` : ''].filter(Boolean).map((t) => `<div style="color:var(--dim);font-size:12px">${esc(t)}</div>`).join(''); };
+const faultTable = (l, sc) => `<table class="tbl"><tr><th>Set at</th><th>Malfunction</th><th>Severity</th><th>Reported</th><th>Put right</th></tr>${l.map((x) => `<tr><td>${hms(x.on)}</td><td>${esc(x.name)}${x.off !== undefined ? ` <span style="color:var(--dim)">(withdrawn ${hms(x.off)})</span>` : ''}${lesson(x.id, sc)}</td><td>${x.sev} %</td><td>${x.rep !== undefined ? hms(x.rep) : 'not reported'}</td><td>${x.fix !== undefined ? hms(x.fix) : '–'}</td></tr>`).join('')}</table>`;
+/** Who was told of what, and how soon (STCW Code A-VIII/2, part 4-2, paragraphs 76 and 77; the two minutes are the simulator's own). */
+const toldCell = (v, info) => (v === null ? '\u2013' : v < 0 ? 'not told' : info ? 'told before' : `after ${v < 90 ? `${Math.round(v)} s` : `${(v / 60).toFixed(1)} min`}${v > CM.tell ? ', late' : ''}`);
+const toldTable = (s, t0) => { const l = reportsOwed(s, t0); return l.length ? `<table class="tbl"><tr><th>Time</th><th>Event</th><th>Bridge</th><th>Chief engineer</th></tr>${l.map((o) => `<tr><td>${hms(o.t0 - t0)}</td><td>${esc(o.name)}</td><td>${toldCell(o.dk, o.info)}</td><td>${toldCell(o.che, o.info)}</td></tr>`).join('')}</table>` : ''; };
+/** Objectives about malfunctions stay closed, and with them the score, until the exercise has ended. */
+const closedNote = (sc, st) => (!st.ended && sc.tasks.some((k) => k.hidden) ? '<p style="margin:8px 0 0">The objectives about the malfunctions - found and reported, in good time, put right - and the score are shown when the exercise has ended.</p>' : '');
 export function assess(host, ui) {
   const sim = ui.sim, scn = ui.scn;
   const d = page(host, `<h2>Exercise & Assessment</h2><div id="body"></div>`);
@@ -335,6 +365,7 @@ export function assess(host, ui) {
           <p style="margin:0 0 8px;color:var(--dim);font-size:12.5px">When you have identified the cause of an abnormal condition, report it. Correct reports score, wrong reports cost 3 points.</p>
           <div class="row"><select id="fsys">${Object.keys(sysOf).map((g) => `<option>${esc(g)}</option>`).join('')}</select><select id="fid" style="max-width:340px"></select><button id="rep" class="on">REPORT</button></div><div id="reps" style="margin-top:8px;font-size:13px"></div></div>
         <div class="card" id="fltc" style="margin-top:14px;display:none"><h3 style="margin-top:0">Malfunctions of this exercise</h3><div id="flt" style="font-size:13px"></div></div>
+        <div class="card" id="toldc" style="margin-top:14px;display:none"><h3 style="margin-top:0">Who was told</h3><div id="told" style="font-size:13px"></div></div>
         <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Record of events</h3><div class="log" id="rec" style="max-height:300px;overflow:auto"></div></div>
       </div></div>`;
     const q = (x) => body.querySelector(x);
@@ -345,7 +376,7 @@ export function assess(host, ui) {
     q('#quit').onclick = () => ui.confirm(ui.assessing() ? 'Leave the assessment before its end? The result reached so far is recorded.' : 'Abandon the exercise? The score will be lost.', () => { scn.stop(); });
     q('#prt').onclick = () => report(sc);
     q('#rpl').onclick = () => ui.replay();
-    el = { objs: q('#objs'), tm: q('#tm'), sc: q('#sc'), pen: q('#pen'), reps: q('#reps'), rec: q('#rec'), fltc: q('#fltc'), flt: q('#flt') };
+    el = { objs: q('#objs'), tm: q('#tm'), sc: q('#sc'), pen: q('#pen'), reps: q('#reps'), rec: q('#rec'), toldc: q('#toldc'), told: q('#told'), fltc: q('#fltc'), flt: q('#flt') };
   };
   const report = (sc) => {
     const s = sim.s, st = s.scn, r = scn.score(), w = window.open('', '_blank');
@@ -368,10 +399,10 @@ export function assess(host, ui) {
     const labr = tests.length ? `<h2>Laboratory tests and treatment</h2><table><tr><th>Time</th><th>Sample</th><th>Results</th><th>Outside the recommended limits</th></tr>${tests.map((x) => { const out = SAMPLES[x.id][1].filter(([k]) => LIMITS[x.id] && LIMITS[x.id][k] && (x.v[k] < LIMITS[x.id][k][0] || x.v[k] > LIMITS[x.id][k][1])).map(([, n]) => n); return `<tr><td>${hms(x.c)}</td><td>${esc(SAMPLES[x.id][0])}</td><td>${SAMPLES[x.id][1].map(([k, n, u, dec]) => `${esc(n)} ${x.v[k].toFixed(dec)}${u ? ' ' + esc(u) : ''}`).join(' · ')}</td><td>${out.length ? esc(out.join(', ')) : 'none'}</td></tr>`; }).join('')}</table><p>Chemicals used since the start of the simulation: ${cu.alk.toFixed(1)} kg alkalinity and ${cu.po4.toFixed(1)} kg phosphate product to the boiler, ${cu.ht.toFixed(0)} l inhibitor to the jacket water and ${cu.lt.toFixed(0)} l to the LT water · boiler blown down ${Math.round(s.chem.bdTotal)} kg.</p>` : '';
     w.document.write(`<title>Debriefing report</title><style>body{font:13px Arial;margin:30px;color:#111}h1{font-size:20px}h2{font-size:15px;margin-top:22px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px 8px;text-align:left}pre{font-size:11px;white-space:pre-wrap}</style>
       <h1>Engine Room Simulator – Debriefing Report${st.mode === 'assess' ? ' of an assessment' : ''}</h1><p><b>${esc(sc.title)}</b><br>${esc(sc.level)} · ${esc(sc.stcw)}<br>Trainee / station: ${trainee ? esc(trainee) : '____________________'} &nbsp; Assessor: ____________________ &nbsp; Date: ${new Date().toLocaleDateString()}<br>Simulator release ${RELEASE.version} · ${esc(RELEASE.model)}</p>
-      <h2>Result${st.ended ? '' : ' so far – the exercise is still running'}: ${r.pct} % (${r.got} of ${r.max} points, penalties ${r.pen})</h2>
-      <table><tr><th>Objective</th><th>Points</th><th>Result</th><th>Time</th></tr>${sc.tasks.map((k, i) => `<tr><td>${esc(k.text)}</td><td>${k.pts}</td><td>${st.failed[i] ? 'NOT MET' : st.done[i] !== undefined ? 'Achieved' : 'Open'}</td><td>${t(st.failed[i] || st.done[i])}</td></tr>`).join('')}</table>
+      <h2>Result${st.ended ? '' : ' so far – the exercise is still running'}${closedNote(sc, st) ? '' : `: ${r.pct} % (${r.got} of ${r.max} points, penalties ${r.pen})`}</h2>
+      <table><tr><th>Objective</th><th>Points</th><th>Result</th><th>Time</th></tr>${sc.tasks.map((k, i) => (k.hidden && !st.ended ? '' : `<tr><td>${esc(k.text)}</td><td>${k.pts}</td><td>${st.failed[i] ? 'NOT MET' : st.done[i] !== undefined ? 'Achieved' : st.ended ? 'Not reached' : 'Open'}</td><td>${t(st.failed[i] || st.done[i])}</td></tr>`)).join('')}</table>${closedNote(sc, st)}
       <p>Black-outs: ${st.pen.blackout} · ME shut-downs: ${st.pen.sd} · ME slow-downs: ${st.pen.sld} · wrong fault reports: ${st.pen.wrong}</p>
-      <h2>Fault reports</h2><p>${st.reports.map((x) => `${t(x.t)} ${esc(FAULT_BY_ID[x.id] ? FAULT_BY_ID[x.id].name : x.id)}: ${x.ok ? 'correct' : 'not confirmed'}`).join('<br>') || 'none'}</p>${fl.length ? `<h2>Malfunctions of this exercise</h2>${faultTable(fl)}` : ''}
+      <h2>Fault reports</h2><p>${st.reports.map((x) => `${t(x.t)} ${esc(FAULT_BY_ID[x.id] ? FAULT_BY_ID[x.id].name : x.id)}: ${x.ok ? 'correct' : 'not confirmed'}`).join('<br>') || 'none'}</p>${fl.length ? `<h2>Malfunctions of this exercise</h2>${faultTable(fl, sc)}` : ''}${toldTable(s, st.t0) ? `<h2>Who was told</h2>${toldTable(s, st.t0)}` : ''}
       ${voy}${mnt}${labr}${orbr}${team}<h2>Event record</h2><pre>${esc(evs.map((l) => `${hms(l.c)}  ${l.x}${l.w ? '  [' + l.w + ']' : ''}`).join('\n'))}</pre>`);
     w.document.close(); w.focus(); w.print();
   };
@@ -381,16 +412,18 @@ export function assess(host, ui) {
       if (key(sc) !== built) build(sc);
       if (!sc || !s.scn) return;
       const st = s.scn, t = (st.ended || s.t) - st.t0, r = scn.score();
-      el.tm.textContent = `${hms(t)} / ${hms(sc.minutes * 60)}${st.ended ? '  FINISHED' : ''}`; el.sc.textContent = r.pct + ' %';
+      el.tm.textContent = `${hms(t)} / ${hms(sc.minutes * 60)}${st.ended ? '  FINISHED' : ''}`; el.sc.textContent = closedNote(sc, st) ? 'at the end' : r.pct + ' %';
       setHtml(el.objs, sc.tasks.map((k, i) => {
-        const f = st.failed[i], dn = st.done[i] !== undefined && !f, pend = k.from !== undefined && t < k.from && !dn;
+        if (k.hidden && !st.ended) return '';
+        const f = st.failed[i], dn = st.done[i] !== undefined && !f, pend = k.from !== undefined && t < k.from && !dn && !st.ended;
         return `<div class="obj ${f ? 'fail' : dn ? 'done' : ''}"><b>${f ? '✗' : dn ? '✓' : k.maintain ? '●' : '○'}</b><span>${esc(k.text)}${k.maintain ? ' <i style="color:var(--dim)">(maintain throughout)</i>' : ''}${pend ? ' <i style="color:var(--dim)">(later)</i>' : ''}</span>
-          <small>${f ? 'failed ' + hms(f) : dn ? hms(st.done[i]) : k.within !== undefined ? 'within ' + Math.round(((k.from || 0) + k.within) / 60) + ' min' : ''} · ${k.pts} pts</small></div>`;
-      }).join(''));
-      setHtml(el.pen, `<span>Points</span><b>${r.got} / ${r.max}</b><span>Black-outs</span><b>${st.pen.blackout}</b><span>ME shut-downs / slow-downs</span><b>${st.pen.sd} / ${st.pen.sld}</b><span>Penalty points</span><b>${r.pen}</b>`);
+          <small>${f ? 'failed ' + hms(f) : dn ? hms(st.done[i]) : st.ended ? 'not reached' : k.within !== undefined ? 'within ' + Math.round(((k.from || 0) + k.within) / 60) + ' min' : ''} · ${k.pts} pts</small></div>`;
+      }).join('') + closedNote(sc, st));
+      setHtml(el.pen, `<span>Points</span><b>${closedNote(sc, st) ? 'at the end' : `${r.got} / ${r.max}`}</b><span>Black-outs</span><b>${st.pen.blackout}</b><span>ME shut-downs / slow-downs</span><b>${st.pen.sd} / ${st.pen.sld}</b><span>Penalty points</span><b>${r.pen}</b>`);
       setHtml(el.reps, st.reports.map((x) => `<div><span class="tag ${x.ok ? 'run' : 'trip'}">${x.ok ? 'correct' : 'not confirmed'}</span> ${esc(FAULT_BY_ID[x.id] ? FAULT_BY_ID[x.id].name : x.id)}</div>`).join(''));
-      const fl = faultsOf(s); el.fltc.style.display = fl.length ? '' : 'none'; if (fl.length) setHtml(el.flt, faultTable(fl));
-      const rows = s.log.filter((l) => l.t >= st.t0 && (l.k === 'score' || l.k === 'bridge' || l.k === 'msg' || l.k === 'alarm')).slice(-80).reverse();
+      const fl = faultsOf(s); el.fltc.style.display = fl.length ? '' : 'none'; if (fl.length) setHtml(el.flt, faultTable(fl, sc));
+      const tt = ui.assessing() ? '' : toldTable(s, st.t0); el.toldc.style.display = tt ? '' : 'none'; if (tt) setHtml(el.told, tt);
+      const rows = s.log.filter((l) => l.t >= st.t0 && (l.k === 'score' || l.k === 'bridge' || l.k === 'msg' || l.k === 'tel' || l.k === 'alarm')).slice(-80).reverse();
       setHtml(el.rec, rows.map((l) => `<div class="${l.k}">${esc(hms(l.c) + '  ' + l.x)}</div>`).join(''));
     },
   };
@@ -505,6 +538,7 @@ export function help(host) {
   ${P('102 \u00b7 High-voltage shore connection: the cable, the bond, the earthing switch and the pilot loop, the energising, the HV breaker, the synchronised transfer with its parallel window, the capacity, the loss of the supply', ['Page "High-voltage shore connection": the connection lamps (cable, bond, earthing switch, pilot loop, safety loop, cable live, HV breaker, emergency stop) and buttons (CABLE, BOND, EARTHING SWITCH, PILOT TEST, REQUEST ENERGISING, DE-ENERGISE, HV BREAKER, E-STOP); the transfer box (board load, shore share, board and shore frequency, parallel seconds, kWh, losses; TRANSFER TO THE SHORE, TRANSFER BACK TO THE SHIP, LOG ENTRY, RESET); the log box with the source notes.', 'Plug in with the earthing switch closed, bond, open the earthing switch, prove the pilot loop, request; the shore energises after 20 s; close the HV breaker; transfer only with the ship on her generators, in step and with the load under 90 % of the capacity - the parallel running lasts seconds; never start the cargo discharge on shore power; transfer back: start a generator first, then open the window and synchronise it; an open loop or an overload drops the supply and blacks the ship out.'])}
   ${P('103 \u00b7 Boiler survey: opening and inspection, the hydrostatic test, the safety valves under steam and the accumulation, the low-water cut-off, the gauges, the plates and the allowable pressure', ['Page "Boiler survey". Before: the surveyor informed, the last reports at hand, burner off, no pressure, below 60 \u00b0C, stop and feed valves shut and secured, vent open, water out by the bottom drain, then the jobs (open, inspect, gauge the plates, plug a tube, close up).', 'Hydrostatic test: fill with cold water (not above 38 \u00b0C) until it runs from the vent - air left inside makes the pressure rise slowly; gag both safety valves; vent shut; raise the pressure slowly, look the boiler over at some 3 bar, go on to 1.25 times the allowable pressure (1.5 times after extensive repairs) and not more than 6 % above; hold 10 minutes, examine, accept; release slowly, gags off, vent open, drain to the working level.', 'A pressure that falls: a leak - or water that cools: half a degree is one bar. Look at the thermometer before you look for the leak.', 'Safety valves: calibrated gauge, consumers warned, stop valve shut, high-pressure trip by-passed and dump valve isolated, one valve gagged at a time and never both under steam; read where each lifts; one turn of the screw is 0.4 bar and is made with the pressure below the setting. Accumulation of pressure: both valves free, full firing for 15 minutes, water kept in the glass, never more than 10 % above the allowable pressure - above it stop the firing.', 'Low-water cut-off: feed shut, blow-down open, watch the glass; the burner has to trip by itself at 15 %; below 10 % without a trip switch it off by hand.', 'After: gags off, trip and dump valve back in service below 7.5 bar, valves sealed, calendar and record complete.'])}
   ${P('104 \u00b7 Funnel smoke and the camera monitors: reading the plume, finding the source, the minutes of the rule, soot blowing, the record, the care of the cameras', ['Reading: the sun behind you, the line of sight across the plume, every 15 seconds, to the nearest 5 %. The white vapour of water is not smoke: with a white plume that begins at the outlet read where the water has gone, with a detached one read at the outlet.', 'Which pipe: camera 1, then the table on the page "Funnel smoke". Boiler: oxygen near zero - more air or less firing at once, then look at damper linkage, burner and fan. Main engine: short of air at low speed or at a load step, a dripping injector, a fouled turbocharger, a scavenge fire. Generator engine: a puff at a load step is ordinary, lasting smoke is a fouled turbocharger. Blue-white: unburnt oil of a cold engine or of a flame that has gone out.', 'In waters with a rule: the limit and the minutes known before the arrival; no soot blowing, no burner trials, no sudden load steps there. Soot is blown at sea, with the scrubber in service.', 'Every reading above the limit is a quarter of a minute. With two thirds of the minutes used act first and search afterwards; the page shows what is left in the hour.', 'Record: time, place, what was read, the source, the cause, what was done, the minutes used - and a white plume written down as what it is.', 'Cameras: the nine pictures looked at in every watch; an alarm puts the camera of its space on the large screen; smoke takes the picture from the top of the space downwards, lamps and flames are seen farther than walls; lenses wiped by plan and at once after oil mist; the battery carries the system for half an hour.'])}
+  ${P('105 \u00b7 Internal communication: the four systems, the tests before departure and arrival, what is told to whom, how it is said, the noise, a line that is dead', ['Four systems: telephone (exchange on the emergency switchboard, its battery lasts 18 hours), sound-powered line (needs no supply: bridge, control room, local control stand, steering gear room, emergency generator room, fire control station), talk-back (24 V), public address with four zones.', 'Before departure and before arrival, not more than 12 hours earlier (33 CFR 164.25): \u201cHow do you read me?\u201d on all three lines to the bridge, the local control stand and the steering gear room, on the sound-powered line to the emergency generator room as well, answered with 1 (bad) to 5 (excellent); a word on the public address; the exchange on its supply with the battery above 80 %. The table on the page \u201cInternal communication\u201d shows what is still missing.', 'Say whom you call and who you are, one thing in a sentence, figures with their unit. An order is repeated in full. A wrong repetition is corrected at once: \u201cMistake. Correction.\u201d', 'To the bridge at once: fire, flooding, and everything that takes speed, steering or propulsion or changes the generation of power. Before you do it: a stop or a slow-down, turning the engine, tests of the steering gear, soot blowing, bilge water overboard. To the chief engineer: damage, every emergency, a slow-down or a stop, and whenever you are in doubt. Two minutes are the yardstick; the bridge asks by itself after some 100 seconds.', 'In the noise: telephone with its hood or the headset of the sound-powered line, not the loudspeaker of the talk-back. What was read 1 or 2 has to be said again and does not count as told. A bell that is not 10 dB above the noise is not heard: there the red lamp has to be seen. Ear muffs above 85 dB(A).', 'No dialling tone: the exchange is dead, take the sound-powered line. A weak sound-powered line: one handset is shorted. Take the stations off the line one after the other with their switches; when the line is loud again, that station stays off until it is repaired.'])}
   </div>
   <h3>Using the simulator</h3>
   <div class="card" style="line-height:1.65">
@@ -515,11 +549,13 @@ export function help(host) {
   <b>Trends.</b> Any four signals over 2 minutes to 2 hours – use them for controller tuning and fault finding.<br>
   <b>Instructor station.</b> Initial conditions, snapshots, ${FAULTS.length} malfunctions with adjustable severity, weather, ice, sea temperature, sea area (emission limits), deck operation, cargo condition, cargo discharge rate and bridge orders. Exercises are started from the Session page and scored on the Assessment page (print for the debriefing).<br>
   <b>Exercise editor.</b> The instructor builds further exercises without programming: initial condition, programme of timed events (malfunctions, telegraph orders, bridge messages, environment) and objectives picked from a list of plant conditions with points and scoring rule. Saved exercises appear on the Session page and, marked ★, in the Classroom exercise list; they can be saved to a file for colleagues.<br>
+  <b>Watch drills.</b> The card Watch drill on the Session page makes a watch in which something goes wrong that nobody has announced: level, group of machinery, condition of the ship and a number. The same number gives the same drill on every station. Objectives and score stay closed until the end; then the malfunctions are named with their times. On the Classroom page the instructor sends one drill to all stations or another one to each, and sees the solution.<br>
   <b>Classroom network.</b> When the simulator is served with <code>node tools/serve.mjs 8080 --pin 1234</code> every browser is a station. The instructor sees all stations on the Classroom page and can send conditions, exercises, malfunctions, bridge orders and messages to selected stations, or view a trainee plant. With a PIN the Instructor station page is hidden on trainee PCs until the PIN is entered.<br>
   <b>Trainee stations.</b> Open the simulator with <code>?kiosk=1</code> at the end of the address: full screen, no instructor functions, browser short-cuts blocked. The slider next to REPLAY dims the panels for night watches.<br>
   <b>Several screens and watch team.</b> The ⧉ button opens a further window of the same plant for a second or third monitor. Over the classroom network several stations join one plant as a watch team with roles (control room, engine room, switchboard, bridge, observer) - see procedure 30. The tag next to the title shows which plant a window is showing.<br>
+  <b>Telephone.</b> The button ☎ in the top bar or the key T opens the telephone on every page: choose the line, the station and a sentence. The persons on board who are played by nobody answer from what the plant really does. In a watch team, and with an instructor who has joined with LIVE, the persons speak with each other: HOLD TO SPEAK or the key V. The browser asks for the microphone and wants an address with https for it (<code>node tools/serve.mjs 8080 --pin 1234 --https</code>). The instructor can also listen to a call of two trainees; both are told.<br>
   <b>Navigation bridge.</b> The Navigation bridge page (Training) is the bridge end of the plant for the instructor or for the bridge station of a watch team: telegraph, bridge panel of the remote control, steering stand, orders to the engine room and the group alarm panel.<br>
-  <b>Sound and zoom.</b> The loudspeaker button switches the engine-room sound on; the arrow button (or Z) fits the mimic to the window width.
+  <b>Sound and zoom.</b> The loudspeaker button switches the engine-room sound on; the button with the speaking head lets the station speak the orders of the bridge and the messages with a voice installed on the computer; the arrow button (or Z) fits the mimic to the window width.
   </div>
   <h3>Mathematical model</h3>
   <div class="card" style="line-height:1.65">

@@ -3,11 +3,14 @@
 import { net } from '../net.js';
 import { link, ROLES } from '../link.js';
 import { SCENARIOS } from '../../core/scenarios.js';
-import { customList } from './editor.js';
-import { FAULTS } from '../../core/faults.js';
+import { customList, keepExercise } from './editor.js';
+import { drill } from '../../core/drill.js';
+import { signText } from '../../core/signs.js';
+import { MAINT_JOBS } from '../../models/maint.js';
+import { FAULTS, FAULT_BY_ID } from '../../core/faults.js';
 import { TELEGRAPH } from '../../core/plant.js';
 import { hms } from '../../core/util.js';
-import { ICS } from './info.js';
+import { ICS, drillRow, bindDrill } from './info.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -30,7 +33,8 @@ export function classroom(host, ui) {
     </div>
     <div class="grid g2" style="margin-top:14px">
       <div class="card"><h3 style="margin-top:0">Communication · ECR ⇄ bridge / instructor</h3><div class="log" id="talk" style="height:150px;overflow:auto"></div>
-        <div class="row" style="margin-top:8px"><input id="say" maxlength="200" style="flex:1" placeholder="Message to the bridge / instructor"><button id="saybtn" class="on">CALL</button></div></div>
+        <div class="row" style="margin-top:8px"><input id="say" maxlength="200" style="flex:1" placeholder="Message to the bridge / instructor"><button id="saybtn" class="on">CALL</button></div>
+        <p style="margin:10px 0 0;color:var(--dim);font-size:12.5px">Within a watch team people speak to each other: ☎ in the top bar, or key T, calls the bridge, the engine room or the control room, and the one who is called answers. The instructor who has joined with LIVE can call, answer and listen; both are told when somebody listens. The browser gives the microphone only on the server itself or over https: start the server with <code>--https</code>. What is said is not recorded. <a href="#comms" style="color:var(--accent)">Internal communication</a></p></div>
       <div class="card"><h3 style="margin-top:0">Exercise results <span id="rsrc" style="color:var(--dim);text-transform:none;letter-spacing:0;font-weight:400"></span></h3>
         <div style="max-height:150px;overflow:auto"><table class="tbl"><thead><tr><th>Date</th><th>Station · people</th><th>Exercise</th><th>Score</th><th>Time</th></tr></thead><tbody id="res"></tbody></table></div>
         <div class="row" style="margin-top:8px"><a id="csv" href="#" style="color:var(--accent)">Download all results (CSV)</a><span class="spacer"></span><a id="toprog" href="#" style="color:var(--accent)">Programmes, progress and records</a></div></div>
@@ -53,7 +57,11 @@ export function classroom(host, ui) {
         <div class="row" style="margin-top:8px"><label style="width:120px">Bridge message</label><input id="msg" maxlength="200" style="flex:1" placeholder="Text shown on the stations"><button data-do="msg">SEND</button></div>
         <div class="row" style="margin-top:8px" id="pinrow"><label style="width:120px">Instructor PIN</label><input id="pin" type="password" style="width:120px"><button data-do="pin">SET</button><span style="color:var(--dim);font-size:12px">only needed when the server was started with --pin</span></div>
       </div>
-    </div></div>
+    </div>
+    <div class="card" id="wd" style="margin-top:14px"><h3 style="margin-top:0">Watch drill for the selected stations</h3>
+      <p style="margin:0 0 8px;color:var(--dim)">A quiet watch with hidden malfunctions. All stations with the same number have the same drill; with EACH ANOTHER NUMBER nobody can look at the neighbour.</p>
+      ${drillRow('<button data-wd="each">EACH ANOTHER NUMBER</button><label><input type="checkbox" data-wd="as"> as an assessment</label><span class="spacer"></span><button data-wd="show">SHOW THE SOLUTION</button><button data-wd="edit" title="Keeps the drill as an exercise of this PC and opens the exercise editor">TO THE EDITOR</button>')}
+      <div data-wd="sol" style="margin-top:8px"></div></div></div>
     <div class="card" id="off" hidden style="margin-top:14px"><b>No classroom relay found.</b><p style="margin:6px 0 0;color:var(--dim)">This copy is running from a plain web host, so each browser works on its own. To link stations, start the bundled server on one PC (<code>node tools/serve.mjs 8080</code>) and open the address it prints on every station. All other functions work without the relay.</p></div>`;
   const q = (x) => d.querySelector(x);
   q('#nm').value = net.name;
@@ -110,8 +118,26 @@ export function classroom(host, ui) {
     const to = targets(); if (!to.length) return ui.toast('Select at least one station in the table', 'bad');
     try { const n = await net.send(to, cmd); ui.toast(`${what} → ${n} station${n === 1 ? '' : 's'}`); ui.sim.log(`INSTR  Classroom: ${what} sent to ${n} station(s)`, 'instr'); } catch (e) { ui.toast(e.message, 'bad'); }
   };
+  // ---------------- watch drills ----------------
+  const wd = bindDrill(q('#wd')), W = (k) => q(`#wd [data-wd="${k}"]`), def = (o) => { try { return drill({ ...wd(), ...o }); } catch (er) { ui.toast('No drill: ' + er.message, 'bad'); return null; } };
+  const cmd = (x) => ({ type: 'scenario', id: x.id, def: x, ...(W('as').checked ? { opt: { mode: 'assess' } } : {}) });
+  W('go').onclick = () => { const x = def(); if (x) send(cmd(x), `Watch drill No. ${x.drill.n}`); };
+  W('each').onclick = async () => {
+    const to = targets(); if (!to.length) return ui.toast('Select at least one station in the table', 'bad'); const n0 = wd().n, l = [];
+    try { for (const [i, id] of to.entries()) { const x = def({ n: n0 + i }); if (!x) return undefined; await net.send([id], cmd(x)); l.push(`${(net.stations.find((s) => s.id === id) || { name: id }).name}: No. ${x.drill.n}`); } ui.toast(`Watch drills started: ${l.join(', ')}`); ui.sim.log(`INSTR  Classroom: watch drills sent, ${l.join(', ')}`, 'instr'); } catch (er) { ui.toast(er.message, 'bad'); }
+    return undefined;
+  };
+  const closed = () => { if (!net.locked()) return false; ui.toast('The solution is open to the instructor only: enter the PIN first', 'bad'); return true; };
+  W('show').onclick = () => {
+    if (closed()) return;
+    if (W('sol').innerHTML) { W('sol').innerHTML = ''; return; } const x = def(); if (!x) return;
+    const rep = (id) => x.tasks.some((k) => k.cond === 'cured' && k.v === id) ? (MAINT_JOBS.find((j) => j.fix.includes(id)) || {}).name || '' : 'not while the ship goes on';
+    W('sol').innerHTML = `<table class="tbl"><thead><tr><th>Set at</th><th>Malfunction</th><th>What the trainee sees when nothing is done</th><th>Repair</th></tr></thead><tbody>${x.events.map((ev) => `<tr><td>${hms(ev.at)}</td><td>${esc(FAULT_BY_ID[ev.id].sys)}: ${esc(FAULT_BY_ID[ev.id].name)}</td><td>${esc(signText(ev.id, x.ic))}<div style="color:var(--dim);font-size:12px">${esc(FAULT_BY_ID[ev.id].hint)}</div></td><td>${esc(rep(ev.id))}</td></tr>`).join('')}</tbody></table>`;
+  };
+  for (const k of ['level', 'field', 'ic', 'n', 'new']) W(k).addEventListener(k === 'new' ? 'click' : 'change', () => { W('sol').innerHTML = ''; });
+  W('edit').onclick = () => { if (closed()) return; const x = def(); if (!x) return; if (keepExercise(x)) { ui.toast('Kept as an exercise of this PC: ' + x.title); ui.go('editor'); } else ui.toast('This browser does not allow storage', 'bad'); };
   d.addEventListener('click', async (e) => {
-    const b = e.target.closest('button'); if (!b) return;
+    const b = e.target.closest('button'); if (!b || b.dataset.wd) return;
     if (b.dataset.speed) return send({ type: 'speed', x: +b.dataset.speed }, `Speed ${b.dataset.speed}×`);
     if (b.dataset.tg) return send({ type: 'bridge', i: +b.dataset.tg }, `Bridge order ${TELEGRAPH[+b.dataset.tg].name}`);
     if (b.dataset.live) { link.join(b.dataset.live, {}, 'Instructor').catch((er) => ui.toast(er.message, 'bad')); return; }

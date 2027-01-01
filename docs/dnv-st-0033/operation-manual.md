@@ -1,6 +1,6 @@
 # Operation Manual
 
-*Engine Room Simulator 1.85.0. Document required by DNV-ST-0033 [1.8.2.6] and [2.2.1.3], for regular
+*Engine Room Simulator 1.87.0. Document required by DNV-ST-0033 [1.8.2.6] and [2.2.1.3], for regular
 use at the simulator centre. The plant procedures for the trainee are on the* Procedures & model
 *page of every station; exercises, malfunctions and alarms are listed in* `../instructor-guide.md`.
 
@@ -18,6 +18,7 @@ use at the simulator centre. The plant procedures for the trainee are on the* Pr
 | 1 | On the server: `node tools/serve.mjs 8080 --pin <PIN of the day>`; add `--data <folder>` to keep results and training data in another folder than `results/` | The server prints its address, the addresses for the trainee stations, the folder of the data, and "instructor PIN is set" |
 | 2 | Instructor PC: open `http://localhost:8080/`, page *Classroom network*, enter the PIN | Instructor station appears in the navigation |
 | 3 | Trainee PCs: open `http://<server>:8080/?kiosk=1` (section 3) and mark the trainees on the page *Programmes & records* (the names of the group that is open; other names can be typed in). The name of the station itself is on *Classroom network* | The station appears in the instructor's station table within a few seconds |
+| 3a | Voice between stations, if wanted: start the server with `--https` as well (`node tools/serve.mjs 8080 --pin <PIN> --https`) and open the stations at `https://<server>:8081/`. The first time each browser warns that it does not know the certificate: compare its fingerprint with the one the server prints, then continue. Plug in the headsets | The server prints the second address and the fingerprint; ☎ opens the telephone, the first call to a manned station asks for the microphone |
 | 4 | Sound: click the loudspeaker button once on each station; set the volume. Spoken messages: click the button with the speaking head; it needs an English voice installed in the operating system | Machinery sound; horn on the first alarm; the test sentence is spoken |
 | 5 | Check the release number on the *Session & exercises* page | The same on all stations, as in the change-log |
 
@@ -59,8 +60,9 @@ selected station loads the initial condition and shows the briefing. During the 
 | Halt and continue all or some stations | FREEZE / RUN |
 | Run slow processes faster | Time factor 1× … 60× |
 | Play the bridge | Telegraph orders and messages from *Classroom network* or *Instructor station*. The *Navigation bridge* page is the bridge end of one plant: telegraph handle with the reply of the engineers, stand by / full away / finished with engines, request for bridge control, emergency stop and cancel functions, steering stand, calls. In a watch team a trainee station can take the bridge role |
-| Talk with trainees | Communication panel (text); voice by the centre's intercom or conferencing tool |
-| Introduce a malfunction | *Instructor station*: find it in the library, set the severity, switch it ON or arm it with a delay; or send it to selected stations from *Classroom network* |
+| Talk with trainees | Communication panel (text). By voice: LIVE at the station in the table, then ☎: take over the bridge, the chief engineer or another station ("I am at …") and call the control room, or answer when it calls. While a person is at a station the simulator does not answer for it. When two trainees speak with each other, the bar shows it and LISTEN lets you hear both; they see THE INSTRUCTOR LISTENS |
+| Introduce a malfunction | *Instructor station*: find it in the library, set the severity, switch it ON or arm it with a delay; or send it to selected stations from *Classroom network*. Under each name stand the signs measured at sea or in port when nothing is done against it; the list can be narrowed to malfunctions with an early alarm, a late one, none at all, or with a slow-down, shut-down or black-out |
+| Give a watch with a surprise | *Classroom network*, card *Watch drill*: level, machinery, condition and number. START gives all selected stations the same drill, EACH ANOTHER NUMBER every station its own. SHOW THE SOLUTION lists the malfunctions with their times, signs and repairs. A trainee alone starts one from *Session & exercises* |
 | Change sea or air temperature, humidity of the air, weather, ice, hotel load, sea area (emission limits) | *Instructor station*, Environment. Humid air above about 30 °C gives condensate in the scavenge air cooler (turbocharger page). Weather above about 0.6 is heavy weather: the propeller load swings and at full speed the engine races – agree a reduced speed as the bridge |
 | Play the cargo control room | *Instructor station*, Cargo control room: ask for a discharge rate (0 – 2800 m³/h). The trainee must have power, inert gas and the cargo power packs ready; the request is also a programme event of the exercise editor (cargo discharge rate) |
 | Have routine electrical tests carried out | The trainee uses the *Insulation & protection* page (insulation tester, relay test set, battery supply test), the alarm channel test on the *Alarm list* page and the test switches on the *Inert gas* page. Every test and every refused unsafe attempt is written to the event log; a hidden defect (relay that does not trip, analyser reading low, earth fault in a standing motor) is set from the malfunction library |
@@ -123,6 +125,8 @@ the delay between an action and its indication on another station is below half 
    log-book value above or below a number). Give points and choose the scoring rule: reached at any
    time, reached within a time after a moment of the programme, or kept throughout.
 4. SAVE keeps the exercise on this PC; SAVE TO FILE gives a file for other instructors (OPEN FILE…).
+   An objective that would give something away - "malfunction reported", "malfunction repaired" - can be *closed until the end*: the trainee
+   sees it, and the score, only after the exercise. *Repair work* sets the pace of the maintenance jobs for the exercise.
 5. Try it yourself with SAVE AND START HERE before using it for assessment: an exercise must be
    passable by doing the right thing and not passable by doing nothing.
 
@@ -236,8 +240,8 @@ simulator are printed as the centre enters them; leave the approval empty as lon
 **Personal data.** Names, scores and remarks are kept in the data folder of the server (`results.jsonl`, `training.json`,
 each with the copy `.before` of the state before the last change) and, on every PC, in the browser that worked the exercise.
 Nothing leaves the network of the centre. Start the server with a PIN: without one everybody on the network can read the
-records, and the page warns of it. Ten wrong PINs from one address close the PIN for a minute. The connection is not
-encrypted unless the centre puts an HTTPS proxy in front (section 6). Protect the folder on the server, include it in the
+records, and the page warns of it. Ten wrong PINs from one address close the PIN for a minute. The connection is
+encrypted only over https (`--https`, or an HTTPS proxy in front, section 6). Voices are passed on and not stored. Protect the folder on the server, include it in the
 backup, and decide with your administration how long records are kept. TAKE OUT OF ALL RECORDS removes a person from the
 group, the sheets and all results on the server and on that instructor PC; backups, exported files, printed sheets and the
 browsers of other PCs are not reached. On shared PCs clear the browser's site data at the end of a course.
@@ -248,7 +252,8 @@ Place the simulator folder on a server reachable by the students and run `tools/
 behind the centre's HTTPS reverse proxy, or run it on a virtual machine. Give the students the
 address; give the PIN to instructors only. Each student's plant is computed in the student's own
 browser, so the server load and the network traffic are small and a slow connection does not disturb
-the simulation. Voice communication is by the centre's conferencing tool.
+the simulation. Behind an HTTPS proxy the telephone between the members of a watch team works over the internet too (about 90 kbit/s in the
+direction of the one who speaks, no transmission in the pauses); a delay of half a second and more disturbs the conversation. For the whole class use the conferencing tool of the centre.
 
 For self-study without any network the centre can hand out the *standalone file*
 (`npm run bundle` writes `dist/engine-room-simulator.html`): the complete simulator of the release in
@@ -268,7 +273,7 @@ control.
 |---|---|---|
 | Daily | Start-up table of section 2 | – |
 | After every software update | `npm test`; release number on all stations; entry in `CHANGELOG.md` | Change-log |
-| Annually (to retain a certificate) | `npm run dnv` – the 100 functional tests – and a manual run of tests P-02, P-07, P-09 and I-02 on one station following `test-programme.md`; sound and kiosk mode on every station | Signed copy of `test-report.md` |
+| Annually (to retain a certificate) | `npm run dnv` – the 102 functional tests – and a manual run of tests P-02, P-07, P-09 and I-02 on one station following `test-programme.md`; sound and kiosk mode on every station | Signed copy of `test-report.md` |
 | Before renewal | All of the above; documents brought up to date; change-log since the last certificate | Submission to the certifying body |
 
 A change to the models, alarm limits, malfunctions or exercises is a change to the simulator: it gets
@@ -287,6 +292,9 @@ certifying body.
 | The ⧉ button opens nothing | The browser blocked the new window: allow pop-ups for the address of the simulator |
 | "No classroom relay found" on the Classroom page | The simulator is served by a plain web host. It works stand-alone; start `tools/serve.mjs` for the classroom functions |
 | No sound | Browsers allow sound only after a click: press the loudspeaker button |
+| ☎: "the browser gives the microphone only over https" | The station was opened with `http://` at the address of the server. Start the server with `--https` and use the second address, or install a certificate of the centre with `--cert` and `--key`. The administrator of a closed classroom can allow the address in Chrome or Edge instead (`--unsafely-treat-insecure-origin-as-secure=http://<server>:8080`, on training PCs only) |
+| ☎: nobody hears me | Hold the button HOLD TO SPEAK or the key V while speaking, or choose LINE OPEN. The left level bar must move with your voice, the right one with the voice of the other. In the settings of the browser: the microphone chosen and allowed for this address |
+| The browser warns of the certificate again | The address of the server has changed, or the certificate is older than two years: the server has made a new one. Compare the fingerprint again |
 | Messages are not spoken | Only voices installed on the computer are used, never those of a server: add an English voice in the speech settings of the operating system and restart the browser. Messages are not spoken in a second window, with the bell button on silent, or when the time runs faster than 5× |
 | Simulation runs slowly at 30× or 60× | PC too slow for the time factor; use a lower factor. Simulated time stays correct, it only advances more slowly |
 | Warning when opening a recording | It was made with a different release. It can still be viewed; it replays exactly only on the release that made it, which is stored in the file |

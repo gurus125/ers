@@ -585,6 +585,10 @@ def('FUN-MIN', 'Funnel: two thirds of the minutes allowed for dark smoke in this
 def('FUN-RULE', 'Funnel: dark smoke for longer than the rule of these waters allows', 'AUX', (s) => (s.fu && s.fu.viol ? 1 : 0), 'on', 1, 0);
 def('CAM-OUT', 'Camera system: no picture from one or more cameras', 'AUX', (s) => (s.cam ? s.cam.out : 0), 'hi', 0.5, 30, (s) => !s.el.esb.live);
 def('CAM-LENS', 'Camera system: a lens is dirty, the picture is poor', 'AUX', (s) => (s.cam ? s.cam.worst : 0), 'hi', CAMC.poor, 60);
+// ---- internal communication (comms.js)
+def('COM-PX', 'Telephone exchange dead: use the sound-powered line and the talk-back', 'AUX', (s) => (s.com && !s.com.px.up ? 1 : 0), 'on', 1, 10);
+def('COM-BATT', 'Telephone exchange: battery discharged', 'AUX', (s) => (s.com ? 30 - 100 * s.com.px.batt : 0), 'hi', 0, 60);
+def('COM-PA', 'Public address: amplifier fault', 'AUX', (s) => (s.f.com_pa ? 1 : 0), 'on', 1, 10);
 // ---- the high-voltage shore connection (hvsc.js)
 def('HV-LIVE', 'Shore cable LIVE at 6.6 kV: no access to the cable compartment, the earthing switch locked open', 'ELEC', (s) => (s.hv && s.hv.live ? 1 : 0), 'on', 1, 0);
 def('HV-PAR', 'Parallel running with the shore supply beyond the transfer window', 'ELEC', (s) => (s.hv && s.hv.parallel && s.hv.tPar > HV.parallelMax * 0.8 ? 1 : 0), 'on', 1, 0);

@@ -46,6 +46,7 @@ const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
 import { loadingLimit } from '../models/lngbunker.js';
 import { BV, dueIn, hydroTarget } from '../models/boilersurvey.js';
 import { PL } from '../models/plume.js';
+import { CM, TESTS, ringUp } from '../models/comms.js';
 const msg = (text) => (sim) => sim.log('BRIDGE ' + text, 'msg');
 const order = (i) => (sim) => sim.bridge(i);
 const fault = (id, sev = 1) => (sim) => sim.fault(id, sev);
@@ -2605,6 +2606,41 @@ export const SCENARIOS = [
     ],
     diag: ['blr_damper', 'fu_opm'],
   },
+  {
+    id: 'callwatch', title: '97. Internal communication, the calls of a watch before arrival: a notice repeated back, all lines tried, a weak sound-powered line, the generators changed over, a slow-down told at once, the engine stopped with permission', level: 'Operational', ic: 'sea', minutes: 70,
+    stcw: 'A-III/1 \u00b7 use internal communication systems \u00b7 maintain a safe engineering watch \u00b7 A-III/2 \u00b7 detect and identify the cause of machinery malfunctions',
+    brief: 'Sea passage, the pilot station a few hours ahead. The officer of the watch, the chief engineer, the electrician and the motorman are people of the simulator: they are reached by telephone, on the sound-powered line, by talk-back and by public address, and they answer from what the plant really does. Before the arrival every line has to be tried, and the generators are to be changed over. Answer each call, say who you are, repeat what you have been told. Tell the bridge before something changes for it, and at once when something has changed without you.',
+    hints: [
+      'Button \u260e in the top bar or key T: the telephone bar. Page "Internal communication": the stations with their three lines, the conversation, the noise of every space, the table of the tests. A message on the talk-back is answered with UNDERSTOOD.',
+      'A notice is repeated with every figure in it. "How do you read me?" tries a line and enters the result in the table; 1 and 2 mean that it was not understood. Beside the running main engine nobody understands a loudspeaker: that is what the hood and the headset are for.',
+      'All handsets of the sound-powered line hang on one pair of wires, so a single shorted one weakens the line for everybody. Switch the handsets off the line one by one and ask again: when the line becomes loud and clear, the last one was the bad one. The others go back on the line at once; the bad handset is renewed (job SOUND-POWERED LINE), put on the line and tried.',
+      'Slow-down: first the bridge, then the chief engineer, both within two minutes. The cause comes afterwards. Before the lever goes to STOP at sea: "Do I have permission to stop the main engine?" After the repair: "The main engine is ready for use again."',
+    ],
+    setup: (sim) => { const s = sim.s; s.mt.rate = 20; s.com.st.bad = 0; s.com.st.miss = 0; sim.fault('com_spk', 1); },
+    events: [
+      { at: 20, run: (sim) => sim.log('CHIEF ENGINEER We take the pilot this afternoon. Try all lines to the bridge, the local control stand, the steering gear room and the emergency generator room, and change over from No. 1 to No. 2 generator. I am in my cabin, call me when something happens.', 'msg') },
+      { at: 100, run: (sim) => ringUp(sim.s, { id: 'pilot', from: 'brd', x: 'We take the pilot at one six three zero. I need the main engine on stand-by at one five five zero. Please repeat.',
+        back: [{ x: 'Pilot at one five five zero, main engine on stand-by at one six three zero.', ok: 0 }, { x: 'Pilot at one six three zero, main engine on stand-by at one five five zero.', ok: 1 }, { x: 'Pilot at one six three zero, main engine on stand-by at one five one five.', ok: 0 }] }) },
+      { at: 1620, run: fault('cyl_lub_fail') },
+    ],
+    tick: (sim, st) => { const s = sim.s; if (!st.stopT && (s.mec.ecrTg === TG_STOP || Math.abs(s.me.rpm) < 8)) st.stopT = s.t; },
+    diag: ['com_spk', 'cyl_lub_fail'], allowSlowdowns: 1,
+    tasks: [
+      { text: 'The call of the bridge answered and the notice repeated without a mistake', pts: 10, from: 100, within: 600, check: (s) => s.com.back.pilot > 0 },
+      { text: 'All lines tried from the control room with "How do you read me?", the sound-powered ones understood at every station', pts: 15, check: (s) => TESTS.every(([id, l]) => { const q = s.com.test[`${id}.${l}`]; return q && q.t > s.scn.t0 && (l !== 'sp' || q.g >= 4); }) },
+      { text: 'The handset that weakens the sound-powered line found and switched off the line, the others left on it', pts: 15, check: (s) => !!s.com.sp.iso.sgr && ['brd', 'ecr', 'loc', 'emg', 'fcs'].every((k) => !s.com.sp.iso[k]) },
+      { text: 'Handset in the steering gear room renewed, on the line again and tried', pts: 10, check: (s) => { const j = s.mt.hist.find((r) => r.id === 'comspk' && r.res === 'done'), q = s.com.test['sgr.sp']; return !!j && !s.com.sp.iso.sgr && !!q && q.g >= 4 && q.t > j.t; } },
+      { text: 'No. 2 generator on the switchboard, No. 1 stopped', pts: 5, check: (s) => !!s.el.gen[1].cb && !s.el.gen[0].cb && ['stop', 'cool'].includes(s.el.gen[0].phase) },
+      { text: 'The change of the generators told to the bridge before it was made', pts: 10, check: (s) => { const g = s.com.owed.filter((o) => o.id === 'ge' && o.t0 > s.scn.t0); return g.length > 0 && g.every((o) => o.dk > 0 && o.dk <= o.t0 + 1) && !!s.el.gen[1].cb; } },
+      { text: 'The slow-down of the main engine told to the bridge within two minutes', pts: 15, from: 1620, within: 600, check: (s) => s.com.owed.some((o) => o.id === 'sl' && o.t0 > s.scn.t0 && o.dk && o.dk - o.t0 <= CM.tell) },
+      { text: '\u2026 and to the chief engineer within two minutes', pts: 10, from: 1620, within: 600, check: (s) => s.com.owed.some((o) => o.id === 'sl' && o.t0 > s.scn.t0 && o.che > 0 && o.che - o.t0 <= CM.tell) },
+      { text: 'The bridge asked before the main engine was stopped', pts: 10, from: 1620, check: (s) => { const p = s.com.perm.stop; return !!p && !!p.ok && p.t > s.scn.t0 && s.scn.stopT > p.t; } },
+      { text: 'Cylinder lubricator overhauled, the main engine reported ready to the bridge', pts: 15, from: 1620, check: (s) => { const j = s.mt.hist.find((r) => r.id === 'cyllub' && r.res === 'done'); return !!j && s.com.know.rd > j.t; } },
+      { text: 'The telegraph of the bridge answered, main engine running ahead again', pts: 10, from: 1620, check: (s) => jobDone('cyllub')(s) && run(s) && s.mec.bridgeOrder > TG_STOP && s.mec.ecrTg === s.mec.bridgeOrder && s.me.rpm > 55 },
+      { text: 'Nothing reported that the plant does not show, no call left unanswered', pts: 5, maintain: true, check: (s) => !s.com.st.bad && !s.com.st.miss },
+      { text: 'No black-out', pts: 5, maintain: true, check: (s) => !!s.el.bus.live },
+    ],
+  },
 ];
 
 const cmpGood = (s, i) => { const c = s.air.c[i]; return !!c.ld && c.tOn > 120 && c.pI > 4 && c.pI < 6 && c.tHp < 185 && c.tHp > 120; };
@@ -2627,6 +2663,7 @@ export class ScenarioEngine {
     const sc = compile(def), s = this.sim.s;
     this.active = sc;
     s.scn = { id: sc.id, def: sc.def, t0: s.t, fired: 0, done: {}, failed: {}, x: 0, reports: [], pen: { blackout: 0, sd: 0, sld: 0, wrong: 0 }, bo0: s.el.boCount, sd: 0, sld: 0, ended: 0 };
+    if (sc.setup) sc.setup(this.sim);
     this.mark(opt); this.sim.log(`SCORE  ${s.scn.mode ? 'Assessment' : 'Exercise'} started: ${sc.title}`, 'score');
     return sc;
   }
@@ -2653,12 +2690,13 @@ export class ScenarioEngine {
     const ev = sc.events || [];
     while (st.fired < ev.length && ev[st.fired].at <= t) { ev[st.fired].run(this.sim); st.fired++; }
     if (sc.tick) sc.tick(this.sim, st);
+    const note = (k, text) => { if (!k.hidden) this.sim.log(`SCORE  ${text}: ${k.text}`, 'score'); };          // a hidden objective is not given away before the end
     sc.tasks.forEach((k, i) => {
-      if (st.done[i] !== undefined || st.failed[i]) { if (k.maintain && !st.failed[i] && !k.check(s)) { st.failed[i] = t; delete st.done[i]; this.sim.log(`SCORE  Objective violated: ${k.text}`, 'score'); } return; }
-      if (k.maintain) { if (!k.check(s)) { st.failed[i] = t; this.sim.log(`SCORE  Objective violated: ${k.text}`, 'score'); } return; }
+      if (st.done[i] !== undefined || st.failed[i]) { if (k.maintain && !st.failed[i] && !k.check(s)) { st.failed[i] = t; delete st.done[i]; note(k, 'Objective violated'); } return; }
+      if (k.maintain) { if (!k.check(s)) { st.failed[i] = t; note(k, 'Objective violated'); } return; }
       if (k.from !== undefined && t < k.from + 3) return;                 // let the triggering event take effect first
-      if (k.within !== undefined && t > (k.from || 0) + k.within) { st.failed[i] = t; this.sim.log(`SCORE  Objective missed (time limit): ${k.text}`, 'score'); return; }
-      if (k.check(s)) { st.done[i] = t; this.sim.log(`SCORE  Objective achieved: ${k.text}`, 'score'); }
+      if (k.within !== undefined && t > (k.from || 0) + k.within) { st.failed[i] = t; note(k, 'Objective missed (time limit)'); return; }
+      if (k.check(s)) { st.done[i] = t; note(k, 'Objective achieved'); }
     });
     // penalties
     const boAllow = sc.allowBlackouts || 0;                                               // a dead-bus change-over the exercise expects (shore to generator)
@@ -2671,13 +2709,14 @@ export class ScenarioEngine {
   report(faultId) {
     const sc = this.active, st = this.sim.s.scn; if (!sc || !st) return false;
     if (st.reports.find((r) => r.id === faultId)) return true;
-    const ok = !!this.sim.s.f[faultId] || !!(this.sim.s.mt && this.sim.s.mt.fixed[faultId]) || (sc.diag || []).includes(faultId) && st.reports.length >= 0 && this.wasInjected(faultId);
+    const ok = !!this.sim.s.f[faultId] || !!(this.sim.s.mt && this.sim.s.mt.fixed[faultId]) || this.wasInjected(faultId);
     st.reports.push({ id: faultId, ok, t: this.sim.s.t - st.t0 });
     if (!ok) st.pen.wrong++;
     this.sim.log(`SCORE  Fault report "${FAULT_BY_ID[faultId] ? FAULT_BY_ID[faultId].name : faultId}": ${ok ? 'CORRECT' : 'not confirmed'}`, 'score');
     return ok;
   }
-  wasInjected(id) { return this.sim.s.log.some((l) => l.k === 'instr' && l.x.includes(`Fault ${id} ON`)); }
+  /** Set during this exercise, by its programme or by the instructor (Sim.fault keeps the time). */
+  wasInjected(id) { const st = this.sim.s.scn; return !!(st && st.inj && st.inj[id] !== undefined); }
   /** End the exercise. left = the trainee left it before its end (another plant state was loaded, the exercise abandoned). */
   finish(left) {
     const st = this.sim.s.scn; if (!st || st.ended) return;
@@ -2686,6 +2725,7 @@ export class ScenarioEngine {
     // maintained objectives that were never violated count as achieved
     sc.tasks.forEach((k, i) => { if (k.maintain && !st.failed[i]) st.done[i] = this.sim.s.t - st.t0; });
     st.ended = this.sim.s.t;
+    sc.tasks.forEach((k, i) => { if (k.hidden) this.sim.log(`SCORE  Objective ${st.failed[i] ? 'missed' : st.done[i] !== undefined ? 'achieved' : 'not reached'}: ${k.text}`, 'score'); });
     this.sim.log(`SCORE  ${st.mode === 'assess' ? 'Assessment' : 'Exercise'} ${st.left ? 'left before its end' : 'finished'}. Score ${this.score().pct} %`, 'score');
   }
   score() {
@@ -2703,7 +2743,7 @@ export class ScenarioEngine {
     const diag = sc.diag || [];
     const dOk = st.reports.filter((r) => r.ok && diag.includes(r.id)).length;
     max += diag.length * 5; got += dOk * 5;
-    const pen = st.pen.blackout * (sc.id === 'blackout' || sc.id === 'erfire' || sc.id === 'erco2' ? 0 : 15) + Math.max(0, st.pen.sd - (sc.allowShutdowns || 0)) * (sc.id === 'blackout' ? 0 : 10) + st.pen.sld * (sc.id === 'scavfire' ? 0 : 5) + st.pen.wrong * 3;
+    const pen = st.pen.blackout * (sc.id === 'blackout' || sc.id === 'erfire' || sc.id === 'erco2' ? 0 : 15) + Math.max(0, st.pen.sd - (sc.allowShutdowns || 0)) * (sc.id === 'blackout' ? 0 : 10) + Math.max(0, st.pen.sld - (sc.allowSlowdowns || 0)) * (sc.id === 'scavfire' ? 0 : 5) + st.pen.wrong * 3;
     return { got, max, pen, pct: Math.max(0, Math.round(((got - pen) / max) * 100)) };
   }
 }

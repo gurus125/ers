@@ -75,6 +75,7 @@ import { initHvsc, stepHvsc, upgradeHvsc } from '../models/hvsc.js';
 import { initBoilerSurvey, stepBoilerSurvey, upgradeBoilerSurvey } from '../models/boilersurvey.js';
 import { initPlume, stepPlume, upgradePlume } from '../models/plume.js';
 import { initCctv, stepCctv, upgradeCctv } from '../models/cctv.js';
+import { comAction, heardMsg, initComms, stepComms, upgradeComms } from '../models/comms.js';
 import { initThruster, stepThruster, upgradeThruster, thrusterBlock } from '../models/thruster.js';
 import { initWaterMist, stepWaterMist, upgradeWaterMist } from '../models/watermist.js';
 import { initInsul, stepInsul } from '../models/insul.js';
@@ -111,6 +112,7 @@ export function coldState() {
   s.hps = newHps();
   initShaft(s);
   initFiremain(s);
+  initComms(s);
   s.sa = newStartAir(); s.sa.tStill = 86400;
   return s;
 }
@@ -154,7 +156,7 @@ export class Sim {
     if (turn === 1) { stepStrength(s, dt5, this.log); stepPlume(s, dt5, this.log); }
     stepCow(s, dt, this.log);
     if (turn === 2) { stepTankAtm(s, dt5, this.log); stepCctv(s, dt5, this.log); }
-    if (turn === 3) stepFireDet(s, dt5, this.log);
+    if (turn === 3) { stepFireDet(s, dt5, this.log); stepComms(s, dt5, this.log); }
     if (turn === 4) stepCylCond(s, dt5, this.log);
     stepEpl(s, dt, this.log);
     stepHvsc(s, dt, this.log);
@@ -240,7 +242,7 @@ export class Sim {
     const s = this.s;
     const e = { t: s.t, c: s.clock, k: kind, x: text };
     if (this.actor && (kind === 'action' || kind === 'instr' || kind === 'bridge')) e.w = this.actor;
-    s.log.push(e);
+    s.log.push(e); if (kind === 'msg' && s.com) heardMsg(s, text);
     if (s.log.length > 3000) s.log.splice(0, 500);
     if (this.onLog) this.onLog(text, kind, e);
   }
@@ -364,9 +366,12 @@ export class Sim {
   tgen(op) { const r = tgCmd(this.s, op); this.log(`ACTION Turbo generator: ${op.toUpperCase()}${r ? ' -> ' + r : ''}`, 'action'); return r; }
   /** Bunker station: connect, disconnect, rate (m3/h), grade. */
   bunker(op, val) { const r = bunkerCmd(this.s, op, val); this.log(`ACTION Bunker station: ${op.toUpperCase()}${val !== undefined ? ' ' + val : ''}${r ? ' -> ' + r : ''}`, 'action'); return r; }
+  /** Telephone, sound-powered line, talk-back, public address (js/models/comms.js). */
+  com(op, a) { return comAction(this.s, op, a && typeof a === 'object' ? a : {}, this.log); }
   burnerReset() { const why = burnerReset(this.s); this.log(why ? `ACTION Boiler burner lock-out reset refused - ${why}` : 'ACTION Boiler burner lock-out reset', 'action'); return why; }
   fault(id, sev) {
     if (sev) this.s.f[id] = sev; else delete this.s.f[id];
+    const st = this.s.scn; if (sev && st && !st.ended) { if (!st.inj) st.inj = {}; if (st.inj[id] === undefined) st.inj[id] = this.s.t - st.t0; }      // for the diagnosis of a running exercise
     this.log(`INSTR  Fault ${id} ${sev ? 'ON ' + Math.round(sev * 100) + ' %' : 'OFF'}`, 'instr');
   }
 
@@ -401,6 +406,7 @@ export class Sim {
     upgradeEcs(s);
     upgradeHullProt(s); upgradeGasDet(s); upgradeDock(s); upgradeGasFuel(s); upgradeLngBunker(s); upgradeTorsion(s); upgradeCrank(s); upgradeCrankcase(s); upgradeEse(s); upgradeFlooding(s); upgradeSteamLine(s); upgradeShortCircuit(s); upgradeBurner(s); upgradeSeakeeping(s); upgradeBess(s); upgradeVibration(s); upgradeFuelQ(s); upgradeEgcWash(s); upgradeOdme(s); upgradeStrength(s); upgradeCow(s); upgradeTankAtm(s); upgradeFireDet(s); upgradeCylCond(s); upgradeEpl(s); upgradeHvsc(s); upgradeBoilerSurvey(s); upgradePlume(s); upgradeCctv(s);
     if (!s.watch) initWatch(s);
+    upgradeComms(s);
     if (s.al.test === undefined) { s.al.test = ''; s.al.testT = 0; s.al.tests = 0; }
     upgradeEL(s.el); upgradeMEC(s.mec);
     if (!s.ins) initInsul(s);

@@ -1,6 +1,6 @@
 # Instrument and Equipment List
 
-*Engine Room Simulator 1.85.0 (2026-12-31) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.87.0 (2026-12-31) · MT TRAINING STAR · two-stroke diesel product tanker*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.2.4]. Part A lists what the training centre installs; part B lists the
@@ -10,14 +10,14 @@ simulated machinery, which is identical on every station because it is part of t
 
 | Item | Minimum | Installed (make, type, quantity) |
 |---|---|---|
-| Trainee station | PC or tablet, 4-core CPU, 4 GB RAM, display 1920 × 1080, mouse or touch screen, loudspeaker or headset | |
-| Instructor station | PC as above; second monitor recommended | |
+| Trainee station | PC or tablet, 4-core CPU, 4 GB RAM, display 1920 × 1080, mouse or touch screen, loudspeaker or headset; headset with microphone where voice between the stations is used | |
+| Instructor station | PC as above, headset with microphone where voice is used; second monitor recommended | |
 | Further monitors (optional) | Any monitors of the station PC, one browser window each (control room and engine room mimics side by side) | |
 | Browser | Current Chrome, Edge or Firefox with JavaScript modules; no plug-in | |
-| Server | Any PC with Node.js 18 or later running `tools/serve.mjs` (static files and classroom relay); or any static web host for stand-alone stations | |
-| Network | Local network or internet between stations and server; about 5 kbit/s per station, about 150 kbit/s to each station of a watch team | |
+| Server | Any PC with Node.js 18 or later running `tools/serve.mjs` (static files and classroom relay), with `--https` for voice between the stations; or any static web host for stand-alone stations | |
+| Network | Local network or internet between stations and server; about 5 kbit/s per station, about 150 kbit/s to each station of a watch team, about 90 kbit/s for a call while somebody speaks | |
 | Printer (optional) | Any printer of the instructor PC for the alarm and event log and the debriefing report | |
-| Software release | Engine Room Simulator 1.85.0 of 2026-12-31 | |
+| Software release | Engine Room Simulator 1.87.0 of 2026-12-31 | |
 
 The simulator needs no licence dongle, no database and no connection to the internet. For remote (cloud) delivery
 the same folder is placed on a web server reachable by the students; see the operation manual.
@@ -146,14 +146,14 @@ the same folder is placed on a web server reachable by the students; see the ope
 | Galley & Laundry | 55 | Main switchboard 450 V | 1 |
 | Deck Machinery / Workshop | 40 | Main switchboard 450 V | 2 |
 
-### Alarm and monitoring system (682 alarm points)
+### Alarm and monitoring system (685 alarm points)
 
 | Group | Points | With automatic action (slow-down, shut-down, trip) |
 |---|---|---|
 | Main engine and remote control | 143 | 26 |
 | Cooling water | 7 | 0 |
 | Fuel oil | 32 | 0 |
-| Auxiliary systems, hull and deck | 186 | 0 |
+| Auxiliary systems, hull and deck | 189 | 0 |
 | Compressed air | 15 | 0 |
 | Electrical power plant | 212 | 0 |
 | Steam plant | 36 | 0 |
@@ -164,7 +164,7 @@ the same folder is placed on a web server reachable by the students; see the ope
 
 The complete alarm list with limits and delays is printed in the instructor guide (`docs/instructor-guide.md`).
 
-### Malfunction library (692)
+### Malfunction library (699)
 
 | System | Malfunctions | Of which with variable severity |
 |---|---|---|
@@ -175,7 +175,7 @@ The complete alarm list with limits and delays is printed in the instructor guid
 | Lubrication | 12 | 11 |
 | Electrical | 136 | 119 |
 | Cargo | 38 | 33 |
-| Auxiliaries | 100 | 68 |
+| Auxiliaries | 107 | 69 |
 | Steam | 33 | 29 |
 | Fire | 37 | 22 |
 | Emissions | 11 | 11 |

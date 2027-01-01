@@ -6,14 +6,16 @@ import { Recorder } from '../js/core/recorder.js';
 
 let fail = 0;
 const ok = (c, text) => { console.log(`${c ? 'PASS' : 'FAIL'}  ${text}`); if (!c) fail++; };
-const sig = (s) => [s.t, s.me.rpm, s.me.tExh, s.el.bus.f, s.el.bus.p, s.el.gen.map((g) => g.p).join('/'), s.stm.p, s.lo.pIn, s.ht.tOut, s.ship.kn, s.al.n, s.fo.serv.vol].map((x) => (typeof x === 'number' ? x.toFixed(6) : x)).join(' ');
+const sig = (s) => [s.t, s.me.rpm, s.me.tExh, s.el.bus.f, s.el.bus.p, s.el.gen.map((g) => g.p).join('/'), s.stm.p, s.lo.pIn, s.ht.tOut, s.ship.kn, s.al.n, s.fo.serv.vol, s.erv.auto, s.fire.bc, s.wst.stp.set, s.com.calls.length].map((x) => (typeof x === 'number' ? x.toFixed(6) : x)).join(' ');
 
 const sim = new Sim(); sim.restore(fs.readFileSync(new URL('../ics/sea.json', import.meta.url), 'utf8')); sim.s.log = [];
 const rec = new Recorder(sim);
 const t0 = sim.s.t, at = {};
 const script = [
   [35, () => sim.gen(1, 'start')], [47, () => sim.gen(1, 'sync')], [95, () => sim.fault('lt_cooler_foul', 0.8)], [120, () => sim.bridge(8)], [123, () => sim.telegraph(8)],
-  [180, () => sim.motor('swp2', 'start')], [200, () => sim.set('ctl.ltT.sp', 34, 'LT set-point')], [260, () => sim.valve('stmBunk', 0)], [300, () => sim.schedule('dg_trip1', 1, 60)], [420, () => sim.ack()],
+  [180, () => sim.motor('swp2', 'start')], [200, () => sim.set('ctl.ltT.sp', 34, 'LT set-point')], [260, () => sim.valve('stmBunk', 0)], [300, () => sim.schedule('dg_trip1', 1, 60)],
+  // shortly before the position T+333 s, after the last key frame: only the journal can bring them back
+  [331, () => sim.vent('auto')], [331.4, () => sim.fire('bc')], [331.8, () => sim.sewage('dose+')], [332, () => sim.com('dial', { at: 'ecr', to: 'brd', who: 'a' })], [332.2, () => sim.com('man', { at: 'sgr', on: 1, who: 'b' })], [420, () => sim.ack()],
 ];
 let k = 0;
 for (let i = 0; i < 600 / 0.05; i++) {
@@ -27,7 +29,8 @@ ok(rec.frames.length >= 60 && rec.cmds.length === script.length, `recording hold
 
 rec.enter();
 ok(sim.s.t === t0 && rec.replaying, 'replay opens at the start of the exercise');
-ok(String(sim.motor('swp1', 'stop')).startsWith('replay'), 'plant is read-only during replay');
+ok([sim.motor('swp1', 'stop'), sim.vent('auto'), sim.fire('evac'), sim.sewage('refill'), sim.com('dial', { to: 'brd' })].every((r) => String(r).startsWith('replay')), 'plant is read-only during replay');
+ok(rec.marks().length === script.length - 1, 'every action of the crew is a mark of the debriefing, the place where a person stands is not');
 for (const m of [333, 150, 505]) { rec.seek(at[m].t); ok(sig(sim.s) === at[m].sig, `seek to T+${m} s reproduces the recorded plant state`); }
 // free-running replay through commands and an armed malfunction, in fast time
 rec.seek(t0 + 290); rec.playing = true; rec.speed = 30; let n = 0; while (rec.playing && n++ < 10000) rec.play(0.1);

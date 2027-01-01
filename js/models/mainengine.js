@@ -271,9 +271,9 @@ export function stepME(s, dt, log) {
     c.tScav = lag(c.tScav, me.tScav + ring * 90 * sat01(me.idx / 40) + fire * 260, 20, dt);
     // A scavenge fire lives on the oil and carbon in the scavenge space and on the sparks blown past
     // the rings: with the fuel of the unit cut out and the engine at low load it burns out in about
-    // three minutes. At higher load, or with the unit firing, it keeps burning.
+    // three minutes. At higher load, or with the unit firing, it keeps burning. A unit of an engine at rest gets no fuel either.
     if (fire) {
-      c.fireT = c.cut && Math.abs(me.rpm) < 50 ? (c.fireT || 0) + dt : 0;
+      c.fireT = (c.cut || !(mfi > 0)) && Math.abs(me.rpm) < 50 ? (c.fireT || 0) + dt : 0;
       if (c.fireT > 180) { delete f[nth('scavfire', k)]; c.fireT = 0; if (log) log(`ME     Scavenge fire of unit ${k} has burnt out: scavenge box temperature falling`, 'event'); }
     } else if (c.fireT) c.fireT = 0;
     wi += r.Wi; mfTot += mfi; qWall += Qw; eExh += Eex;
@@ -353,13 +353,13 @@ export function stepME(s, dt, log) {
   me.qJw = ua * (me.tMetal - tJw);
   me.tMetal += ((qToMetal - me.qJw - 900 * (me.tMetal - env.tER)) / P.Cmetal) * dt;
   me.qLo = me.pFric + P.fLo * qW;                              // friction + piston cooling -> lubricating oil
-  const loadF = sat01(me.idx / P.idxR);
+  const loadF = sat01(me.idx / P.idxR), turn = sat01(Math.abs(me.rpm) / 40);        // a scuffing liner and gas blown past the rings give their heat only while the engine turns
   for (let i = 0; i < P.z; i++) {
     const c = me.cyl[i], k = i + 1;
     const share = mfTot > 1e-6 ? (c.mf / mfTot) * P.z : 0;
-    c.tJw = lag(c.tJw, s.ht.tIn + (s.ht.flow > 0.5 ? (me.qJw / P.z) * (0.5 + 0.5 * share) / ((s.ht.flow / P.z) * 4190) : (me.tMetal - s.ht.tIn)) + 25 * (f[nth('liner', k)] || 0) + (k === s.ht.gasCyl && !c.cut && me.rpm > 20 ? 4 * (f.jw_gas || 0) * (1 + Math.sin(s.t * 0.9)) : 0), 20, dt);   // gas from the crack passes this outlet
+    c.tJw = lag(c.tJw, s.ht.tIn + (s.ht.flow > 0.5 ? (me.qJw / P.z) * (0.5 + 0.5 * share) / ((s.ht.flow / P.z) * 4190) : (me.tMetal - s.ht.tIn)) + 25 * (f[nth('liner', k)] || 0) * turn + (k === s.ht.gasCyl && !c.cut && me.rpm > 20 ? 4 * (f.jw_gas || 0) * (1 + Math.sin(s.t * 0.9)) : 0), 20, dt);   // gas from the crack passes this outlet
     // water carried over from the mist catcher washes the oil film off the liners
-    c.tLiner = lag(c.tLiner, me.tMetal + 95 * loadF * share + 140 * (f[nth('liner', k)] || 0) + 60 * (f[nth('ring', k)] || 0) + 45 * sat01((me.wCarry || 0) / 0.15) * loadF, 30, dt);
+    c.tLiner = lag(c.tLiner, me.tMetal + 95 * loadF * share + (140 * (f[nth('liner', k)] || 0) + 60 * (f[nth('ring', k)] || 0)) * turn + 45 * sat01((me.wCarry || 0) / 0.15) * loadF, 30, dt);
     const pcFlow = s.lo.flow / P.z * 0.45 * (1 - 0.85 * (f[nth('pcool', k)] || 0));    // kg/s piston cooling oil
     c.tPco = lag(c.tPco, s.lo.tIn + (pcFlow > 0.2 ? (P.fLo * qW / P.z * share) / (pcFlow * 1950) : (rps > 0.1 ? 60 : 0)), 15, dt);
     c.pcFlow = pcFlow;

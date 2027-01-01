@@ -227,6 +227,13 @@ const PLAYS = {
     sim.set('stm.sootBlow', 60, 'EGE soot blowing started'); sim.run(5); wait((s) => s.stm.sootBlow <= 0 && s.stm.ege.dry < 0.05, 600, 2); act('arrival');
     sim.set('mt.req', 'start:fuopm', 'Permit to work signed'); wait(jobDone('fuopm'), 1800, 5); act('record');
   },
+  // ---------------------------------------------------------------- internal communication
+  comtry({ sim, wait }) {
+    const x = sim.s.com, com = (op, a) => { const why = sim.com(op, a); if (why) refused.push(`${op}: ${why}`); }, mine = () => x.calls.find((c) => c.st === 'talk' && c.from === 'ecr');
+    const say = (to, line, k) => { com('dial', { to, line }); wait(() => !!mine(), 130, 1); const c = mine(); if (!c) return; com('say', { id: c.id, k }); wait(() => !c.next, 20, 1); com('end', { id: c.id }); };
+    for (const [id, l] of [['brd', 'px'], ['brd', 'sp'], ['brd', 'tb'], ['loc', 'px'], ['loc', 'sp'], ['loc', 'tb'], ['sgr', 'px'], ['sgr', 'sp'], ['sgr', 'tb'], ['emg', 'sp']]) say(id, l, 'ck');
+    com('pa', { zone: 'all', k: 'pt' }); sim.run(5); com('amp'); com('pa', { zone: 'all', k: 'pt' }); sim.run(5); say('brd', 'px', 'qn'); say('brd', 'px', 'qt');
+  },
 };
 
 let fails = 0, k = 0;

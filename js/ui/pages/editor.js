@@ -13,6 +13,8 @@ const KEY = 'ers.custom';
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export function customList() { try { return (JSON.parse(localStorage.getItem(KEY) || '[]') || []).filter((d) => { try { validate(d); return true; } catch (e) { return false; } }); } catch (e) { return []; } }
 function store(list) { try { localStorage.setItem(KEY, JSON.stringify(list)); return true; } catch (e) { return false; } }
+/** Puts an exercise into the list of this PC. */
+export function keepExercise(def) { const v = validate(def); return store([...customList().filter((x) => x.id !== v.id), v]); }
 const blank = () => ({ id: 'x' + Date.now().toString(36), title: '', ic: 'sea', minutes: 30, brief: '', hints: [], events: [], tasks: [{ cond: 'me_run', pts: 10, mode: 'action' }], diag: [] });
 const opt = (v, t, sel) => `<option value="${esc(v)}"${String(v) === String(sel) ? ' selected' : ''}>${esc(t)}</option>`;
 const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2, '0')}`;
@@ -30,6 +32,7 @@ export function editor(host, ui) {
     if (c.p === 'motor') return `<select data-t="${i}" data-f="v" style="max-width:230px">${Object.entries(MOTORS).map(([id, m]) => opt(id, m.name, k.v ?? c.def)).join('')}</select>`;
     if (c.p === 'job') return `<select data-t="${i}" data-f="v" style="max-width:230px">${MAINT_JOBS.map((j) => opt(j.id, j.name, k.v ?? c.def)).join('')}</select>`;
     if (c.p === 'sample') return `<select data-t="${i}" data-f="v" style="max-width:230px">${Object.entries(SAMPLES).map(([id, v]) => opt(id, v[0], k.v ?? c.def)).join('')}</select>`;
+    if (c.p === 'fault') { const set = [...new Set([...cur.events.filter((e) => e.kind === 'fault').map((e) => e.id), k.v].filter(Boolean))], l = cur.events.some((e) => e.kind === 'fault') ? FAULTS.filter((f) => set.includes(f.id)) : FAULTS; return `<select data-t="${i}" data-f="v" style="max-width:230px">${l.map((f) => opt(f.id, f.sys + ': ' + f.name, k.v ?? c.def)).join('')}</select>`; }
     if (c.p === 'alarm') return `<select data-t="${i}" data-f="v" style="max-width:230px">${ALARMS.map((a) => opt(a.tag, a.tag + ' ' + a.text, k.v ?? c.def)).join('')}</select>`;
     return `<select data-t="${i}" data-f="v">${READING_NAMES.map((n) => opt(n, n, k.v ?? c.def)).join('')}</select> <input data-t="${i}" data-f="n" type="number" step="any" value="${k.n ?? 0}" style="width:80px">`;
   };
@@ -53,6 +56,7 @@ export function editor(host, ui) {
     <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Exercise</h3>
       <div class="row"><label style="width:130px">Title</label><input id="title" maxlength="90" value="${esc(cur.title)}" style="width:420px" placeholder="e.g. Loss of sea water cooling at sea"></div>
       <div class="row" style="margin-top:6px"><label style="width:130px">Initial condition</label><select id="ic">${ICS.map(([f, n]) => opt(f, n, cur.ic)).join('')}</select><label style="margin-left:14px">Time allowed</label><input id="min" type="number" min="5" max="480" value="${cur.minutes}" style="width:70px"> min
+        <label style="margin-left:14px">Repair work</label><select id="rate">${[['', 'as set on the page Maintenance'], [1, 'in real time'], [3, '3 times faster'], [6, '6 times faster'], [12, '12 times faster'], [30, '30 times faster']].map(([v, t]) => opt(v, t, cur.rate || '')).join('')}</select>
         <label style="margin-left:14px">STCW reference</label><input id="stcw" maxlength="120" value="${esc(cur.stcw || '')}" style="width:260px" placeholder="optional"></div>
       <div class="row" style="margin-top:6px;align-items:flex-start"><label style="width:130px">Briefing</label><textarea id="brief" maxlength="1500" rows="3" style="flex:1;max-width:900px" placeholder="What the trainee is told: plant state, task, what to report.">${esc(cur.brief)}</textarea></div>
       <div class="row" style="margin-top:6px;align-items:flex-start"><label style="width:130px">Guidance</label><textarea id="hints" maxlength="2400" rows="2" style="flex:1;max-width:900px" placeholder="Optional hints shown on request, one per line.">${esc((cur.hints || []).join('\n'))}</textarea></div>
@@ -63,7 +67,7 @@ export function editor(host, ui) {
       <h3>Objectives</h3>
       <table class="tbl"><thead><tr><th>Condition to reach or keep</th><th style="width:80px">Points</th><th style="width:330px">Scoring</th><th>Own wording (optional)</th><th style="width:60px"></th></tr></thead><tbody>
       ${cur.tasks.map((k, i) => `<tr><td>${condSel(k, i)} ${param(k, i)}</td><td><input data-t="${i}" data-f="pts" type="number" min="1" max="100" value="${k.pts}" style="width:60px"></td>
-        <td><select data-t="${i}" data-f="mode">${[['action', 'reached at any time'], ['within', 'reached within'], ['maintain', 'kept throughout']].map(([v, t]) => opt(v, t, k.mode)).join('')}</select>${k.mode === 'within' ? ` <input data-t="${i}" data-f="within" value="${mmss(k.within ?? 300)}" style="width:56px">` : ''}${k.mode !== 'maintain' ? ` after <input data-t="${i}" data-f="from" value="${mmss(k.from || 0)}" style="width:56px">` : ''}</td>
+        <td><select data-t="${i}" data-f="mode">${[['action', 'reached at any time'], ['within', 'reached within'], ['maintain', 'kept throughout']].map(([v, t]) => opt(v, t, k.mode)).join('')}</select>${k.mode === 'within' ? ` <input data-t="${i}" data-f="within" value="${mmss(k.within ?? 300)}" style="width:56px">` : ''}${k.mode !== 'maintain' ? ` after <input data-t="${i}" data-f="from" value="${mmss(k.from || 0)}" style="width:56px">` : ''}<br><label title="The trainee sees this objective when the exercise has ended: it would give something away"><input type="checkbox" data-t="${i}" data-f="hid"${k.hid ? ' checked' : ''}> closed until the end</label></td>
         <td><input data-t="${i}" data-f="text" maxlength="160" value="${esc(k.text || '')}" placeholder="${esc(safeText(k))}" style="width:100%"></td><td><button data-tdel="${i}">✕</button></td></tr>`).join('')}
       </tbody></table><div class="row" style="margin-top:6px"><button id="addT">ADD OBJECTIVE</button><span id="sum" style="color:var(--dim);font-size:12.5px"></span></div>
       <p style="color:var(--dim);font-size:12.5px;margin:10px 0 0">Scoring is the same as for the built-in exercises: "kept throughout" objectives are lost when violated and count in proportion to the actions achieved; each malfunction marked "to be diagnosed" is worth 5 points when reported; black-out costs 15, engine shut-down 10, slow-down 5 and a wrong report 3 points. Pass mark 70 %.</p>
@@ -74,7 +78,7 @@ export function editor(host, ui) {
   };
   const safeText = (k) => { try { const c = COND_BY_ID[k.cond]; return condText({ ...k, v: k.v ?? c.def, n: k.n ?? 0 }); } catch (e) { return ''; } };
   const time = (v) => { const m = String(v).trim().match(/^(\d+)(?::(\d{1,2}))?$/); return m ? +m[1] * 60 + (m[2] ? +m[2] : 0) : 0; };
-  const head = () => { cur.title = q('#title').value; cur.ic = q('#ic').value; cur.minutes = +q('#min').value || 30; cur.stcw = q('#stcw').value; cur.brief = q('#brief').value; cur.hints = q('#hints').value.split('\n').map((x) => x.trim()).filter(Boolean); };
+  const head = () => { cur.title = q('#title').value; cur.ic = q('#ic').value; cur.minutes = +q('#min').value || 30; cur.stcw = q('#stcw').value; if (q('#rate').value) cur.rate = +q('#rate').value; else delete cur.rate; cur.brief = q('#brief').value; cur.hints = q('#hints').value.split('\n').map((x) => x.trim()).filter(Boolean); };
   const say = (t, bad) => { ui.toast(t, bad ? 'bad' : ''); };
   const save = () => {
     head();
@@ -112,8 +116,9 @@ export function editor(host, ui) {
     }; });
     d.querySelectorAll('[data-t]').forEach((el) => { el.onchange = () => {
       head(); const k = cur.tasks[+el.dataset.t], f = el.dataset.f;
-      if (f === 'cond') { k.cond = el.value; const c = COND_BY_ID[k.cond]; k.v = c.def; k.n = 0; if (!c.p) delete k.v; }
+      if (f === 'cond') { k.cond = el.value; const c = COND_BY_ID[k.cond]; k.v = c.def; k.n = 0; if (!c.p) delete k.v; if (c.p === 'fault') { const e = cur.events.find((x) => x.kind === 'fault'); if (e) k.v = e.id; } }
       else if (f === 'from' || f === 'within') k[f] = time(el.value);
+      else if (f === 'hid') { if (el.checked) k.hid = 1; else delete k.hid; }
       else if (f === 'pts' || f === 'n') k[f] = +el.value;
       else if (f === 'v') { const c = COND_BY_ID[k.cond]; k.v = c.p === 'num' || c.p === 'tg' ? +el.value : el.value; }
       else k[f] = el.value;

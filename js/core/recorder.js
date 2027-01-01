@@ -10,7 +10,8 @@
 // position, which discards the recording after that point.
 import { DT } from './sim.js';
 
-const CMDS = ['motor', 'valve', 'set', 'ack', 'telegraph', 'bridge', 'gen', 'edg', 'incin', 'sgen', 'tgen', 'bunker', 'burnerReset', 'fault', 'schedule', 'unschedule'];
+const CMDS = ['motor', 'valve', 'set', 'ack', 'telegraph', 'bridge', 'gen', 'edg', 'incin', 'sgen', 'tgen', 'bunker', 'burnerReset', 'vent', 'fire', 'sewage', 'com', 'fault', 'schedule', 'unschedule'];
+const QUIET = { com: ['man', 'ear'] };                                // who stands where, who listens: not an action of the crew
 export const REC_FORMAT = 1;
 
 export class Recorder {
@@ -111,7 +112,7 @@ export class Recorder {
     if (this.sim.s.t >= this.liveT - DT) this.playing = false;
   }
   /** Times of recorded commands, for "next action" navigation in the debriefing. */
-  marks() { return this.cmds.map((c) => c.t); }
+  marks() { return this.cmds.filter((c) => !(QUIET[c.m] && QUIET[c.m].includes(c.a[0]))).map((c) => c.t); }
 
   // ---------------- file exchange ----------------
   export(meta = {}) {

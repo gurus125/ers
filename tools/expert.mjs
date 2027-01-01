@@ -26,6 +26,7 @@ import { eplAction } from '../js/models/epl.js';
 import { hvscAction } from '../js/models/hvsc.js';
 import { boilerSurveyAction, hydroTarget } from '../js/models/boilersurvey.js';
 import { plumeAction } from '../js/models/plume.js';
+import { TESTS } from '../js/models/comms.js';
 import { lngBunkerAction, loadingLimit, loadingLimitAt, LB } from '../js/models/lngbunker.js';
 import { readFileSync } from 'node:fs';
 import { Sim } from '../js/core/sim.js';
@@ -787,6 +788,26 @@ const PLAYS = {
     wait((q) => q.stm.p > 7, 600, 2); sim.set('stm.brn.sw', 0, 'Boiler burner OFF'); sim.valve('stmMain', 0); wait((q) => q.stm.brn.state === 'off', 300, 1); job('blrdamp'); sim.set('stm.brn.sw', 1, 'Boiler burner ON'); wait((q) => q.stm.brn.state === 'fire', 600, 2); if (!b.auto) sim.set('stm.brn.auto', 1, 'Boiler burner AUTO');
     wait((q) => q.stm.p > 6.8, 1800, 5); sim.valve('stmMain', 1); wait((q) => q.stm.p > 6.2 && q.stm.cmb.o2 > 3 && q.stm.cmb.o2 < 6, 1800, 5); wait((q) => q.mt.hist.some((h) => h.id === 'fuopm' && h.res === 'done'), 900, 5);
     const why = plumeAction(s, 'record', null, (t, k) => sim.log(t, k)); sim.log(why ? `Funnel: ${why}` : 'ACTION Smoke entered in the log book', why ? 'event' : 'action');
+  },
+  callwatch({ sim, at, wait, report }) {
+    const s = sim.s, x = s.com, com = (op, a) => { const why = sim.com(op, a); if (why) sim.log(`Telephone: ${why}`, 'event'); return why; };
+    const done = (id) => (q) => q.mt.hist.some((h) => h.id === id && h.res === 'done'), mine = () => x.calls.find((c) => c.st === 'talk' && (c.from === 'ecr' || c.to === 'ecr'));
+    const answer = () => { const c = x.calls.find((q) => q.st === 'ring' && q.to === 'ecr'); if (c) { com('take', { id: c.id }); sim.run(4); } return c; };
+    /** dial, say, wait for the answer, hang up; how it was read */
+    const tell = (to, k, line = 'px', keep = 0) => {
+      if (com('dial', { to, line })) return 0; wait(() => !!mine(), 120, 1); let c = mine(); if (!c) return 0;
+      for (let i = 0; i < 4; i++) { com('say', { id: c.id, k }); wait(() => !c.next, 20, 1); if (!/^Say again/.test(c.said)) break; }
+      const g = k === 'ck' ? +(/, (\d)\.$/.exec(c.said) || [0, 1])[1] : c.g; if (!keep) com('end', { id: c.id }); return g;
+    };
+    at(35); com('ack'); wait(() => x.calls.some((c) => c.st === 'ring' && c.to === 'ecr'), 200, 1); const c = answer(); com('say', { id: c.id, k: 'b1' }); sim.run(5); com('end', { id: c.id });
+    for (const [id, l] of TESTS) if (l !== 'sp') tell(id, 'ck', l);
+    const good = () => tell('loc', 'ck', 'sp') >= 4;                                        // the weak line: one handset after the other off the line
+    if (!good()) for (const id of ['brd', 'emg', 'sgr']) { com('iso', { to: id }); if (good()) break; com('iso', { to: id }); }
+    report('com_spk'); sim.set('mt.req', 'start:comspk', 'Permit to work signed: handset'); for (const id of ['brd', 'loc', 'emg']) tell(id, 'ck', 'sp'); wait(done('comspk'), 900, 5); com('iso', { to: 'sgr' }); tell('sgr', 'ck', 'sp');
+    tell('brd', 'ge'); sim.gen(1, 'start'); wait((q) => q.el.gen[1].phase === 'run', 60, 1); sim.gen(1, 'sync'); wait((q) => q.el.gen[1].cb, 180, 1); sim.run(60); sim.gen(0, 'stop'); wait((q) => q.el.gen[0].phase === 'stop', 600, 5);
+    wait((q) => q.mec.sld, 1800, 1); report('cyl_lub_fail'); tell('brd', 'sl', 'px', 1); const b = mine(); if (b) { com('say', { id: b.id, k: 'qs' }); wait(() => !b.next, 20, 1); com('end', { id: b.id }); } tell('che', 'sl');
+    wait((q) => q.mec.bridgeOrder === 4, 60, 1); sim.telegraph(4); wait((q) => Math.abs(q.me.rpm) < 1, 900, 2); sim.run(5); sim.set('mt.req', 'start:cyllub', 'Permit to work signed: cylinder lubricator'); wait(done('cyllub'), 1200, 5);
+    sim.run(20); tell('brd', 'rd'); wait((q) => q.mec.bridgeOrder === 7, 90, 1); sim.telegraph(7); wait((q) => q.me.rpm > 60, 600, 2); wait((q) => q.mec.bridgeOrder === 9, 700, 2); sim.telegraph(9);
   },
   blrvalves({ sim, at, wait }) {
     const s = sim.s, x = s.bv, b = s.stm.brn, act = (op, arg, label) => { const why = boilerSurveyAction(s, op, arg, (t, k) => sim.log(t, k)); sim.log(why ? `Boiler survey: ${why}` : 'ACTION ' + label, why ? 'event' : 'action'); return !why; };

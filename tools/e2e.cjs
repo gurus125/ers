@@ -6,6 +6,8 @@
 const { spawn } = require('node:child_process');
 const path = require('node:path'), fs = require('node:fs'), os = require('node:os');
 const { training } = require('./e2e-training.cjs');
+const { drills } = require('./e2e-drill.cjs');
+const { calls, ARGS } = require('./e2e-comms.cjs');
 let chromium;
 try { ({ chromium } = require('playwright')); } catch (e) { console.log('Playwright is not installed - browser check skipped.'); process.exit(0); }
 
@@ -15,7 +17,7 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
 
 (async () => {
   const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'ers-e2e-'));                      // the results of the tests do not go to the records of the centre
-  const srv = spawn(process.execPath, [path.join(__dirname, 'serve.mjs'), String(PORT), '--pin', PIN, '--data', DATA], { stdio: 'ignore' });
+  const srv = spawn(process.execPath, [path.join(__dirname, 'serve.mjs'), String(PORT), '--pin', PIN, '--data', DATA, '--https'], { stdio: 'ignore' });
   await new Promise((r) => setTimeout(r, 1200));
   const browser = await chromium.launch();
   try {
@@ -714,6 +716,8 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  $
 
     // ---------------- training programmes, groups, assessment, records ----------------
     await training(browser, URL, PIN, check);
+    await drills(browser, URL, PIN, check);
+    const talking = await chromium.launch({ args: ARGS }); try { await calls(talking, URL, PIN, check, '', PORT + 1); } finally { await talking.close(); }      // with the artificial microphone of the browser
     // ---------------- classroom: instructor -> trainee ----------------
     const tr = await (await browser.newContext({ viewport: { width: 1366, height: 768 } })).newPage();
     const terr = []; tr.on('pageerror', (e) => terr.push(e.message));

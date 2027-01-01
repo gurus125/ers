@@ -206,6 +206,9 @@ export const CONDITIONS = [
   { id: 'acked', grp: 'Watch-keeping', text: 'All alarms acknowledged', check: (s) => s.al.unack === 0 },
   { id: 'clear', grp: 'Watch-keeping', text: 'No alarm standing', check: (s) => s.al.n === 0 },
   { id: 'no_alarm', grp: 'Watch-keeping', text: 'Alarm not active:', p: 'alarm', def: 'ME-LO-PL', check: (s, v) => !active(s, v) },
+  // the wording for the trainee does not name the malfunction (condText); set and removed by the exercise itself or by its instructor
+  { id: 'found', grp: 'Malfunction', text: 'Malfunction found and reported:', plain: 'A malfunction found and reported', p: 'fault', def: 'trip_ltp1', check: (s, v) => !!s.scn && (s.scn.reports || []).some((r) => r.id === v && r.ok) },
+  { id: 'cured', grp: 'Malfunction', text: 'Malfunction put right:', plain: 'A malfunction put right', p: 'fault', def: 'trip_ltp1', check: (s, v) => !!s.scn && !!s.scn.inj && s.scn.inj[v] !== undefined && !s.f[v] },
   { id: 'above', grp: 'Measured value', text: 'Value at least:', p: 'reading', def: 'ME rpm', check: (s, v, n) => READ[v][3](s) >= n },
   { id: 'below', grp: 'Measured value', text: 'Value not above:', p: 'reading', def: 'ME rpm', check: (s, v, n) => READ[v][3](s) <= n },
 ];
@@ -228,7 +231,7 @@ export function condText(k) {
   if (c.p === 'sample') return `${c.text} ${SAMPLES[k.v][0]}`;
   if (c.p === 'alarm') return `${c.text} ${ALARM_BY_TAG[k.v].text}`;
   if (c.p === 'reading') return `${c.text} ${k.v} ${k.n} ${READ[k.v][1]}`;
-  return c.text;
+  return c.plain || c.text;
 }
 
 /** Check and normalise a definition from an editor, a file or the network. Throws on anything unknown. */
@@ -240,6 +243,8 @@ export function validate(d) {
   o.level = txt(d.level, 40) || 'Instructor exercise'; o.stcw = txt(d.stcw, 120);
   if (!ICS.includes(d.ic)) throw new Error('unknown initial condition'); o.ic = d.ic;
   o.minutes = Math.round(num(d.minutes, 5, 480, 30));
+  if (d.rate !== undefined) o.rate = Math.round(num(d.rate, 1, 60, 6));                                                 // time scale of the repair work
+  if (d.drill && typeof d.drill === 'object') o.drill = { n: Math.round(num(d.drill.n, 1, 999999, 1)), level: Math.round(num(d.drill.level, 1, 3, 1)), field: txt(d.drill.field, 12).replace(/[^a-z]/g, '') || 'any' };
   o.brief = txt(d.brief, 1500); o.hints = (Array.isArray(d.hints) ? d.hints : []).slice(0, 8).map((h) => txt(h, 300)).filter(Boolean);
   o.events = (Array.isArray(d.events) ? d.events : []).slice(0, 40).map((e) => {
     const r = { at: Math.round(num(e.at, 0, o.minutes * 60, 0)), kind: e.kind };
@@ -261,6 +266,8 @@ export function validate(d) {
     else if (c.p === 'sample') { if (!has(SAMPLES, k.v)) throw new Error('unknown sample point'); r.v = k.v; }
     else if (c.p === 'alarm') { if (!has(ALARM_BY_TAG, k.v)) throw new Error('unknown alarm'); r.v = k.v; }
     else if (c.p === 'reading') { if (!has(READ, k.v)) throw new Error('unknown measured value'); r.v = k.v; r.n = num(k.n, -1e6, 1e6, 0); }
+    else if (c.p === 'fault') { if (!has(FAULT_BY_ID, k.v)) throw new Error('unknown malfunction'); r.v = k.v; }
+    if (k.hid) r.hid = 1;                                       // shown to the trainee when the exercise has ended
     if (r.mode !== 'maintain') { r.from = Math.round(num(k.from, 0, o.minutes * 60, 0)); if (r.mode === 'within') r.within = Math.round(num(k.within, 10, o.minutes * 60, 300)); }
     r.text = txt(k.text, 160).trim();
     return r;
@@ -285,9 +292,11 @@ export function compile(def) {
   }));
   const tasks = d.tasks.map((k) => {
     const c = COND_BY_ID[k.cond], t = { text: k.text || condText(k), pts: k.pts, check: (s) => !!c.check(s, k.v, k.n) };
+    if (k.hid) t.hidden = true;
     if (k.mode === 'maintain') t.maintain = true;
     else { if (k.from) t.from = k.from; if (k.mode === 'within') t.within = k.within; }
     return t;
   });
-  return { id: d.id, title: d.title, level: d.level, stcw: d.stcw || 'Instructor-defined exercise', ic: d.ic, minutes: d.minutes, brief: d.brief, hints: d.hints, events, tasks, diag: d.diag, custom: true, def: d };
+  const setup = d.rate ? (sim) => sim.set('mt.rate', d.rate, null) : undefined;
+  return { id: d.id, setup, title: d.title, level: d.level, stcw: d.stcw || 'Instructor-defined exercise', ic: d.ic, minutes: d.minutes, brief: d.brief, hints: d.hints, events, tasks, diag: d.diag, custom: true, def: d };
 }

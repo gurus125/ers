@@ -96,15 +96,15 @@ export function stepLube(s, dt) {
   stepCharge(lo, on1 || on2, (f.lo_leak || 0) * 6 / 3600, v.loFill ? 3 / 3600 : 0, dt);   // level in the sump tank from the oil charge
 
   // ---- bearings, thrust block, oil mist, turbocharger ----
-  const noOil = lo.pIn < 0.6 && rpmF > 0.05 ? 1 : 0;
+  const noOil = lo.pIn < 0.6 && rpmF > 0.05 ? 1 : 0, rub = rpmF > 0.02 ? 0.3 + rpmF : 0;            // no friction in a bearing at rest
   for (let i = 0; i < 7; i++) {
     const fb = f[nth('brg', i + 1)] || 0;
     const worn = s.ck ? CK.dtWear * Math.min(s.ck.wear[i] / CK.wearRef, 1.5) * rpmF : 0;     // a worn lower shell: thinner oil film, more heat (crank.js)
-    const tT = lo.tIn + (rpmF > 0.02 ? 6 + 13 * rpmF * rpmF + 4 * (me.load / 100) : 0) + 55 * fb * (0.3 + rpmF) + noOil * 60 + worn;
+    const tT = lo.tIn + (rpmF > 0.02 ? 6 + 13 * rpmF * rpmF + 4 * (me.load / 100) : 0) + 55 * fb * rub + noOil * 60 + worn;
     lo.brg[i] = lag(lo.brg[i], tT, 60, dt);
   }
   stepMist(lo, f, rpmF, noOil, dt);                                 // oil mist in the crankcase compartments
-  lo.tThrust = lag(lo.tThrust, lo.tIn + (s.sft ? s.sft.dtThr : 0) + 45 * (f.thrust_brg || 0) * (0.3 + rpmF) + noOil * 60, 60, dt);
+  lo.tThrust = lag(lo.tThrust, lo.tIn + (s.sft ? s.sft.dtThr : 0) + 45 * (f.thrust_brg || 0) * rub + noOil * 60, 60, dt);
   lo.pTc = lo.pIn * 0.72;
   lo.tTc = lag(lo.tTc, lo.tIn + 22 * me.ntc * me.ntc + 45 * (f.tc_bearing || 0) * me.ntc, 30, dt);
 

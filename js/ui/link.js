@@ -19,7 +19,7 @@ import { net } from './net.js';
 import { validate } from '../core/custom.js';
 import { SCENARIOS } from '../core/scenarios.js';
 
-const CMD = ['motor', 'valve', 'set', 'ack', 'telegraph', 'bridge', 'gen', 'edg', 'incin', 'sgen', 'tgen', 'bunker', 'burnerReset', 'fault', 'schedule', 'unschedule', 'log'];
+const CMD = ['motor', 'valve', 'set', 'ack', 'telegraph', 'bridge', 'gen', 'edg', 'incin', 'sgen', 'tgen', 'bunker', 'burnerReset', 'com', 'fault', 'schedule', 'unschedule', 'log'];
 const INSTR_CMD = ['fault', 'schedule', 'unschedule'];                 // instructor functions
 const PROTECTED = ['ver', 't', 'clock', 'seed', 'f', 'scn', 'log', 'sched', 'name', 'al'];   // not settable from another station (al: only the channel test)
 const SPEEDS = [1, 2, 5, 10, 30, 60];
@@ -30,6 +30,8 @@ const TIMES = new Set(['t', 't0', 'clock', 'c', 'ended', 'at']);              //
 const num = (k, v) => (Number.isInteger(v) ? v : TIMES.has(k) ? Math.round(v * 100) / 100 : +v.toPrecision(5));
 const rep = (k, v) => (typeof v === 'number' ? num(k, v) : v);
 const js = (k, v) => (typeof v === 'number' ? (Number.isFinite(v) ? String(num(k, v)) : 'null') : JSON.stringify(v, rep));
+/** Name of a call between two people for the relay: the same at both ends. */
+export const voiceId = (c) => `${c.id}-${Math.round(c.t0)}`;
 const plain = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const BAD = new Set(['__proto__', 'constructor', 'prototype']);
 /** The state in pieces: path -> JSON text. */
@@ -97,7 +99,7 @@ export const link = {
   // ---- towards the listeners of this window ----
   screens: new Map(),      // further windows of this PC: id -> last time heard
   local: new Publisher(), remote: new Publisher(),
-  team: { code: '', key: '', members: [], n: 0, es: null, busy: false },
+  team: { code: '', key: '', members: [], n: 0, es: null, busy: false, said: '[]' }, onVoice: null,
   epoch: 0, lastPub: 0, chain: Promise.resolve(),
   // ---- as a panel ----
   rx: { frozen: false, speed: 1, replay: false, locked: false, pin: false }, synced: false, n: 0, logSeq: 0, lastRx: 0, lastAsk: -1e9, es: null, token: '', stash: null, saved: null, out: [], sending: false, tries: 0,
@@ -188,6 +190,8 @@ export const link = {
           return undefined;
         }
         sim.actor = who.local ? '' : who.role || who.name || '';
+        if (m.m === 'com' && m.a[0] === 'ear' && !instr) return say('Instructor function: not available on this station');
+        if (m.m === 'com') m.a[1] = { ...(plain(m.a[1]) ? m.a[1] : {}), who: who.local ? net.id : who.id };            // who speaks is not taken from the command
         const r = sim[m.m](...m.a);
         if (typeof r === 'string' && r) say(r);
       } else if (m.k === 'ctl') {
@@ -232,12 +236,14 @@ export const link = {
     const want = net.teamWant > 0 || !!t.code;
     if (want && !t.es && net.available === true) this.hostStream();
     if (!want && t.es) { t.es.close(); t.es = null; t.members = []; t.n = 0; }
+    if (t.es) this.voiceCalls();
   },
   hostStream() {
     const t = this.team;
     const es = t.es = new EventSource(`api/team/host?id=${enc(net.id)}&key=${enc(t.key)}`);
     es.addEventListener('members', (e) => { try { t.members = JSON.parse(e.data); } catch (x) { t.members = []; } t.n = t.members.length; this.remote.full = true; });
     es.addEventListener('cmd', (e) => { let j; try { j = JSON.parse(e.data); } catch (x) { return; } this.exec(j.c, { id: String(j.from), name: String(j.name || ''), role: String(j.role || ''), inst: !!j.inst }); });
+    es.addEventListener('voice', (e) => this.voice(e.data));
     es.onerror = () => { if (es.readyState === 2 && t.es === es) { t.es = null; t.n = 0; t.members = []; } };       // refused: opened again by teamTick after the next report
   },
   async publish(text) {
@@ -245,6 +251,15 @@ export const link = {
     try { const r = await fetch(`api/team/state?id=${enc(net.id)}&key=${enc(t.key)}`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: text }); if (!r.ok) throw new Error('relay'); t.n = (await r.json()).n; }
     catch (e) { this.remote.full = true; }
     finally { t.busy = false; }
+  },
+  /** Speech for this station (js/ui/handset.js). */
+  voice(text) { let j; try { j = JSON.parse(text); } catch (e) { return; } if (this.onVoice) this.onVoice(j); },
+  /** The relay is told which two stations of the team speak with each other at present, and which instructor listens: it passes voice between these only. */
+  voiceCalls() {
+    const t = this.team, sim = this.ui.sim, a = (sim.s.com ? sim.s.com.calls : []).filter((c) => c.hum && c.st === 'talk' && c.wa && c.wb && c.wa !== c.wb);
+    for (const c of a) if (c.ear && c.ear !== net.id && !t.members.some((m) => m.id === c.ear)) sim.com('ear', { id: c.id });      // the instructor has left the team
+    const l = a.map((c) => ({ c: voiceId(c), w: [c.wa, c.wb], ...(c.ear ? { e: c.ear } : {}) })), text = JSON.stringify(l);
+    if (text === t.said) return; t.said = text; post('api/voice/calls', { id: net.id, key: t.key, calls: l }).then((r) => { if (!r.ok) t.said = '?'; }, () => { t.said = '?'; });
   },
   async kick(id) { await post('api/team/kick', { id: net.id, key: this.team.key, member: id }); },
 
@@ -286,6 +301,7 @@ export const link = {
     const es = this.es = new EventSource('api/team/join?' + p);
     es.addEventListener('hello', (e) => { try { const j = JSON.parse(e.data); this.token = j.token; this.inst = !!j.inst; this.hostName = j.name || this.hostName; this.tries = 0; } catch (x) { /* ignore */ } });
     es.onmessage = (e) => this.onFrame(e.data);
+    es.addEventListener('voice', (e) => this.voice(e.data));
     es.addEventListener('bye', (e) => { this.leave(/kick/.test(e.data) ? 'This station was removed from the team' : 'The team was closed by the station that runs the plant'); });
     es.onerror = () => {
       if (es.readyState !== 2 || this.es !== es) return;                 // the browser reconnects by itself after a network fault

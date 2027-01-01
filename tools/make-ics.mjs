@@ -9,6 +9,7 @@ import { initPlume } from '../js/models/plume.js';
 import { initChem, scavStroke } from '../js/models/chem.js';
 import { warmedThrough } from '../js/models/steamline.js';
 import { initEse } from '../js/models/ese.js';
+import { upgradeComms } from '../js/models/comms.js';
 
 const out = new URL('../ics/', import.meta.url);
 mkdirSync(out, { recursive: true });
@@ -22,6 +23,7 @@ const save = (file, name, clock) => {
   Object.assign(j.blg, { wFwd: 0.25, wAftP: 0.3, wAftS: 0.3 });        // bilge wells as left by the last watch, whatever the length of the start-up
   initMaint(j);                                                       // every condition starts with the same maintenance records of the ship
   initPlume(j);                                                       // the smoke record starts with the session: no departure of the start-up in it
+  delete j.com; upgradeComms(j);                                      // the lines free, nothing owed, no call of the start-up in the log
   Object.assign(j.tv, { passes: 0, slow: 0, hist: [] }); j.bm.events = []; Object.assign(j.ew, { rec: [], recT: 0 });   // shaft line, burner and wash water: no records of the start-up
   initEse(j);                                                         // the closed spaces as described, not rusted through the hours of the start-up
   initOrb(j); j.orb.trk[0].t = j.t;                                    // empty Oil Record Book, track starts here

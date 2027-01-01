@@ -38,6 +38,7 @@ import { purged, sample } from '../models/tankatm.js';
 import { runInLoadMax } from '../models/cylcond.js';
 import { BV, dueIn } from '../models/boilersurvey.js';
 import { PL } from '../models/plume.js';
+import { PA, TESTS, testState } from '../models/comms.js';
 const nGen = (s) => s.el.gen.filter((g) => g.cb).length;
 const stby = (s, a, b) => (s.m[a].on && s.m[b].stby) || (s.m[b].on && s.m[a].stby);
 const al = (s, tag) => !!(s.al.st[tag] && s.al.st[tag].a);
@@ -1297,7 +1298,25 @@ export const GUIDES = [
       { text: 'The second record: the darkest reading and the minutes used', page: 'funnel', once: true, done: (s) => s.fu.mode === 'arr' && s.fu.log.filter((l) => /^smoke record/.test(l.text)).length >= 2 },
     ],
   },
+  {
+    id: 'comtry', ic: 'standby', title: 'Internal communication tried before departure: three lines to four places, the public address, the permission to turn the engine',
+    intro: 'Stand-by for departure: the main engine at rest, two generators on the switchboard, the officer of the watch on the bridge, the motorman in the engine room. Before a ship gets under way or enters a port, all internal control communications are tried, not more than twelve hours before (33 CFR 164.25). A line is tried by speaking on it: "How do you read me?" - "I read you good, 4." Say whom you call and who you are, one short sentence at a time, and repeat what you have been told. Button \u260e in the top bar or key T opens the telephone bar.',
+    steps: [
+      { text: 'The exchange on its supply with the battery above 80 %, the talk-back alive (left column of the page)', page: 'comms', once: true, done: (s) => !!s.com.px.up && !!s.com.px.mains && s.com.px.batt > 0.8 && !!s.com.tb.up },
+      { text: 'Bridge: "How do you read me?" by telephone, on the sound-powered line and by talk-back. The table of the tests shows the time', page: 'comms', done: tried('brd') },
+      { text: 'Local control stand on the three lines. The motorman hears the horn, sees the red lamp and walks there first', page: 'comms', done: tried('loc') },
+      { text: 'Steering gear room on the three lines: the longest way', page: 'comms', done: tried('sgr') },
+      { text: 'Emergency generator room on the sound-powered line, which needs no supply and works in a dead ship', page: 'comms', done: tried('emg') },
+      { text: 'Public address, all zones, amplifier 1: the test announcement. The table shows where the voice is louder than the noise', page: 'comms', once: true, done: (s) => paTest(s) && s.com.pa.amp === 1 },
+      { text: 'The same with amplifier 2 (button PUBLIC ADDRESS: AMPLIFIER)', page: 'comms', once: true, done: (s) => paTest(s) && s.com.pa.amp === 2 },
+      { text: 'Bridge: "When do you need the main engine?"', page: 'comms', once: true, done: (s) => s.com.asked.qn > 0 },
+      { text: 'Bridge: "Do I have permission to turn the main engine?" The propeller has to be clear: wait for the answer', page: 'comms', once: true, done: (s) => !!s.com.perm.turn && !!s.com.perm.turn.ok },
+      { text: 'No call to the control room left unanswered', page: 'comms', keep: true, done: (s) => !s.com.st.miss },
+    ],
+  },
 ];
+function tried(id) { return (s) => TESTS.every(([i, l]) => i !== id || testState(s, i, l) === 3); }
+function paTest(s) { return s.com.pa.zone === 'all' && s.com.pa.x === PA.pt.x; }
 const cushionOk = (s) => levelAtCutOut(s.dw.pV) >= 0.62 && levelAtCutOut(s.dw.pV) <= 0.78;
 export const GUIDE_BY_ID = Object.fromEntries(GUIDES.map((g) => [g.id, g]));
 

@@ -281,6 +281,13 @@ J('fuopm', 'Main engine', 'Opacity meter in the uptake: windows cleaned, zero an
 J('camclean', 'Auxiliaries', 'Cameras: lenses and housings wiped', 0.5, [], ['cam_lens'], { done: (s) => { for (const k in s.cam.dirt) s.cam.dirt[k] = 0.02; } });
 J('camnet', 'Auxiliaries', 'Camera system: network switch renewed', 0.5, [], ['cam_net']);
 J('campur', 'Auxiliaries', 'Camera in the purifier room renewed', 1, [], ['cam_pur']);
+J('compx', 'Auxiliaries', 'Telephone exchange: processor card renewed', 1, [], ['com_px']);
+J('combat', 'Auxiliaries', 'Telephone exchange: battery renewed', 0.5, [], ['com_bat'], { done: (s) => { s.com.px.batt = 1; } });
+J('comspk', 'Auxiliaries', 'Sound-powered line: handset in the steering gear room renewed', 0.5, [], ['com_spk']);
+J('comlamp', 'Auxiliaries', 'Engine room call signal: relay of horn and beacon renewed', 0.5, [], ['com_lamp']);
+J('compa', 'Auxiliaries', 'Public address: amplifier No.1 repaired', 1, [], ['com_pa']);
+J('comtb', 'Auxiliaries', 'Talk-back station at the local control stand renewed', 0.5, [], ['com_tb']);
+J('comhand', 'Auxiliaries', 'Telephone in the control room: cord of the handset renewed', 0.25, [], ['com_hand']);
 // defects of the ship's own equipment that had no repair before 1.83.0
 J('rprelay2', 'Electrical', 'DG2 reverse power relay: renewed, tested with the relay tester', 1, [genOff(1)], ['rp_fail2'], { done: (s) => { s.el.rt.res = ''; } });
 J('ocrelay3', 'Electrical', 'DG3 overcurrent relay: time element cleaned and calibrated', 1, [genOff(2)], ['ocr_slow3']);
@@ -600,6 +607,8 @@ export const hoursLeft = (s, j) => (j.int ? j.int - (s.mt.h[j.key] - s.mt.last[j
 export const jobState = (s, j) => { if (s.mt.jobs.some((a) => a.id === j.id)) return 'work'; const l = hoursLeft(s, j); return l === null ? '' : l <= 0 ? 'over' : l < 0.1 * j.int ? 'due' : 'ok'; };
 /** Conditions of the permit that are not met, as texts. */
 export const permit = (s, j) => j.need.filter((n) => !n[1](s)).map((n) => n[0]);
+/** Repair parties: the crew of the watch, and one more for the second engineer and for the electrician when they have been called by telephone (comms.js). */
+export const parties = (s) => s.mt.crew + (s.com ? ['sec', 'ele'].filter((k) => s.com.help[k] > s.t).length : 0);
 /** Minutes on the simulator for a job at the present work rate. */
 export const jobMinutes = (s, j) => (j.h * 60) / (s.mt.rate || 1);
 
@@ -607,7 +616,7 @@ function start(s, id, log) {
   const mt = s.mt, j = JOB_BY_ID[id];
   if (!j || mt.jobs.some((a) => a.id === id)) return;
   const miss = permit(s, j);
-  if (mt.jobs.length >= mt.crew) return log(`MAINT  Work not started: ${j.name} - the crew is occupied with ${mt.jobs.length} job${mt.jobs.length > 1 ? 's' : ''}`, 'event');
+  if (mt.jobs.length >= parties(s)) return log(`MAINT  Work not started: ${j.name} - the crew is occupied with ${mt.jobs.length} job${mt.jobs.length > 1 ? 's' : ''}`, 'event');
   if (miss.length) return log(`MAINT  Work not started: ${j.name} - permit refused, not fulfilled: ${miss[0]}`, 'event');
   mt.jobs.push({ id, t: 0 });
   log(`MAINT  Permit issued, work started: ${j.name} (${j.h} h of work, about ${Math.round(jobMinutes(s, j))} min)`, 'event');

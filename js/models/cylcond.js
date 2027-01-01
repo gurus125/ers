@@ -63,13 +63,13 @@ export function stepCylCond(s, dt, log) {
     }
     // the wear: the lubrication model's factor (base number, oil film, cat fines, water, damage), the rings, the quill
     const quill = f.cc_quill && k === 3 ? 2 : 1;
-    u.rate = +(CC.rate0 * CC.unit[k] * lo.cylW * rateF * quill * (1 + 0.6 * (1 - u.ring)) * (1 + 0.5 * ring) + 2 * liner).toFixed(4);    // mm per 1 000 h
+    if (run) u.rate = +(CC.rate0 * CC.unit[k] * lo.cylW * rateF * quill * (1 + 0.6 * (1 - u.ring)) * (1 + 0.5 * ring) + 2 * liner).toFixed(4);    // mm per 1 000 h; nothing wears on an engine at rest: the last value stays
     if (run) u.wear += (u.rate / 1000) * dh;
     u.dep = clamp(u.dep + (run ? ((sat01((lo.drBn - CYL.bnHigh) / 30) * 0.02 - 0.004) * dh) / 100 : 0), 0, 1);
     meanRate += u.rate / P.z;
     u.hToLimit = u.rate > 0 ? Math.max(0, (wearLimit() - u.wear) / u.rate) * 1000 : 1e6;
   }
-  for (let k = 0; k < P.z; k++) { const u = x.u[k]; const r = meanRate > 0 ? u.rate / meanRate : 1; u.fe = +(lo.drFe * r * (1 + 0.5 * (f[nth('ring', k + 1)] || 0))).toFixed(0); u.bn = +(lo.drBn * (1 - 0.05 * (r - 1))).toFixed(0); }
+  if (run) for (let k = 0; k < P.z; k++) { const u = x.u[k]; const r = meanRate > 0 ? u.rate / meanRate : 1; u.fe = +(lo.drFe * r * (1 + 0.5 * (f[nth('ring', k + 1)] || 0))).toFixed(0); u.bn = +(lo.drBn * (1 - 0.05 * (r - 1))).toFixed(0); }
   // the trend record (engine hours, the wear of each unit) every 50 scaled hours
   if (run) { x.trendAcc = (x.trendAcc || 0) + dh; if (x.trendAcc >= 20) { x.trendAcc = 0; x.trend.push({ h: Math.round(s.mt.h.me), w: x.u.map((u) => +u.wear.toFixed(3)) }); if (x.trend.length > 150) x.trend.shift(); } }
 }

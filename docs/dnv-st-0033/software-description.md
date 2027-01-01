@@ -1,6 +1,6 @@
 # Description of Functions Covered by Software
 
-*Engine Room Simulator 1.85.0. Document required by DNV-ST-0033 [1.8.2.5].*
+*Engine Room Simulator 1.87.0. Document required by DNV-ST-0033 [1.8.2.5].*
 
 ## 1. Software modules and versions
 
@@ -11,9 +11,9 @@ separately versioned modules: every station loads the same files from the server
 | Hardware unit | Software | Version |
 |---|---|---|
 | Trainee and instructor station | Web browser (Chrome, Edge or Firefox, current release) | as installed – record in the equipment list |
-| | Engine Room Simulator application (`index.html`, `css/`, `js/`, `ics/`) | 1.85.0 |
+| | Engine Room Simulator application (`index.html`, `css/`, `js/`, `ics/`) | 1.87.0 |
 | Server | Node.js runtime | 18 or later |
-| | `tools/serve.mjs` – file server, classroom relay, results store | 1.85.0 |
+| | `tools/serve.mjs` – file server, classroom relay, results store | 1.87.0 |
 
 The application uses no third-party libraries. Its parts:
 
@@ -21,15 +21,19 @@ The application uses no third-party libraries. Its parts:
 |---|---|---|
 | Simulation kernel | `js/core/sim.js` | Plant state, fixed-step integration, operator command interface, freeze and time factor, snapshot and restore |
 | Plant definition | `js/core/plant.js` | Vessel particulars, motors, feeders, telegraph |
-| Physical models | `js/models/*.js` | Eighty-five model files, see section 3 |
-| Alarm system | `js/core/alarms.js` | 682 alarm points with limits, delays, inhibits and safety actions; channel test; dead-man alarm and unattended-machinery functions. Points that act on the engine or have no delay are evaluated every step, delayed ones four times a second, slow quantities once a second |
-| Malfunctions | `js/core/faults.js` | Library of 692 malfunctions and their scheduling |
+| Physical models | `js/models/*.js` | Eighty-seven model files, see section 3 |
+| Alarm system | `js/core/alarms.js` | 685 alarm points with limits, delays, inhibits and safety actions; channel test; dead-man alarm and unattended-machinery functions. Points that act on the engine or have no delay are evaluated every step, delayed ones four times a second, slow quantities once a second |
+| Malfunctions | `js/core/faults.js` | Library of 699 malfunctions and their scheduling |
+| Signs of the malfunctions | `js/core/signs.js`, `js/core/signs-data.js` | What there is to see of every malfunction at sea and in port, and when; the data are written by `tools/faultsigns.mjs` |
 | Exercises | `js/core/scenarios.js` | Exercise definitions, programmed events, scoring |
+| Watch drills | `js/core/drill.js` | Exercises with hidden malfunctions made from a number |
 | Instructor exercises | `js/core/custom.js` | Library of plant conditions, validation and compilation of instructor-defined exercises |
 | Training programmes, records | `js/core/training.js`, `js/ui/pages/training.js` | Ten ready-made programmes, checks of a programme, competences of the exercises, evaluation of the results of a group, course record; page for programmes, groups, progress and assessment |
 | Recorder | `js/core/recorder.js` | Key frames, action journal, replay, recording files |
-| User interface | `js/ui/*.js`, `js/ui/pages/*.js` | Mimic toolkit, 108 pages, pop-up panels, trends, sound |
+| User interface | `js/ui/*.js`, `js/ui/pages/*.js` | Mimic toolkit, 109 pages, pop-up panels, trends, sound |
 | Audible signals, spoken messages | `js/ui/signals.js`, `js/ui/voice.js`, `js/ui/sound.js` | Eight signals decided from the state of the plant, their waves after table 7.2 of the IMO code, the synthesiser; messages turned into words and spoken by a voice installed on the computer; machinery and circuit breaker sounds |
+| Internal communication | `js/models/comms.js`, `js/models/noise.js`, `js/ui/tel.js`, `js/ui/pages/comms.js` | Lines with their supplies, calls, persons who answer from the state of the plant, reports owed, tests; noise of the spaces and speech index of a line; telephone bar and page |
+| Voice between stations | `js/ui/handset.js`, `js/ui/mic-worklet.js`, `js/core/g711.js` | Microphone, code of the telephone network, buffer against uneven arrival, ear piece with the noise of the line |
 | Pictures of the cameras | `js/ui/raster.js`, `js/ui/scenes.js` | A small renderer of its own (hidden surfaces by depth, light, haze, translucent puffs) and the nine scenes, drawn from the state of the simulation |
 | Classroom client | `js/ui/net.js` | Station status, instructor commands, messages, results with the people at the station and the real time, training data |
 | Plant link | `js/ui/link.js` | One plant on several windows and stations: publication of the plant, panels that show and operate it, rights of the roles |
@@ -71,6 +75,20 @@ trip.
 fouling factor, a leak area, a sensor offset, a trip. It can be set at once, at a set time, or by
 the programme of an exercise, and removed at any time.
 
+**Signs of the malfunctions.** `tools/faultsigns.mjs --write` sets every malfunction once on the plant at sea and once in port, with 60 % severity where it
+can be chosen, and lets the plant run for up to fifteen minutes without any action. It compares with the undisturbed plant and records the first five new
+alarms with their times, the number of alarms, the slow-down, the shut-down and the black-out, the three readings of the log book that move most and the two alarm points that come
+nearest to their limit. It also notes the repair that is possible while the ship goes on, and the exercises that use the malfunction. The data are part of the
+program; with every release a sample of them is measured again and compared (`npm test`).
+
+**Internal communication.** Every line knows its supply, the stations it reaches and what fails with it. For a call the noise at both ends gives the speech index of the link and from it
+one of five grades; below the third a sentence has to be said again. The persons of the simulator choose their answers from the state of the plant by fixed rules; nothing is
+sent to a language service. Events that the bridge or the chief engineer has to be told of are noted with the time of the event and of the message.
+
+**Voice.** Speech is sampled 8000 times a second, coded with eight bits a sample as in the telephone network and sent in packets of 160 ms by HTTP to the relay, which passes them
+to the other end of the same call, and to an instructor who has asked to listen, on an open connection. The relay checks that the sender belongs to one end of that call and that the listener has the rights of an instructor; the state of the plant shows both ends that somebody listens. It keeps a packet only until it is sent. With `--https` the server makes a key and a certificate with the
+names and addresses of the computer, valid for two years, and keeps them in the data folder.
+
 **Exercises and scoring.** An exercise names an initial condition, a briefing, timed events and a
 list of objectives. Each objective is a test on the plant state, evaluated continuously: reached
 (optionally within a time window) or maintained without violation. Points, penalties and correct
@@ -81,7 +99,12 @@ condition, briefing, timed events and objectives picked from a library of plant 
 definition is validated against the lists of known conditions, malfunctions, motors, alarms and
 measured values (texts are stripped of markup, numbers limited) before it is compiled into the same
 structure as a built-in exercise. The definition is stored in the plant state, so snapshots,
-recordings and stations on the network carry it with them.
+recordings and stations on the network carry it with them. An objective marked as closed is neither shown nor logged before the exercise has ended.
+
+**Watch drills.** Number, level, machinery and condition are turned into the start value of a pseudo-random sequence, which chooses from the malfunctions that
+the level allows by their measured signs: first the system, then the kind, then the unit, and the times. The result is an exercise definition like those of the editor, with the objectives
+"found and reported", "reported in good time" and, where possible, "put right" for each malfunction. No random number is taken from the
+computer, so every station makes the same drill from the same four choices.
 
 **Recording and replay.** Every 10 s of simulated time the recorder stores the plant state, and it
 journals every command. Replay restores the stored state before the wanted time and recomputes
@@ -230,10 +253,10 @@ is entered in `CHANGELOG.md`, and the tests are run again.
 
 `npm test` runs without a browser: consistency of every tag used by the pages; cold start from dead
 ship to full away by operator commands only, checked at every stage; large transients (crash astern, black-out recovery, synchronising, load step); every state-dependent
-malfunction (among them the inert gas plant and the engine in a seaway); insulation monitoring, insulation tester, protection relays, 24 V DC supply and the test facilities; all 96 exercises with an idle trainee (must fail) and a scripted expert (must reach
+malfunction (among them the inert gas plant and the engine in a seaway); insulation monitoring, insulation tester, protection relays, 24 V DC supply and the test facilities; all 97 exercises with an idle trainee (must fail) and a scripted expert (must reach
 100 %); manual synchronising and local engine control; design requirements from SOLAS and class
 rules; determinism of replay; instructor-defined exercises (every library condition on every initial
-condition, scoring, rejection of malformed definitions); maintenance (permits in every initial condition, running hours, broken permit, effect of repairs on the plant, securing and return to service of the main engine); water treatment and fuel cleanliness (chloride balance, blow-down, dosing, sea water in the condensate and its repair, oxygen and scavenger, cooling water inhibitor, insolubles, cat fines through the purifiers and their wear, laboratory tests, older snapshots); the Oil Record Book (operations found at sea and in port, missing, wrong and false entries, striking through, positions, midnight); voyage and energy efficiency (required carbon intensity and ratings, fuel account against the tank contents, clean-ship reference, fouled hull and rough propeller, trim, reports, passage plan); the plant link (complete and changed-value frames, equality of the panel state with the plant, repair after a lost frame, commands and the rights of every role) and the watch team relay (codes, keys, tokens, order of commands, removal, closing); main engine figures at full speed against typical values of a real engine and against the stored shop-trial curves; the main engine at four loads and three ambient conditions against the performance data published by the engine maker, and the auxiliary systems against the maker's list of capacities (`tools/reference.mjs`, `docs/reference-data.md`); cylinder lubrication (feed rate rule, two oil grades and their change-over, drain oil analysis, lubricator defect; `tools/cyloil.mjs`); the guided procedures (every step evaluated on every initial condition and met when the scripted watch-keeper has done the work; `tools/guided.mjs`, `tools/guideplays.mjs`); the state fields that exercises, procedures and alarms read and the figures quoted in these documents, looked up in the program (`tools/paths.mjs`, `tools/counts.mjs`); one programme for each system modelled in detail, from the purifiers and compressors to the bow thruster, the local water mist, the ballast system, the cargo hydraulics, the deck machinery, the deck foam system, the generator engine auxiliaries, the generator engines' fuel, nozzle cooling and turbocharger systems, the main engine operating panel, the engine control system, the hull protection, the gas detection, the dry dock, the gas fuel, the LNG bunkering, the torsional vibrations, the crankshaft alignment, the crankcase explosion, the enclosed space entry, the engine room flooding, the deck steam line, the short circuit, the burner management, heavy weather, the battery, the vibration monitoring, the fuel quality, the scrubber wash water, the oil discharge monitor, the loading computer, the crude oil washing, the cargo tank atmosphere, the fire detection system, the cylinder condition, the engine power limitation, the shore connection, the boiler survey, the funnel smoke, the cameras and the training records (`tools/<system>.mjs`, all named in the test script of `package.json`); and the 100 tests of the functional test programme. Every one of these programmes ends with an error if a check fails. `npm run e2e`
+condition, scoring, rejection of malformed definitions); maintenance (permits in every initial condition, running hours, broken permit, effect of repairs on the plant, securing and return to service of the main engine); water treatment and fuel cleanliness (chloride balance, blow-down, dosing, sea water in the condensate and its repair, oxygen and scavenger, cooling water inhibitor, insolubles, cat fines through the purifiers and their wear, laboratory tests, older snapshots); the Oil Record Book (operations found at sea and in port, missing, wrong and false entries, striking through, positions, midnight); voyage and energy efficiency (required carbon intensity and ratings, fuel account against the tank contents, clean-ship reference, fouled hull and rough propeller, trim, reports, passage plan); the plant link (complete and changed-value frames, equality of the panel state with the plant, repair after a lost frame, commands and the rights of every role) and the watch team relay (codes, keys, tokens, order of commands, removal, closing); main engine figures at full speed against typical values of a real engine and against the stored shop-trial curves; the main engine at four loads and three ambient conditions against the performance data published by the engine maker, and the auxiliary systems against the maker's list of capacities (`tools/reference.mjs`, `docs/reference-data.md`); cylinder lubrication (feed rate rule, two oil grades and their change-over, drain oil analysis, lubricator defect; `tools/cyloil.mjs`); the guided procedures (every step evaluated on every initial condition and met when the scripted watch-keeper has done the work; `tools/guided.mjs`, `tools/guideplays.mjs`); the state fields that exercises, procedures and alarms read and the figures quoted in these documents, looked up in the program (`tools/paths.mjs`, `tools/counts.mjs`); one programme for each system modelled in detail, from the purifiers and compressors to the bow thruster, the local water mist, the ballast system, the cargo hydraulics, the deck machinery, the deck foam system, the generator engine auxiliaries, the generator engines' fuel, nozzle cooling and turbocharger systems, the main engine operating panel, the engine control system, the hull protection, the gas detection, the dry dock, the gas fuel, the LNG bunkering, the torsional vibrations, the crankshaft alignment, the crankcase explosion, the enclosed space entry, the engine room flooding, the deck steam line, the short circuit, the burner management, heavy weather, the battery, the vibration monitoring, the fuel quality, the scrubber wash water, the oil discharge monitor, the loading computer, the crude oil washing, the cargo tank atmosphere, the fire detection system, the cylinder condition, the engine power limitation, the shore connection, the boiler survey, the funnel smoke, the cameras and the training records (`tools/<system>.mjs`, all named in the test script of `package.json`); and the 102 tests of the functional test programme. Every one of these programmes ends with an error if a check fails. `npm run e2e`
 opens every page in a browser and exercises the training programmes with a group and an assessment, the classroom network, a second screen of a station and a watch team with an engine room and a bridge station.
 
 Main engine performance along the propeller curve (power, specific fuel consumption, pressures,

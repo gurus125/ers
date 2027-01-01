@@ -605,6 +605,36 @@ motors, the crankcase doors, the generator flat and the switchboard, the opening
 coefficient, the capacities of the emergency bilge suction (250 m³/h), the ballast pumps (450 m³/h
 each) and the emergency fire pump (60 m³/h), the metacentric heights, the shoring and isolation times.
 
+### Internal communication, noise and voice (1.87.0)
+
+Published, paraphrased.
+
+- *Lines and signals.* United States regulations for merchant vessels: 46 CFR 113.30-3, -5, -20 and -25 (sound-powered or battery telephones independent of the
+  ship's supply, common talking among the vital stations, a failure of one station without effect on the others, an audible and a visible signal where it is noisy), 113.25-6, -9, -10 and -12 (red
+  beacon, signal above the noise), 113.27-1 (engineers' alarm), 113.35-3 (telegraph), 113.50-5, -10 and -15 (public address: 75 dB(A) inside, or 20 above a background of more; 80 outside, or 15 above),
+  62.50-20 (unattended spaces).
+- *Tests before entering or getting under way.* 33 CFR 164.25: within twelve hours, all internal vessel control communications.
+- *Who has to be told.* STCW Code, section A-VIII/2 part 4-2, paragraphs 61.1, 62, 64, 65, 72, 73 and 76 to 78, in the text of the Manila amendments.
+- *How it is said.* IMO resolution A.918(22), Standard Marine Communication Phrases: the general rules and the grades of "How do you read me?". The sentences of the
+  simulator are its own.
+- *Sources of noise and rooms.* US UFC 3-450-01 (formerly TM 5-805-4), appendix C: sound power of the casing and of the turbocharger inlet of a reciprocating engine, pumps, compressors, fans, boilers;
+  chapters 3 and 4: room constant, distance, a wall between two rooms.
+- *Limits.* IMO resolution MSC.337(91), code on noise levels on board ships, 4.1.3, 4.2 and 5.3. Time without protectors: 85 dB(A) for eight hours, half the time for every
+  3 dB more, after the guidance of UK MGN 658, annex 1, whose typical levels of ships' spaces were compared with the results (`tools/noise.mjs`).
+- *What is understood.* Speech transmission index with octave weights, speech spectrum, masking and thresholds as printed in a benchmark of the Architectural Institute of Japan; grades bad, poor, fair, good,
+  excellent at 0.30, 0.45, 0.60 and 0.75. IEC 60268-16 itself is not reproduced; the reflections of a room are not taken into account.
+- *Voice.* The µ-law of ITU-T G.711 as described publicly: eight bits a sample, 8000 samples a second.
+
+The simulator's own: the thirteen stations, their numbers and the time a person needs to answer; the device at each station with its sensitivity and the attenuation of hood, headset and ear muffs; the levels of bell, horn and
+loudspeaker; the room constant of the engine room and the losses between its flats; the change of a machine's noise with speed and load; the batteries; a shorted handset costing 18 dB; the yardstick of two minutes for a report; all
+sentences and all answers; when the bridge gives a permission; the thresholds of the grades for "said again".
+
+### Watch drills and the signs of the malfunctions (1.86.0)
+
+The simulator's own: the three levels with the number of malfunctions, their time allowed, the limits for the time of the first alarm and the points; the
+severity of 60 %, the fifteen minutes and the choice of what is recorded of the signs. The signs are results of the model with the initial conditions *sea* and
+*inport* of this release, not of a ship: on board the same damage may show earlier, later or elsewhere.
+
 ### Training programmes and records (1.85.0)
 
 Published, paraphrased: the STCW Code in the text of the Manila amendments (resolution 2 of the 2010 conference,

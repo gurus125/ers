@@ -34,14 +34,16 @@ for (const p of T.PROGRAMMES) {
   const cov = T.coverage(p), chk = T.checkProgramme(p);
   o.push(`## ${p.title}\n\n${p.level} · ${p.tables.join(', ')} · ${p.days.length} day${p.days.length > 1 ? 's' : ''} · ${(T.programmeMinutes(p) / 60).toFixed(1)} hours\n\nThe trainees learn to\n\n${p.aims.map((a) => `- ${a}`).join('\n')}\n${p.note ? `\n${p.note}\n` : ''}${chk.length ? `\nRemarks of the check: ${chk.map((c) => c.text).join(' ')}\n` : ''}`);
   o.push(`| Day | Session | Kind | Guidance | Minutes |\n|---|---|---|---|---|`);
-  p.days.forEach((d, i) => { o.push(`| **${i + 1}** | **${d.title}** | | | **${hm(T.dayMinutes(d))}** |`); for (const s of T.daySessions(d)) { const sc = T.exercise(s.id); o.push(`| | ${short(s.title)}${sc && (s.kind === 'exercise' || s.kind === 'assess') ? ` (exercise ${num(sc.title)})` : ''} | ${T.KINDS[s.kind].toLowerCase()} | ${s.kind === 'exercise' ? T.GUIDANCE[s.guid] : s.kind === 'assess' ? 'none' : ''} | ${s.run ? `${s.min} (${s.brief} + ${s.plan} + ${s.run} + ${s.deb})` : s.min} |`); } });
+  p.days.forEach((d, i) => { o.push(`| **${i + 1}** | **${d.title}** | | | **${hm(T.dayMinutes(d))}** |`); for (const s of T.daySessions(d)) { const sc = T.exercise(s.id); o.push(`| | ${short(s.title)}${sc && (s.kind === 'exercise' || s.kind === 'assess') ? (sc.drill ? ' (watch drill, the number is drawn at the start)' : ` (exercise ${num(sc.title)})`) : ''} | ${T.KINDS[s.kind].toLowerCase()} | ${s.kind === 'exercise' ? T.GUIDANCE[s.guid] : s.kind === 'assess' ? 'none' : ''} | ${s.run ? `${s.min} (${s.brief} + ${s.plan} + ${s.run} + ${s.deb})` : s.min} |`); } });
   o.push(`\nCompetences worked on: ${T.COMP.filter((c) => cov[c.id]).map((c) => `${c.table} ${c.title.toLowerCase()} (${cov[c.id].train.length}${cov[c.id].assess.length ? `, assessed ${cov[c.id].assess.length}` : ''})`).join('; ')}.\n`);
 }
 o.push(`## Competences and exercises
 
 Short titles in words of the simulator. *Simulator* says whether the table names approved simulator training among the methods of
 demonstrating the competence (its column 3); for the others an exercise is training, and the demonstration takes place by the
-methods that the table names. Exercises that are not listed state no competence of these tables.
+methods that the table names. Exercises that are not listed state no competence of these tables. The watch drills work on keeping a
+safe watch, on operating the machinery of their group, on repairs and on finding the cause of malfunctions; on the electrical plant also on
+table A-III/6, at management level also on judging the performance and the safety of the plant.
 
 | Table | Competence (short title) | Simulator | Exercises |
 |---|---|---|---|

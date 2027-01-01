@@ -23,14 +23,17 @@
    **REPLAY** in the top bar shows the whole exercise again on every page, at ¼× to 30× speed, with jumps from one
    trainee action to the next; RESUME FROM HERE lets the trainee try again from the moment where it went wrong, and SAVE
    keeps the recording as a file. The *Trends* and *Event log* pages show what happened and when.
-6. **Own exercises.** The *Exercise editor* builds further exercises from timed events and objectives picked from a
+6. **Watch drills.** *Session & exercises*, *Classroom network* and the training programmes start a quiet watch in which something
+   goes wrong that nobody has announced: see the section *Watch drills* below. *Classroom network* shows you the solution
+   and gives every station the same drill or each another one.
+7. **Own exercises.** The *Exercise editor* builds further exercises from timed events and objectives picked from a
    list of plant conditions; see the operation manual. Try every new exercise yourself before using it for assessment.
-7. **Results.** Each finished exercise is stored as a result record (station, people, exercise, score, time at the
+8. **Results.** Each finished exercise is stored as a result record (station, people, exercise, score, time at the
    simulator, release). *Classroom network* lists the results of all stations and offers them as a CSV file. *Programmes &
    records* shows the progress of a group by exercise and competence, keeps the attendance and the sheets of the
    assessor and prints a record of the course for each trainee. For an assessment the score is a help: the decision is
    the assessor's.
-8. **Trainee stations** should be opened with `?kiosk=1` at the end of the address (full screen, no instructor
+9. **Trainee stations** should be opened with `?kiosk=1` at the end of the address (full screen, no instructor
    functions). See `docs/dnv-st-0033/operation-manual.md` for the complete set-up.
 
 ## Scoring
@@ -3116,7 +3119,86 @@
 - A boiler smokes for want of air: page "Boiler", oxygen near zero. More air with the trim, or less firing, clears the funnel within seconds. Do that before the third minute is used, look for the cause afterwards.
 - The cause: burner off and the main stop valve shut, so that the boiler keeps its pressure; job BOILER AIR DAMPER LINKAGE, burner on, AUTO, stop valve open, oxygen 3 to 6 % with the trim back at zero. The opacity meter stands in the uptake of the main engine: what can it show while that engine is stopped? Clean its windows. Then ENTER THE SMOKE IN THE LOG BOOK.
 
-## Guided procedures (78)
+### 97. Internal communication, the calls of a watch before arrival: a notice repeated back, all lines tried, a weak sound-powered line, the generators changed over, a slow-down told at once, the engine stopped with permission
+
+| | |
+|---|---|
+| Level | Operational |
+| STCW / model course | A-III/1 · use internal communication systems · maintain a safe engineering watch · A-III/2 · detect and identify the cause of machinery malfunctions |
+| Initial condition | Full away at sea |
+| Time allowed | 70 min (simulated) |
+
+**Briefing.** Sea passage, the pilot station a few hours ahead. The officer of the watch, the chief engineer, the electrician and the motorman are people of the simulator: they are reached by telephone, on the sound-powered line, by talk-back and by public address, and they answer from what the plant really does. Before the arrival every line has to be tried, and the generators are to be changed over. Answer each call, say who you are, repeat what you have been told. Tell the bridge before something changes for it, and at once when something has changed without you.
+
+**Programmed events** at 0:20, 1:40, 27:00 (min:s after the start).
+
+| Objective | Points | Type |
+|---|---|---|
+| The call of the bridge answered and the notice repeated without a mistake | 10 | within 10:00 of 1:40 |
+| All lines tried from the control room with "How do you read me?", the sound-powered ones understood at every station | 15 | action |
+| The handset that weakens the sound-powered line found and switched off the line, the others left on it | 15 | action |
+| Handset in the steering gear room renewed, on the line again and tried | 10 | action |
+| No. 2 generator on the switchboard, No. 1 stopped | 5 | action |
+| The change of the generators told to the bridge before it was made | 10 | action |
+| The slow-down of the main engine told to the bridge within two minutes | 15 | within 10:00 of 27:00 |
+| … and to the chief engineer within two minutes | 10 | within 10:00 of 27:00 |
+| The bridge asked before the main engine was stopped | 10 | after 27:00 |
+| Cylinder lubricator overhauled, the main engine reported ready to the bridge | 15 | after 27:00 |
+| The telegraph of the bridge answered, main engine running ahead again | 10 | after 27:00 |
+| Nothing reported that the plant does not show, no call left unanswered | 5 | maintain |
+| No black-out | 5 | maintain |
+
+**Malfunctions to be diagnosed (5 points each):** Auxiliaries – Sound-powered line: handset in the steering gear room shorted; Main engine – Cylinder lubricator failure.
+
+**Guidance for the trainee (shown on request):**
+
+- Button ☎ in the top bar or key T: the telephone bar. Page "Internal communication": the stations with their three lines, the conversation, the noise of every space, the table of the tests. A message on the talk-back is answered with UNDERSTOOD.
+- A notice is repeated with every figure in it. "How do you read me?" tries a line and enters the result in the table; 1 and 2 mean that it was not understood. Beside the running main engine nobody understands a loudspeaker: that is what the hood and the headset are for.
+- All handsets of the sound-powered line hang on one pair of wires, so a single shorted one weakens the line for everybody. Switch the handsets off the line one by one and ask again: when the line becomes loud and clear, the last one was the bad one. The others go back on the line at once; the bad handset is renewed (job SOUND-POWERED LINE), put on the line and tried.
+- Slow-down: first the bridge, then the chief engineer, both within two minutes. The cause comes afterwards. Before the lever goes to STOP at sea: "Do I have permission to stop the main engine?" After the repair: "The main engine is ready for use again."
+
+## Watch drills
+
+An exercise that a trainee has worked, or has heard of from another one, is no surprise any more. A watch drill is made from a number:
+the same number, level, group of machinery and condition of the ship give the same drill on every station and at any time, another
+number gives another one. The trainee takes over a quiet watch, finds what goes wrong from the alarms and the readings, reports it, keeps the
+plant in service and repairs what can be repaired without stopping the ship. The work runs 30 times faster than on board.
+
+What may go wrong is taken from the measured signs of the malfunctions (last columns of the malfunction library): only what a watch-keeper is able
+to see in that condition, with an alarm or a reading of the log book that moves. Fires, flooding and explosions are left out: they have their
+exercises and procedures.
+
+| Level | Malfunctions | Time | What is chosen |
+|---|---|---|---|
+| 1 Introduction | 1 | 30 min | one malfunction, an alarm within four minutes, the engine and the switchboard stay in service |
+| 2 Operational level | 2 | 45 min | two malfunctions in different systems; if nothing is done the engine may slow down |
+| 3 Management level | 3, the trainee is not told | 60 min | the number is not told; some show in the readings only, some lead to a shut-down or a black-out if nothing is done |
+
+Different malfunctions a drill may choose from:
+
+| Machinery | Level 1, at sea | Level 1, in port | Level 2, at sea | Level 2, in port | Level 3, at sea | Level 3, in port |
+|---|---|---|---|---|---|---|
+| All machinery | 229 | 188 | 265 | 192 | 334 | 239 |
+| Main engine, shaft and lubrication | 57 | 29 | 89 | 30 | 118 | 42 |
+| Fuel, steam and cooling | 19 | 11 | 20 | 11 | 38 | 27 |
+| Electrical plant | 31 | 31 | 33 | 33 | 42 | 42 |
+| Auxiliary machinery | 110 | 105 | 111 | 106 | 123 | 115 |
+
+| Objective | Points | Shown |
+|---|---|---|
+| Each malfunction found and reported | 10 | at the end |
+| Reported within 10 minutes (level 1) or 8 minutes (levels 2 and 3) of its first sign | 5 | at the end |
+| Put right, where a repair is possible while the ship goes on | 10 | at the end |
+| The main switchboard live throughout the watch | 10 | from the start |
+| At sea: the main engine kept running throughout the watch | 10 | from the start |
+| At the end of the watch: every alarm acknowledged | 5 | from the start |
+
+The objectives about the malfunctions, their number and the score stay closed until the end, because they would give the solution away. The
+debriefing lists every malfunction with the times when it was set, reported and put right, what there would have been to see if nothing had
+been done, and the repair. The solution is on *Classroom network*, card *Watch drill*, after the PIN has been entered; TO THE EDITOR
+keeps the drill as an exercise of the training centre that can be changed.
+
+## Guided procedures (79)
 
 For the first sessions of a class and for self-study: page *Guided procedures*. The trainee chooses a procedure and follows it; the step that comes next stays in view at the top of every page together with the page it is carried out on. Every step is checked against the plant: it is ticked when the plant shows that it has been done, and marked when it has been undone again. Nothing is operated for the trainee. Procedures that begin from a situation (water in the bilges, a bunker barge alongside, a black-out, a scavenge fire) set it when the initial condition is loaded with the button on their page; the two emergencies can so be practised by a trainee alone, as often as needed, before they are met in a scored exercise. A procedure followed is noted in the event log (`GUIDE`), so the debriefing shows whether an exercise was done with or without it; the scoring is the same.
 
@@ -4161,793 +4243,817 @@ From the initial condition *Full away at sea*, with this situation set when it i
 8. Meter and eye do not agree: the windows of the opacity meter cleaned, zero and span checked (job)
 9. The second record: the darkest reading and the minutes used
 
-## Malfunction library (692)
+### Internal communication tried before departure: three lines to four places, the public address, the permission to turn the engine
+
+From the initial condition *Stand-by for departure*. Stand-by for departure: the main engine at rest, two generators on the switchboard, the officer of the watch on the bridge, the motorman in the engine room. Before a ship gets under way or enters a port, all internal control communications are tried, not more than twelve hours before (33 CFR 164.25). A line is tried by speaking on it: "How do you read me?" - "I read you good, 4." Say whom you call and who you are, one short sentence at a time, and repeat what you have been told. Button ☎ in the top bar or key T opens the telephone bar.
+
+1. The exchange on its supply with the battery above 80 %, the talk-back alive (left column of the page)
+2. Bridge: "How do you read me?" by telephone, on the sound-powered line and by talk-back. The table of the tests shows the time
+3. Local control stand on the three lines. The motorman hears the horn, sees the red lamp and walks there first
+4. Steering gear room on the three lines: the longest way
+5. Emergency generator room on the sound-powered line, which needs no supply and works in a dead ship
+6. Public address, all zones, amplifier 1: the test announcement. The table shows where the voice is louder than the noise
+7. The same with amplifier 2 (button PUBLIC ADDRESS: AMPLIFIER)
+8. Bridge: "When do you need the main engine?"
+9. Bridge: "Do I have permission to turn the main engine?" The propeller has to be clear: wait for the answer
+10. No call to the control room left unanswered *(to hold throughout)*
+
+## Malfunction library (699)
 
 Malfunctions marked *variable* take the severity set on the instructor station (10–100 %); the others are on/off. Each one can be activated at once or armed for a later time.
 
+The last two columns are measured on the model (`tools/faultsigns.mjs`): the malfunction is set on the running plant, at 60 % where the severity can be chosen, and nothing is done against it. They give the first alarm with the time after which it comes and the number of further alarms; without an alarm within 15 minutes the reading or the alarm point that moves most; the slow-down, the shut-down of the main engine and the black-out with their times. A dash: nothing to see in this condition, for instance because the machine is at rest. The page *Instructor station* shows more of it and chooses malfunctions by their signs.
+
 ### Main engine
 
-| Malfunction | Severity | Typical symptoms |
-|---|---|---|
-| Cyl 1: fuel injector worn / dripping | variable | Low Pmax, high exhaust temp on the unit |
-| Cyl 1: fuel pump plunger worn | variable | Low fuel quantity: low Pmax and exhaust temp |
-| Cyl 1: exhaust valve leaking | variable | Low Pcomp, high exhaust temp |
-| Cyl 1: piston ring blow-by | variable | Low Pcomp, scavenge box temp rising |
-| Cyl 1: scavenge space fire | variable | Slow down, cut fuel on unit, raise cylinder lubrication; burns out after about three minutes with the unit cut out below 50 r/min |
-| Cyl 1: piston cooling oil flow restricted | variable |  |
-| Cyl 1: liner scuffing / lubrication failure | variable |  |
-| Cyl 2: fuel injector worn / dripping | variable | Low Pmax, high exhaust temp on the unit |
-| Cyl 2: fuel pump plunger worn | variable | Low fuel quantity: low Pmax and exhaust temp |
-| Cyl 2: exhaust valve leaking | variable | Low Pcomp, high exhaust temp |
-| Cyl 2: piston ring blow-by | variable | Low Pcomp, scavenge box temp rising |
-| Cyl 2: scavenge space fire | variable | Slow down, cut fuel on unit, raise cylinder lubrication; burns out after about three minutes with the unit cut out below 50 r/min |
-| Cyl 2: piston cooling oil flow restricted | variable |  |
-| Cyl 2: liner scuffing / lubrication failure | variable |  |
-| Cyl 3: fuel injector worn / dripping | variable | Low Pmax, high exhaust temp on the unit |
-| Cyl 3: fuel pump plunger worn | variable | Low fuel quantity: low Pmax and exhaust temp |
-| Cyl 3: exhaust valve leaking | variable | Low Pcomp, high exhaust temp |
-| Cyl 3: piston ring blow-by | variable | Low Pcomp, scavenge box temp rising |
-| Cyl 3: scavenge space fire | variable | Slow down, cut fuel on unit, raise cylinder lubrication; burns out after about three minutes with the unit cut out below 50 r/min |
-| Cyl 3: piston cooling oil flow restricted | variable |  |
-| Cyl 3: liner scuffing / lubrication failure | variable |  |
-| Cyl 4: fuel injector worn / dripping | variable | Low Pmax, high exhaust temp on the unit |
-| Cyl 4: fuel pump plunger worn | variable | Low fuel quantity: low Pmax and exhaust temp |
-| Cyl 4: exhaust valve leaking | variable | Low Pcomp, high exhaust temp |
-| Cyl 4: piston ring blow-by | variable | Low Pcomp, scavenge box temp rising |
-| Cyl 4: scavenge space fire | variable | Slow down, cut fuel on unit, raise cylinder lubrication; burns out after about three minutes with the unit cut out below 50 r/min |
-| Cyl 4: piston cooling oil flow restricted | variable |  |
-| Cyl 4: liner scuffing / lubrication failure | variable |  |
-| Cyl 5: fuel injector worn / dripping | variable | Low Pmax, high exhaust temp on the unit |
-| Cyl 5: fuel pump plunger worn | variable | Low fuel quantity: low Pmax and exhaust temp |
-| Cyl 5: exhaust valve leaking | variable | Low Pcomp, high exhaust temp |
-| Cyl 5: piston ring blow-by | variable | Low Pcomp, scavenge box temp rising |
-| Cyl 5: scavenge space fire | variable | Slow down, cut fuel on unit, raise cylinder lubrication; burns out after about three minutes with the unit cut out below 50 r/min |
-| Cyl 5: piston cooling oil flow restricted | variable |  |
-| Cyl 5: liner scuffing / lubrication failure | variable |  |
-| Cyl 6: fuel injector worn / dripping | variable | Low Pmax, high exhaust temp on the unit |
-| Cyl 6: fuel pump plunger worn | variable | Low fuel quantity: low Pmax and exhaust temp |
-| Cyl 6: exhaust valve leaking | variable | Low Pcomp, high exhaust temp |
-| Cyl 6: piston ring blow-by | variable | Low Pcomp, scavenge box temp rising |
-| Cyl 6: scavenge space fire | variable | Slow down, cut fuel on unit, raise cylinder lubrication; burns out after about three minutes with the unit cut out below 50 r/min |
-| Cyl 6: piston cooling oil flow restricted | variable |  |
-| Cyl 6: liner scuffing / lubrication failure | variable |  |
-| Main bearing 1 overheating | variable | Bearing temp and oil mist rise |
-| Main bearing 2 overheating | variable | Bearing temp and oil mist rise |
-| Main bearing 3 overheating | variable | Bearing temp and oil mist rise |
-| Main bearing 4 overheating | variable | Bearing temp and oil mist rise |
-| Main bearing 5 overheating | variable | Bearing temp and oil mist rise |
-| Main bearing 6 overheating | variable | Bearing temp and oil mist rise |
-| Main bearing 7 overheating | variable | Bearing temp and oil mist rise |
-| Thrust bearing overheating | variable |  |
-| Bearing clearances excessive (LO pressure drops) | variable |  |
-| Increased mechanical friction | variable |  |
-| Injection timing retarded (all units) | variable |  |
-| Cylinder lubricator failure | on/off |  |
-| Cylinder lubricators deliver less than ordered (worn plungers) | variable | No alarm of the lubrication itself: the flow meter reads less than ordered, the drain oil of the units shows iron above 200 mg/kg and a low residual BN although the settings are right |
-| Remote control system failure (bridge and control room levers dead) | on/off | The engine keeps its last speed: take it over at the local control stand |
-| Governor hunting (actuator linkage worn) | variable | Fuel index and speed swing with a period of about 6 s; steady in local control |
-| Cyl 1: starting valve sticking, does not open | on/off | The engine does not move on starting air from one crank position and starts normally from the others; a short start astern or the turning gear brings it out of the dead position |
-| Cyl 1: starting valve leaking | variable | Starting air branch pipe of this cylinder hot while the engine runs, cooler with the fuel of the cylinder cut out; starting air into the hot pipe blows its bursting disc |
-| Cyl 2: starting valve sticking, does not open | on/off | The engine does not move on starting air from one crank position and starts normally from the others; a short start astern or the turning gear brings it out of the dead position |
-| Cyl 2: starting valve leaking | variable | Starting air branch pipe of this cylinder hot while the engine runs, cooler with the fuel of the cylinder cut out; starting air into the hot pipe blows its bursting disc |
-| Cyl 3: starting valve sticking, does not open | on/off | The engine does not move on starting air from one crank position and starts normally from the others; a short start astern or the turning gear brings it out of the dead position |
-| Cyl 3: starting valve leaking | variable | Starting air branch pipe of this cylinder hot while the engine runs, cooler with the fuel of the cylinder cut out; starting air into the hot pipe blows its bursting disc |
-| Cyl 4: starting valve sticking, does not open | on/off | The engine does not move on starting air from one crank position and starts normally from the others; a short start astern or the turning gear brings it out of the dead position |
-| Cyl 4: starting valve leaking | variable | Starting air branch pipe of this cylinder hot while the engine runs, cooler with the fuel of the cylinder cut out; starting air into the hot pipe blows its bursting disc |
-| Cyl 5: starting valve sticking, does not open | on/off | The engine does not move on starting air from one crank position and starts normally from the others; a short start astern or the turning gear brings it out of the dead position |
-| Cyl 5: starting valve leaking | variable | Starting air branch pipe of this cylinder hot while the engine runs, cooler with the fuel of the cylinder cut out; starting air into the hot pipe blows its bursting disc |
-| Cyl 6: starting valve sticking, does not open | on/off | The engine does not move on starting air from one crank position and starts normally from the others; a short start astern or the turning gear brings it out of the dead position |
-| Cyl 6: starting valve leaking | variable | Starting air branch pipe of this cylinder hot while the engine runs, cooler with the fuel of the cylinder cut out; starting air into the hot pipe blows its bursting disc |
-| Slow turning valve does not open | on/off | Slow turning failure with the engine free to turn: it turns on the turning gear and nothing comes out of the open indicator cocks |
-| Hydraulic power supply: engine-driven pump No.2 failed (zero stroke) | on/off | The two other pumps go to full stroke; above about two thirds load the pressure cannot be held and the control system limits the load |
-| Hydraulic cylinder unit No.4: high-pressure pipe leaking into its outer pipe | variable | Leakage alarm; the pumps make up for it with more stroke until they are on full stroke. Reduce the load, shut the inlet valve of the unit: the engine runs on five cylinders |
-| Hydraulic accumulators: diaphragms failed, nitrogen lost | variable | The pressure swings with every injection, the cylinders get unequal quantities of fuel; start-up pressure comes and goes quickly |
-| Hydraulic oil automatic filter: back-flushing failed, filter clogging | variable | Differential pressure rises with the minutes; change over to the redundant filter before the pumps lose their suction |
-| Hydraulic safety valve lifts early | variable | Pressure stays below the set point at high load although the pumps are on full stroke; poorer combustion, higher exhaust temperatures |
-| Unit 1: FIVA valve drifting (injection late) | variable | Firing pressure of the unit low at the same index, its exhaust temperature up; the measurement shows it and the auto-tuning masks it with an early timing offset. Renew the valve |
-| Unit 2: FIVA valve drifting (injection late) | variable | Firing pressure of the unit low at the same index, its exhaust temperature up; the measurement shows it and the auto-tuning masks it with an early timing offset. Renew the valve |
-| Unit 3: FIVA valve drifting (injection late) | variable | Firing pressure of the unit low at the same index, its exhaust temperature up; the measurement shows it and the auto-tuning masks it with an early timing offset. Renew the valve |
-| Unit 4: FIVA valve drifting (injection late) | variable | Firing pressure of the unit low at the same index, its exhaust temperature up; the measurement shows it and the auto-tuning masks it with an early timing offset. Renew the valve |
-| Unit 5: FIVA valve drifting (injection late) | variable | Firing pressure of the unit low at the same index, its exhaust temperature up; the measurement shows it and the auto-tuning masks it with an early timing offset. Renew the valve |
-| Unit 6: FIVA valve drifting (injection late) | variable | Firing pressure of the unit low at the same index, its exhaust temperature up; the measurement shows it and the auto-tuning masks it with an early timing offset. Renew the valve |
-| PMI pressure sensor of unit 2 reading high | variable | The measurement shows a firing pressure about 10 bar above the others, above the limit the control system holds, at a normal compression and exhaust temperature: a healthy cylinder must not be retarded on it, and the auto-tuning would. Calibrate the sensors |
-| Engine control unit A failed | variable | Unit B takes over without interruption and the engine does not notice; the alarm tells which. The unit is replaced with the engine running (job). |
-| Engine control unit B failed | variable | Unit A takes over without interruption; replaced with the engine running (job). With both units gone the engine stops: no injection, no exhaust valve actuation. |
-| Cylinder control unit 1 failed | variable | Cylinder 1 is cut out by the system at once: the governor holds the speed with the five others, index and exhaust temperatures rise - bring the order down. Replace the unit (job); the cylinder comes back by itself. |
-| Cylinder control unit 2 failed | variable | Cylinder 2 is cut out by the system at once: the governor holds the speed with the five others, index and exhaust temperatures rise - bring the order down. Replace the unit (job); the cylinder comes back by itself. |
-| Cylinder control unit 3 failed | variable | Cylinder 3 is cut out by the system at once: the governor holds the speed with the five others, index and exhaust temperatures rise - bring the order down. Replace the unit (job); the cylinder comes back by itself. |
-| Cylinder control unit 4 failed | variable | Cylinder 4 is cut out by the system at once: the governor holds the speed with the five others, index and exhaust temperatures rise - bring the order down. Replace the unit (job); the cylinder comes back by itself. |
-| Cylinder control unit 5 failed | variable | Cylinder 5 is cut out by the system at once: the governor holds the speed with the five others, index and exhaust temperatures rise - bring the order down. Replace the unit (job); the cylinder comes back by itself. |
-| Cylinder control unit 6 failed | variable | Cylinder 6 is cut out by the system at once: the governor holds the speed with the five others, index and exhaust temperatures rise - bring the order down. Replace the unit (job); the cylinder comes back by itself. |
-| Auxiliary control unit 1 failed (auxiliary blower 1, start-up pump 1, engine-driven pump 1) | variable | Its blower and start-up pump are no longer started by the system, its engine-driven pump goes to zero stroke; the others carry on - about two thirds of the load with one main pump out. Replace the unit (job). |
-| Auxiliary control unit 2 failed (auxiliary blower 2, start-up pump 2, engine-driven pump 2) | variable | Its blower and start-up pump are no longer started by the system, its engine-driven pump goes to zero stroke; the others carry on - about two thirds of the load with one main pump out. Replace the unit (job). |
-| Auxiliary control unit 3 failed (engine-driven pump 3, scavenge air control) | variable | Engine-driven pump 3 goes to zero stroke; the two others carry the pressure up to about two thirds of the load. Replace the unit (job). |
-| Auxiliary control unit 4 failed (exhaust gas bypass valve (liner cooling control not applied)) | variable | The exhaust gas bypass valve stays where it is; the engine runs, the turbocharger a little off its line at other loads. Replace the unit (job). |
-| Engine interface unit 1 failed | variable | No effect with the other unit healthy. With both failed the bridge control is lost and the control room takes the engine at the same order. |
-| Engine interface unit 2 failed | variable | No effect with the other unit healthy. With both failed the bridge control is lost and the control room takes the engine at the same order. |
-| Control network A failed | variable | No effect with the other network healthy. With both gone the operating panels lose the controllers: the engine keeps running on its last orders, the local panel still works. |
-| Control network B failed | variable | No effect with the other network healthy. With both gone the operating panels lose the controllers: the engine keeps running on its last orders, the local panel still works. |
-| Main operating panel A failed (panel PC) | variable | Take panel B in use (page "Engine control system"); the engine is not affected. Replace the PC (job). |
-| Main operating panel B failed (panel PC) | variable | Take panel A in use (page "Engine control system"); the engine is not affected. Replace the PC (job). |
-| Control power supply A: AC input fuse blown | variable | The UPS carries the supply on its batteries for about half an hour, with the alarm; supply B feeds every controller as well, so the engine does not notice - until both are gone. Renew the fuse (job). |
-| Control power supply B: AC input fuse blown | variable | The UPS carries the supply on its batteries for about half an hour, with the alarm; supply A feeds every controller as well. Renew the fuse (job). |
-| Control power supply A: batteries not available (fuse) | variable | The supply has no back-up: an AC failure takes it out at once; supply B alone then keeps the system alive. Renew the fuse and the batteries (job). |
-| Control power supply B: batteries not available (fuse) | variable | The supply has no back-up: an AC failure takes it out at once; supply A alone then keeps the system alive. Renew the fuse and the batteries (job). |
-| Gas: inner gas pipe leaking into the double wall | variable | Hydrocarbons in the extractor duct rise with the gas pressure: alarm at 30 % LEL, gas shutdown at 60 %. Stop the gas and purge; repair the pipe (job) with the engine stopped. |
-| Gas: double-wall extractor fan failed | variable | No flow in the double wall: the flow switch stops the gas at once. Overhaul the fan (job); no gas without the ventilation. |
-| Gas: extractor inlet filter clogging | variable | The air changes fall with the severity; below 15 an hour the flow switch stops the gas. Clean the filter (job). |
-| Gas: ventilation flow switch stuck (no flow signal) | variable | The safety system sees no ventilation and stops the gas though the fan runs. Renew the switch (job). |
-| Gas: sealing oil pump failing | variable | The sealing oil falls below the gas pressure: gas would enter the control oil, so the gas is shut down. Overhaul the pump (job). |
-| Gas: high-pressure fuel gas pump tripped | variable | The supply pressure collapses: pressure deviation, gas shutdown, fuel oil. Overhaul the pump (job). |
-| Gas: glycol water pump of the vaporiser failed | variable | The vaporiser cools and the gas arrives cold: temperature low alarm, shutdown below 0 C. Overhaul the pump (job). |
-| Gas: hydrocarbon sensor of the double wall drifting high | variable | Reads 50 % LEL too high at full severity: an alarm without a leak. Calibrate with span gas (job). |
-| Gas: hydrocarbon detector failed (fault signal) | variable | Without the detection the gas is not allowed: shutdown and no start. Calibrate / repair (job). |
-| Gas: fuel valve train leaking (leak test fails) | variable | The leak test during the pressurising fails and the start is abandoned. Overhaul the valve train (job). |
-| Gas: gas injection valve of cylinder 3 leaking | variable | The exhaust temperature of cylinder 3 rises on gas; the cylinder safety unit sees the gas block pressure and cuts the cylinder’s gas within 20 s. Renew the valve (job) with the engine stopped and purged. |
-| Gas: cylinder 2 misfiring on gas (pilot injection poor) | variable | The cylinder safety unit cuts the gas of cylinder 2 within a few cycles; on fuel oil the cylinder fires. Renew its fuel injection valves (job). |
-| Gas: plant control unit failed | variable | Every failure of the control stops the gas; no start until the unit is renewed (job). |
-| Gas: LNG tank pressure transmitter reading 3 bar high | variable | A high-pressure alarm without the pressure. Renew the transmitter (job). |
-| Gas: nitrogen bank leaking | variable | The bank drains about a per cent a minute; below 20 % the alarm, below 5 % no purging and so no gas. Renew the bottles (job). |
-| Torsional vibration damper: silicone oil degraded | variable | The damping falls with the severity: the stress in the barred range rises above the transient limit at full severity, the damper runs hot. Oil sample and renewal (job). |
-| Torsional vibration damper seized | variable | No damping at all: the resonance is several times the transient limit - do not enter the barred range; the damper runs very hot. Renew (job). |
-| Axial vibration damper: oil supply failed | variable | The crankshaft’s axial vibration grows with speed and load: alarm above 1.5 mm. Overhaul the damper (job). |
-| Torsiograph failed | variable | No vibratory torque reading. Calibrate / repair (job). |
-| Main bearing 1: lower shell wearing (oil film broken down) | variable | The shell wears at up to 0.1 mm per hour at full severity: the bearing runs hotter than the others (deviation alarm from about 0.17 mm), the journal floats above the shell when the engine is stopped and the neighbours carry its load. Deflections and clearances, renew the shells (job). |
-| Main bearing 2: lower shell wearing (oil film broken down) | variable | The shell wears at up to 0.1 mm per hour at full severity: the bearing runs hotter than the others (deviation alarm from about 0.17 mm), the journal floats above the shell when the engine is stopped and the neighbours carry its load. Deflections and clearances, renew the shells (job). |
-| Main bearing 3: lower shell wearing (oil film broken down) | variable | The shell wears at up to 0.1 mm per hour at full severity: the bearing runs hotter than the others (deviation alarm from about 0.17 mm), the journal floats above the shell when the engine is stopped and the neighbours carry its load. Deflections and clearances, renew the shells (job). |
-| Main bearing 4: lower shell wearing (oil film broken down) | variable | The shell wears at up to 0.1 mm per hour at full severity: the bearing runs hotter than the others (deviation alarm from about 0.17 mm), the journal floats above the shell when the engine is stopped and the neighbours carry its load. Deflections and clearances, renew the shells (job). |
-| Main bearing 5: lower shell wearing (oil film broken down) | variable | The shell wears at up to 0.1 mm per hour at full severity: the bearing runs hotter than the others (deviation alarm from about 0.17 mm), the journal floats above the shell when the engine is stopped and the neighbours carry its load. Deflections and clearances, renew the shells (job). |
-| Main bearing 6: lower shell wearing (oil film broken down) | variable | The shell wears at up to 0.1 mm per hour at full severity: the bearing runs hotter than the others (deviation alarm from about 0.17 mm), the journal floats above the shell when the engine is stopped and the neighbours carry its load. Deflections and clearances, renew the shells (job). |
-| Main bearing 7: lower shell wearing (oil film broken down) | variable | The shell wears at up to 0.1 mm per hour at full severity: the bearing runs hotter than the others (deviation alarm from about 0.17 mm), the journal floats above the shell when the engine is stopped and the neighbours carry its load. Deflections and clearances, renew the shells (job). |
-| Engine foundation: holding-down bolts slack at the aft end, chocks fretting | variable | The aft seating sags towards the thrust bearing by 0.6 mm at full severity: the crankshaft hogs over bearing 4, the deflections of units 3 and 4 go positive beyond the realignment limit. Check and re-tighten (job). |
-| Shaft line: intermediate shaft bearing settled (low) | variable | The intermediate bearing 4 mm low at full severity pulls the aft end of the crankshaft down: bearing 7 unloaded, the aftmost units read negative. Shaft line alignment check and correction (job). |
-| Crankshaft deflection gauge defective (loose stem) | variable | Readings scatter by 0.05 mm: a repeat measurement does not agree. Renew the gauge (job). |
-| Crankcase relief valve of the hot unit does not re-seat after lifting (spring broken) | variable | After a primary explosion air rushes in through the open valve within minutes: a secondary explosion follows while the hot spot is hot. Relief valves overhauled (job). |
-| Crankcase relief valve flame arrester damaged | variable | The flame passes the valve at the explosion: fire at the engine. Relief valves overhauled (job). |
-| Opacity meter in the main engine uptake: windows fouled | variable | The meter reads up to 35 points too high while the funnel is clean: trust the eye and the camera. Clean the windows, check zero and span (job). |
-| Engine power limitation: the fuel index limiter released by itself (module fault) | variable | The power climbs above the limited power with the limit in force: the "exceeds the limited power" indication (2.2.2); reduce the power by the telegraph, report the defect (3.6), repair (job). |
-| Shaft torque meter reading 15 % low | variable | The shaft power shown disagrees with the engine’s own power; the record would be wrong; calibrate (job). |
-| Liner wear calliper: zero error (reads 0.3 mm low) | variable | Every reading of the scavenge port inspection comes out 0.3 mm low; the check on the setting ring (CALLIPER ZERO) finds it; calibrate (job). |
-| Cyl 4: cylinder oil quill partly blocked (half the feed to the liner) | variable | Unit 4 wears twice as fast; its drain oil iron rises above the others; clean the quill (job). |
-| Crankcase relief valves: free area blocked (lagging, paint, corroded arresters) | variable | Up to 80 % of the free area lost at full severity: the peak pressure of an explosion rises from a few tenths of a bar to several bar and the crankcase doors are blown off. Relief valves overhauled (job). |
-| Unit 1: crosshead bearing running hot | variable | No temperature sensor there: only the oil mist of that crankcase compartment rises, and it goes on rising while the engine turns |
-| Unit 2: crosshead bearing running hot | variable | No temperature sensor there: only the oil mist of that crankcase compartment rises, and it goes on rising while the engine turns |
-| Unit 3: crosshead bearing running hot | variable | No temperature sensor there: only the oil mist of that crankcase compartment rises, and it goes on rising while the engine turns |
-| Unit 4: crosshead bearing running hot | variable | No temperature sensor there: only the oil mist of that crankcase compartment rises, and it goes on rising while the engine turns |
-| Unit 5: crosshead bearing running hot | variable | No temperature sensor there: only the oil mist of that crankcase compartment rises, and it goes on rising while the engine turns |
-| Unit 6: crosshead bearing running hot | variable | No temperature sensor there: only the oil mist of that crankcase compartment rises, and it goes on rising while the engine turns |
-| Oil mist detector failure (measuring track dirty) | on/off | The detector reports nothing and the crankcase is not protected: watch the bearing temperatures, clean the measuring track |
-| Shaft earthing device: brushes worn, slip ring dirty | variable | The potential between shaft and hull rises; the current then passes through the oil film of the bearings (spark erosion) |
+| Malfunction | Severity | Typical symptoms | Measured at sea | Measured in port |
+|---|---|---|---|---|
+| Cyl 1: fuel injector worn / dripping | variable | Low Pmax, high exhaust temp on the unit | ME-PMAX-DEV 31 s | – |
+| Cyl 1: fuel pump plunger worn | variable | Low fuel quantity: low Pmax and exhaust temp | ME-EXH-DEV 33 s | – |
+| Cyl 1: exhaust valve leaking | variable | Low Pcomp, high exhaust temp | ME-EXH-DEV 22 s, +5; slow-down 46 s | – |
+| Cyl 1: piston ring blow-by | variable | Low Pcomp, scavenge box temp rising | ME-PMAX-DEV 31 s, +2 | – |
+| Cyl 1: scavenge space fire | variable | Slow down, cut fuel on unit, raise cylinder lubrication; burns out after about three minutes with the unit cut out below 50 r/min | ME-SCAV-FIRE 16 s, +3; slow-down 36 s | ME-SCAV-FIRE 18 s |
+| Cyl 1: piston cooling oil flow restricted | variable |  | ME-PCO-NF 3.94 → 1.93 | ME-PCO-NF 3.95 → 1.94 |
+| Cyl 1: liner scuffing / lubrication failure | variable |  | ME-LINER-TH 27 s, +6; slow-down 1 min 23 s | – |
+| Cyl 2: fuel injector worn / dripping | variable | Low Pmax, high exhaust temp on the unit | ME-PMAX-DEV 31 s | – |
+| Cyl 2: fuel pump plunger worn | variable | Low fuel quantity: low Pmax and exhaust temp | ME-EXH-DEV 27 s, +4; slow-down 1 min 2 s | – |
+| Cyl 2: exhaust valve leaking | variable | Low Pcomp, high exhaust temp | ME-EXH-DEV 25 s, +5; slow-down 51 s | – |
+| Cyl 2: piston ring blow-by | variable | Low Pcomp, scavenge box temp rising | ME-PMAX-DEV 31 s, +1 | – |
+| Cyl 2: scavenge space fire | variable | Slow down, cut fuel on unit, raise cylinder lubrication; burns out after about three minutes with the unit cut out below 50 r/min | ME-SCAV-FIRE 16 s, +3; slow-down 36 s | ME-SCAV-FIRE 18 s |
+| Cyl 2: piston cooling oil flow restricted | variable |  | ME-PCO-NF 3.94 → 1.93 | ME-PCO-NF 3.95 → 1.94 |
+| Cyl 2: liner scuffing / lubrication failure | variable |  | ME-LINER-TH 27 s, +6; slow-down 1 min 23 s | – |
+| Cyl 3: fuel injector worn / dripping | variable | Low Pmax, high exhaust temp on the unit | ME-PMAX-DEV 31 s | – |
+| Cyl 3: fuel pump plunger worn | variable | Low fuel quantity: low Pmax and exhaust temp | ME-EXH-DEV 35 s | – |
+| Cyl 3: exhaust valve leaking | variable | Low Pcomp, high exhaust temp | ME-EXH-DEV 21 s, +5; slow-down 46 s | – |
+| Cyl 3: piston ring blow-by | variable | Low Pcomp, scavenge box temp rising | ME-EXH-DEV 30 s, +2 | – |
+| Cyl 3: scavenge space fire | variable | Slow down, cut fuel on unit, raise cylinder lubrication; burns out after about three minutes with the unit cut out below 50 r/min | ME-SCAV-FIRE 16 s, +3; slow-down 36 s | ME-SCAV-FIRE 18 s |
+| Cyl 3: piston cooling oil flow restricted | variable |  | ME-PCO-NF 3.94 → 1.93 | ME-PCO-NF 3.95 → 1.94 |
+| Cyl 3: liner scuffing / lubrication failure | variable |  | ME-LINER-TH 27 s, +6; slow-down 1 min 23 s | – |
+| Cyl 4: fuel injector worn / dripping | variable | Low Pmax, high exhaust temp on the unit | ME-PMAX-DEV 31 s | – |
+| Cyl 4: fuel pump plunger worn | variable | Low fuel quantity: low Pmax and exhaust temp | ME-EXH-DEV 29 s, +4; slow-down 1 min 16 s | – |
+| Cyl 4: exhaust valve leaking | variable | Low Pcomp, high exhaust temp | ME-EXH-DEV 23 s, +5; slow-down 49 s | – |
+| Cyl 4: piston ring blow-by | variable | Low Pcomp, scavenge box temp rising | ME-PMAX-DEV 31 s, +2 | – |
+| Cyl 4: scavenge space fire | variable | Slow down, cut fuel on unit, raise cylinder lubrication; burns out after about three minutes with the unit cut out below 50 r/min | ME-SCAV-FIRE 16 s, +3; slow-down 36 s | ME-SCAV-FIRE 18 s |
+| Cyl 4: piston cooling oil flow restricted | variable |  | ME-PCO-NF 3.94 → 1.93 | ME-PCO-NF 3.95 → 1.94 |
+| Cyl 4: liner scuffing / lubrication failure | variable |  | ME-LINER-TH 27 s, +6; slow-down 1 min 23 s | – |
+| Cyl 5: fuel injector worn / dripping | variable | Low Pmax, high exhaust temp on the unit | ME-PMAX-DEV 31 s | – |
+| Cyl 5: fuel pump plunger worn | variable | Low fuel quantity: low Pmax and exhaust temp | ME-EXH-DEV 35 s | – |
+| Cyl 5: exhaust valve leaking | variable | Low Pcomp, high exhaust temp | ME-EXH-DEV 21 s, +5; slow-down 46 s | – |
+| Cyl 5: piston ring blow-by | variable | Low Pcomp, scavenge box temp rising | ME-EXH-DEV 30 s, +2 | – |
+| Cyl 5: scavenge space fire | variable | Slow down, cut fuel on unit, raise cylinder lubrication; burns out after about three minutes with the unit cut out below 50 r/min | ME-SCAV-FIRE 16 s, +3; slow-down 36 s | ME-SCAV-FIRE 18 s |
+| Cyl 5: piston cooling oil flow restricted | variable |  | ME-PCO-NF 3.94 → 1.93 | ME-PCO-NF 3.95 → 1.94 |
+| Cyl 5: liner scuffing / lubrication failure | variable |  | ME-LINER-TH 27 s, +6; slow-down 1 min 23 s | – |
+| Cyl 6: fuel injector worn / dripping | variable | Low Pmax, high exhaust temp on the unit | ME-PMAX-DEV 31 s | – |
+| Cyl 6: fuel pump plunger worn | variable | Low fuel quantity: low Pmax and exhaust temp | ME-EXH-DEV 26 s, +4; slow-down 1 min 1 s | – |
+| Cyl 6: exhaust valve leaking | variable | Low Pcomp, high exhaust temp | ME-EXH-DEV 25 s, +5; slow-down 51 s | – |
+| Cyl 6: piston ring blow-by | variable | Low Pcomp, scavenge box temp rising | ME-PMAX-DEV 31 s, +1 | – |
+| Cyl 6: scavenge space fire | variable | Slow down, cut fuel on unit, raise cylinder lubrication; burns out after about three minutes with the unit cut out below 50 r/min | ME-SCAV-FIRE 16 s, +3; slow-down 36 s | ME-SCAV-FIRE 18 s |
+| Cyl 6: piston cooling oil flow restricted | variable |  | ME-PCO-NF 3.94 → 1.93 | ME-PCO-NF 3.95 → 1.94 |
+| Cyl 6: liner scuffing / lubrication failure | variable |  | ME-LINER-TH 27 s, +6; slow-down 1 min 23 s | – |
+| Main bearing 1 overheating | variable | Bearing temp and oil mist rise | ME-BRG-TH 20 s, +5; slow-down 40 s | – |
+| Main bearing 2 overheating | variable | Bearing temp and oil mist rise | ME-BRG-TH 20 s, +5; slow-down 40 s | – |
+| Main bearing 3 overheating | variable | Bearing temp and oil mist rise | ME-BRG-TH 20 s, +5; slow-down 40 s | – |
+| Main bearing 4 overheating | variable | Bearing temp and oil mist rise | ME-BRG-TH 20 s, +5; slow-down 40 s | – |
+| Main bearing 5 overheating | variable | Bearing temp and oil mist rise | ME-BRG-TH 20 s, +5; slow-down 40 s | – |
+| Main bearing 6 overheating | variable | Bearing temp and oil mist rise | ME-BRG-TH 20 s, +5; slow-down 40 s | – |
+| Main bearing 7 overheating | variable | Bearing temp and oil mist rise | ME-BRG-TH 20 s, +5; slow-down 40 s | – |
+| Thrust bearing overheating | variable |  | ME-THR-TH 31 s, +3; slow-down 51 s | – |
+| Bearing clearances excessive (LO pressure drops) | variable |  | ME-LO-PL 2 min 59 s, +2 | LO inlet press. 2.83 → 2.08 |
+| Increased mechanical friction | variable |  | Scav. air press. 2.16 → 2.54 | – |
+| Injection timing retarded (all units) | variable |  | Pmax mean 144 → 138 | – |
+| Cylinder lubricator failure | on/off |  | ME-CYL-LO 21 s, +5; slow-down 40 s | – |
+| Cylinder lubricators deliver less than ordered (worn plungers) | variable | No alarm of the lubrication itself: the flow meter reads less than ordered, the drain oil of the units shows iron above 200 mg/kg and a low residual BN although the settings are right | CC-RATE 2 min 1 s | – |
+| Remote control system failure (bridge and control room levers dead) | on/off | The engine keeps its last speed: take it over at the local control stand | ME-RC-FAIL 3 s | ME-RC-FAIL 3 s |
+| Governor hunting (actuator linkage worn) | variable | Fuel index and speed swing with a period of about 6 s; steady in local control | Slip 10.3 → 11.5 | – |
+| Cyl 1: starting valve sticking, does not open | on/off | The engine does not move on starting air from one crank position and starts normally from the others; a short start astern or the turning gear brings it out of the dead position | – | – |
+| Cyl 1: starting valve leaking | variable | Starting air branch pipe of this cylinder hot while the engine runs, cooler with the fuel of the cylinder cut out; starting air into the hot pipe blows its bursting disc | – | – |
+| Cyl 2: starting valve sticking, does not open | on/off | The engine does not move on starting air from one crank position and starts normally from the others; a short start astern or the turning gear brings it out of the dead position | – | – |
+| Cyl 2: starting valve leaking | variable | Starting air branch pipe of this cylinder hot while the engine runs, cooler with the fuel of the cylinder cut out; starting air into the hot pipe blows its bursting disc | – | – |
+| Cyl 3: starting valve sticking, does not open | on/off | The engine does not move on starting air from one crank position and starts normally from the others; a short start astern or the turning gear brings it out of the dead position | – | – |
+| Cyl 3: starting valve leaking | variable | Starting air branch pipe of this cylinder hot while the engine runs, cooler with the fuel of the cylinder cut out; starting air into the hot pipe blows its bursting disc | – | – |
+| Cyl 4: starting valve sticking, does not open | on/off | The engine does not move on starting air from one crank position and starts normally from the others; a short start astern or the turning gear brings it out of the dead position | – | – |
+| Cyl 4: starting valve leaking | variable | Starting air branch pipe of this cylinder hot while the engine runs, cooler with the fuel of the cylinder cut out; starting air into the hot pipe blows its bursting disc | – | – |
+| Cyl 5: starting valve sticking, does not open | on/off | The engine does not move on starting air from one crank position and starts normally from the others; a short start astern or the turning gear brings it out of the dead position | – | – |
+| Cyl 5: starting valve leaking | variable | Starting air branch pipe of this cylinder hot while the engine runs, cooler with the fuel of the cylinder cut out; starting air into the hot pipe blows its bursting disc | – | – |
+| Cyl 6: starting valve sticking, does not open | on/off | The engine does not move on starting air from one crank position and starts normally from the others; a short start astern or the turning gear brings it out of the dead position | – | – |
+| Cyl 6: starting valve leaking | variable | Starting air branch pipe of this cylinder hot while the engine runs, cooler with the fuel of the cylinder cut out; starting air into the hot pipe blows its bursting disc | – | – |
+| Slow turning valve does not open | on/off | Slow turning failure with the engine free to turn: it turns on the turning gear and nothing comes out of the open indicator cocks | – | – |
+| Hydraulic power supply: engine-driven pump No.2 failed (zero stroke) | on/off | The two other pumps go to full stroke; above about two thirds load the pressure cannot be held and the control system limits the load | ME-HPS-PMP 6 s, +1 | – |
+| Hydraulic cylinder unit No.4: high-pressure pipe leaking into its outer pipe | variable | Leakage alarm; the pumps make up for it with more stroke until they are on full stroke. Reduce the load, shut the inlet valve of the unit: the engine runs on five cylinders | ME-HPS-LEAK 5 s | – |
+| Hydraulic accumulators: diaphragms failed, nitrogen lost | variable | The pressure swings with every injection, the cylinders get unequal quantities of fuel; start-up pressure comes and goes quickly | Exh. max dev. 9 → 19 | – |
+| Hydraulic oil automatic filter: back-flushing failed, filter clogging | variable | Differential pressure rises with the minutes; change over to the redundant filter before the pumps lose their suction | ME-HPS-FLT 2 min 47 s, +2 | – |
+| Hydraulic safety valve lifts early | variable | Pressure stays below the set point at high load although the pumps are on full stroke; poorer combustion, higher exhaust temperatures | ME-HPS-DEV 15 s | – |
+| Unit 1: FIVA valve drifting (injection late) | variable | Firing pressure of the unit low at the same index, its exhaust temperature up; the measurement shows it and the auto-tuning masks it with an early timing offset. Renew the valve | Exh. max dev. 9 → 18 | – |
+| Unit 2: FIVA valve drifting (injection late) | variable | Firing pressure of the unit low at the same index, its exhaust temperature up; the measurement shows it and the auto-tuning masks it with an early timing offset. Renew the valve | ME-PMAX-DEV 1.13 → 7.73 | – |
+| Unit 3: FIVA valve drifting (injection late) | variable | Firing pressure of the unit low at the same index, its exhaust temperature up; the measurement shows it and the auto-tuning masks it with an early timing offset. Renew the valve | Exh. max dev. 9 → 20 | – |
+| Unit 4: FIVA valve drifting (injection late) | variable | Firing pressure of the unit low at the same index, its exhaust temperature up; the measurement shows it and the auto-tuning masks it with an early timing offset. Renew the valve | ME-PMAX-DEV 1.13 → 5.8 | – |
+| Unit 5: FIVA valve drifting (injection late) | variable | Firing pressure of the unit low at the same index, its exhaust temperature up; the measurement shows it and the auto-tuning masks it with an early timing offset. Renew the valve | Exh. max dev. 9 → 20 | – |
+| Unit 6: FIVA valve drifting (injection late) | variable | Firing pressure of the unit low at the same index, its exhaust temperature up; the measurement shows it and the auto-tuning masks it with an early timing offset. Renew the valve | ME-PMAX-DEV 1.13 → 7.29 | – |
+| PMI pressure sensor of unit 2 reading high | variable | The measurement shows a firing pressure about 10 bar above the others, above the limit the control system holds, at a normal compression and exhaust temperature: a healthy cylinder must not be retarded on it, and the auto-tuning would. Calibrate the sensors | ME-PMAX-DEV 1.13 → 4.87 | – |
+| Engine control unit A failed | variable | Unit B takes over without interruption and the engine does not notice; the alarm tells which. The unit is replaced with the engine running (job). | ME-ECS-ECU 1 s | ME-ECS-ECU 1 s |
+| Engine control unit B failed | variable | Unit A takes over without interruption; replaced with the engine running (job). With both units gone the engine stops: no injection, no exhaust valve actuation. | ME-ECS-ECU 1 s | ME-ECS-ECU 1 s |
+| Cylinder control unit 1 failed | variable | Cylinder 1 is cut out by the system at once: the governor holds the speed with the five others, index and exhaust temperatures rise - bring the order down. Replace the unit (job); the cylinder comes back by itself. | ME-ECS-CCU 1 s, +4 | ME-ECS-CCU 1 s |
+| Cylinder control unit 2 failed | variable | Cylinder 2 is cut out by the system at once: the governor holds the speed with the five others, index and exhaust temperatures rise - bring the order down. Replace the unit (job); the cylinder comes back by itself. | ME-ECS-CCU 1 s, +4 | ME-ECS-CCU 1 s |
+| Cylinder control unit 3 failed | variable | Cylinder 3 is cut out by the system at once: the governor holds the speed with the five others, index and exhaust temperatures rise - bring the order down. Replace the unit (job); the cylinder comes back by itself. | ME-ECS-CCU 1 s, +4 | ME-ECS-CCU 1 s |
+| Cylinder control unit 4 failed | variable | Cylinder 4 is cut out by the system at once: the governor holds the speed with the five others, index and exhaust temperatures rise - bring the order down. Replace the unit (job); the cylinder comes back by itself. | ME-ECS-CCU 1 s, +4 | ME-ECS-CCU 1 s |
+| Cylinder control unit 5 failed | variable | Cylinder 5 is cut out by the system at once: the governor holds the speed with the five others, index and exhaust temperatures rise - bring the order down. Replace the unit (job); the cylinder comes back by itself. | ME-ECS-CCU 1 s, +4 | ME-ECS-CCU 1 s |
+| Cylinder control unit 6 failed | variable | Cylinder 6 is cut out by the system at once: the governor holds the speed with the five others, index and exhaust temperatures rise - bring the order down. Replace the unit (job); the cylinder comes back by itself. | ME-ECS-CCU 1 s, +4 | ME-ECS-CCU 1 s |
+| Auxiliary control unit 1 failed (auxiliary blower 1, start-up pump 1, engine-driven pump 1) | variable | Its blower and start-up pump are no longer started by the system, its engine-driven pump goes to zero stroke; the others carry on - about two thirds of the load with one main pump out. Replace the unit (job). | ME-ECS-ACU 1 s, +2 | ME-ECS-ACU 1 s |
+| Auxiliary control unit 2 failed (auxiliary blower 2, start-up pump 2, engine-driven pump 2) | variable | Its blower and start-up pump are no longer started by the system, its engine-driven pump goes to zero stroke; the others carry on - about two thirds of the load with one main pump out. Replace the unit (job). | ME-ECS-ACU 1 s, +2 | ME-ECS-ACU 1 s |
+| Auxiliary control unit 3 failed (engine-driven pump 3, scavenge air control) | variable | Engine-driven pump 3 goes to zero stroke; the two others carry the pressure up to about two thirds of the load. Replace the unit (job). | ME-ECS-ACU 1 s, +2 | ME-ECS-ACU 1 s |
+| Auxiliary control unit 4 failed (exhaust gas bypass valve (liner cooling control not applied)) | variable | The exhaust gas bypass valve stays where it is; the engine runs, the turbocharger a little off its line at other loads. Replace the unit (job). | ME-ECS-ACU 1 s | ME-ECS-ACU 1 s |
+| Engine interface unit 1 failed | variable | No effect with the other unit healthy. With both failed the bridge control is lost and the control room takes the engine at the same order. | ME-ECS-EICU 1 s | ME-ECS-EICU 1 s |
+| Engine interface unit 2 failed | variable | No effect with the other unit healthy. With both failed the bridge control is lost and the control room takes the engine at the same order. | ME-ECS-EICU 1 s | ME-ECS-EICU 1 s |
+| Control network A failed | variable | No effect with the other network healthy. With both gone the operating panels lose the controllers: the engine keeps running on its last orders, the local panel still works. | ME-ECS-NET 1 s | ME-ECS-NET 1 s |
+| Control network B failed | variable | No effect with the other network healthy. With both gone the operating panels lose the controllers: the engine keeps running on its last orders, the local panel still works. | ME-ECS-NET 1 s | ME-ECS-NET 1 s |
+| Main operating panel A failed (panel PC) | variable | Take panel B in use (page "Engine control system"); the engine is not affected. Replace the PC (job). | ME-ECS-MOP 1 s | ME-ECS-MOP 1 s |
+| Main operating panel B failed (panel PC) | variable | Take panel A in use (page "Engine control system"); the engine is not affected. Replace the PC (job). | ME-ECS-MOP 1 s | ME-ECS-MOP 1 s |
+| Control power supply A: AC input fuse blown | variable | The UPS carries the supply on its batteries for about half an hour, with the alarm; supply B feeds every controller as well, so the engine does not notice - until both are gone. Renew the fuse (job). | ME-ECS-PSA-AC 2 s | ME-ECS-PSA-AC 2 s |
+| Control power supply B: AC input fuse blown | variable | The UPS carries the supply on its batteries for about half an hour, with the alarm; supply A feeds every controller as well. Renew the fuse (job). | ME-ECS-PSB-AC 2 s | ME-ECS-PSB-AC 2 s |
+| Control power supply A: batteries not available (fuse) | variable | The supply has no back-up: an AC failure takes it out at once; supply B alone then keeps the system alive. Renew the fuse and the batteries (job). | ME-ECS-PSA-BATT 1 s | ME-ECS-PSA-BATT 1 s |
+| Control power supply B: batteries not available (fuse) | variable | The supply has no back-up: an AC failure takes it out at once; supply A alone then keeps the system alive. Renew the fuse and the batteries (job). | ME-ECS-PSB-BATT 1 s | ME-ECS-PSB-BATT 1 s |
+| Gas: inner gas pipe leaking into the double wall | variable | Hydrocarbons in the extractor duct rise with the gas pressure: alarm at 30 % LEL, gas shutdown at 60 %. Stop the gas and purge; repair the pipe (job) with the engine stopped. | – | – |
+| Gas: double-wall extractor fan failed | variable | No flow in the double wall: the flow switch stops the gas at once. Overhaul the fan (job); no gas without the ventilation. | – | – |
+| Gas: extractor inlet filter clogging | variable | The air changes fall with the severity; below 15 an hour the flow switch stops the gas. Clean the filter (job). | – | – |
+| Gas: ventilation flow switch stuck (no flow signal) | variable | The safety system sees no ventilation and stops the gas though the fan runs. Renew the switch (job). | – | – |
+| Gas: sealing oil pump failing | variable | The sealing oil falls below the gas pressure: gas would enter the control oil, so the gas is shut down. Overhaul the pump (job). | – | – |
+| Gas: high-pressure fuel gas pump tripped | variable | The supply pressure collapses: pressure deviation, gas shutdown, fuel oil. Overhaul the pump (job). | – | – |
+| Gas: glycol water pump of the vaporiser failed | variable | The vaporiser cools and the gas arrives cold: temperature low alarm, shutdown below 0 C. Overhaul the pump (job). | – | – |
+| Gas: hydrocarbon sensor of the double wall drifting high | variable | Reads 50 % LEL too high at full severity: an alarm without a leak. Calibrate with span gas (job). | GF-HC-HI 0 → 30 | GF-HC-HI 0 → 30 |
+| Gas: hydrocarbon detector failed (fault signal) | variable | Without the detection the gas is not allowed: shutdown and no start. Calibrate / repair (job). | GF-HC-FAULT 1 s | GF-HC-FAULT 1 s |
+| Gas: fuel valve train leaking (leak test fails) | variable | The leak test during the pressurising fails and the start is abandoned. Overhaul the valve train (job). | – | – |
+| Gas: gas injection valve of cylinder 3 leaking | variable | The exhaust temperature of cylinder 3 rises on gas; the cylinder safety unit sees the gas block pressure and cuts the cylinder’s gas within 20 s. Renew the valve (job) with the engine stopped and purged. | – | – |
+| Gas: cylinder 2 misfiring on gas (pilot injection poor) | variable | The cylinder safety unit cuts the gas of cylinder 2 within a few cycles; on fuel oil the cylinder fires. Renew its fuel injection valves (job). | – | – |
+| Gas: plant control unit failed | variable | Every failure of the control stops the gas; no start until the unit is renewed (job). | – | – |
+| Gas: LNG tank pressure transmitter reading 3 bar high | variable | A high-pressure alarm without the pressure. Renew the transmitter (job). | GF-TK-P-HI 3.53 → 5.33 | GF-TK-P-HI 3.51 → 5.31 |
+| Gas: nitrogen bank leaking | variable | The bank drains about a per cent a minute; below 20 % the alarm, below 5 % no purging and so no gas. Renew the bottles (job). | – | – |
+| Torsional vibration damper: silicone oil degraded | variable | The damping falls with the severity: the stress in the barred range rises above the transient limit at full severity, the damper runs hot. Oil sample and renewal (job). | – | – |
+| Torsional vibration damper seized | variable | No damping at all: the resonance is several times the transient limit - do not enter the barred range; the damper runs very hot. Renew (job). | TV-VIB-HI 11 s | – |
+| Axial vibration damper: oil supply failed | variable | The crankshaft’s axial vibration grows with speed and load: alarm above 1.5 mm. Overhaul the damper (job). | TV-AXIAL 25 s | – |
+| Torsiograph failed | variable | No vibratory torque reading. Calibrate / repair (job). | TV-TORS 5 s | TV-TORS 5 s |
+| Main bearing 1: lower shell wearing (oil film broken down) | variable | The shell wears at up to 0.1 mm per hour at full severity: the bearing runs hotter than the others (deviation alarm from about 0.17 mm), the journal floats above the shell when the engine is stopped and the neighbours carry its load. Deflections and clearances, renew the shells (job). | – | – |
+| Main bearing 2: lower shell wearing (oil film broken down) | variable | The shell wears at up to 0.1 mm per hour at full severity: the bearing runs hotter than the others (deviation alarm from about 0.17 mm), the journal floats above the shell when the engine is stopped and the neighbours carry its load. Deflections and clearances, renew the shells (job). | – | – |
+| Main bearing 3: lower shell wearing (oil film broken down) | variable | The shell wears at up to 0.1 mm per hour at full severity: the bearing runs hotter than the others (deviation alarm from about 0.17 mm), the journal floats above the shell when the engine is stopped and the neighbours carry its load. Deflections and clearances, renew the shells (job). | – | – |
+| Main bearing 4: lower shell wearing (oil film broken down) | variable | The shell wears at up to 0.1 mm per hour at full severity: the bearing runs hotter than the others (deviation alarm from about 0.17 mm), the journal floats above the shell when the engine is stopped and the neighbours carry its load. Deflections and clearances, renew the shells (job). | – | – |
+| Main bearing 5: lower shell wearing (oil film broken down) | variable | The shell wears at up to 0.1 mm per hour at full severity: the bearing runs hotter than the others (deviation alarm from about 0.17 mm), the journal floats above the shell when the engine is stopped and the neighbours carry its load. Deflections and clearances, renew the shells (job). | – | – |
+| Main bearing 6: lower shell wearing (oil film broken down) | variable | The shell wears at up to 0.1 mm per hour at full severity: the bearing runs hotter than the others (deviation alarm from about 0.17 mm), the journal floats above the shell when the engine is stopped and the neighbours carry its load. Deflections and clearances, renew the shells (job). | – | – |
+| Main bearing 7: lower shell wearing (oil film broken down) | variable | The shell wears at up to 0.1 mm per hour at full severity: the bearing runs hotter than the others (deviation alarm from about 0.17 mm), the journal floats above the shell when the engine is stopped and the neighbours carry its load. Deflections and clearances, renew the shells (job). | – | – |
+| Engine foundation: holding-down bolts slack at the aft end, chocks fretting | variable | The aft seating sags towards the thrust bearing by 0.6 mm at full severity: the crankshaft hogs over bearing 4, the deflections of units 3 and 4 go positive beyond the realignment limit. Check and re-tighten (job). | – | – |
+| Shaft line: intermediate shaft bearing settled (low) | variable | The intermediate bearing 4 mm low at full severity pulls the aft end of the crankshaft down: bearing 7 unloaded, the aftmost units read negative. Shaft line alignment check and correction (job). | – | – |
+| Crankshaft deflection gauge defective (loose stem) | variable | Readings scatter by 0.05 mm: a repeat measurement does not agree. Renew the gauge (job). | – | – |
+| Crankcase relief valve of the hot unit does not re-seat after lifting (spring broken) | variable | After a primary explosion air rushes in through the open valve within minutes: a secondary explosion follows while the hot spot is hot. Relief valves overhauled (job). | – | – |
+| Crankcase relief valve flame arrester damaged | variable | The flame passes the valve at the explosion: fire at the engine. Relief valves overhauled (job). | – | – |
+| Opacity meter in the main engine uptake: windows fouled | variable | The meter reads up to 35 points too high while the funnel is clean: trust the eye and the camera. Clean the windows, check zero and span (job). | FUN-OPAC 35 s | FUN-OPAC 37 s |
+| Engine power limitation: the fuel index limiter released by itself (module fault) | variable | The power climbs above the limited power with the limit in force: the "exceeds the limited power" indication (2.2.2); reduce the power by the telegraph, report the defect (3.6), repair (job). | – | – |
+| Shaft torque meter reading 15 % low | variable | The shaft power shown disagrees with the engine’s own power; the record would be wrong; calibrate (job). | – | – |
+| Liner wear calliper: zero error (reads 0.3 mm low) | variable | Every reading of the scavenge port inspection comes out 0.3 mm low; the check on the setting ring (CALLIPER ZERO) finds it; calibrate (job). | – | – |
+| Cyl 4: cylinder oil quill partly blocked (half the feed to the liner) | variable | Unit 4 wears twice as fast; its drain oil iron rises above the others; clean the quill (job). | – | – |
+| Crankcase relief valves: free area blocked (lagging, paint, corroded arresters) | variable | Up to 80 % of the free area lost at full severity: the peak pressure of an explosion rises from a few tenths of a bar to several bar and the crankcase doors are blown off. Relief valves overhauled (job). | – | – |
+| Unit 1: crosshead bearing running hot | variable | No temperature sensor there: only the oil mist of that crankcase compartment rises, and it goes on rising while the engine turns | ME-OMD 36 s, +3; slow-down 56 s | – |
+| Unit 2: crosshead bearing running hot | variable | No temperature sensor there: only the oil mist of that crankcase compartment rises, and it goes on rising while the engine turns | ME-OMD 36 s, +3; slow-down 56 s | – |
+| Unit 3: crosshead bearing running hot | variable | No temperature sensor there: only the oil mist of that crankcase compartment rises, and it goes on rising while the engine turns | ME-OMD 36 s, +3; slow-down 56 s | – |
+| Unit 4: crosshead bearing running hot | variable | No temperature sensor there: only the oil mist of that crankcase compartment rises, and it goes on rising while the engine turns | ME-OMD 36 s, +3; slow-down 56 s | – |
+| Unit 5: crosshead bearing running hot | variable | No temperature sensor there: only the oil mist of that crankcase compartment rises, and it goes on rising while the engine turns | ME-OMD 36 s, +3; slow-down 56 s | – |
+| Unit 6: crosshead bearing running hot | variable | No temperature sensor there: only the oil mist of that crankcase compartment rises, and it goes on rising while the engine turns | ME-OMD 36 s, +3; slow-down 56 s | – |
+| Oil mist detector failure (measuring track dirty) | on/off | The detector reports nothing and the crankcase is not protected: watch the bearing temperatures, clean the measuring track | ME-OMD-F 5 s | ME-OMD-F 5 s |
+| Shaft earthing device: brushes worn, slip ring dirty | variable | The potential between shaft and hull rises; the current then passes through the oil film of the bearings (spark erosion) | SH-EARTH 1 min 6 s | – |
 
 ### Turbocharger
 
-| Malfunction | Severity | Typical symptoms |
-|---|---|---|
-| Air intake filter dirty | variable |  |
-| Compressor fouled | variable |  |
-| Turbine blades fouled | variable |  |
-| Turbine nozzle ring fouled | variable |  |
-| Turbocharger bearing damage | variable |  |
-| Scavenge air cooler fouled, air side | variable |  |
-| Scavenge air cooler fouled, water side | variable |  |
-| Exhaust gas bypass valve stuck shut | variable | Above 80 % load: scavenge pressure, firing pressure and turbocharger speed above normal |
-| Exhaust gas bypass valve stuck open | variable | At part load: scavenge pressure and turbocharger speed low, exhaust temperatures high |
-| Water mist catcher drain blocked | variable | Humid air: the condensate of the scavenge air cooler collects and is carried into the cylinders |
+| Malfunction | Severity | Typical symptoms | Measured at sea | Measured in port |
+|---|---|---|---|---|
+| Air intake filter dirty | variable |  | Exh. before TC 357 → 372 | – |
+| Compressor fouled | variable |  | Exh. before TC 357 → 394 | – |
+| Turbine blades fouled | variable |  | Exh. before TC 357 → 444 | – |
+| Turbine nozzle ring fouled | variable |  | ME-TC-SURGE 7 s | – |
+| Turbocharger bearing damage | variable |  | ME-TC-LO 61.6 → 84.6 | – |
+| Scavenge air cooler fouled, air side | variable |  | Exh. mean 338 → 345 | – |
+| Scavenge air cooler fouled, water side | variable |  | ME-SCAV-TH 16 s, +4; slow-down 42 s | – |
+| Exhaust gas bypass valve stuck shut | variable | Above 80 % load: scavenge pressure, firing pressure and turbocharger speed above normal | – | – |
+| Exhaust gas bypass valve stuck open | variable | At part load: scavenge pressure and turbocharger speed low, exhaust temperatures high | ME-EGB 33 s | ME-EGB 0 → 0.6 |
+| Water mist catcher drain blocked | variable | Humid air: the condensate of the scavenge air cooler collects and is carried into the cylinders | – | – |
 
 ### Hull & propeller
 
-| Malfunction | Severity | Typical symptoms |
-|---|---|---|
-| Propeller fouled / damaged (heavy running) | variable |  |
-| Hull fouling | variable |  |
+| Malfunction | Severity | Typical symptoms | Measured at sea | Measured in port |
+|---|---|---|---|---|
+| Propeller fouled / damaged (heavy running) | variable |  | EW-PH 1 min 11 s | – |
+| Hull fouling | variable |  | Slip 10.3 → 15 | – |
 
 ### Cooling
 
-| Malfunction | Severity | Typical symptoms |
-|---|---|---|
-| Low sea chest strainer blocked | variable |  |
-| High sea chest strainer blocked | variable |  |
-| No.1 SW pump impeller worn | variable |  |
-| Central coolers fouled | variable | Both coolers: heat transfer below the clean value at the same flows, larger temperature difference between the two sides, sea water pressure drop a little higher |
-| No.1 central cooler: sea water inlet blocked by shells and debris | variable | Sea water pressure drop of No.1 high with little flow, its sea water outlet much warmer than that of No.2; back-flushing clears it |
-| Shallow, muddy water: the low sea chest draws in mud and sand | variable | Strainer of the low sea chest blocks within minutes and again after cleaning, as long as the low suction is in use |
-| LT temperature control valve: actuator failed, valve stays where it is | on/off | LT temperature follows load and sea temperature, controller output moves without effect; the valve has a handwheel |
-| LT fresh water system leakage | variable |  |
-| Jacket water cooler fouled | variable |  |
-| JCW temperature control valve stuck in bypass | on/off |  |
-| Jacket cooling water leakage | variable | Expansion tank level falling steadily at unchanged temperatures; compare with the level this temperature should give |
-| Combustion gas leaking into jacket water (cracked liner/cover) | variable | Gas alarm at the deaerating tank, expansion tank level up and pump pressure swinging while the cracked cylinder fires; it stops when the fuel of that cylinder is cut out |
-| Jacket CW pump capacity reduced | variable |  |
-| No.1 main SW pump: rolling bearing defect developing (severity = how far gone) | variable | A line at the bearing’s defect frequency and its harmonic, high-frequency energy; grows with the running hours, fast past the half: zone C, zone D, then the bearing fails and the motor trips. Overhaul (job m_swp1). |
+| Malfunction | Severity | Typical symptoms | Measured at sea | Measured in port |
+|---|---|---|---|---|
+| Low sea chest strainer blocked | variable |  | SW-PL 4 s, +3 | SW-PL 4 s, +1 |
+| High sea chest strainer blocked | variable |  | – | – |
+| No.1 SW pump impeller worn | variable |  | SW press. 1.73 → 1.25 | SW press. 1.73 → 1.25 |
+| Central coolers fouled | variable | Both coolers: heat transfer below the clean value at the same flows, larger temperature difference between the two sides, sea water pressure drop a little higher | SW press. 1.73 → 1.98 | SW press. 1.73 → 1.98 |
+| No.1 central cooler: sea water inlet blocked by shells and debris | variable | Sea water pressure drop of No.1 high with little flow, its sea water outlet much warmer than that of No.2; back-flushing clears it | SW press. 1.73 → 2.13 | SW press. 1.73 → 2.13 |
+| Shallow, muddy water: the low sea chest draws in mud and sand | variable | Strainer of the low sea chest blocks within minutes and again after cleaning, as long as the low suction is in use | SW-STR 2 min 41 s | SW-STR 2 min 41 s |
+| LT temperature control valve: actuator failed, valve stays where it is | on/off | LT temperature follows load and sea temperature, controller output moves without effect; the valve has a handwheel | LT-TCV 0 → 0.0319 | LT-TCV 0 → 0.0539 |
+| LT fresh water system leakage | variable |  | LT-EXP 0.7 → 0.5 | LT-EXP 0.7 → 0.5 |
+| Jacket water cooler fouled | variable |  | – | – |
+| JCW temperature control valve stuck in bypass | on/off |  | ME-JW-TH 5 min 52 s, +4; slow-down 9 min 40 s | – |
+| Jacket cooling water leakage | variable | Expansion tank level falling steadily at unchanged temperatures; compare with the level this temperature should give | ME-JW-EXP 0.696 → 0.544 | ME-JW-EXP 0.663 → 0.512 |
+| Combustion gas leaking into jacket water (cracked liner/cover) | variable | Gas alarm at the deaerating tank, expansion tank level up and pump pressure swinging while the cracked cylinder fires; it stops when the fuel of that cylinder is cut out | ME-JW-GAS 46 s | – |
+| Jacket CW pump capacity reduced | variable |  | JCW inlet 69.4 → 65.5 | – |
+| No.1 main SW pump: rolling bearing defect developing (severity = how far gone) | variable | A line at the bearing’s defect frequency and its harmonic, high-frequency energy; grows with the running hours, fast past the half: zone C, zone D, then the bearing fails and the motor trips. Overhaul (job m_swp1). | – | – |
 
 ### Lubrication
 
-| Malfunction | Severity | Typical symptoms |
-|---|---|---|
-| No.1 main LO pump worn | variable |  |
-| LO automatic filter clogging | variable | Deposits that back-flushing does not remove: one cycle follows the other and the differential pressure keeps rising; put the by-pass filter in service and clean the candles by hand |
-| LO automatic filter: flushing arm does not turn | on/off | No back-flushing although the differential pressure is up or the timer has run out; put the by-pass filter in service and overhaul the drive |
-| No.1 main LO pump: coupling misaligned after the last overhaul | variable | A 2x line above the 1x on both sides of the coupling, growing slowly. Alignment (job). |
-| LO sump leakage (level falling) | variable |  |
-| Water ingress into LO sump | variable |  |
-| LO cooler fouled | variable |  |
-| Stern tube aft seal leaking | variable | Oil goes to the sea while its pressure is above the sea pressure, sea water comes in while it is below; the level of the gravity tank tells which. Use the tank that gives the smallest difference, drain the water at the stern tube, top up, report the loss |
-| Stern tube bearing overheating | variable | A damaged bearing surface: the temperature follows the shaft speed. Reduce the speed until it settles below the alarm |
-| Stern tube forward seal leaking into the engine room | variable | The small tank of the forward seal empties into the bilge; once it is empty the lips run dry and stern tube oil follows |
-| Intermediate shaft bearing: cooling coil blocked | variable | Without cooling water the bearing settles at a higher temperature, set by the shaft speed |
-| Intermediate shaft bearing: oil leaking from the housing | variable | The oil ring no longer dips into the sump below about one third level: top up in time, or the bearing is lost |
+| Malfunction | Severity | Typical symptoms | Measured at sea | Measured in port |
+|---|---|---|---|---|
+| No.1 main LO pump worn | variable |  | ME-LO-PL 4 s, +2 | ME-LO-PL 6 s |
+| LO automatic filter clogging | variable | Deposits that back-flushing does not remove: one cycle follows the other and the differential pressure keeps rising; put the by-pass filter in service and clean the candles by hand | ME-LO-FDP 3 min 16 s, +1 | ME-LO-FDP 2 min 26 s, +1 |
+| LO automatic filter: flushing arm does not turn | on/off | No back-flushing although the differential pressure is up or the timer has run out; put the by-pass filter in service and overhaul the drive | ME-LO-AFF 3 min 5 s | – |
+| No.1 main LO pump: coupling misaligned after the last overhaul | variable | A 2x line above the 1x on both sides of the coupling, growing slowly. Alignment (job). | – | – |
+| LO sump leakage (level falling) | variable |  | LO sump 13 → 12.1 | LO sump 12.9 → 12 |
+| Water ingress into LO sump | variable |  | ME-LO-WAT 4 min 13 s | ME-LO-WAT 4 min 13 s |
+| LO cooler fouled | variable |  | – | – |
+| Stern tube aft seal leaking | variable | Oil goes to the sea while its pressure is above the sea pressure, sea water comes in while it is below; the level of the gravity tank tells which. Use the tank that gives the smallest difference, drain the water at the stern tube, top up, report the loss | – | – |
+| Stern tube bearing overheating | variable | A damaged bearing surface: the temperature follows the shaft speed. Reduce the speed until it settles below the alarm | ME-STERN-TH 45.3 → 62.3 | – |
+| Stern tube forward seal leaking into the engine room | variable | The small tank of the forward seal empties into the bilge; once it is empty the lips run dry and stern tube oil follows | ST-FWD-TK 0.8 → 0.656 | – |
+| Intermediate shaft bearing: cooling coil blocked | variable | Without cooling water the bearing settles at a higher temperature, set by the shaft speed | IB-TH 47.7 → 51.8 | – |
+| Intermediate shaft bearing: oil leaking from the housing | variable | The oil ring no longer dips into the sump below about one third level: top up in time, or the bearing is lost | IB-LVL 0.8 → 0.584 | IB-LVL 0.8 → 0.584 |
 
 ### Electrical
 
-| Malfunction | Severity | Typical symptoms |
-|---|---|---|
-| ICCP forward zone: transformer-rectifier failed | variable | No current to that zone: its hull potential drifts towards the corrosion potential within the hour, the under-protection alarm follows. Repair the rectifier (job). |
-| ICCP forward zone: primary reference electrode failed | variable | In automatic the controller regulates its output down to zero on the lost electrode: select the auxiliary electrode as controlling and the current comes back. Renew the electrode (job, afloat). |
-| ICCP forward zone: one anode open-circuit | variable | The other anode carries the zone with twice the circuit resistance: at the voltage limit the current is short of the demand at speed or in brackish water. Renewed at the next docking or by divers (job in port, system off). |
-| ICCP forward zone: controller stuck at full output | variable | The hull polarises beyond -1.10 V: over-protection, the coating disbonds by the day. Put the zone to MANUAL at a sensible current until the controller is repaired (job). |
-| ICCP aft zone: transformer-rectifier failed | variable | No current to that zone: its hull potential drifts towards the corrosion potential within the hour, the under-protection alarm follows. Repair the rectifier (job). |
-| ICCP aft zone: primary reference electrode failed | variable | In automatic the controller regulates its output down to zero on the lost electrode: select the auxiliary electrode as controlling and the current comes back. Renew the electrode (job, afloat). |
-| ICCP aft zone: one anode open-circuit | variable | The other anode carries the zone with twice the circuit resistance: at the voltage limit the current is short of the demand at speed or in brackish water. Renewed at the next docking or by divers (job in port, system off). |
-| ICCP aft zone: controller stuck at full output | variable | The hull polarises beyond -1.10 V: over-protection, the coating disbonds by the day. Put the zone to MANUAL at a sensible current until the controller is repaired (job). |
-| MGPS control panel failed | variable | No dosing in either sea chest: growth settles in the strainers, twice as fast in warm water. Repair the panel (job). |
-| MGPS: copper anode of the high sea chest without contact | variable | No dosing while that chest is in use (alarm below 1 ppb): change over to the other chest or renew the anode with the chest isolated (job). |
-| MGPS: copper anode of the low sea chest without contact | variable | No dosing while that chest is in use (alarm below 1 ppb): change over to the other chest or renew the anode with the chest isolated (job). |
-| Shore cable: pilot circuit open (plug contact) | variable | The pilot loop test fails; the shore will not energise the cable; repair the plug (job). |
-| Shore cable: insulation failing (earth fault) | variable | The insulation falls after connection; the shore protection trips on the earth fault; renew the cable (job). |
-| Shore supply frequency converter: output 0.8 Hz low | variable | Synchronising with the shore fails (window 0.3 Hz); the port is asked to correct its converter. |
-| Shore supply capacity reduced to 35 % (port restriction) | variable | The transfer is refused or the shore trips when the ship’s load exceeds the reduced capacity; shed load. |
-| Battery: internal short in a cell (module by the severity) | variable | A cell heats itself, faster the hotter it gets: the module temperature alarm, the trip at 55 C, and without cooling or disconnection the runaway at 150 C with hydrogen and CO into the battery space. Module renewed (job). |
-| Battery cooling unit failed | variable | The modules warm with the joule heat at every discharge: the alarm within minutes at full power. Cooling unit repaired (job). |
-| Battery space ventilation fan failed | variable | The off-gas of a cell failure is not cleared: hydrogen to its explosive limit, CO beyond the lethal level. Fan renewed (job). |
-| Battery management system communication lost | variable | The converter blocks and the battery is disconnected: no peak shaving, no reserve. BMS renewed (job). |
-| Short circuit: No.1 main SW pump terminal box flashes over | variable | A bolted fault at the end of the motor cable: 7 to 8 kA. Selective protection clears it by the motor breaker in 15 ms and the ship hardly notices; generator breakers with a low instantaneous setting trip with it - blackout. The terminal box is burnt out (job). |
-| Short circuit: No.1 ME LO pump terminal box flashes over | variable | As for the SW pump, on a 90 kW motor with a bigger cable: more current, the same lesson. |
-| Short circuit: No.1 engine room fan terminal box flashes over | variable | As for the SW pump, on a 22 kW motor. |
-| Short circuit: flashover in the galley distribution board | variable | A non-vital feeder: 46 CFR 111.51-5 - it must never trip vital equipment. |
-| Short circuit: a tool left on the main switchboard busbars | variable | A bolted fault on the bars with nothing between it and the sources: only the generator breakers can clear it (short-time delay) - blackout, the busbars damaged (48 h job on a dead board). |
-| Short circuit: flashover in the DG2 generator terminal box | variable | The fault is fed by DG2 itself and, backwards through its breaker, by every other source. With a right instantaneous setting its own breaker clears the bus in 40 ms; without one every short-time element times out together - blackout. DG2 is damaged either way (rewind, 48 h). |
-| Short circuit: No.1 main SW pump starter, load terminals of its breaker | variable | The case of 46 CFR 111.51-2: the fault at the load terminals of the protective device, nearly the bolted bus current through the motor breaker and every generator breaker. The motor breaker must clear it alone. |
-| Short circuit: No.1 ME LO pump starter, load terminals of its breaker | variable | As for the SW pump starter, on the 90 kW motor. |
-| Short circuit: galley feeder breaker, load terminals | variable | A non-vital feeder at the switchboard: the worst case for the generator breakers’ instantaneous elements. |
-| Faulted motor’s breaker fails to open (contacts welded) | variable | The generator breakers back it up with their short-time element: 0.4 s of fault current, the contactors drop out, the starter cubicle burnt. Breaker renewed (job). |
-| DG1: engine shut-down | on/off |  |
-| DG1: start failure | on/off |  |
-| DG1: fuel rack sticking / power limited | variable |  |
-| DG1: governor hunting | variable |  |
-| DG1: AVR fault (voltage low) | variable |  |
-| DG1: LO pressure falling | variable |  |
-| DG1: HT cooling water temperature rising | variable |  |
-| DG1: fuel valve of cylinder 3 dripping (that cylinder runs hot) | variable | Local panel of the engine: exhaust temperature of one cylinder away from the mean. Change to another set, stop, change the fuel valve under a permit |
-| DG1: LO filter clogging (sludge in the oil) | variable | Filter differential pressure rising and the LO pressure at the engine falling: change over to the clean side of the duplex filter; change the elements |
-| DG1: LO thermostatic valve stuck in by-pass (no cooling) | variable | LO temperature rising at any load with the LT water cold and the cooler clean; renew the wax element |
-| DG1: cooling water thermostatic valve stuck shut | variable | Cooling water temperature rising towards the automatic stop at 95 °C: take the load off, change to another set; renew the element |
-| DG1: cooling water leak (expansion tank falling) | variable | Expansion tank level falling, make-up from the fresh water system needed; with the tank empty the pump draws air and the engine overheats. Repair under a permit |
-| DG1: jacket water preheater element burnt out | variable | The stand-by set cools down below 50 °C although the preheater is running; renew the element |
-| DG1: pre-lubricating pump worn (no pressure) | variable | Pump running but no pre-lubrication pressure: the remote start of the set is blocked; overhaul the pump |
-| DG1: charge air cooler fouled | variable | Charge air temperature high, charge air pressure a little low, exhaust temperatures up at the same load: clean the cooler |
-| DG1: bearing running hot (oil mist rising) | variable | Oil mist in the crankcase rising, automatic stop at the alarm; do not open the crankcase before it has cooled; renew the bearing |
-| DG1: high-pressure fuel pipe cracked (leakage) | variable | Fuel leakage alarm from the leak-off tank of the injection pipes: renew the pipe, drain the tank |
-| DG1: fuel in the lubricating oil (leaking fuel pump) | variable | Sump level rising, LO pressure falling with the thinner oil, an oil sample smells of fuel; renew the oil and the fuel pump seal |
-| DG1: duplex fuel filter clogging | variable | Differential pressure rising, fuel pressure after the filter falling towards the alarm at 4 bar, the set short of fuel at high load: change over, change the elements |
-| DG1: nozzle cooling oil orifices choked | variable | Nozzle cooling oil pressure low; at high load the nozzle tips run hot and grow carbon trumpets - exhaust temperatures and consumption creep up. Clean the orifices; renew the nozzles if trumpets have formed |
-| DG1: nozzle cooling thermostat stuck open | variable | Nozzle tips cold at low load: cold corrosion of the tips over the hours; renew the thermostatic element |
-| DG1: turbocharger oil supply orifice choked | variable | Turbocharger oil pressure low alarm, bearing temperature rising: take the load off and stop before the bearing fails; clean the orifice |
-| DG1: turbocharger turbine fouled | variable | Exhaust before the turbocharger high, charge air pressure low, exhaust temperatures up: dry-clean the turbine on load |
-| DG2: engine shut-down | on/off |  |
-| DG2: start failure | on/off |  |
-| DG2: fuel rack sticking / power limited | variable |  |
-| DG2: governor hunting | variable |  |
-| DG2: AVR fault (voltage low) | variable |  |
-| DG2: LO pressure falling | variable |  |
-| DG2: HT cooling water temperature rising | variable |  |
-| DG2: fuel valve of cylinder 3 dripping (that cylinder runs hot) | variable | Local panel of the engine: exhaust temperature of one cylinder away from the mean. Change to another set, stop, change the fuel valve under a permit |
-| DG2: LO filter clogging (sludge in the oil) | variable | Filter differential pressure rising and the LO pressure at the engine falling: change over to the clean side of the duplex filter; change the elements |
-| DG2: LO thermostatic valve stuck in by-pass (no cooling) | variable | LO temperature rising at any load with the LT water cold and the cooler clean; renew the wax element |
-| DG2: cooling water thermostatic valve stuck shut | variable | Cooling water temperature rising towards the automatic stop at 95 °C: take the load off, change to another set; renew the element |
-| DG2: cooling water leak (expansion tank falling) | variable | Expansion tank level falling, make-up from the fresh water system needed; with the tank empty the pump draws air and the engine overheats. Repair under a permit |
-| DG2: jacket water preheater element burnt out | variable | The stand-by set cools down below 50 °C although the preheater is running; renew the element |
-| DG2: pre-lubricating pump worn (no pressure) | variable | Pump running but no pre-lubrication pressure: the remote start of the set is blocked; overhaul the pump |
-| DG2: charge air cooler fouled | variable | Charge air temperature high, charge air pressure a little low, exhaust temperatures up at the same load: clean the cooler |
-| DG2: bearing running hot (oil mist rising) | variable | Oil mist in the crankcase rising, automatic stop at the alarm; do not open the crankcase before it has cooled; renew the bearing |
-| DG2: high-pressure fuel pipe cracked (leakage) | variable | Fuel leakage alarm from the leak-off tank of the injection pipes: renew the pipe, drain the tank |
-| DG2: fuel in the lubricating oil (leaking fuel pump) | variable | Sump level rising, LO pressure falling with the thinner oil, an oil sample smells of fuel; renew the oil and the fuel pump seal |
-| DG2: duplex fuel filter clogging | variable | Differential pressure rising, fuel pressure after the filter falling towards the alarm at 4 bar, the set short of fuel at high load: change over, change the elements |
-| DG2: nozzle cooling oil orifices choked | variable | Nozzle cooling oil pressure low; at high load the nozzle tips run hot and grow carbon trumpets - exhaust temperatures and consumption creep up. Clean the orifices; renew the nozzles if trumpets have formed |
-| DG2: nozzle cooling thermostat stuck open | variable | Nozzle tips cold at low load: cold corrosion of the tips over the hours; renew the thermostatic element |
-| DG2: turbocharger oil supply orifice choked | variable | Turbocharger oil pressure low alarm, bearing temperature rising: take the load off and stop before the bearing fails; clean the orifice |
-| DG2: turbocharger turbine fouled | variable | Exhaust before the turbocharger high, charge air pressure low, exhaust temperatures up: dry-clean the turbine on load |
-| DG3: engine shut-down | on/off |  |
-| DG3: start failure | on/off |  |
-| DG3: fuel rack sticking / power limited | variable |  |
-| DG3: governor hunting | variable |  |
-| DG3: AVR fault (voltage low) | variable |  |
-| DG3: LO pressure falling | variable |  |
-| DG3: HT cooling water temperature rising | variable |  |
-| DG3: fuel valve of cylinder 3 dripping (that cylinder runs hot) | variable | Local panel of the engine: exhaust temperature of one cylinder away from the mean. Change to another set, stop, change the fuel valve under a permit |
-| DG3: LO filter clogging (sludge in the oil) | variable | Filter differential pressure rising and the LO pressure at the engine falling: change over to the clean side of the duplex filter; change the elements |
-| DG3: LO thermostatic valve stuck in by-pass (no cooling) | variable | LO temperature rising at any load with the LT water cold and the cooler clean; renew the wax element |
-| DG3: cooling water thermostatic valve stuck shut | variable | Cooling water temperature rising towards the automatic stop at 95 °C: take the load off, change to another set; renew the element |
-| DG3: cooling water leak (expansion tank falling) | variable | Expansion tank level falling, make-up from the fresh water system needed; with the tank empty the pump draws air and the engine overheats. Repair under a permit |
-| DG3: jacket water preheater element burnt out | variable | The stand-by set cools down below 50 °C although the preheater is running; renew the element |
-| DG3: pre-lubricating pump worn (no pressure) | variable | Pump running but no pre-lubrication pressure: the remote start of the set is blocked; overhaul the pump |
-| DG3: charge air cooler fouled | variable | Charge air temperature high, charge air pressure a little low, exhaust temperatures up at the same load: clean the cooler |
-| DG3: bearing running hot (oil mist rising) | variable | Oil mist in the crankcase rising, automatic stop at the alarm; do not open the crankcase before it has cooled; renew the bearing |
-| DG3: high-pressure fuel pipe cracked (leakage) | variable | Fuel leakage alarm from the leak-off tank of the injection pipes: renew the pipe, drain the tank |
-| DG3: fuel in the lubricating oil (leaking fuel pump) | variable | Sump level rising, LO pressure falling with the thinner oil, an oil sample smells of fuel; renew the oil and the fuel pump seal |
-| DG3: duplex fuel filter clogging | variable | Differential pressure rising, fuel pressure after the filter falling towards the alarm at 4 bar, the set short of fuel at high load: change over, change the elements |
-| DG3: nozzle cooling oil orifices choked | variable | Nozzle cooling oil pressure low; at high load the nozzle tips run hot and grow carbon trumpets - exhaust temperatures and consumption creep up. Clean the orifices; renew the nozzles if trumpets have formed |
-| DG3: nozzle cooling thermostat stuck open | variable | Nozzle tips cold at low load: cold corrosion of the tips over the hours; renew the thermostatic element |
-| DG3: turbocharger oil supply orifice choked | variable | Turbocharger oil pressure low alarm, bearing temperature rising: take the load off and stop before the bearing fails; clean the orifice |
-| DG3: turbocharger turbine fouled | variable | Exhaust before the turbocharger high, charge air pressure low, exhaust temperatures up: dry-clean the turbine on load |
-| Generator diesel oil pump worn (pressure falling) | variable | Fuel pressure after the filters of all sets on MDO falling; overhaul the pump |
-| Fuel supply to generators interrupted (black-out) | on/off |  |
-| Emergency generator: starter motor defective | on/off | The battery starter does not turn the engine: start failure after three attempts. The hydraulic starter still works |
-| Emergency generator: starting battery aged | variable | Voltage normal on the charger. While cranking it collapses and the engine turns slowly or not at all; found only by a test start |
-| Emergency generator: battery charger failed | on/off | The battery voltage falls from the float voltage to the open-circuit voltage at once, then slowly as the panel drains it |
-| Emergency generator room: louvres do not open | on/off | Room and cooling water temperature climb under load. The louvres can be opened by hand |
-| Emergency generator: jacket heater failed | on/off | Cooling water at room temperature in stand-by: in cold weather the engine needs longer cranking, and more than one attempt with a weak battery |
-| Emergency generator: lubricating oil pump worn | variable | Oil pressure low. A test run is stopped by the trip; started by a black-out the engine runs on with the alarm until it is damaged |
-| Emergency generator: no excitation (voltage regulator) | on/off | The engine runs at speed without voltage and the breaker does not close |
-| Emergency generator breaker does not close automatically | on/off | Engine running with voltage beside a dead emergency switchboard: close the breaker by hand |
-| Abnormal additional electrical load (0-600 kW) | variable |  |
-| Shaft generator frequency converter fault (trip) | on/off | Black-out if the shaft generator is alone on the bus |
-| Shaft generator converter cooling reduced (capacity limited) | variable |  |
-| Turbo generator condenser air leak (vacuum falling) | variable |  |
-| Turbo generator rotor vibration (trips above 50 %) | variable |  |
-| Turbo generator nozzles fouled (output limited) | variable |  |
-| Earth fault: No.1 LT FW cooling pump motor | variable | Shows only while the pump runs: change over to No.2, isolate, test |
-| Earth fault: No.1 engine room supply fan motor | variable | Shows only while the fan runs |
-| Earth fault: No.1 main air compressor motor | variable | Comes and goes with the compressor: an intermittent earth fault alarm |
-| Earth fault: No.2 steering gear pump motor | variable | Fed from the emergency switchboard |
-| Earth fault: galley and laundry equipment (450 V feeder) | variable | Disappears when the feeder breaker is opened |
-| Earth fault: deck machinery (450 V feeder, water ingress) | variable | Disappears when the feeder breaker is opened |
-| Earth fault: DG2 stator winding | variable | Shows only with DG2 on the switchboard |
-| Earth fault: deck lighting circuit LP3 (220 V) | variable | 220 V insulation monitor; open the lighting circuits one at a time |
-| Earth fault: galley small power circuit LP4 (220 V) | variable | 220 V insulation monitor |
-| Earth fault on the 24 V DC system | variable | Positive pole to earth |
-| 24 V DC battery charger failure | on/off | The battery carries the control load for about half an hour |
-| Synchroscope defective | on/off | Synchronise with the synchronising lamps |
-| DG2 reverse power relay inoperative | on/off | Found only by testing the relay: no trip |
-| DG3 overcurrent relay time delay drifted (trips late) | variable | Relay test: measured time longer than the setting |
-| No.1 cargo hydraulic power pack: star contactor failed, the motor starts direct in delta | variable | Deep dip of busbar voltage and frequency when the pack starts; starting current six times the rated instead of twice |
-| No.1 ballast pump: star-delta timer set to 1 s | variable | Change-over to delta at half speed: a second current peak nearly as high as a direct start |
-| No.2 ballast pump tight (worn bearing, impeller rubbing) | variable | Long run-up; the motor runs above its rated current at reduced speed and its overload relay trips after some minutes |
-| Power management: heavy consumer start interlock out of service | variable | Cargo hydraulic power packs start at once, whatever the generators on line can spare |
-| Bow thruster: hydraulic pump of the pitch system worn | variable | Low pressure: the pitch moves slowly, at worst the start interlock is not made |
-| Bow thruster: pitch feedback transmitter out of calibration | variable | The pitch control holds the indicated pitch, not the real one: with the lever at zero the blades stay at some pitch, the motor takes more than its zero-pitch power and the ship turns |
-| Bow thruster motor: cooling fan failed | variable | Winding temperature rises much faster than normal at the same current; the motor trips on its winding temperature |
-| Power management: bow thruster load limitation and reserve out of service | variable | The thruster can take more power than the generators on line have to spare; the power management no longer keeps its reserve and may stop a generator it needs |
+| Malfunction | Severity | Typical symptoms | Measured at sea | Measured in port |
+|---|---|---|---|---|
+| ICCP forward zone: transformer-rectifier failed | variable | No current to that zone: its hull potential drifts towards the corrosion potential within the hour, the under-protection alarm follows. Repair the rectifier (job). | HP-FWD-TR 5 s | HP-FWD-TR 5 s |
+| ICCP forward zone: primary reference electrode failed | variable | In automatic the controller regulates its output down to zero on the lost electrode: select the auxiliary electrode as controlling and the current comes back. Renew the electrode (job, afloat). | HP-FWD-REF 5 s | HP-FWD-REF 5 s |
+| ICCP forward zone: one anode open-circuit | variable | The other anode carries the zone with twice the circuit resistance: at the voltage limit the current is short of the demand at speed or in brackish water. Renewed at the next docking or by divers (job in port, system off). | HP-FWD-ANODE 5 s | HP-FWD-ANODE 5 s |
+| ICCP forward zone: controller stuck at full output | variable | The hull polarises beyond -1.10 V: over-protection, the coating disbonds by the day. Put the zone to MANUAL at a sensible current until the controller is repaired (job). | HP-FWD-OVER 0.85 → 1.04 | HP-FWD-OVER 9 min 33 s |
+| ICCP aft zone: transformer-rectifier failed | variable | No current to that zone: its hull potential drifts towards the corrosion potential within the hour, the under-protection alarm follows. Repair the rectifier (job). | HP-AFT-TR 5 s | HP-AFT-TR 5 s |
+| ICCP aft zone: primary reference electrode failed | variable | In automatic the controller regulates its output down to zero on the lost electrode: select the auxiliary electrode as controlling and the current comes back. Renew the electrode (job, afloat). | HP-AFT-REF 5 s | HP-AFT-REF 5 s |
+| ICCP aft zone: one anode open-circuit | variable | The other anode carries the zone with twice the circuit resistance: at the voltage limit the current is short of the demand at speed or in brackish water. Renewed at the next docking or by divers (job in port, system off). | HP-AFT-ANODE 6 s | HP-AFT-ANODE 6 s |
+| ICCP aft zone: controller stuck at full output | variable | The hull polarises beyond -1.10 V: over-protection, the coating disbonds by the day. Put the zone to MANUAL at a sensible current until the controller is repaired (job). | HP-AFT-OVER 0.85 → 0.923 | HP-AFT-OVER 0.85 → 0.956 |
+| MGPS control panel failed | variable | No dosing in either sea chest: growth settles in the strainers, twice as fast in warm water. Repair the panel (job). | MGPS-LOW 2 min 2 s | MGPS-LOW 2 min 2 s |
+| MGPS: copper anode of the high sea chest without contact | variable | No dosing while that chest is in use (alarm below 1 ppb): change over to the other chest or renew the anode with the chest isolated (job). | – | – |
+| MGPS: copper anode of the low sea chest without contact | variable | No dosing while that chest is in use (alarm below 1 ppb): change over to the other chest or renew the anode with the chest isolated (job). | MGPS-LOW 2 min 2 s | MGPS-LOW 2 min 2 s |
+| Shore cable: pilot circuit open (plug contact) | variable | The pilot loop test fails; the shore will not energise the cable; repair the plug (job). | – | – |
+| Shore cable: insulation failing (earth fault) | variable | The insulation falls after connection; the shore protection trips on the earth fault; renew the cable (job). | – | – |
+| Shore supply frequency converter: output 0.8 Hz low | variable | Synchronising with the shore fails (window 0.3 Hz); the port is asked to correct its converter. | – | – |
+| Shore supply capacity reduced to 35 % (port restriction) | variable | The transfer is refused or the shore trips when the ship’s load exceeds the reduced capacity; shed load. | – | – |
+| Battery: internal short in a cell (module by the severity) | variable | A cell heats itself, faster the hotter it gets: the module temperature alarm, the trip at 55 C, and without cooling or disconnection the runaway at 150 C with hydrogen and CO into the battery space. Module renewed (job). | BS-TEMP 25.2 → 44.2 | BS-TEMP 25.3 → 44.4 |
+| Battery cooling unit failed | variable | The modules warm with the joule heat at every discharge: the alarm within minutes at full power. Cooling unit repaired (job). | – | – |
+| Battery space ventilation fan failed | variable | The off-gas of a cell failure is not cleared: hydrogen to its explosive limit, CO beyond the lethal level. Fan renewed (job). | BS-VENT 30 s | BS-VENT 30 s |
+| Battery management system communication lost | variable | The converter blocks and the battery is disconnected: no peak shaving, no reserve. BMS renewed (job). | – | – |
+| Short circuit: No.1 main SW pump terminal box flashes over | variable | A bolted fault at the end of the motor cable: 7 to 8 kA. Selective protection clears it by the motor breaker in 15 ms and the ship hardly notices; generator breakers with a low instantaneous setting trip with it - blackout. The terminal box is burnt out (job). | SC-TRIP 1 s, +2 | SC-TRIP 1 s, +2 |
+| Short circuit: No.1 ME LO pump terminal box flashes over | variable | As for the SW pump, on a 90 kW motor with a bigger cable: more current, the same lesson. | SC-TRIP 1 s, +2 | SC-TRIP 1 s, +2 |
+| Short circuit: No.1 engine room fan terminal box flashes over | variable | As for the SW pump, on a 22 kW motor. | SC-TRIP 1 s, +3 | SC-TRIP 1 s, +2 |
+| Short circuit: flashover in the galley distribution board | variable | A non-vital feeder: 46 CFR 111.51-5 - it must never trip vital equipment. | SC-TRIP 1 s, +2 | SC-TRIP 1 s, +2 |
+| Short circuit: a tool left on the main switchboard busbars | variable | A bolted fault on the bars with nothing between it and the sources: only the generator breakers can clear it (short-time delay) - blackout, the busbars damaged (48 h job on a dead board). | EL-BLACKOUT 1 s, +30; shut-down 3 s; black-out 1 s | EL-BLACKOUT 1 s, +13; black-out 1 s |
+| Short circuit: flashover in the DG2 generator terminal box | variable | The fault is fed by DG2 itself and, backwards through its breaker, by every other source. With a right instantaneous setting its own breaker clears the bus in 40 ms; without one every short-time element times out together - blackout. DG2 is damaged either way (rewind, 48 h). | – | – |
+| Short circuit: No.1 main SW pump starter, load terminals of its breaker | variable | The case of 46 CFR 111.51-2: the fault at the load terminals of the protective device, nearly the bolted bus current through the motor breaker and every generator breaker. The motor breaker must clear it alone. | SC-TRIP 1 s, +2 | SC-TRIP 1 s, +2 |
+| Short circuit: No.1 ME LO pump starter, load terminals of its breaker | variable | As for the SW pump starter, on the 90 kW motor. | SC-TRIP 1 s, +2 | SC-TRIP 1 s, +2 |
+| Short circuit: galley feeder breaker, load terminals | variable | A non-vital feeder at the switchboard: the worst case for the generator breakers’ instantaneous elements. | SC-TRIP 1 s, +2 | SC-TRIP 1 s, +2 |
+| Faulted motor’s breaker fails to open (contacts welded) | variable | The generator breakers back it up with their short-time element: 0.4 s of fault current, the contactors drop out, the starter cubicle burnt. Breaker renewed (job). | – | – |
+| DG1: engine shut-down | on/off |  | EL-BLACKOUT 1 s, +20; shut-down 3 s; black-out 1 s | EL-BLACKOUT 1 s, +10; black-out 1 s |
+| DG1: start failure | on/off |  | – | – |
+| DG1: fuel rack sticking / power limited | variable |  | DG1-EXH-TH 323 → 359 | DG1-EXH-TH 296 → 332 |
+| DG1: governor hunting | variable |  | – | – |
+| DG1: AVR fault (voltage low) | variable |  | EL-VL 3 s, +22; shut-down 8 s; black-out 5 s | EL-VL 3 s, +12; black-out 5 s |
+| DG1: LO pressure falling | variable |  | DG1-LO-PL 4 s, +21; shut-down 9 s; black-out 6 s | DG1-LO-PL 4 s, +11; black-out 6 s |
+| DG1: HT cooling water temperature rising | variable |  | – | – |
+| DG1: fuel valve of cylinder 3 dripping (that cylinder runs hot) | variable | Local panel of the engine: exhaust temperature of one cylinder away from the mean. Change to another set, stop, change the fuel valve under a permit | DG1-EXH-DEV 1 min 23 s | DG1-EXH-DEV 1 min 29 s |
+| DG1: LO filter clogging (sludge in the oil) | variable | Filter differential pressure rising and the LO pressure at the engine falling: change over to the clean side of the duplex filter; change the elements | DG1-LO-DP 0.71 → 1.44 | DG1-LO-DP 0.709 → 1.44 |
+| DG1: LO thermostatic valve stuck in by-pass (no cooling) | variable | LO temperature rising at any load with the LT water cold and the cooler clean; renew the wax element | – | – |
+| DG1: cooling water thermostatic valve stuck shut | variable | Cooling water temperature rising towards the automatic stop at 95 °C: take the load off, change to another set; renew the element | – | – |
+| DG1: cooling water leak (expansion tank falling) | variable | Expansion tank level falling, make-up from the fresh water system needed; with the tank empty the pump draws air and the engine overheats. Repair under a permit | – | – |
+| DG1: jacket water preheater element burnt out | variable | The stand-by set cools down below 50 °C although the preheater is running; renew the element | – | – |
+| DG1: pre-lubricating pump worn (no pressure) | variable | Pump running but no pre-lubrication pressure: the remote start of the set is blocked; overhaul the pump | – | – |
+| DG1: charge air cooler fouled | variable | Charge air temperature high, charge air pressure a little low, exhaust temperatures up at the same load: clean the cooler | DG1-CA-TH 47.8 → 62.8 | DG1-CA-TH 46.7 → 61.7 |
+| DG1: bearing running hot (oil mist rising) | variable | Oil mist in the crankcase rising, automatic stop at the alarm; do not open the crankcase before it has cooled; renew the bearing | DG1-BRG-TH 4 min 33 s | DG1-BRG-TH 4 min 48 s |
+| DG1: high-pressure fuel pipe cracked (leakage) | variable | Fuel leakage alarm from the leak-off tank of the injection pipes: renew the pipe, drain the tank | DG1-FUEL-LK 4 min 12 s | DG1-FUEL-LK 4 min 12 s |
+| DG1: fuel in the lubricating oil (leaking fuel pump) | variable | Sump level rising, LO pressure falling with the thinner oil, an oil sample smells of fuel; renew the oil and the fuel pump seal | – | – |
+| DG1: duplex fuel filter clogging | variable | Differential pressure rising, fuel pressure after the filter falling towards the alarm at 4 bar, the set short of fuel at high load: change over, change the elements | DG1-FO-DP 9 min 1 s | DG1-FO-DP 9 min 46 s |
+| DG1: nozzle cooling oil orifices choked | variable | Nozzle cooling oil pressure low; at high load the nozzle tips run hot and grow carbon trumpets - exhaust temperatures and consumption creep up. Clean the orifices; renew the nozzles if trumpets have formed | DG1-NZ-PL 13 s | DG1-NZ-PL 13 s |
+| DG1: nozzle cooling thermostat stuck open | variable | Nozzle tips cold at low load: cold corrosion of the tips over the hours; renew the thermostatic element | – | – |
+| DG1: turbocharger oil supply orifice choked | variable | Turbocharger oil pressure low alarm, bearing temperature rising: take the load off and stop before the bearing fails; clean the orifice | DG1-TC-PL 9 s | DG1-TC-PL 9 s |
+| DG1: turbocharger turbine fouled | variable | Exhaust before the turbocharger high, charge air pressure low, exhaust temperatures up: dry-clean the turbine on load | DG1-EXH-TC 373 → 436 | DG1-EXH-TC 343 → 403 |
+| DG2: engine shut-down | on/off |  | – | – |
+| DG2: start failure | on/off |  | – | – |
+| DG2: fuel rack sticking / power limited | variable |  | – | – |
+| DG2: governor hunting | variable |  | – | – |
+| DG2: AVR fault (voltage low) | variable |  | – | – |
+| DG2: LO pressure falling | variable |  | – | – |
+| DG2: HT cooling water temperature rising | variable |  | – | – |
+| DG2: fuel valve of cylinder 3 dripping (that cylinder runs hot) | variable | Local panel of the engine: exhaust temperature of one cylinder away from the mean. Change to another set, stop, change the fuel valve under a permit | – | – |
+| DG2: LO filter clogging (sludge in the oil) | variable | Filter differential pressure rising and the LO pressure at the engine falling: change over to the clean side of the duplex filter; change the elements | – | – |
+| DG2: LO thermostatic valve stuck in by-pass (no cooling) | variable | LO temperature rising at any load with the LT water cold and the cooler clean; renew the wax element | – | – |
+| DG2: cooling water thermostatic valve stuck shut | variable | Cooling water temperature rising towards the automatic stop at 95 °C: take the load off, change to another set; renew the element | – | – |
+| DG2: cooling water leak (expansion tank falling) | variable | Expansion tank level falling, make-up from the fresh water system needed; with the tank empty the pump draws air and the engine overheats. Repair under a permit | – | – |
+| DG2: jacket water preheater element burnt out | variable | The stand-by set cools down below 50 °C although the preheater is running; renew the element | – | – |
+| DG2: pre-lubricating pump worn (no pressure) | variable | Pump running but no pre-lubrication pressure: the remote start of the set is blocked; overhaul the pump | DG2-PL-PL 1 min 2 s | DG2-PL-PL 1 min 2 s |
+| DG2: charge air cooler fouled | variable | Charge air temperature high, charge air pressure a little low, exhaust temperatures up at the same load: clean the cooler | – | – |
+| DG2: bearing running hot (oil mist rising) | variable | Oil mist in the crankcase rising, automatic stop at the alarm; do not open the crankcase before it has cooled; renew the bearing | – | – |
+| DG2: high-pressure fuel pipe cracked (leakage) | variable | Fuel leakage alarm from the leak-off tank of the injection pipes: renew the pipe, drain the tank | – | – |
+| DG2: fuel in the lubricating oil (leaking fuel pump) | variable | Sump level rising, LO pressure falling with the thinner oil, an oil sample smells of fuel; renew the oil and the fuel pump seal | – | – |
+| DG2: duplex fuel filter clogging | variable | Differential pressure rising, fuel pressure after the filter falling towards the alarm at 4 bar, the set short of fuel at high load: change over, change the elements | – | – |
+| DG2: nozzle cooling oil orifices choked | variable | Nozzle cooling oil pressure low; at high load the nozzle tips run hot and grow carbon trumpets - exhaust temperatures and consumption creep up. Clean the orifices; renew the nozzles if trumpets have formed | – | – |
+| DG2: nozzle cooling thermostat stuck open | variable | Nozzle tips cold at low load: cold corrosion of the tips over the hours; renew the thermostatic element | – | – |
+| DG2: turbocharger oil supply orifice choked | variable | Turbocharger oil pressure low alarm, bearing temperature rising: take the load off and stop before the bearing fails; clean the orifice | – | – |
+| DG2: turbocharger turbine fouled | variable | Exhaust before the turbocharger high, charge air pressure low, exhaust temperatures up: dry-clean the turbine on load | – | – |
+| DG3: engine shut-down | on/off |  | – | – |
+| DG3: start failure | on/off |  | – | – |
+| DG3: fuel rack sticking / power limited | variable |  | – | – |
+| DG3: governor hunting | variable |  | – | – |
+| DG3: AVR fault (voltage low) | variable |  | – | – |
+| DG3: LO pressure falling | variable |  | – | – |
+| DG3: HT cooling water temperature rising | variable |  | – | – |
+| DG3: fuel valve of cylinder 3 dripping (that cylinder runs hot) | variable | Local panel of the engine: exhaust temperature of one cylinder away from the mean. Change to another set, stop, change the fuel valve under a permit | – | – |
+| DG3: LO filter clogging (sludge in the oil) | variable | Filter differential pressure rising and the LO pressure at the engine falling: change over to the clean side of the duplex filter; change the elements | – | – |
+| DG3: LO thermostatic valve stuck in by-pass (no cooling) | variable | LO temperature rising at any load with the LT water cold and the cooler clean; renew the wax element | – | – |
+| DG3: cooling water thermostatic valve stuck shut | variable | Cooling water temperature rising towards the automatic stop at 95 °C: take the load off, change to another set; renew the element | – | – |
+| DG3: cooling water leak (expansion tank falling) | variable | Expansion tank level falling, make-up from the fresh water system needed; with the tank empty the pump draws air and the engine overheats. Repair under a permit | – | – |
+| DG3: jacket water preheater element burnt out | variable | The stand-by set cools down below 50 °C although the preheater is running; renew the element | – | – |
+| DG3: pre-lubricating pump worn (no pressure) | variable | Pump running but no pre-lubrication pressure: the remote start of the set is blocked; overhaul the pump | DG3-PL-PL 1 min 1 s | DG3-PL-PL 1 min 1 s |
+| DG3: charge air cooler fouled | variable | Charge air temperature high, charge air pressure a little low, exhaust temperatures up at the same load: clean the cooler | – | – |
+| DG3: bearing running hot (oil mist rising) | variable | Oil mist in the crankcase rising, automatic stop at the alarm; do not open the crankcase before it has cooled; renew the bearing | – | – |
+| DG3: high-pressure fuel pipe cracked (leakage) | variable | Fuel leakage alarm from the leak-off tank of the injection pipes: renew the pipe, drain the tank | – | – |
+| DG3: fuel in the lubricating oil (leaking fuel pump) | variable | Sump level rising, LO pressure falling with the thinner oil, an oil sample smells of fuel; renew the oil and the fuel pump seal | – | – |
+| DG3: duplex fuel filter clogging | variable | Differential pressure rising, fuel pressure after the filter falling towards the alarm at 4 bar, the set short of fuel at high load: change over, change the elements | – | – |
+| DG3: nozzle cooling oil orifices choked | variable | Nozzle cooling oil pressure low; at high load the nozzle tips run hot and grow carbon trumpets - exhaust temperatures and consumption creep up. Clean the orifices; renew the nozzles if trumpets have formed | – | – |
+| DG3: nozzle cooling thermostat stuck open | variable | Nozzle tips cold at low load: cold corrosion of the tips over the hours; renew the thermostatic element | – | – |
+| DG3: turbocharger oil supply orifice choked | variable | Turbocharger oil pressure low alarm, bearing temperature rising: take the load off and stop before the bearing fails; clean the orifice | – | – |
+| DG3: turbocharger turbine fouled | variable | Exhaust before the turbocharger high, charge air pressure low, exhaust temperatures up: dry-clean the turbine on load | – | – |
+| Generator diesel oil pump worn (pressure falling) | variable | Fuel pressure after the filters of all sets on MDO falling; overhaul the pump | DG1-FO-PL 12 s | DG1-FO-PL 12 s |
+| Fuel supply to generators interrupted (black-out) | on/off |  | EL-FL 4 s, +29; shut-down 6 s; black-out 5 s | BLR-TRIP 3 s, +12; black-out 5 s |
+| Emergency generator: starter motor defective | on/off | The battery starter does not turn the engine: start failure after three attempts. The hydraulic starter still works | – | – |
+| Emergency generator: starting battery aged | variable | Voltage normal on the charger. While cranking it collapses and the engine turns slowly or not at all; found only by a test start | – | – |
+| Emergency generator: battery charger failed | on/off | The battery voltage falls from the float voltage to the open-circuit voltage at once, then slowly as the panel drains it | EL-EDG-CHG 5 s | EL-EDG-CHG 5 s |
+| Emergency generator room: louvres do not open | on/off | Room and cooling water temperature climb under load. The louvres can be opened by hand | – | – |
+| Emergency generator: jacket heater failed | on/off | Cooling water at room temperature in stand-by: in cold weather the engine needs longer cranking, and more than one attempt with a weak battery | – | – |
+| Emergency generator: lubricating oil pump worn | variable | Oil pressure low. A test run is stopped by the trip; started by a black-out the engine runs on with the alarm until it is damaged | – | – |
+| Emergency generator: no excitation (voltage regulator) | on/off | The engine runs at speed without voltage and the breaker does not close | – | – |
+| Emergency generator breaker does not close automatically | on/off | Engine running with voltage beside a dead emergency switchboard: close the breaker by hand | – | – |
+| Abnormal additional electrical load (0-600 kW) | variable |  | EL-LOAD 5 s | EL-LOAD 5 s |
+| Shaft generator frequency converter fault (trip) | on/off | Black-out if the shaft generator is alone on the bus | – | – |
+| Shaft generator converter cooling reduced (capacity limited) | variable |  | – | – |
+| Turbo generator condenser air leak (vacuum falling) | variable |  | – | – |
+| Turbo generator rotor vibration (trips above 50 %) | variable |  | – | – |
+| Turbo generator nozzles fouled (output limited) | variable |  | – | – |
+| Earth fault: No.1 LT FW cooling pump motor | variable | Shows only while the pump runs: change over to No.2, isolate, test | EL-EF450 5 s | EL-EF450 5 s |
+| Earth fault: No.1 engine room supply fan motor | variable | Shows only while the fan runs | EL-EF450 5 s | EL-EF450 5 s |
+| Earth fault: No.1 main air compressor motor | variable | Comes and goes with the compressor: an intermittent earth fault alarm | – | – |
+| Earth fault: No.2 steering gear pump motor | variable | Fed from the emergency switchboard | – | – |
+| Earth fault: galley and laundry equipment (450 V feeder) | variable | Disappears when the feeder breaker is opened | EL-EF450 5 s | EL-EF450 5 s |
+| Earth fault: deck machinery (450 V feeder, water ingress) | variable | Disappears when the feeder breaker is opened | EL-EF450 5 s | EL-EF450 5 s |
+| Earth fault: DG2 stator winding | variable | Shows only with DG2 on the switchboard | – | – |
+| Earth fault: deck lighting circuit LP3 (220 V) | variable | 220 V insulation monitor; open the lighting circuits one at a time | EL-EF220 5 s | EL-EF220 5 s |
+| Earth fault: galley small power circuit LP4 (220 V) | variable | 220 V insulation monitor | EL-EF220 5 s | EL-EF220 5 s |
+| Earth fault on the 24 V DC system | variable | Positive pole to earth | EL-EF24 5 → 0.244 | EL-EF24 5 → 0.244 |
+| 24 V DC battery charger failure | on/off | The battery carries the control load for about half an hour | EL-CHG 10 s | EL-CHG 10 s |
+| Synchroscope defective | on/off | Synchronise with the synchronising lamps | – | – |
+| DG2 reverse power relay inoperative | on/off | Found only by testing the relay: no trip | – | – |
+| DG3 overcurrent relay time delay drifted (trips late) | variable | Relay test: measured time longer than the setting | – | – |
+| No.1 cargo hydraulic power pack: star contactor failed, the motor starts direct in delta | variable | Deep dip of busbar voltage and frequency when the pack starts; starting current six times the rated instead of twice | – | – |
+| No.1 ballast pump: star-delta timer set to 1 s | variable | Change-over to delta at half speed: a second current peak nearly as high as a direct start | – | – |
+| No.2 ballast pump tight (worn bearing, impeller rubbing) | variable | Long run-up; the motor runs above its rated current at reduced speed and its overload relay trips after some minutes | – | – |
+| Power management: heavy consumer start interlock out of service | variable | Cargo hydraulic power packs start at once, whatever the generators on line can spare | – | – |
+| Bow thruster: hydraulic pump of the pitch system worn | variable | Low pressure: the pitch moves slowly, at worst the start interlock is not made | – | – |
+| Bow thruster: pitch feedback transmitter out of calibration | variable | The pitch control holds the indicated pitch, not the real one: with the lever at zero the blades stay at some pitch, the motor takes more than its zero-pitch power and the ship turns | – | – |
+| Bow thruster motor: cooling fan failed | variable | Winding temperature rises much faster than normal at the same current; the motor trips on its winding temperature | – | – |
+| Power management: bow thruster load limitation and reserve out of service | variable | The thruster can take more power than the generators on line have to spare; the power management no longer keeps its reserve and may stop a generator it needs | – | – |
 
 ### Cargo
 
-| Malfunction | Severity | Typical symptoms |
-|---|---|---|
-| Cargo vapour leaking into No.1 WBT (P) (cracked bulkhead) | variable | The space fills with flammable vapour from the cargo tank beside it, up to 2 % LEL a minute, more with a small ullage; the gas detection alarms at its set point within its 10-minute cycle. No ballasting of that tank; have the deck ventilate it; the bulkhead is sealed with the tank empty (job). |
-| Cargo vapour leaking into No.1 WBT (S) (cracked bulkhead) | variable | The space fills with flammable vapour from the cargo tank beside it, up to 2 % LEL a minute, more with a small ullage; the gas detection alarms at its set point within its 10-minute cycle. No ballasting of that tank; have the deck ventilate it; the bulkhead is sealed with the tank empty (job). |
-| Cargo vapour leaking into No.2 WBT (P) (cracked bulkhead) | variable | The space fills with flammable vapour from the cargo tank beside it, up to 2 % LEL a minute, more with a small ullage; the gas detection alarms at its set point within its 10-minute cycle. No ballasting of that tank; have the deck ventilate it; the bulkhead is sealed with the tank empty (job). |
-| Cargo vapour leaking into No.2 WBT (S) (cracked bulkhead) | variable | The space fills with flammable vapour from the cargo tank beside it, up to 2 % LEL a minute, more with a small ullage; the gas detection alarms at its set point within its 10-minute cycle. No ballasting of that tank; have the deck ventilate it; the bulkhead is sealed with the tank empty (job). |
-| Cargo vapour leaking into FORE PEAK (cracked bulkhead) | variable | The space fills with flammable vapour from the cargo tank beside it, up to 2 % LEL a minute, more with a small ullage; the gas detection alarms at its set point within its 10-minute cycle. No ballasting of that tank; have the deck ventilate it; the bulkhead is sealed with the tank empty (job). |
-| Gas detection: sample leaking inside the analyser cabinet | variable | The cabinet sampling point rises to 30 % LEL and the unit shuts itself down; find and seal the leak (job), then start the unit again. Meanwhile the spaces are monitored with the portable instrument. |
-| Gas detection: sampling line of No.1 WBT (P) clogged | variable | Low-flow alarm when that line is sampled, no reading; clean the line (job). |
-| Gas detection: sampling line of No.2 WBT (P) clogged | variable | Low-flow alarm when that line is sampled, no reading; clean the line (job). |
-| Gas detection: sensor drifting low (reads half) | variable | Every reading half the true concentration: a leak is seen late. Found by the calibration with span gas (job). |
-| Gas detection: analysing unit failed | variable | No readings; after 30 minutes the alarm to monitor with portable instruments. Repair the unit (job). |
-| Portable gas-freeing fan failed (one of two) | variable | The tank ventilation halves; the readings trend shows it; repair (job). |
-| Tankscope reading low (sample line leaking air into the instrument) | variable | The hydrocarbon by volume reads half the truth: a tank judged purged is not; compare with the trend of the purge, calibrate (job). |
-| Portable oxygen meter reading high (cell ageing, span out) | variable | Reads 4 % above the truth: an inerted tank looks less inert, a gas-freed tank looks ready early; calibrate on air and span gas (job). |
-| Purge pipe partly blocked (sediment) | variable | The displacement purge gives only 30 % of the flow; the riser works; clear the pipe (job). |
-| Inert gas recorder (oxygen and pressure) failed | variable | No record while gas is supplied (2.2.4.2); alarm; repair (job). |
-| Inert gas leaking into the plant space (flange gasket) | variable | The space’s oxygen falls; the two sensors alarm below 19 %; leave, ventilate, repair (job). |
-| Tank washing machine not rotating (drive failed) | variable | The rotation check before washing finds it (157.155(a)(4)); if washed anyway the areas stay unwashed and the dips show it. Overhaul (job). |
-| Stripping eductor/pump capacity lost (worn) | variable | The pool on the tank bottom grows during washing; the bottom wash loses its effect; the oil level dipped during bottom washing shows it. Stop the bottom wash until repaired (job). |
-| Washing pump worn: supply pressure to the machines low | variable | The machines run at reduced throughput and effect; the record shows the pressure; overhaul (job). |
-| Inert gas oxygen analyser reading low (3 % under the truth at severity 1) | variable | The interlock sees a tank that is not in condition as safe: the portable instrument check (O2 CHECK) reveals it; calibrate (job). |
-| ODME: loss of sample (sampling line blocked) | variable | The oil content reading falls to zero with the pump running; the system alarms "loss of sample" and stops the discharge (6.12.3.2). Clear the probe (job). |
-| ODME: oil content meter reading low (fouled cell) | variable | The reading under-reports the effluent: the rate looks fine while the oil layer is being pumped - the visual check of the discharge is the alternative (6.11.1). Clean and check the meter (job). |
-| ODME: speed input lost (log failure) | variable | Without the speed the rate cannot be computed: the system alarms and stops; manual override with the engine rpm as the alternative (6.11.1.3) and manual recording. |
-| ODME: flow meter failure | variable | No flow signal with the pump running: failure alarm, the discharge stopped; the pump characteristic is the alternative (6.11.1.2). |
-| ODME: power failure | on/off | The system drops out; the overboard discharge control closes the valve (fail-safe, 6.7.1); the total is retained (6.8.4). |
-| No.1 cargo hydraulic power pack: pump worn, 60 % of its flow | on/off | With both packs on line the ring main pressure falls once the cargo pumps want more than the packs can give: the discharge rate stays below what the cargo control room asks |
-| No.2 cargo hydraulic power pack: pressure compensator failed, pump at full displacement | on/off | The ring main rises to the relief valve (300 bar) whenever the consumers take less than the pack gives; the surplus goes through the relief valve as heat and the oil warms up |
-| Cargo hydraulic system: pipe leak on deck | variable | Oil leaves the ring main at a rate that follows the pressure; the tank level falls to its alarm, then the packs are stopped on low-low level |
-| Cargo hydraulic return filter clogging quickly (dirty oil) | variable | The filter differential pressure rises with the flow and the loading of the element |
-| Cargo hydraulic oil cooler fouled on the sea water side | variable | Less heat is taken out of the oil: under full load the oil temperature climbs towards its alarm |
-| Cargo pump COT 2S: hydraulic motor seized | on/off | The pump of COT 2S does not turn; the other pumps run on, the tank is left with its cargo |
-| Cargo heating coil of COT 2S leaking | variable | While steam is on that coil, cargo enters the condensate: oil in the hotwell rises to its alarm; the coil is to be isolated |
-| Inert gas generator: flame failure | on/off | Generator shuts down; reset, find the cause, restart (purge takes 40 s) |
-| Inert gas generator: air / fuel ratio controller drifting (air excess) | variable | Oxygen content rises above 5 %: gas vented, tank pressure falls. Trim the ratio |
-| Inert gas scrubber: sea water strainer choked | variable | Sea water pressure falls, gas temperature rises, shut-down |
-| Deck water seal: supply line blocked | variable | Seal level falls while gas flows; open the emergency supply from the fire main |
-| Cargo tank pressure / vacuum valve passing | variable | Tank pressure falls without discharge, more inert gas needed |
-| Inert gas oxygen analyser drifting (reads low) | variable | Tank oxygen rises although the analyser shows less than 5 %: check with span gas and adjust |
+| Malfunction | Severity | Typical symptoms | Measured at sea | Measured in port |
+|---|---|---|---|---|
+| Cargo vapour leaking into No.1 WBT (P) (cracked bulkhead) | variable | The space fills with flammable vapour from the cargo tank beside it, up to 2 % LEL a minute, more with a small ullage; the gas detection alarms at its set point within its 10-minute cycle. No ballasting of that tank; have the deck ventilate it; the bulkhead is sealed with the tank empty (job). | – | – |
+| Cargo vapour leaking into No.1 WBT (S) (cracked bulkhead) | variable | The space fills with flammable vapour from the cargo tank beside it, up to 2 % LEL a minute, more with a small ullage; the gas detection alarms at its set point within its 10-minute cycle. No ballasting of that tank; have the deck ventilate it; the bulkhead is sealed with the tank empty (job). | – | – |
+| Cargo vapour leaking into No.2 WBT (P) (cracked bulkhead) | variable | The space fills with flammable vapour from the cargo tank beside it, up to 2 % LEL a minute, more with a small ullage; the gas detection alarms at its set point within its 10-minute cycle. No ballasting of that tank; have the deck ventilate it; the bulkhead is sealed with the tank empty (job). | – | – |
+| Cargo vapour leaking into No.2 WBT (S) (cracked bulkhead) | variable | The space fills with flammable vapour from the cargo tank beside it, up to 2 % LEL a minute, more with a small ullage; the gas detection alarms at its set point within its 10-minute cycle. No ballasting of that tank; have the deck ventilate it; the bulkhead is sealed with the tank empty (job). | – | – |
+| Cargo vapour leaking into FORE PEAK (cracked bulkhead) | variable | The space fills with flammable vapour from the cargo tank beside it, up to 2 % LEL a minute, more with a small ullage; the gas detection alarms at its set point within its 10-minute cycle. No ballasting of that tank; have the deck ventilate it; the bulkhead is sealed with the tank empty (job). | – | – |
+| Gas detection: sample leaking inside the analyser cabinet | variable | The cabinet sampling point rises to 30 % LEL and the unit shuts itself down; find and seal the leak (job), then start the unit again. Meanwhile the spaces are monitored with the portable instrument. | – | – |
+| Gas detection: sampling line of No.1 WBT (P) clogged | variable | Low-flow alarm when that line is sampled, no reading; clean the line (job). | GD-FLOW 2 min 37 s | GD-FLOW 3 min 38 s |
+| Gas detection: sampling line of No.2 WBT (P) clogged | variable | Low-flow alarm when that line is sampled, no reading; clean the line (job). | – | – |
+| Gas detection: sensor drifting low (reads half) | variable | Every reading half the true concentration: a leak is seen late. Found by the calibration with span gas (job). | – | – |
+| Gas detection: analysing unit failed | variable | No readings; after 30 minutes the alarm to monitor with portable instruments. Repair the unit (job). | GD-FAULT 1 s | GD-FAULT 1 s |
+| Portable gas-freeing fan failed (one of two) | variable | The tank ventilation halves; the readings trend shows it; repair (job). | – | – |
+| Tankscope reading low (sample line leaking air into the instrument) | variable | The hydrocarbon by volume reads half the truth: a tank judged purged is not; compare with the trend of the purge, calibrate (job). | – | – |
+| Portable oxygen meter reading high (cell ageing, span out) | variable | Reads 4 % above the truth: an inerted tank looks less inert, a gas-freed tank looks ready early; calibrate on air and span gas (job). | – | – |
+| Purge pipe partly blocked (sediment) | variable | The displacement purge gives only 30 % of the flow; the riser works; clear the pipe (job). | – | – |
+| Inert gas recorder (oxygen and pressure) failed | variable | No record while gas is supplied (2.2.4.2); alarm; repair (job). | – | – |
+| Inert gas leaking into the plant space (flange gasket) | variable | The space’s oxygen falls; the two sensors alarm below 19 %; leave, ventilate, repair (job). | – | – |
+| Tank washing machine not rotating (drive failed) | variable | The rotation check before washing finds it (157.155(a)(4)); if washed anyway the areas stay unwashed and the dips show it. Overhaul (job). | – | – |
+| Stripping eductor/pump capacity lost (worn) | variable | The pool on the tank bottom grows during washing; the bottom wash loses its effect; the oil level dipped during bottom washing shows it. Stop the bottom wash until repaired (job). | – | – |
+| Washing pump worn: supply pressure to the machines low | variable | The machines run at reduced throughput and effect; the record shows the pressure; overhaul (job). | – | – |
+| Inert gas oxygen analyser reading low (3 % under the truth at severity 1) | variable | The interlock sees a tank that is not in condition as safe: the portable instrument check (O2 CHECK) reveals it; calibrate (job). | – | – |
+| ODME: loss of sample (sampling line blocked) | variable | The oil content reading falls to zero with the pump running; the system alarms "loss of sample" and stops the discharge (6.12.3.2). Clear the probe (job). | – | – |
+| ODME: oil content meter reading low (fouled cell) | variable | The reading under-reports the effluent: the rate looks fine while the oil layer is being pumped - the visual check of the discharge is the alternative (6.11.1). Clean and check the meter (job). | – | – |
+| ODME: speed input lost (log failure) | variable | Without the speed the rate cannot be computed: the system alarms and stops; manual override with the engine rpm as the alternative (6.11.1.3) and manual recording. | – | – |
+| ODME: flow meter failure | variable | No flow signal with the pump running: failure alarm, the discharge stopped; the pump characteristic is the alternative (6.11.1.2). | – | – |
+| ODME: power failure | on/off | The system drops out; the overboard discharge control closes the valve (fail-safe, 6.7.1); the total is retained (6.8.4). | – | – |
+| No.1 cargo hydraulic power pack: pump worn, 60 % of its flow | on/off | With both packs on line the ring main pressure falls once the cargo pumps want more than the packs can give: the discharge rate stays below what the cargo control room asks | – | – |
+| No.2 cargo hydraulic power pack: pressure compensator failed, pump at full displacement | on/off | The ring main rises to the relief valve (300 bar) whenever the consumers take less than the pack gives; the surplus goes through the relief valve as heat and the oil warms up | – | – |
+| Cargo hydraulic system: pipe leak on deck | variable | Oil leaves the ring main at a rate that follows the pressure; the tank level falls to its alarm, then the packs are stopped on low-low level | – | – |
+| Cargo hydraulic return filter clogging quickly (dirty oil) | variable | The filter differential pressure rises with the flow and the loading of the element | – | – |
+| Cargo hydraulic oil cooler fouled on the sea water side | variable | Less heat is taken out of the oil: under full load the oil temperature climbs towards its alarm | – | – |
+| Cargo pump COT 2S: hydraulic motor seized | on/off | The pump of COT 2S does not turn; the other pumps run on, the tank is left with its cargo | – | – |
+| Cargo heating coil of COT 2S leaking | variable | While steam is on that coil, cargo enters the condensate: oil in the hotwell rises to its alarm; the coil is to be isolated | – | – |
+| Inert gas generator: flame failure | on/off | Generator shuts down; reset, find the cause, restart (purge takes 40 s) | – | – |
+| Inert gas generator: air / fuel ratio controller drifting (air excess) | variable | Oxygen content rises above 5 %: gas vented, tank pressure falls. Trim the ratio | – | – |
+| Inert gas scrubber: sea water strainer choked | variable | Sea water pressure falls, gas temperature rises, shut-down | – | – |
+| Deck water seal: supply line blocked | variable | Seal level falls while gas flows; open the emergency supply from the fire main | – | – |
+| Cargo tank pressure / vacuum valve passing | variable | Tank pressure falls without discharge, more inert gas needed | IGG-PL 6.05 → 2.15 | IGG-PL 6.47 → 2.4 |
+| Inert gas oxygen analyser drifting (reads low) | variable | Tank oxygen rises although the analyser shows less than 5 %: check with span gas and adjust | – | – |
 
 ### Auxiliaries
 
-| Malfunction | Severity | Typical symptoms |
-|---|---|---|
-| Bunkering: radio to the tanker failed | variable | Communication lost: the transfer stops by itself and may not resume until it is back (IGF 18.4.4). Renew the radio (job) or clear the fault. |
-| Bunkering: emergency shutdown signalled by the tanker | on/off | The ship-shore link carries the tanker’s shutdown: the ship’s valve closes and the pump stops. Reset when the tanker is clear. |
-| Bunkering: break-away coupling parted | variable | With liquid in the line the coupling parts: LNG spilled on the drip tray, gas at the station, emergency shutdown. Renew the coupling (job) before any reset. |
-| Bunkering: hose or connection leaking | variable | The leak test with nitrogen fails; with gas in the line the station detector rises with the severity (alarm 20 %, shutdown 40 % LEL). Renew the hose (job). |
-| Bunkering: station gas detector failed | variable | No reading and no response to the test gas: the pre-bunkering verification fails. Calibrate / repair (job). |
-| Bunkering: remote shutdown valve stuck open | variable | The test before the transfer finds it; on an emergency the valve does not close and the manual valve must be shut by hand. Overhaul the valve (job). |
-| Bunkering: tanker pump tripped | on/off | No flow; the tanker driver resets it. Clear the fault. |
-| Bunkering: vapour return blocked | variable | The displaced vapour has nowhere to go: the tank pressure climbs with the liquid entering. Reduce the rate or stop; clear the line (job). |
-| Bunkering: ship-shore link without signal | variable | The link test fails and the transfer may not start. Renew the cable (job). |
-| Bunkering: ignition source in the safety zone | on/off | A repeated check of the checklist fails (part C): stop the transfer until the zone is clear. Clear the fault. |
-| Bunkering: unauthorised people in the safety zone | on/off | A repeated check of the checklist fails (part C): stop until the zone is clear. Clear the fault. |
-| Camera system: network switch failed | on/off | No picture from any camera. Renew the switch (job); send people on rounds in the meantime. |
-| Camera in the purifier room failed | on/off | No picture of the space where a fire is most likely. Renew the camera (job). |
-| Camera over the cylinder tops: lens covered with oil mist | variable | The picture dims and blurs. Wipe the lenses (job) and look for the leak the mist comes from. |
-| Echo sounder failed: the depth for the exchange unknown | variable | The conditions of the convention cannot be verified; the exchange waits or the chart depth is used with the master’s decision; repair (job). |
-| Main sea water pipe burst at the tank top (severity: the opening, full bore of DN 300 at 1) | variable | Up to about 1900 m3/h by the head of the sea: the engine room floor floods at a metre an hour for every third of the bore. Emergency bilge suction and the ballast pumps on the bilge buy time; isolate the line (job: renew the pipe). |
-| Hull damage in the engine room side 4 m above the keel (severity: the opening) | variable | Up to about 1300 m3/h; shoring and a collision mat cut it by four fifths; a cement box repairs it (job). |
-| Stern tube aft seal destroyed: sea water into the engine room | variable | Up to 40 m3/h with the shaft turning, a quarter with it stopped; the emergency seal (shaft stopped) stops it; the seal renewed (job). |
-| Watertight door to the steering gear room jammed open | variable | Water above the sill floods the steering gear room and its pumps. Free the door (clear the fault). |
-| FWG vacuum loss (air leak) | variable | Shell pressure well above the vapour pressure for the shell temperature, shell temperature high, little production; find the leak, renew the joints |
-| FWG evaporator scaled | variable | Less production at the same jacket water flow, jacket water leaves the heater warmer, shell colder; chemical cleaning |
-| FWG condenser tube leak (salinity) | variable | Salinity high whatever the load, distillate dumped; plug the tube |
-| FWG ejector nozzle worn | variable | Vacuum slow to come and poorer, brine not taken away: the shell floods, salt is carried over; renew the nozzle |
-| FWG feed strainer and orifice choked | variable | Feed flow low, brine concentration high, scale forming; clean the strainer and the orifice |
-| FWG demister damaged | variable | Salinity high at normal output with a normal shell temperature, lower with less vapour; renew the demister |
-| FWG distillate pump worn | variable | Distillate standing in the condenser, production falling, shell temperature rising; overhaul the pump |
-| Sea water pipe rupture - engine room flooding | variable |  |
-| Oily water separator: coalescer element torn (ppm high) | variable | Oil content above 15 ppm with a settled tank and a low pressure loss across the second stage; the water is returned to the holding tank |
-| Oily water separator: oil level probe fouled (no oil discharge) | on/off | The oil in the dome is never discharged to the sludge tank; when the dome is full the oil is carried into the second stage, the oil content climbs. Discharging the oil by hand brings it back |
-| Oily water separator: oil discharge valve leaking | variable | Sludge tank rising while the separator runs, less water at the outlet than the pump delivers |
-| Oily water separator: three-way valve sticking in the overboard position | on/off | Found by the test of the 15 ppm alarm before a discharge: alarm, but the valve stays to overboard. In service: oil content alarm and water still going overboard. Shut the overboard valve at once |
-| 15 ppm alarm: measuring cell fouled (reads high) | variable | Reading well above zero with clean flushing water in the cell; alarms with a settled tank. Cleaning the cell with the brush brings it back |
-| 15 ppm alarm: failure of the oil content meter | on/off | Status FAULT, no reading; the three-way valve returns the water to the holding tank, nothing can be discharged |
-| Cleaning chemicals in the bilge water (emulsified oil) | variable | Oil content stays above 15 ppm whatever the separator does: a settled tank, a clean coalescer and a clean cell do not help. The water has to stay on board |
-| Steering gear hydraulic oil leak, system No.1 (rams 1 and 2) | variable | The tank of the running unit falls; at low-low level the gear is divided and the leaking system stops |
-| Steering gear hydraulic oil leak, system No.2 (rams 3 and 4) | variable | As above on the other system: after the isolation the tank that goes on falling shows which one |
-| Steering gear slow response (pump control worn) | variable | Rudder slow at any load, slower still against pressure; no alarm until the deviation alarm |
-| Steering gear relief valve lifts early | variable | Large angles are not reached or held at speed: overload alarm, oil becomes hot |
-| Air in the steering gear oil | variable | Rudder answers late, overshoots and hunts; pressure gauges flutter |
-| Steering gear return filter clogged | variable | Differential pressure alarm, first while the rudder moves |
-| Rudder feedback transmitter out of adjustment | variable | Rudder stands some degrees away from the order with a healthy gear; local control is not affected |
-| Steering follow-up control failure (bridge control lost) | on/off |  |
-| Provision plant: refrigerant leak | variable | Bubbles in the sight glass, superheat rising, rooms no longer held, compressor cut out by the low pressure switch again and again |
-| Provision plant: solenoid valve of the fish room does not open (coil burnt out) | on/off | Fish room above its set point with the valve lamp dark; the other rooms are held |
-| Provision plant: defrost heaters of the meat room failed | on/off | Frost on the coil grows from day to day, defrosting runs its full time without effect, the room creeps up |
-| Provision plant: condenser fouled on the water side | variable | Condensing temperature far above the cooling water, compressor power up, high pressure trip |
-| Provision plant: valve plates of compressor No.1 leaking | variable | Runs long for little capacity; stopped, the suction pressure rises and it starts again with no room calling |
-| Provision plant: thermostat of the vegetable room stuck closed | on/off | Solenoid valve stays open, the room falls towards 0 °C |
-| Air conditioning: refrigerant leak | variable | Bubbles in the sight glass, suction pressure falling, superheat rising, later the low pressure cut-out |
-| Air conditioning: condenser fouled on the water side | variable | Condensing temperature far above the cooling water, compressor power up, high pressure trip on a hot day |
-| Air conditioning: air filter choked | variable | Pressure drop over the filter high, little air, cold coil with frost, low pressure cut-out |
-| Air conditioning: expansion valve not feeding (strainer blocked, bulb charge lost) | variable | Suction pressure low with high superheat but a clear sight glass |
-| Air conditioning: room thermostat reads too low | variable | Accommodation warm while the plant sees its set point; up to 4 K |
-| Hydrophore: air cushion escaping through a leaking fitting | variable | Pump starts more and more often and each time shorter; level in the vessel high at the cut-out pressure |
-| Hydrophore: pressure switch of pump No.1 does not cut out | variable | Pump No.1 keeps running as duty pump, pressure up to the safety valve |
-| Hydrophore pump No.1 worn (impeller, wear rings) | variable | Pump takes long to reach the cut-out pressure or never reaches it |
-| Fresh water main: burst pipe | variable | Pump runs much more often, pressure sagging, tank level falling, bilge filling |
-| Calorifier: thermostatic steam valve stuck open | variable | Hot water far above its set point |
-| Fresh water steriliser: UV lamp failed | on/off | Intensity zero with the unit switched on |
-| Air conditioning: steam valve of the heating coil stuck open | variable | Supply air hot, compressor on full capacity against the heating |
-| Sewage discharge line blocked | on/off | Pump runs, level keeps rising |
-| Sewage plant: aeration diffusers fouled | variable | Blower pressure high, little oxygen in the aeration chamber, the effluent turns grey and smells |
-| Sewage plant: sludge return air lift blocked | on/off | No flow in the sight glass of the sludge return, the sludge blanket rises in the settling chamber |
-| Sewage plant: bacteria killed by disinfecting toilet cleaner | variable | Oxygen high but BOD and solids high: the bacteria no longer work |
-| Sewage plant: dosing pump diaphragm ruptured | on/off | Pump runs, the dosing tank level does not fall, no residual chlorine, coliforms high |
-| Sewage plant: high level float switch stuck | on/off | Discharge pump does not start in AUTO, level high alarm |
-| Sewage plant: settling chamber full of sludge (desludging overdue) | variable | Settled sludge volume high, solids carried over with the effluent although the bacteria work |
-| Incinerator burner flame failure | on/off | Trip during firing |
-| Incinerator waste oil tank: heating coil leaking (condensate into the oil) | variable | The level of the tank rises without a transfer, much water at the drain, water in the feed rising; with the mill pump stopped the water reaches the burner and the flame goes out |
-| Incinerator: sludge burner nozzle coked | variable | Feed rate below the setting of the dosing pump, soot number up, furnace temperature low for the setting |
-| Incinerator: door seal leaking (false air) | variable | Draught in the furnace weak, oxygen high, furnace cold: the sludge is released and shut off in turns |
-| Incinerator: dilution air inlet blocked | variable | Flue gas temperature high at a normal furnace temperature |
-| Incinerator: flue gas fan impeller fouled | variable | Draught weak, no oxygen left, soot, the furnace runs into the cut-back |
-| Incinerator waste oil tank: thermostatic steam valve stuck open | on/off | Tank temperature above the set point, the water boils in the tank |
-| Ballast water treatment: UV lamps ageing (intensity low) | variable |  |
-| Ballast water filter clogging quickly (muddy harbour water) | variable |  |
-| Ballast water treatment: one of the four UV lamps failed | on/off | UV intensity three quarters of what it was, alarm: the controller takes the flow back to keep the dose |
-| Ballast water treatment: wiper drive of the UV reactor failed | on/off | The quartz sleeves foul while water passes, faster in muddy water: the UV intensity and the flow the plant allows fall over hours |
-| Ballast water treatment: UV intensity sensor reads high (drift) | variable | The plant believes the dose is reached and lets too much water through, without an alarm: found by the check against the reference sensor |
-| Ballast water treatment: flow control valve stuck open | on/off | The flow is not limited to what the dose allows: alarm "UV dose low" with two pumps or in turbid water; limit the flow with the pumps |
-| Ballast pump suction strainer clogged | variable | Low suction pressure and little flow when the pumps draw from the tanks, cavitation with two pumps; full flow from the sea chest |
-| No.2 WBT (S) tank valve passing | variable | Water creeps into or out of No.2 WBT (S) whenever the ballast main is under pressure or open to other tanks: the list changes |
-| Ballast stripping eductor: nozzle worn | variable | The eductor draws less for the same driving pressure: stripping takes longer |
-| Deck machinery hydraulic oil leak | variable | Oil leaves the ring main at a rate that follows the pressure; the tank level falls to its alarm, then the pumps are stopped on low-low level |
-| No.1 deck hydraulic pump worn: 60 % of its flow | on/off | With both pumps the windlass still runs below its full speed; with No.1 alone it is slow |
-| Deck hydraulic relief valve set low: lifts at 180 bar | on/off | The windlass stalls at a pull of 33 t instead of 54 t: heaving against the wind, or breaking the anchor out, it stops with the flow over the relief valve |
-| Deck hydraulic oil cooler fouled | variable | Less heat to the LT water: under a long heaving the oil climbs to its alarm |
-| Windlass band brake worn | on/off | Letting go, the chain runs faster than the brake allows; held, the chain creeps out under load |
-| Windlass hydraulic motor worn (internal leakage) | variable | More pressure for the same pull: the windlass stalls sooner |
-| Mooring winch No.2 tension sensor reads low | on/off | The line shows 60 % of its tension: on the brake it renders before the reading looks dangerous |
-| No.1 engine room fan: filter mats clogged | variable | Filter differential pressure high, the fan delivers less, the engine room gets warmer and its over-pressure falls |
-| No.2 engine room fan: filter mats clogged | variable | Filter differential pressure high, the fan delivers less, the engine room gets warmer and its over-pressure falls |
-| Funnel casing weather flaps stuck shut | on/off | Engine room over-pressure high, doors hard to open, less air passes through the space |
-| No.2 engine room fan: pole-changing contactor fails, the fan runs only at LOW | on/off | No.2 fan stays at LOW whatever is selected; little delivery, engine room warm in hot weather |
-| Bilge well forward: strainer (mud box) clogged | variable | Bilge pump suction vacuum high, the well empties slowly or not at all |
-| Bilge well aft port: strainer (mud box) clogged | variable | Bilge pump suction vacuum high, the well empties slowly or not at all |
-| Bilge well aft starboard: strainer (mud box) clogged | variable | Bilge pump suction vacuum high, the well empties slowly or not at all |
-| Bilge well forward: suction valve spindle broken, the valve stays shut | on/off | Valve indicated open, but the forward well does not go down; the pump runs at full vacuum if no other suction is open |
-| Bilge well aft starboard: level switch stuck | on/off | No high level alarm however full the well is: found only by looking at the well or at its fill rate |
-| No.1 main sea water pump gland leaking heavily | on/off | Aft starboard well fills at about 0.6 m3/h instead of a few litres an hour while No.1 pump runs |
+| Malfunction | Severity | Typical symptoms | Measured at sea | Measured in port |
+|---|---|---|---|---|
+| Bunkering: radio to the tanker failed | variable | Communication lost: the transfer stops by itself and may not resume until it is back (IGF 18.4.4). Renew the radio (job) or clear the fault. | – | – |
+| Bunkering: emergency shutdown signalled by the tanker | on/off | The ship-shore link carries the tanker’s shutdown: the ship’s valve closes and the pump stops. Reset when the tanker is clear. | – | – |
+| Bunkering: break-away coupling parted | variable | With liquid in the line the coupling parts: LNG spilled on the drip tray, gas at the station, emergency shutdown. Renew the coupling (job) before any reset. | – | – |
+| Bunkering: hose or connection leaking | variable | The leak test with nitrogen fails; with gas in the line the station detector rises with the severity (alarm 20 %, shutdown 40 % LEL). Renew the hose (job). | – | – |
+| Bunkering: station gas detector failed | variable | No reading and no response to the test gas: the pre-bunkering verification fails. Calibrate / repair (job). | – | – |
+| Bunkering: remote shutdown valve stuck open | variable | The test before the transfer finds it; on an emergency the valve does not close and the manual valve must be shut by hand. Overhaul the valve (job). | – | – |
+| Bunkering: tanker pump tripped | on/off | No flow; the tanker driver resets it. Clear the fault. | – | – |
+| Bunkering: vapour return blocked | variable | The displaced vapour has nowhere to go: the tank pressure climbs with the liquid entering. Reduce the rate or stop; clear the line (job). | – | – |
+| Bunkering: ship-shore link without signal | variable | The link test fails and the transfer may not start. Renew the cable (job). | – | – |
+| Bunkering: ignition source in the safety zone | on/off | A repeated check of the checklist fails (part C): stop the transfer until the zone is clear. Clear the fault. | – | – |
+| Bunkering: unauthorised people in the safety zone | on/off | A repeated check of the checklist fails (part C): stop until the zone is clear. Clear the fault. | – | – |
+| Camera system: network switch failed | on/off | No picture from any camera. Renew the switch (job); send people on rounds in the meantime. | CAM-OUT 31 s | CAM-OUT 31 s |
+| Camera in the purifier room failed | on/off | No picture of the space where a fire is most likely. Renew the camera (job). | CAM-OUT 31 s | CAM-OUT 31 s |
+| Camera over the cylinder tops: lens covered with oil mist | variable | The picture dims and blurs. Wipe the lenses (job) and look for the leak the mist comes from. | CAM-LENS 1 min | CAM-LENS 1 min |
+| Telephone exchange: processor card failed | on/off | No dialling tone anywhere. Use the sound-powered line and the talk-back, renew the card (job). | COM-PX 10 s | COM-PX 10 s |
+| Telephone exchange: battery dead | on/off | Noticed only when the supply fails, unless its alarm is heeded: the telephones go dead with the lights. Renew the battery (job). | COM-BATT 1 min 1 s | COM-BATT 1 min 1 s |
+| Sound-powered line: handset in the steering gear room shorted | on/off | Every voice on the line is faint. Switch the stations off the line one after the other until it is loud again, then renew the handset (job). | – | – |
+| Engine room call signal: relay of horn and red beacon failed | on/off | Nobody in the engine room answers a call: neither horn nor beacon works. Renew the relay (job); call him by the public address meanwhile. | – | – |
+| Public address: amplifier No.1 failed | on/off | The announcement is not heard. Select amplifier No.2, repair No.1 (job). | COM-PA 10 s | COM-PA 10 s |
+| Talk-back station at the local control stand dead | on/off | The stand does not answer on the talk-back, the other stations do. Use the telephone or the sound-powered line, renew the station (job). | – | – |
+| Telephone in the control room: cord of the handset worn | variable | Crackling, words are lost in both directions, on this telephone only. Renew the cord (job). | – | – |
+| Echo sounder failed: the depth for the exchange unknown | variable | The conditions of the convention cannot be verified; the exchange waits or the chart depth is used with the master’s decision; repair (job). | – | – |
+| Main sea water pipe burst at the tank top (severity: the opening, full bore of DN 300 at 1) | variable | Up to about 1900 m3/h by the head of the sea: the engine room floor floods at a metre an hour for every third of the bore. Emergency bilge suction and the ballast pumps on the bilge buy time; isolate the line (job: renew the pipe). | BLG-AFTS 8 s, +2 | BLG-AFTS 8 s, +2 |
+| Hull damage in the engine room side 4 m above the keel (severity: the opening) | variable | Up to about 1300 m3/h; shoring and a collision mat cut it by four fifths; a cement box repairs it (job). | BLG-AFTS 10 s, +2 | BLG-AFTS 10 s, +2 |
+| Stern tube aft seal destroyed: sea water into the engine room | variable | Up to 40 m3/h with the shaft turning, a quarter with it stopped; the emergency seal (shaft stopped) stops it; the seal renewed (job). | BLG-AFTS 2 min 20 s | BLG-AFTS 9 min 3 s |
+| Watertight door to the steering gear room jammed open | variable | Water above the sill floods the steering gear room and its pumps. Free the door (clear the fault). | FLD-WTD 30 s | – |
+| FWG vacuum loss (air leak) | variable | Shell pressure well above the vapour pressure for the shell temperature, shell temperature high, little production; find the leak, renew the joints | – | – |
+| FWG evaporator scaled | variable | Less production at the same jacket water flow, jacket water leaves the heater warmer, shell colder; chemical cleaning | – | – |
+| FWG condenser tube leak (salinity) | variable | Salinity high whatever the load, distillate dumped; plug the tube | – | – |
+| FWG ejector nozzle worn | variable | Vacuum slow to come and poorer, brine not taken away: the shell floods, salt is carried over; renew the nozzle | – | – |
+| FWG feed strainer and orifice choked | variable | Feed flow low, brine concentration high, scale forming; clean the strainer and the orifice | – | – |
+| FWG demister damaged | variable | Salinity high at normal output with a normal shell temperature, lower with less vapour; renew the demister | – | – |
+| FWG distillate pump worn | variable | Distillate standing in the condenser, production falling, shell temperature rising; overhaul the pump | – | – |
+| Sea water pipe rupture - engine room flooding | variable |  | BLG-AFTS 3 min 41 s | BLG-AFTS 3 min 41 s |
+| Oily water separator: coalescer element torn (ppm high) | variable | Oil content above 15 ppm with a settled tank and a low pressure loss across the second stage; the water is returned to the holding tank | – | – |
+| Oily water separator: oil level probe fouled (no oil discharge) | on/off | The oil in the dome is never discharged to the sludge tank; when the dome is full the oil is carried into the second stage, the oil content climbs. Discharging the oil by hand brings it back | – | – |
+| Oily water separator: oil discharge valve leaking | variable | Sludge tank rising while the separator runs, less water at the outlet than the pump delivers | – | – |
+| Oily water separator: three-way valve sticking in the overboard position | on/off | Found by the test of the 15 ppm alarm before a discharge: alarm, but the valve stays to overboard. In service: oil content alarm and water still going overboard. Shut the overboard valve at once | – | – |
+| 15 ppm alarm: measuring cell fouled (reads high) | variable | Reading well above zero with clean flushing water in the cell; alarms with a settled tank. Cleaning the cell with the brush brings it back | – | – |
+| 15 ppm alarm: failure of the oil content meter | on/off | Status FAULT, no reading; the three-way valve returns the water to the holding tank, nothing can be discharged | – | – |
+| Cleaning chemicals in the bilge water (emulsified oil) | variable | Oil content stays above 15 ppm whatever the separator does: a settled tank, a clean coalescer and a clean cell do not help. The water has to stay on board | – | – |
+| Steering gear hydraulic oil leak, system No.1 (rams 1 and 2) | variable | The tank of the running unit falls; at low-low level the gear is divided and the leaking system stops | SG-OIL 0.8 → 0.651 | – |
+| Steering gear hydraulic oil leak, system No.2 (rams 3 and 4) | variable | As above on the other system: after the isolation the tank that goes on falling shows which one | SG-OIL 0.8 → 0.651 | – |
+| Steering gear slow response (pump control worn) | variable | Rudder slow at any load, slower still against pressure; no alarm until the deviation alarm | – | – |
+| Steering gear relief valve lifts early | variable | Large angles are not reached or held at speed: overload alarm, oil becomes hot | – | – |
+| Air in the steering gear oil | variable | Rudder answers late, overshoots and hunts; pressure gauges flutter | – | – |
+| Steering gear return filter clogged | variable | Differential pressure alarm, first while the rudder moves | SG-FLT 0.239 → 1.81 | – |
+| Rudder feedback transmitter out of adjustment | variable | Rudder stands some degrees away from the order with a healthy gear; local control is not affected | – | – |
+| Steering follow-up control failure (bridge control lost) | on/off |  | – | – |
+| Provision plant: refrigerant leak | variable | Bubbles in the sight glass, superheat rising, rooms no longer held, compressor cut out by the low pressure switch again and again | – | – |
+| Provision plant: solenoid valve of the fish room does not open (coil burnt out) | on/off | Fish room above its set point with the valve lamp dark; the other rooms are held | – | – |
+| Provision plant: defrost heaters of the meat room failed | on/off | Frost on the coil grows from day to day, defrosting runs its full time without effect, the room creeps up | – | – |
+| Provision plant: condenser fouled on the water side | variable | Condensing temperature far above the cooling water, compressor power up, high pressure trip | – | – |
+| Provision plant: valve plates of compressor No.1 leaking | variable | Runs long for little capacity; stopped, the suction pressure rises and it starts again with no room calling | – | – |
+| Provision plant: thermostat of the vegetable room stuck closed | on/off | Solenoid valve stays open, the room falls towards 0 °C | – | – |
+| Air conditioning: refrigerant leak | variable | Bubbles in the sight glass, suction pressure falling, superheat rising, later the low pressure cut-out | – | – |
+| Air conditioning: condenser fouled on the water side | variable | Condensing temperature far above the cooling water, compressor power up, high pressure trip on a hot day | – | – |
+| Air conditioning: air filter choked | variable | Pressure drop over the filter high, little air, cold coil with frost, low pressure cut-out | AC-FILT 30 s | AC-FILT 30 s |
+| Air conditioning: expansion valve not feeding (strainer blocked, bulb charge lost) | variable | Suction pressure low with high superheat but a clear sight glass | AC-LP 1 min 3 s | – |
+| Air conditioning: room thermostat reads too low | variable | Accommodation warm while the plant sees its set point; up to 4 K | Bus load 599 → 565 | Bus load 482 → 458 |
+| Hydrophore: air cushion escaping through a leaking fitting | variable | Pump starts more and more often and each time shorter; level in the vessel high at the cut-out pressure | FW-HYD-PH 4.59 → 5.29 | FW-HYD-PL 4.79 → 4.02 |
+| Hydrophore: pressure switch of pump No.1 does not cut out | variable | Pump No.1 keeps running as duty pump, pressure up to the safety valve | – | FW-HYD-PH 2 min 24 s |
+| Hydrophore pump No.1 worn (impeller, wear rings) | variable | Pump takes long to reach the cut-out pressure or never reaches it | – | – |
+| Fresh water main: burst pipe | variable | Pump runs much more often, pressure sagging, tank level falling, bilge filling | FW-HYD-RUN 12 min | FW-HYD-RUN 10 min |
+| Calorifier: thermostatic steam valve stuck open | variable | Hot water far above its set point | HW-TH 64.2 → 69.9 | HW-TH 64.2 → 70.2 |
+| Fresh water steriliser: UV lamp failed | on/off | Intensity zero with the unit switched on | FW-UV 30 s | FW-UV 30 s |
+| Air conditioning: steam valve of the heating coil stuck open | variable | Supply air hot, compressor on full capacity against the heating | Steam press. 7.5 → 6.9 | Bus load 482 → 504 |
+| Sewage discharge line blocked | on/off | Pump runs, level keeps rising | – | – |
+| Sewage plant: aeration diffusers fouled | variable | Blower pressure high, little oxygen in the aeration chamber, the effluent turns grey and smells | SEW-BLOW-PH 38 s | SEW-BLOW-PH 38 s |
+| Sewage plant: sludge return air lift blocked | on/off | No flow in the sight glass of the sludge return, the sludge blanket rises in the settling chamber | – | – |
+| Sewage plant: bacteria killed by disinfecting toilet cleaner | variable | Oxygen high but BOD and solids high: the bacteria no longer work | – | – |
+| Sewage plant: dosing pump diaphragm ruptured | on/off | Pump runs, the dosing tank level does not fall, no residual chlorine, coliforms high | – | – |
+| Sewage plant: high level float switch stuck | on/off | Discharge pump does not start in AUTO, level high alarm | – | – |
+| Sewage plant: settling chamber full of sludge (desludging overdue) | variable | Settled sludge volume high, solids carried over with the effluent although the bacteria work | – | – |
+| Incinerator burner flame failure | on/off | Trip during firing | – | – |
+| Incinerator waste oil tank: heating coil leaking (condensate into the oil) | variable | The level of the tank rises without a transfer, much water at the drain, water in the feed rising; with the mill pump stopped the water reaches the burner and the flame goes out | – | – |
+| Incinerator: sludge burner nozzle coked | variable | Feed rate below the setting of the dosing pump, soot number up, furnace temperature low for the setting | – | – |
+| Incinerator: door seal leaking (false air) | variable | Draught in the furnace weak, oxygen high, furnace cold: the sludge is released and shut off in turns | – | – |
+| Incinerator: dilution air inlet blocked | variable | Flue gas temperature high at a normal furnace temperature | – | – |
+| Incinerator: flue gas fan impeller fouled | variable | Draught weak, no oxygen left, soot, the furnace runs into the cut-back | – | – |
+| Incinerator waste oil tank: thermostatic steam valve stuck open | on/off | Tank temperature above the set point, the water boils in the tank | INC-WO-TH 4 min 22 s | INC-WO-TH 4 min 27 s |
+| Ballast water treatment: UV lamps ageing (intensity low) | variable |  | – | – |
+| Ballast water filter clogging quickly (muddy harbour water) | variable |  | – | – |
+| Ballast water treatment: one of the four UV lamps failed | on/off | UV intensity three quarters of what it was, alarm: the controller takes the flow back to keep the dose | – | – |
+| Ballast water treatment: wiper drive of the UV reactor failed | on/off | The quartz sleeves foul while water passes, faster in muddy water: the UV intensity and the flow the plant allows fall over hours | – | – |
+| Ballast water treatment: UV intensity sensor reads high (drift) | variable | The plant believes the dose is reached and lets too much water through, without an alarm: found by the check against the reference sensor | – | – |
+| Ballast water treatment: flow control valve stuck open | on/off | The flow is not limited to what the dose allows: alarm "UV dose low" with two pumps or in turbid water; limit the flow with the pumps | – | – |
+| Ballast pump suction strainer clogged | variable | Low suction pressure and little flow when the pumps draw from the tanks, cavitation with two pumps; full flow from the sea chest | – | – |
+| No.2 WBT (S) tank valve passing | variable | Water creeps into or out of No.2 WBT (S) whenever the ballast main is under pressure or open to other tanks: the list changes | – | – |
+| Ballast stripping eductor: nozzle worn | variable | The eductor draws less for the same driving pressure: stripping takes longer | – | – |
+| Deck machinery hydraulic oil leak | variable | Oil leaves the ring main at a rate that follows the pressure; the tank level falls to its alarm, then the pumps are stopped on low-low level | – | – |
+| No.1 deck hydraulic pump worn: 60 % of its flow | on/off | With both pumps the windlass still runs below its full speed; with No.1 alone it is slow | – | – |
+| Deck hydraulic relief valve set low: lifts at 180 bar | on/off | The windlass stalls at a pull of 33 t instead of 54 t: heaving against the wind, or breaking the anchor out, it stops with the flow over the relief valve | – | – |
+| Deck hydraulic oil cooler fouled | variable | Less heat to the LT water: under a long heaving the oil climbs to its alarm | – | – |
+| Windlass band brake worn | on/off | Letting go, the chain runs faster than the brake allows; held, the chain creeps out under load | – | – |
+| Windlass hydraulic motor worn (internal leakage) | variable | More pressure for the same pull: the windlass stalls sooner | – | – |
+| Mooring winch No.2 tension sensor reads low | on/off | The line shows 60 % of its tension: on the brake it renders before the reading looks dangerous | – | – |
+| No.1 engine room fan: filter mats clogged | variable | Filter differential pressure high, the fan delivers less, the engine room gets warmer and its over-pressure falls | ERF1-DPF 1 min | – |
+| No.2 engine room fan: filter mats clogged | variable | Filter differential pressure high, the fan delivers less, the engine room gets warmer and its over-pressure falls | ERF2-DPF 1 min | – |
+| Funnel casing weather flaps stuck shut | on/off | Engine room over-pressure high, doors hard to open, less air passes through the space | ER-DP-H 32 s | ER-DP-H 7 min 1 s |
+| No.2 engine room fan: pole-changing contactor fails, the fan runs only at LOW | on/off | No.2 fan stays at LOW whatever is selected; little delivery, engine room warm in hot weather | Bus load 599 → 578 | – |
+| Bilge well forward: strainer (mud box) clogged | variable | Bilge pump suction vacuum high, the well empties slowly or not at all | – | – |
+| Bilge well aft port: strainer (mud box) clogged | variable | Bilge pump suction vacuum high, the well empties slowly or not at all | – | – |
+| Bilge well aft starboard: strainer (mud box) clogged | variable | Bilge pump suction vacuum high, the well empties slowly or not at all | – | – |
+| Bilge well forward: suction valve spindle broken, the valve stays shut | on/off | Valve indicated open, but the forward well does not go down; the pump runs at full vacuum if no other suction is open | – | – |
+| Bilge well aft starboard: level switch stuck | on/off | No high level alarm however full the well is: found only by looking at the well or at its fill rate | – | – |
+| No.1 main sea water pump gland leaking heavily | on/off | Aft starboard well fills at about 0.6 m3/h instead of a few litres an hour while No.1 pump runs | – | – |
 
 ### Steam
 
-| Malfunction | Severity | Typical symptoms |
-|---|---|---|
-| Boiler safety valve No.1: spring setting 10 % high | variable | At the test under steam the valve does not lift at its setting: stop the firing at the allowable pressure. Slacken the compression screw and prove it again, or overhaul the valve (job). |
-| Boiler safety valve No.2: lift restricted by a wrong spring | variable | It pops, but passes a fraction of its steam: in the accumulation test the pressure climbs above 110 % of the design pressure. Overhaul (job). |
-| Boiler low-low water switch stuck | variable | The burner goes on firing with the water falling out of the glass, no alarm of the switch: stop it by hand before the smoke tubes are bare. Renew the switch (job). |
-| Boiler steam gauge reads 0.6 bar high | variable | Found against the calibrated test gauge or the remote reading; valves set by this gauge lift too low. Calibrate (job). |
-| Boiler shell plate wasted along the waterline | variable | Seen at the waterside inspection and measured by gauging: the allowable pressure is worked out again from the thinnest plate and the safety valves are reset below it - or the plate is built up by welding (job) and the boiler tested at 1.5 times the pressure. |
-| Boiler manhole door joint not seated | variable | Weeps under the hydrostatic test: the pressure falls. Release the pressure, drain below the door, renew the joint (job), test again. |
-| Boiler igniter fails (electrodes fouled, no spark) | variable | The spark is not proven: no fuel is admitted (62.35-20 (d)(2)), the trial trips - a nuisance, not a danger. Electrodes cleaned and gapped (job). |
-| Boiler flame scanner bypassed (sees a flame whatever burns) | variable | With the flame lost the fuel goes on into the furnace: the vapour reaches the explosive limit in a minute and the hot refractory lights it - puffs, then worse. Scanner renewed (job). |
-| Boiler burner fuel valve passing while shut | variable | About a kilogram an hour into a standing furnace: puffs while the refractory is hot, an explosive furnace once it has cooled - the vapour alarm, the smell at the front. Valve overhauled (job), furnace cleaned (job). |
-| Boiler pre-purge timer tampered: five seconds instead of five air changes | variable | A purge that removes a fifth of what is in the furnace: with fuel lying there the spark finds an explosive mixture. Timer restored (job). |
-| Deck steam line: drip leg trap blocked | variable | The running condensate collects in the line - 10 kg in an hour with the insulation sound, a slug waiting for the next opening. Trap overhauled (job). |
-| Deck steam line: insulation lost on a length | variable | Eight times the running condensation: the trap cannot cope, condensate collects, the cargo gets less heat. Insulation renewed (job). |
-| Deck steam line sagging between supports: a pocket the drains cannot reach | variable | A pocket of 25 kg of condensate stays in the line whatever the drains do: water hammer at every brisk opening. Supports adjusted (job). |
-| Boiler flame failure (photocell / fuel) | on/off |  |
-| Boiler burner nozzle fouled | variable | Less fuel than the valve position asks for while the air follows the valve: oxygen in the flue gas high, steam pressure not held at full demand; clean the nozzle |
-| Boiler air damper linkage slipped | variable | Less air than the fuel needs: oxygen low, CO and smoke high, worst at high firing rates; more air with the trim helps for the moment, then reset the linkage |
-| Boiler burner atomiser worn | variable | Smoke and CO although oxygen and fuel temperature are normal; soot builds up quickly; renew the atomiser |
-| Boiler fuel heater failed | on/off | Residual fuel reaches the burner at tank temperature: too viscous to atomise, smoke, at worst no flame; change to diesel oil, renew the heater element |
-| Boiler heating surfaces fouled | variable | Uptake temperature well above the clean value at the same firing rate, oxygen normal, more fuel for the same steam; water washing |
-| Boiler feed control valve sticking | variable |  |
-| Boiler tube leakage | variable |  |
-| Boiler level transmitter reads high (reference leg losing its water) | variable | Remote level and gauge glass disagree: the controller shuts the feed valve although the water is going down; feed by hand on the glass, then refill the reference leg |
-| Boiler gauge glass: water cock choked | on/off | The level in the glass stands still or creeps up while the remote indication moves; no water blows from the drain with the steam cock shut |
-| Boiler gauge glass: steam cock choked | on/off | The glass fills to the top; no steam blows from the drain with the water cock shut |
-| Boiler feed pump 1 worn (wear rings) | variable | Feed pressure low and the feed valve wider open than usual for the same flow, at worst no feed at working pressure; change to pump 2 |
-| Steam traps blowing through | variable | Hotwell temperature high, vapour from its vent, more steam for the same heating; the hot feed water makes the feed pump cavitate |
-| Dump condenser tube leaking: sea water in the condensate | variable | Chlorides in the hotwell and in the boiler water rise |
-| Steam line leakage | variable |  |
-| Heating coil leak - oil in condensate | variable |  |
-| Rapid soot build-up in exhaust gas economiser | variable | Gas side pressure loss and gas outlet temperature creep up, less steam from the economiser; soot blowing at high load brings them back |
-| Soot fire in exhaust gas economiser | variable | Gas outlet temperature far above the inlet, more steam than the gas can give, sparks at the funnel. Stop the engine, keep the circulation running, no soot blowing |
-| Exhaust gas economiser: tube leaking | variable | Boiler takes more feed water than the steam flow accounts for, hot well falls, gas outlet temperature lower than usual, white plume. It stops with the circulation stopped and the valves shut |
-| No.1 EGE circulating pump: impeller worn | variable | Circulation low alarm, the stand-by pump starts. On the worn pump alone part of the tubes runs dry: less steam, hotter gas outlet |
+| Malfunction | Severity | Typical symptoms | Measured at sea | Measured in port |
+|---|---|---|---|---|
+| Boiler safety valve No.1: spring setting 10 % high | variable | At the test under steam the valve does not lift at its setting: stop the firing at the allowable pressure. Slacken the compression screw and prove it again, or overhaul the valve (job). | – | – |
+| Boiler safety valve No.2: lift restricted by a wrong spring | variable | It pops, but passes a fraction of its steam: in the accumulation test the pressure climbs above 110 % of the design pressure. Overhaul (job). | – | – |
+| Boiler low-low water switch stuck | variable | The burner goes on firing with the water falling out of the glass, no alarm of the switch: stop it by hand before the smoke tubes are bare. Renew the switch (job). | – | – |
+| Boiler steam gauge reads 0.6 bar high | variable | Found against the calibrated test gauge or the remote reading; valves set by this gauge lift too low. Calibrate (job). | – | – |
+| Boiler shell plate wasted along the waterline | variable | Seen at the waterside inspection and measured by gauging: the allowable pressure is worked out again from the thinnest plate and the safety valves are reset below it - or the plate is built up by welding (job) and the boiler tested at 1.5 times the pressure. | – | – |
+| Boiler manhole door joint not seated | variable | Weeps under the hydrostatic test: the pressure falls. Release the pressure, drain below the door, renew the joint (job), test again. | – | – |
+| Boiler igniter fails (electrodes fouled, no spark) | variable | The spark is not proven: no fuel is admitted (62.35-20 (d)(2)), the trial trips - a nuisance, not a danger. Electrodes cleaned and gapped (job). | – | – |
+| Boiler flame scanner bypassed (sees a flame whatever burns) | variable | With the flame lost the fuel goes on into the furnace: the vapour reaches the explosive limit in a minute and the hot refractory lights it - puffs, then worse. Scanner renewed (job). | – | – |
+| Boiler burner fuel valve passing while shut | variable | About a kilogram an hour into a standing furnace: puffs while the refractory is hot, an explosive furnace once it has cooled - the vapour alarm, the smell at the front. Valve overhauled (job), furnace cleaned (job). | BMS-VAP 2.61e-73 → 0.403 | – |
+| Boiler pre-purge timer tampered: five seconds instead of five air changes | variable | A purge that removes a fifth of what is in the furnace: with fuel lying there the spark finds an explosive mixture. Timer restored (job). | – | – |
+| Deck steam line: drip leg trap blocked | variable | The running condensate collects in the line - 10 kg in an hour with the insulation sound, a slug waiting for the next opening. Trap overhauled (job). | STL-COND 0.000346 → 5.96 | STL-COND 0.000203 → 3.66 |
+| Deck steam line: insulation lost on a length | variable | Eight times the running condensation: the trap cannot cope, condensate collects, the cargo gets less heat. Insulation renewed (job). | Steam press. 7.5 → 7.1 | – |
+| Deck steam line sagging between supports: a pocket the drains cannot reach | variable | A pocket of 25 kg of condensate stays in the line whatever the drains do: water hammer at every brisk opening. Supports adjusted (job). | STL-COND 0.000346 → 5.96 | STL-COND 0.000203 → 3.66 |
+| Boiler flame failure (photocell / fuel) | on/off |  | – | BLR-TRIP 1 s, +2 |
+| Boiler burner nozzle fouled | variable | Less fuel than the valve position asks for while the air follows the valve: oxygen in the flue gas high, steam pressure not held at full demand; clean the nozzle | – | – |
+| Boiler air damper linkage slipped | variable | Less air than the fuel needs: oxygen low, CO and smoke high, worst at high firing rates; more air with the trim helps for the moment, then reset the linkage | – | BLR-SMOKE 31 s, +1 |
+| Boiler burner atomiser worn | variable | Smoke and CO although oxygen and fuel temperature are normal; soot builds up quickly; renew the atomiser | – | BLR-SMOKE 0.5 → 3.38 |
+| Boiler fuel heater failed | on/off | Residual fuel reaches the burner at tank temperature: too viscous to atomise, smoke, at worst no flame; change to diesel oil, renew the heater element | – | – |
+| Boiler heating surfaces fouled | variable | Uptake temperature well above the clean value at the same firing rate, oxygen normal, more fuel for the same steam; water washing | – | BLR-UPT-TH 259 → 313 |
+| Boiler feed control valve sticking | variable |  | – | – |
+| Boiler tube leakage | variable |  | FW-HYD-PL 4.59 → 4.19 | – |
+| Boiler level transmitter reads high (reference leg losing its water) | variable | Remote level and gauge glass disagree: the controller shuts the feed valve although the water is going down; feed by hand on the glass, then refill the reference leg | Boiler level 50 → 65 | BLR-LLL 50.3 → 27.6 |
+| Boiler gauge glass: water cock choked | on/off | The level in the glass stands still or creeps up while the remote indication moves; no water blows from the drain with the steam cock shut | – | – |
+| Boiler gauge glass: steam cock choked | on/off | The glass fills to the top; no steam blows from the drain with the water cock shut | – | – |
+| Boiler feed pump 1 worn (wear rings) | variable | Feed pressure low and the feed valve wider open than usual for the same flow, at worst no feed at working pressure; change to pump 2 | BFW-PL 12 → 8.37 | BFW-PL 11.9 → 8.25 |
+| Steam traps blowing through | variable | Hotwell temperature high, vapour from its vent, more steam for the same heating; the hot feed water makes the feed pump cavitate | BLR-HW-TH 12 min | BLR-HW-TH 84.8 → 92.4 |
+| Dump condenser tube leaking: sea water in the condensate | variable | Chlorides in the hotwell and in the boiler water rise | BLR-SAL 1 min 47 s | BLR-SAL 1 min 58 s |
+| Steam line leakage | variable |  | Steam press. 7.5 → 6.9 | – |
+| Heating coil leak - oil in condensate | variable |  | BLR-OIL 1 min 43 s | BLR-OIL 1 min 43 s |
+| Rapid soot build-up in exhaust gas economiser | variable | Gas side pressure loss and gas outlet temperature creep up, less steam from the economiser; soot blowing at high load brings them back | EGE-DP 8 min 41 s | – |
+| Soot fire in exhaust gas economiser | variable | Gas outlet temperature far above the inlet, more steam than the gas can give, sparks at the funnel. Stop the engine, keep the circulation running, no soot blowing | FUN-OPAC 1 min, +2 | EGE-TH 1 min 11 s |
+| Exhaust gas economiser: tube leaking | variable | Boiler takes more feed water than the steam flow accounts for, hot well falls, gas outlet temperature lower than usual, white plume. It stops with the circulation stopped and the valves shut | FW-HYD-PH 4.59 → 5.08 | – |
+| No.1 EGE circulating pump: impeller worn | variable | Circulation low alarm, the stand-by pump starts. On the worn pump alone part of the tubes runs dry: less steam, hotter gas outlet | – | – |
 
 ### Fire
 
-| Malfunction | Severity | Typical symptoms |
-|---|---|---|
-| Cooking smoke at the galley lobby smoke detector (nuisance alarm, comes and goes) | variable | The panel shows S4-02; send someone, acknowledge, reset when the smoke has cleared; a heat detector belongs in the galley itself (2.4.2.4). |
-| Welding in the workshop (smoke at the workshop detectors) | variable | The workshop detectors are disconnected for the hot work with the timer and a fire patrol (2.1.1); otherwise a nuisance alarm. |
-| Drying room heat detector: a jammed tumble dryer | variable | A real heat alarm (72 °C): the dryer stopped and cooled, then reset. |
-| Dirty smoke detector in cabin 12 (grows over-sensitive, alarms on nothing) | variable | Repeated alarms from one detector with no fire; the test shows it responds; clean or renew (job). |
-| Fire detection section S2: open circuit (broken wire) | variable | Fault signal; the loop is fed from both ends so every detector is still identified (2.1.6.1); repair (job). |
-| Fire detection section S2: wire-to-wire short circuit | variable | Fault signal; the short-circuit isolators cut detectors 04 to 06 out: not monitored until repaired (job); a fire patrol for those spaces. |
-| Fire detection section S3: earth fault | variable | Fault signal distinct from fire (2.5.1.5); the detectors keep working; repair (job). |
-| Fire detection panel: mains supply breaker tripped | variable | The panel runs on its battery (2.2.1); close the breaker (MAINS) before the battery is exhausted. |
-| Fire detection panel: battery charger failed | variable | Fault signal; the battery is not charged; repair (job). |
-| Fire detection: bridge indicating unit sounder circuit fault | variable | Fault signal; repair (job). |
-| Oil mist at the cargo pump room smoke detector | variable | A pump room alarm: a leaking gland; stop the pump, ventilate. |
-| FIRE on the cargo deck: spill at the manifold (severity: size of the spill) | variable | A pool fire at the manifold, detected after ten seconds; put out by the foam from the midships monitor and the applicators at 6.5 l/min per m²; re-ignites when the blanket goes before the spill has cooled |
-| Deck foam: concentrate degraded (old, water in it) | on/off | Twice the application rate is needed to put a fire out |
-| Deck foam: proportioner stuck, foam too lean (1 %) | on/off | The ratio alarm; foam at 1 % does not put a fire out |
-| Deck foam pump worn | variable | Less pressure and flow: at a high deck main pressure it cannot inject |
-| Deck foam: midships monitor valve seized shut | on/off | The monitor over the manifold cannot be opened: applicators only |
-| Deck foam concentrate tank leaking | variable | The level falls slowly to its alarm |
-| Fire in engine room (purifier room) | on/off |  |
-| Fire in engine room (generator flat) | on/off |  |
-| Engine room fire damper stuck open | on/off | Lamp "not closed" after the dampers have been shut; CO2 escapes, the oxygen comes back and the fire re-ignites |
-| CO2 system: pilot cylinders have lost their pressure | on/off | Both valves in the cabinet open and nothing happens: release by hand in the CO2 room |
-| CO2 system: bottles have lost content | variable | Concentration after the discharge below what the space needs; the fire is knocked down but not out |
-| Fire detection: loop A open (purifier room, boiler flat not monitored) | on/off | Fault alarm of the fire detection; a fire in these zones is found late, by the smoke in other zones |
-| Fire detection: dirty detector in the workshop gives false alarms | on/off | A fire signal of one zone with no smoke anywhere else, back again minutes after each reset of the panel. Disconnect it with a patrol in the space, clean it (job) |
-| Fire main burst in the engine room | variable | Pump delivers far more than the hoses take, bilge well aft fills. Stop the main fire pump, shut the isolating valve, emergency fire pump on the deck main |
-| Fire main relief valve stuck open | variable | Pump flow with every hydrant shut, less pressure with hoses in use |
-| Fire & GS pump: impeller and wear rings worn | variable | Pressure against the closed main below the pump curve; too little at the highest hydrant |
-| Emergency fire pump: sea suction strainer blocked | variable | Suction pressure falls with the flow, pump cavitates at a fraction of its capacity |
-| Emergency fire pump: priming unit failed | on/off | No suction when the pump stands above the water line (light draught) |
-| Fire in engine room (main engine: fuel leak at the engine inlet) | on/off | Spray from a leaking flange of the fuel inlet pipe on the hot lagging of the exhaust receiver; the circulating pumps keep feeding it |
-| Fire in engine room (boiler front: oil leak at the burner) | on/off | Oil from a leaking burner hose burns at the boiler front while the burner fuel pump runs |
-| Local water mist: pilot valve of the generator engine 1 section valve seized | on/off | Released, but the section valve stays shut (alarm "section valve not open"): open it with the lever at the valve |
-| Local water mist: pressure switch of the main pump failed | on/off | A section opens and the pressure falls to a few bar with no main pump: start the pump by hand |
-| Local water mist: suction filter of the pump unit blocked | variable | The main pump delivers less: lower pressure and a poorer mist, the more so the more sections are open |
-| Local water mist: boiler front section valve passing | variable | Stand-by pressure falls and the stand-by pump starts often; water drips from the boiler front nozzles |
-| Local water mist: nozzles of the main engine section partly blocked by scale | variable | Little flow and a poor mist on the engine with the pressure high: seen at a discharge test, or in a fire |
-| Local water mist: flame detector at the boiler front dirty | on/off | The detector does not see flames: the smoke detector alone gives only a pre-alarm, there is no automatic release |
+| Malfunction | Severity | Typical symptoms | Measured at sea | Measured in port |
+|---|---|---|---|---|
+| Cooking smoke at the galley lobby smoke detector (nuisance alarm, comes and goes) | variable | The panel shows S4-02; send someone, acknowledge, reset when the smoke has cleared; a heat detector belongs in the galley itself (2.4.2.4). | FD-FIRE 1 s, +1 | FD-FIRE 1 s, +1 |
+| Welding in the workshop (smoke at the workshop detectors) | variable | The workshop detectors are disconnected for the hot work with the timer and a fire patrol (2.1.1); otherwise a nuisance alarm. | FIRE-ER 1 s, +2 | FIRE-ER 1 s, +2 |
+| Drying room heat detector: a jammed tumble dryer | variable | A real heat alarm (72 °C): the dryer stopped and cooled, then reset. | FD-FIRE 1 s, +1 | FD-FIRE 1 s, +1 |
+| Dirty smoke detector in cabin 12 (grows over-sensitive, alarms on nothing) | variable | Repeated alarms from one detector with no fire; the test shows it responds; clean or renew (job). | – | – |
+| Fire detection section S2: open circuit (broken wire) | variable | Fault signal; the loop is fed from both ends so every detector is still identified (2.1.6.1); repair (job). | FD-FAULT 5 s | FD-FAULT 5 s |
+| Fire detection section S2: wire-to-wire short circuit | variable | Fault signal; the short-circuit isolators cut detectors 04 to 06 out: not monitored until repaired (job); a fire patrol for those spaces. | FD-FAULT 5 s, +1 | FD-FAULT 5 s, +1 |
+| Fire detection section S3: earth fault | variable | Fault signal distinct from fire (2.5.1.5); the detectors keep working; repair (job). | FD-FAULT 5 s | FD-FAULT 5 s |
+| Fire detection panel: mains supply breaker tripped | variable | The panel runs on its battery (2.2.1); close the breaker (MAINS) before the battery is exhausted. | FD-FAULT 5 s, +1 | FD-FAULT 5 s, +1 |
+| Fire detection panel: battery charger failed | variable | Fault signal; the battery is not charged; repair (job). | FD-FAULT 5 s | FD-FAULT 5 s |
+| Fire detection: bridge indicating unit sounder circuit fault | variable | Fault signal; repair (job). | FD-FAULT 5 s | FD-FAULT 5 s |
+| Oil mist at the cargo pump room smoke detector | variable | A pump room alarm: a leaking gland; stop the pump, ventilate. | FD-FIRE 1 s, +1 | FD-FIRE 1 s, +1 |
+| FIRE on the cargo deck: spill at the manifold (severity: size of the spill) | variable | A pool fire at the manifold, detected after ten seconds; put out by the foam from the midships monitor and the applicators at 6.5 l/min per m²; re-ignites when the blanket goes before the spill has cooled | FIRE-DECK 11 s | FIRE-DECK 11 s |
+| Deck foam: concentrate degraded (old, water in it) | on/off | Twice the application rate is needed to put a fire out | – | – |
+| Deck foam: proportioner stuck, foam too lean (1 %) | on/off | The ratio alarm; foam at 1 % does not put a fire out | – | – |
+| Deck foam pump worn | variable | Less pressure and flow: at a high deck main pressure it cannot inject | – | – |
+| Deck foam: midships monitor valve seized shut | on/off | The monitor over the manifold cannot be opened: applicators only | – | – |
+| Deck foam concentrate tank leaking | variable | The level falls slowly to its alarm | – | – |
+| Fire in engine room (purifier room) | on/off |  | WM-PRE 8 s, +6 | WM-PRE 8 s, +6 |
+| Fire in engine room (generator flat) | on/off |  | WM-PRE 8 s, +24; shut-down 3 min 43 s; black-out 3 min 41 s | WM-PRE 8 s, +13; black-out 3 min 41 s |
+| Engine room fire damper stuck open | on/off | Lamp "not closed" after the dampers have been shut; CO2 escapes, the oxygen comes back and the fire re-ignites | – | – |
+| CO2 system: pilot cylinders have lost their pressure | on/off | Both valves in the cabinet open and nothing happens: release by hand in the CO2 room | – | – |
+| CO2 system: bottles have lost content | variable | Concentration after the discharge below what the space needs; the fire is knocked down but not out | – | – |
+| Fire detection: loop A open (purifier room, boiler flat not monitored) | on/off | Fault alarm of the fire detection; a fire in these zones is found late, by the smoke in other zones | FD-FAULT 5 s, +1 | FD-FAULT 5 s, +1 |
+| Fire detection: dirty detector in the workshop gives false alarms | on/off | A fire signal of one zone with no smoke anywhere else, back again minutes after each reset of the panel. Disconnect it with a patrol in the space, clean it (job) | FIRE-ER 9 s, +2 | FIRE-ER 9 s, +2 |
+| Fire main burst in the engine room | variable | Pump delivers far more than the hoses take, bilge well aft fills. Stop the main fire pump, shut the isolating valve, emergency fire pump on the deck main | – | – |
+| Fire main relief valve stuck open | variable | Pump flow with every hydrant shut, less pressure with hoses in use | – | – |
+| Fire & GS pump: impeller and wear rings worn | variable | Pressure against the closed main below the pump curve; too little at the highest hydrant | – | – |
+| Emergency fire pump: sea suction strainer blocked | variable | Suction pressure falls with the flow, pump cavitates at a fraction of its capacity | – | – |
+| Emergency fire pump: priming unit failed | on/off | No suction when the pump stands above the water line (light draught) | – | – |
+| Fire in engine room (main engine: fuel leak at the engine inlet) | on/off | Spray from a leaking flange of the fuel inlet pipe on the hot lagging of the exhaust receiver; the circulating pumps keep feeding it | WM-PRE 8 s, +3 | WM-PRE 8 s, +3 |
+| Fire in engine room (boiler front: oil leak at the burner) | on/off | Oil from a leaking burner hose burns at the boiler front while the burner fuel pump runs | WM-PRE 8 s, +3 | WM-PRE 8 s, +3 |
+| Local water mist: pilot valve of the generator engine 1 section valve seized | on/off | Released, but the section valve stays shut (alarm "section valve not open"): open it with the lever at the valve | – | – |
+| Local water mist: pressure switch of the main pump failed | on/off | A section opens and the pressure falls to a few bar with no main pump: start the pump by hand | – | – |
+| Local water mist: suction filter of the pump unit blocked | variable | The main pump delivers less: lower pressure and a poorer mist, the more so the more sections are open | – | – |
+| Local water mist: boiler front section valve passing | variable | Stand-by pressure falls and the stand-by pump starts often; water drips from the boiler front nozzles | WM-JOCK 0 → 1.86 | WM-JOCK 0 → 1.86 |
+| Local water mist: nozzles of the main engine section partly blocked by scale | variable | Little flow and a poor mist on the engine with the pressure high: seen at a discharge test, or in a fire | – | – |
+| Local water mist: flame detector at the boiler front dirty | on/off | The detector does not see flames: the smoke detector alone gives only a pre-alarm, there is no automatic release | – | – |
 
 ### Emissions
 
-| Malfunction | Severity | Typical symptoms |
-|---|---|---|
-| Estuary: inlet sea water turbidity high (40 FNU) | variable | The discharge turbidity is judged as a 15-minute rolling difference over the inlet; the inlet alarm; the recorder continuous in estuaries. |
-| Discharge pH electrode drifting low (0.8 units at severity 1) | variable | The reading sits below the overboard limit at loads that complied yesterday; compare with the inlet reading and a hand meter; recalibrate (job). |
-| PAH monitor fouled: reads high (3.5 times at severity 1) | variable | PAH reading well above the flow-normalised limit with clean exhaust and low smoke; clean the optical cell (job). |
-| EGC data recorder failed | variable | No records while the system operates: a data gap; the guidelines ask for continuous recording and 18 months of retention; repair (job). |
-| Bleed-off treatment unit filter clogged (severity = removal lost; below 0.3 the effluent stays inside the 100 % band) | variable | The treated bleed-off reads high PAH and turbidity; change the filter (job) or retain the bleed-off on board. |
-| Scrubber spray nozzles clogging | variable | Wash water flow falls, SO2/CO2 ratio rises |
-| Sea water alkalinity low (brackish water) | variable | Open loop: efficiency and discharge pH fall |
-| Scrubber demister fouled | variable | Differential pressure high, engine back pressure |
-| SCR catalyst fouling (ammonium bisulphate / soot) | variable | Reactor differential pressure rises, NOx conversion falls |
-| SCR urea injection nozzle partly blocked | variable | Dosing demand rises, NOx stays high |
-| NOx analyser reading high (drift) | variable | Over-dosing: ammonia slip, urea consumption |
+| Malfunction | Severity | Typical symptoms | Measured at sea | Measured in port |
+|---|---|---|---|---|
+| Estuary: inlet sea water turbidity high (40 FNU) | variable | The discharge turbidity is judged as a 15-minute rolling difference over the inlet; the inlet alarm; the recorder continuous in estuaries. | EW-INLET 8 min 48 s | EW-INLET 8 min 48 s |
+| Discharge pH electrode drifting low (0.8 units at severity 1) | variable | The reading sits below the overboard limit at loads that complied yesterday; compare with the inlet reading and a hand meter; recalibrate (job). | EW-PH 34 s | – |
+| PAH monitor fouled: reads high (3.5 times at severity 1) | variable | PAH reading well above the flow-normalised limit with clean exhaust and low smoke; clean the optical cell (job). | – | – |
+| EGC data recorder failed | variable | No records while the system operates: a data gap; the guidelines ask for continuous recording and 18 months of retention; repair (job). | EW-REC 10 min | – |
+| Bleed-off treatment unit filter clogged (severity = removal lost; below 0.3 the effluent stays inside the 100 % band) | variable | The treated bleed-off reads high PAH and turbidity; change the filter (job) or retain the bleed-off on board. | – | – |
+| Scrubber spray nozzles clogging | variable | Wash water flow falls, SO2/CO2 ratio rises | EW-PH 2 min 30 s, +1 | – |
+| Sea water alkalinity low (brackish water) | variable | Open loop: efficiency and discharge pH fall | EGC-SO2 1 min 53 s | – |
+| Scrubber demister fouled | variable | Differential pressure high, engine back pressure | EGC-DP 18 s | – |
+| SCR catalyst fouling (ammonium bisulphate / soot) | variable | Reactor differential pressure rises, NOx conversion falls | – | – |
+| SCR urea injection nozzle partly blocked | variable | Dosing demand rises, NOx stays high | – | – |
+| NOx analyser reading high (drift) | variable | Over-dosing: ammonia slip, urea consumption | – | – |
 
 ### Fuel
 
-| Malfunction | Severity | Typical symptoms |
-|---|---|---|
-| Next delivery paraffinic: incompatible with the fuel on board (severity = how far apart) | variable | The spot test of the delivery with the tank it goes into shows 3 to 5; the blend forms sludge over hours: purifier sludge, filter differential pressure, fuel pumps sticking. Segregate, run the old stem down first, do not commingle. |
-| Next delivery with a high pour point (severity 1 = 40 C) | variable | The bunker tank at its usual 38 C is within 10 C of the pour point: wax forms, the transfer pump starves, the coils foul. Raise the tank heating set point. |
-| Next delivery with cat fines above the limit (severity 1 = 98 mg/kg) | variable | Al+Si above 60 mg/kg in the bunker tank: settle longer, purify at 98 C with the throughput and the discharge interval reduced. |
-| Next delivery unstable in itself (aged sediment above 0.10 %) | variable | The spot test of the delivery alone rates 3 or more; sludge forms wherever it goes. |
-| Distillate with a high cold filter plugging point (severity 1 = 18 C) | variable | In a cold engine room on distillate the filters wax up: trace heating, the service tank kept above the CFPP. |
-| FO automatic filter clogging | variable |  |
-| Water contamination of HFO service tank | variable |  |
-| Water in bunker fuel | variable |  |
-| FO heater steam valve failed closed | on/off |  |
-| Viscosimeter reading low (drift) | variable |  |
-| FO circulating pump pressure reduced | variable | Circulation factor low, pressure at the engine down with normal supply pressure; worse with thin oil |
-| No.1 FO supply pump worn (internal leakage) | variable | Supply pressure low at high consumption and on diesel oil, little or nothing passing the pressure control valve; normal on the other pump |
-| FO supply pressure control valve passing (stuck open) | variable | Supply pressure low although the pump delivers its full flow; the stand-by pump starts and both together hardly hold the pressure |
-| FO flow meter blocked | variable | Pressure in the venting box low with normal pressure at the supply pumps, worse at high consumption; gone with the by-pass of the flow meter open |
-| FO venting box: automatic deaerating valve stuck shut | on/off | Gas collects in the venting box, circulation and pressure at the engine fall; vent by hand |
-| Air drawn in at the suction of No.1 FO supply pump (strainer cover joint) | variable | The deaerating valve of the venting box blows continuously; gone on the other supply pump |
-| FO fine filter chamber No.1 clogging | variable | Differential pressure of the fine filter high, circulating pump discharge pressure up to its relief valve; change to the other chamber |
-| FO heater No.1 fouled on the oil side | variable | Steam valve wide open and viscosity above the set-point, pressure drop of the heater up; change to the other heater |
-| Cat fines stirred up in the settling tank (heavy weather, fuel at the limit) | variable | Fuel analysis; reduce the purifier throughput, run both purifiers, drain the tanks |
-| No.1 HFO purifier water seal broken | on/off |  |
-| No.2 HFO purifier water seal broken | on/off |  |
-| No.1 HFO purifier: sludge discharge incomplete (operating water nozzles choked) | variable | No drop of the bowl speed at the discharge, sludge space filling, vibration rising, more cat fines after the purifier; clean the bowl |
-| No.1 HFO purifier: friction clutch slipping (worn pads) | variable | Long run-up, bowl speed low, motor current high; renew the friction pads |
-| No.1 HFO purifier: feed heater fouled | variable | Feed temperature low with the steam valve open; reduce the throughput, clean the heater |
-| No.1 HFO purifier: gravity disc one size too large fitted | on/off | Water seal lost as soon as the oil is let in; compare the disc fitted with the one for the density of the fuel |
-| No.2 HFO purifier: sludge discharge incomplete (operating water nozzles choked) | variable | No drop of the bowl speed at the discharge, sludge space filling, vibration rising, more cat fines after the purifier; clean the bowl |
-| No.2 HFO purifier: friction clutch slipping (worn pads) | variable | Long run-up, bowl speed low, motor current high; renew the friction pads |
-| No.2 HFO purifier: feed heater fouled | variable | Feed temperature low with the steam valve open; reduce the throughput, clean the heater |
-| No.2 HFO purifier: gravity disc one size too large fitted | on/off | Water seal lost as soon as the oil is let in; compare the disc fitted with the one for the density of the fuel |
+| Malfunction | Severity | Typical symptoms | Measured at sea | Measured in port |
+|---|---|---|---|---|
+| Next delivery paraffinic: incompatible with the fuel on board (severity = how far apart) | variable | The spot test of the delivery with the tank it goes into shows 3 to 5; the blend forms sludge over hours: purifier sludge, filter differential pressure, fuel pumps sticking. Segregate, run the old stem down first, do not commingle. | – | – |
+| Next delivery with a high pour point (severity 1 = 40 C) | variable | The bunker tank at its usual 38 C is within 10 C of the pour point: wax forms, the transfer pump starves, the coils foul. Raise the tank heating set point. | – | – |
+| Next delivery with cat fines above the limit (severity 1 = 98 mg/kg) | variable | Al+Si above 60 mg/kg in the bunker tank: settle longer, purify at 98 C with the throughput and the discharge interval reduced. | – | – |
+| Next delivery unstable in itself (aged sediment above 0.10 %) | variable | The spot test of the delivery alone rates 3 or more; sludge forms wherever it goes. | – | – |
+| Distillate with a high cold filter plugging point (severity 1 = 18 C) | variable | In a cold engine room on distillate the filters wax up: trace heating, the service tank kept above the CFPP. | – | – |
+| FO automatic filter clogging | variable |  | FO-FILT 1 min 16 s, +2 | – |
+| Water contamination of HFO service tank | variable |  | FO-WATER 0.0838 → 0.892 | – |
+| Water in bunker fuel | variable |  | – | – |
+| FO heater steam valve failed closed | on/off |  | FQ-SHOCK 44 s, +1 | – |
+| Viscosimeter reading low (drift) | variable |  | FQ-SHOCK 1 min 17 s, +1 | FO visc. 3.9 → 2.7 |
+| FO circulating pump pressure reduced | variable | Circulation factor low, pressure at the engine down with normal supply pressure; worse with thin oil | FO press. 8.1 → 6.7 | FO press. 8.5 → 6.7 |
+| No.1 FO supply pump worn (internal leakage) | variable | Supply pressure low at high consumption and on diesel oil, little or nothing passing the pressure control valve; normal on the other pump | – | – |
+| FO supply pressure control valve passing (stuck open) | variable | Supply pressure low although the pump delivers its full flow; the stand-by pump starts and both together hardly hold the pressure | FO-SUP-PL 6 s | – |
+| FO flow meter blocked | variable | Pressure in the venting box low with normal pressure at the supply pumps, worse at high consumption; gone with the by-pass of the flow meter open | FO-SUP-PL 6 s | – |
+| FO venting box: automatic deaerating valve stuck shut | on/off | Gas collects in the venting box, circulation and pressure at the engine fall; vent by hand | – | – |
+| Air drawn in at the suction of No.1 FO supply pump (strainer cover joint) | variable | The deaerating valve of the venting box blows continuously; gone on the other supply pump | – | – |
+| FO fine filter chamber No.1 clogging | variable | Differential pressure of the fine filter high, circulating pump discharge pressure up to its relief valve; change to the other chamber | FO-FINE-DP 5 s | FO-FINE-DP 5 s |
+| FO heater No.1 fouled on the oil side | variable | Steam valve wide open and viscosity above the set-point, pressure drop of the heater up; change to the other heater | FO visc. 13 → 12.7 | – |
+| Cat fines stirred up in the settling tank (heavy weather, fuel at the limit) | variable | Fuel analysis; reduce the purifier throughput, run both purifiers, drain the tanks | – | – |
+| No.1 HFO purifier water seal broken | on/off |  | FO-PUR1 10 s | FO-PUR1 10 s |
+| No.2 HFO purifier water seal broken | on/off |  | – | – |
+| No.1 HFO purifier: sludge discharge incomplete (operating water nozzles choked) | variable | No drop of the bowl speed at the discharge, sludge space filling, vibration rising, more cat fines after the purifier; clean the bowl | – | – |
+| No.1 HFO purifier: friction clutch slipping (worn pads) | variable | Long run-up, bowl speed low, motor current high; renew the friction pads | FO-PUR1-N 1 min 6 s | FO-PUR1-N 1 min 6 s |
+| No.1 HFO purifier: feed heater fouled | variable | Feed temperature low with the steam valve open; reduce the throughput, clean the heater | – | – |
+| No.1 HFO purifier: gravity disc one size too large fitted | on/off | Water seal lost as soon as the oil is let in; compare the disc fitted with the one for the density of the fuel | FO-PUR1 10 s | FO-PUR1 10 s |
+| No.2 HFO purifier: sludge discharge incomplete (operating water nozzles choked) | variable | No drop of the bowl speed at the discharge, sludge space filling, vibration rising, more cat fines after the purifier; clean the bowl | – | – |
+| No.2 HFO purifier: friction clutch slipping (worn pads) | variable | Long run-up, bowl speed low, motor current high; renew the friction pads | – | – |
+| No.2 HFO purifier: feed heater fouled | variable | Feed temperature low with the steam valve open; reduce the throughput, clean the heater | – | – |
+| No.2 HFO purifier: gravity disc one size too large fitted | on/off | Water seal lost as soon as the oil is let in; compare the disc fitted with the one for the density of the fuel | – | – |
 
 ### Ventilation
 
-| Malfunction | Severity | Typical symptoms |
-|---|---|---|
-| No.1 engine room fan: impeller unbalance (fouling, a lost balance weight) | variable | A 1x line dominating, growing as the fouling builds. Impeller cleaned and balanced (job). |
+| Malfunction | Severity | Typical symptoms | Measured at sea | Measured in port |
+|---|---|---|---|---|
+| No.1 engine room fan: impeller unbalance (fouling, a lost balance weight) | variable | A 1x line dominating, growing as the fouling builds. Impeller cleaned and balanced (job). | – | – |
 
 ### Ballast
 
-| Malfunction | Severity | Typical symptoms |
-|---|---|---|
-| No.1 ballast pump: holding-down bolts loose (soft foot) | variable | Harmonics 1x, 2x, 3x all raised. Bolts tightened and shimmed (job). |
+| Malfunction | Severity | Typical symptoms | Measured at sea | Measured in port |
+|---|---|---|---|---|
+| No.1 ballast pump: holding-down bolts loose (soft foot) | variable | Harmonics 1x, 2x, 3x all raised. Bolts tightened and shimmed (job). | – | – |
 
 ### Hull
 
-| Malfunction | Severity | Typical symptoms |
-|---|---|---|
-| Bilge keels torn off: roll damping halved | on/off | The roll at resonance more than doubles; nothing to be done at sea but course and speed. |
+| Malfunction | Severity | Typical symptoms | Measured at sea | Measured in port |
+|---|---|---|---|---|
+| Bilge keels torn off: roll damping halved | on/off | The roll at resonance more than doubles; nothing to be done at sea but course and speed. | – | – |
 
 ### Safety
 
-| Malfunction | Severity | Typical symptoms |
-|---|---|---|
-| Gas meter 1: oxygen cell dead (reads fresh air whatever the gas) | variable | The bump test shows it: 20.9 % against the 18 % of the test gas. Not to be used; calibration by the service (job). |
-| Gas meter 2: flammable gas sensor poisoned (reads zero) | variable | The bump test shows it: 0 % LFL against the 50 % of the test gas. Not to be used; calibration by the service (job). |
-| Portable ventilation fan tripped | variable | The space being ventilated gets no more air: oxygen falls again quickly in a rusting tank - everybody out at once (8.3), retest before re-entry. Reset the fan (clear the fault). |
-| Cargo vapour leaking into the pump room (gland of a cargo pump) | variable | The flammable vapour rises to the explosive range in minutes with the fan stopped, higher at the bottom; the pump room fan clears it to a few per cent. Stop the leak (clear the fault). |
-| Sour cargo: hydrogen sulphide in the cargo tank and the pump room | variable | H2S above the exposure limit at the bottom of the pump room and in the tank; the meter alarms at 5 ppm. Ventilate and test; clear the fault when the cargo is gone. |
-| No.1 WBT (P) heavily corroded: oxygen used up three times faster when closed | variable | A closed tank falls below 16 % oxygen in an hour; after the fan stops it falls in minutes. Ventilate continuously. |
+| Malfunction | Severity | Typical symptoms | Measured at sea | Measured in port |
+|---|---|---|---|---|
+| Gas meter 1: oxygen cell dead (reads fresh air whatever the gas) | variable | The bump test shows it: 20.9 % against the 18 % of the test gas. Not to be used; calibration by the service (job). | – | – |
+| Gas meter 2: flammable gas sensor poisoned (reads zero) | variable | The bump test shows it: 0 % LFL against the 50 % of the test gas. Not to be used; calibration by the service (job). | – | – |
+| Portable ventilation fan tripped | variable | The space being ventilated gets no more air: oxygen falls again quickly in a rusting tank - everybody out at once (8.3), retest before re-entry. Reset the fan (clear the fault). | – | – |
+| Cargo vapour leaking into the pump room (gland of a cargo pump) | variable | The flammable vapour rises to the explosive range in minutes with the fan stopped, higher at the bottom; the pump room fan clears it to a few per cent. Stop the leak (clear the fault). | – | – |
+| Sour cargo: hydrogen sulphide in the cargo tank and the pump room | variable | H2S above the exposure limit at the bottom of the pump room and in the tank; the meter alarms at 5 ppm. Ventilate and test; clear the fault when the cargo is gone. | – | – |
+| No.1 WBT (P) heavily corroded: oxygen used up three times faster when closed | variable | A closed tank falls below 16 % oxygen in an hour; after the fan stops it falls in minutes. Ventilate continuously. | – | – |
 
 ### Compressed air
 
-| Malfunction | Severity | Typical symptoms |
-|---|---|---|
-| Starting air system leakage | variable |  |
-| Control air leakage | variable |  |
-| Control air: No.1 reducing valve failed shut | on/off | Control air falls to the setting of the stand-by reducing valve, half a bar lower, if that valve is in service; if it is isolated the pressure keeps falling |
-| Control air: No.1 reducing valve not shutting tight | variable | Control air pressure creeps up above its setting until the safety valve blows; isolate the valve and run on the stand-by valve |
-| Control air filter choked | variable | Pressure loss across the filter high, control air pressure low with the starting air receivers full and both reducing valves in service |
-| No.1 air compressor: first-stage valves leaking (low capacity) | variable | Long charging, pressure between the stages low, second-stage temperature high; overhaul the valves |
-| No.2 air compressor: first-stage valves leaking (low capacity) | variable | Long charging, pressure between the stages low, second-stage temperature high; overhaul the valves |
-| No.1 air compressor: second-stage valves leaking | variable | Pressure between the stages high, relief valve of the first stage lifting, long charging; overhaul the valves |
-| No.1 air compressor: intercooler fouled | variable | Air after the intercooler warm, air temperature after the second stage high up to the trip; clean the intercooler |
-| No.1 air compressor: suction filter clogged | variable | Suction pressure after the filter low, capacity low, pressure between the stages low; renew the filter element |
-| No.1 air compressor: drain valve of the intercooler stuck open | variable | Air blowing from the drain, pressure between the stages low, second-stage temperature high, long charging; overhaul the drain valves |
-| No.1 air compressor: automatic drain valves blocked | on/off | No condensate drained, water carried over into the receivers; overhaul the drain valves, drain the receivers |
-| No.1 air compressor: unloader stuck (runs without delivering) | on/off | Compressor runs with a low motor load, no pressure between the stages, receiver pressure not rising; overhaul the unloader |
-| No.1 air compressor: lubricating oil pressure falling (worn pump) | variable | Oil pressure low alarm, trip of the compressor; renew the oil pump |
-| No.2 air compressor: second-stage valves leaking | variable | Pressure between the stages high, relief valve of the first stage lifting, long charging; overhaul the valves |
-| No.2 air compressor: intercooler fouled | variable | Air after the intercooler warm, air temperature after the second stage high up to the trip; clean the intercooler |
-| No.2 air compressor: suction filter clogged | variable | Suction pressure after the filter low, capacity low, pressure between the stages low; renew the filter element |
-| No.2 air compressor: drain valve of the intercooler stuck open | variable | Air blowing from the drain, pressure between the stages low, second-stage temperature high, long charging; overhaul the drain valves |
-| No.2 air compressor: automatic drain valves blocked | on/off | No condensate drained, water carried over into the receivers; overhaul the drain valves, drain the receivers |
-| No.2 air compressor: unloader stuck (runs without delivering) | on/off | Compressor runs with a low motor load, no pressure between the stages, receiver pressure not rising; overhaul the unloader |
-| No.2 air compressor: lubricating oil pressure falling (worn pump) | variable | Oil pressure low alarm, trip of the compressor; renew the oil pump |
-| Control air drier failed | on/off | Dew point of the control air rising; repair the drier |
+| Malfunction | Severity | Typical symptoms | Measured at sea | Measured in port |
+|---|---|---|---|---|
+| Starting air system leakage | variable |  | Start air 25.9 → 29.6 | Bus load 482 → 528 |
+| Control air leakage | variable |  | Start air 25.9 → 29.9 | Start air 27.3 → 25.4 |
+| Control air: No.1 reducing valve failed shut | on/off | Control air falls to the setting of the stand-by reducing valve, half a bar lower, if that valve is in service; if it is isolated the pressure keeps falling | AIR-CTL-RV 2 min 15 s | AIR-CTL-RV 2 min 15 s |
+| Control air: No.1 reducing valve not shutting tight | variable | Control air pressure creeps up above its setting until the safety valve blows; isolate the valve and run on the stand-by valve | Control air 7 → 7.7 | Control air 7 → 7.7 |
+| Control air filter choked | variable | Pressure loss across the filter high, control air pressure low with the starting air receivers full and both reducing valves in service | – | – |
+| No.1 air compressor: first-stage valves leaking (low capacity) | variable | Long charging, pressure between the stages low, second-stage temperature high; overhaul the valves | – | – |
+| No.2 air compressor: first-stage valves leaking (low capacity) | variable | Long charging, pressure between the stages low, second-stage temperature high; overhaul the valves | – | – |
+| No.1 air compressor: second-stage valves leaking | variable | Pressure between the stages high, relief valve of the first stage lifting, long charging; overhaul the valves | – | – |
+| No.1 air compressor: intercooler fouled | variable | Air after the intercooler warm, air temperature after the second stage high up to the trip; clean the intercooler | – | – |
+| No.1 air compressor: suction filter clogged | variable | Suction pressure after the filter low, capacity low, pressure between the stages low; renew the filter element | – | – |
+| No.1 air compressor: drain valve of the intercooler stuck open | variable | Air blowing from the drain, pressure between the stages low, second-stage temperature high, long charging; overhaul the drain valves | – | – |
+| No.1 air compressor: automatic drain valves blocked | on/off | No condensate drained, water carried over into the receivers; overhaul the drain valves, drain the receivers | – | – |
+| No.1 air compressor: unloader stuck (runs without delivering) | on/off | Compressor runs with a low motor load, no pressure between the stages, receiver pressure not rising; overhaul the unloader | – | – |
+| No.1 air compressor: lubricating oil pressure falling (worn pump) | variable | Oil pressure low alarm, trip of the compressor; renew the oil pump | – | – |
+| No.2 air compressor: second-stage valves leaking | variable | Pressure between the stages high, relief valve of the first stage lifting, long charging; overhaul the valves | – | – |
+| No.2 air compressor: intercooler fouled | variable | Air after the intercooler warm, air temperature after the second stage high up to the trip; clean the intercooler | – | – |
+| No.2 air compressor: suction filter clogged | variable | Suction pressure after the filter low, capacity low, pressure between the stages low; renew the filter element | – | – |
+| No.2 air compressor: drain valve of the intercooler stuck open | variable | Air blowing from the drain, pressure between the stages low, second-stage temperature high, long charging; overhaul the drain valves | – | – |
+| No.2 air compressor: automatic drain valves blocked | on/off | No condensate drained, water carried over into the receivers; overhaul the drain valves, drain the receivers | – | – |
+| No.2 air compressor: unloader stuck (runs without delivering) | on/off | Compressor runs with a low motor load, no pressure between the stages, receiver pressure not rising; overhaul the unloader | – | – |
+| No.2 air compressor: lubricating oil pressure falling (worn pump) | variable | Oil pressure low alarm, trip of the compressor; renew the oil pump | – | – |
+| Control air drier failed | on/off | Dew point of the control air rising; repair the drier | AIR-CTL-DEW 3 min 50 s | AIR-CTL-DEW 3 min 54 s |
 
 ### Motor trips
 
-| Malfunction | Severity | Typical symptoms |
-|---|---|---|
-| No.1 Main SW Cooling Pump: overload trip | on/off |  |
-| No.2 Main SW Cooling Pump: overload trip | on/off |  |
-| No.1 LT FW Cooling Pump: overload trip | on/off |  |
-| No.2 LT FW Cooling Pump: overload trip | on/off |  |
-| No.1 Jacket CW Pump: overload trip | on/off |  |
-| No.2 Jacket CW Pump: overload trip | on/off |  |
-| JW Preheating Pump: overload trip | on/off |  |
-| DG1 Pre-lubricating Pump: overload trip | on/off |  |
-| DG2 Pre-lubricating Pump: overload trip | on/off |  |
-| DG3 Pre-lubricating Pump: overload trip | on/off |  |
-| DG1 Jacket Water Preheater: overload trip | on/off |  |
-| DG2 Jacket Water Preheater: overload trip | on/off |  |
-| DG3 Jacket Water Preheater: overload trip | on/off |  |
-| Generator Diesel Oil Pump: overload trip | on/off |  |
-| No.1 Main LO Pump: overload trip | on/off |  |
-| No.2 Main LO Pump: overload trip | on/off |  |
-| LO Purifier: overload trip | on/off |  |
-| Stern Tube LO Pump: overload trip | on/off |  |
-| No.1 FO Supply Pump: overload trip | on/off |  |
-| No.2 FO Supply Pump: overload trip | on/off |  |
-| No.1 FO Circulating Pump: overload trip | on/off |  |
-| No.2 FO Circulating Pump: overload trip | on/off |  |
-| HFO Transfer Pump: overload trip | on/off |  |
-| MDO Transfer Pump: overload trip | on/off |  |
-| No.1 HFO Purifier: overload trip | on/off |  |
-| No.2 HFO Purifier: overload trip | on/off |  |
-| MDO Purifier: overload trip | on/off |  |
-| No.1 Main Air Compressor: overload trip | on/off |  |
-| No.2 Main Air Compressor: overload trip | on/off |  |
-| Emergency Air Compressor: overload trip | on/off |  |
-| No.1 Auxiliary Blower: overload trip | on/off |  |
-| No.2 Auxiliary Blower: overload trip | on/off |  |
-| No.1 ER Supply Fan: overload trip | on/off |  |
-| No.2 ER Supply Fan: overload trip | on/off |  |
-| Turning Gear: overload trip | on/off |  |
-| Boiler FD Fan: overload trip | on/off |  |
-| Boiler FO Pump: overload trip | on/off |  |
-| No.1 Boiler Feed Pump: overload trip | on/off |  |
-| No.2 Boiler Feed Pump: overload trip | on/off |  |
-| No.1 EGE Circulating Pump: overload trip | on/off |  |
-| No.2 EGE Circulating Pump: overload trip | on/off |  |
-| FWG Ejector Pump: overload trip | on/off |  |
-| FWG Distillate Pump: overload trip | on/off |  |
-| FW Hydrophore Pump No.1: overload trip | on/off |  |
-| FW Hydrophore Pump No.2: overload trip | on/off |  |
-| Hot Water Circulating Pump: overload trip | on/off |  |
-| Calorifier Electric Heater: overload trip | on/off |  |
-| Bilge Pump: overload trip | on/off |  |
-| Oily Water Separator Pump: overload trip | on/off |  |
-| Sludge Pump: overload trip | on/off |  |
-| Sewage Plant Aeration Blower: overload trip | on/off |  |
-| Sewage Discharge Pump: overload trip | on/off |  |
-| Sewage Plant Disinfectant Dosing Pump: overload trip | on/off |  |
-| Incinerator Flue Gas Fan: overload trip | on/off |  |
-| Incinerator Sludge Dosing Pump: overload trip | on/off |  |
-| Incinerator Waste Oil Mill Pump: overload trip | on/off |  |
-| Fire & GS Pump: overload trip | on/off |  |
-| Emergency Fire Pump: overload trip | on/off |  |
-| Deck Foam Pump: overload trip | on/off |  |
-| No.1 ME Hydraulic Start-up Pump: overload trip | on/off |  |
-| No.2 ME Hydraulic Start-up Pump: overload trip | on/off |  |
-| No.1 Steering Gear Pump: overload trip | on/off |  |
-| No.2 Steering Gear Pump: overload trip | on/off |  |
-| TG Condenser Vacuum / Condensate Pump: overload trip | on/off |  |
-| TG Auxiliary LO Pump: overload trip | on/off |  |
-| No.1 Ballast Pump: overload trip | on/off |  |
-| No.2 Ballast Pump: overload trip | on/off |  |
-| Ballast Water Treatment Plant (UV): overload trip | on/off |  |
-| No.1 Deck Hydraulic Pump: overload trip | on/off |  |
-| No.2 Deck Hydraulic Pump: overload trip | on/off |  |
-| Local Water Mist Main Pump: overload trip | on/off |  |
-| Local Water Mist Stand-by Pump: overload trip | on/off |  |
-| No.1 Scrubber Wash Water Pump: overload trip | on/off |  |
-| No.2 Scrubber Wash Water Pump: overload trip | on/off |  |
-| Scrubber Alkali Dosing Pump: overload trip | on/off |  |
-| SCR Urea Dosing Unit: overload trip | on/off |  |
-| No.1 Inert Gas Combustion Air Blower: overload trip | on/off |  |
-| No.2 Inert Gas Combustion Air Blower: overload trip | on/off |  |
-| Inert Gas Scrubber Sea Water Pump: overload trip | on/off |  |
-| Inert Gas Generator Fuel Oil Pump: overload trip | on/off |  |
-| Deck Water Seal Pump: overload trip | on/off |  |
-| No.1 Cargo Hydraulic Power Pack: overload trip | on/off |  |
-| No.2 Cargo Hydraulic Power Pack: overload trip | on/off |  |
-| Bow Thruster: overload trip | on/off |  |
-| Bow Thruster Hydraulic Pump: overload trip | on/off |  |
-| Air Conditioning Compressor: overload trip | on/off |  |
-| Air Conditioning Supply Fan: overload trip | on/off |  |
-| No.1 Provision Ref. Compressor: overload trip | on/off |  |
-| No.2 Provision Ref. Compressor: overload trip | on/off |  |
-| Provision Rooms Defrost Heaters: overload trip | on/off |  |
+| Malfunction | Severity | Typical symptoms | Measured at sea | Measured in port |
+|---|---|---|---|---|
+| No.1 Main SW Cooling Pump: overload trip | on/off |  | TRIP-SWP1 1 s | TRIP-SWP1 1 s |
+| No.2 Main SW Cooling Pump: overload trip | on/off |  | TRIP-SWP2 1 s | TRIP-SWP2 1 s |
+| No.1 LT FW Cooling Pump: overload trip | on/off |  | TRIP-LTP1 1 s | TRIP-LTP1 1 s |
+| No.2 LT FW Cooling Pump: overload trip | on/off |  | TRIP-LTP2 1 s | TRIP-LTP2 1 s |
+| No.1 Jacket CW Pump: overload trip | on/off |  | TRIP-JWP1 1 s | TRIP-JWP1 1 s |
+| No.2 Jacket CW Pump: overload trip | on/off |  | TRIP-JWP2 1 s | TRIP-JWP2 1 s |
+| JW Preheating Pump: overload trip | on/off |  | TRIP-PHP 1 s | TRIP-PHP 1 s |
+| DG1 Pre-lubricating Pump: overload trip | on/off |  | TRIP-DGPL1 1 s | TRIP-DGPL1 1 s |
+| DG2 Pre-lubricating Pump: overload trip | on/off |  | TRIP-DGPL2 1 s, +1 | TRIP-DGPL2 1 s, +1 |
+| DG3 Pre-lubricating Pump: overload trip | on/off |  | TRIP-DGPL3 1 s, +1 | TRIP-DGPL3 1 s, +1 |
+| DG1 Jacket Water Preheater: overload trip | on/off |  | TRIP-DGPH1 1 s | TRIP-DGPH1 1 s |
+| DG2 Jacket Water Preheater: overload trip | on/off |  | TRIP-DGPH2 1 s | TRIP-DGPH2 1 s |
+| DG3 Jacket Water Preheater: overload trip | on/off |  | TRIP-DGPH3 1 s | TRIP-DGPH3 1 s |
+| Generator Diesel Oil Pump: overload trip | on/off |  | TRIP-DGDOP 1 s, +32; shut-down 51 s; black-out 48 s | TRIP-DGDOP 1 s, +16; black-out 53 s |
+| No.1 Main LO Pump: overload trip | on/off |  | TRIP-LOP1 1 s | TRIP-LOP1 1 s |
+| No.2 Main LO Pump: overload trip | on/off |  | TRIP-LOP2 1 s | TRIP-LOP2 1 s |
+| LO Purifier: overload trip | on/off |  | TRIP-LOPUR 1 s | TRIP-LOPUR 1 s |
+| Stern Tube LO Pump: overload trip | on/off |  | TRIP-STLO 1 s | TRIP-STLO 1 s |
+| No.1 FO Supply Pump: overload trip | on/off |  | TRIP-FSP1 1 s | TRIP-FSP1 1 s |
+| No.2 FO Supply Pump: overload trip | on/off |  | TRIP-FSP2 1 s | TRIP-FSP2 1 s |
+| No.1 FO Circulating Pump: overload trip | on/off |  | TRIP-FCP1 1 s | TRIP-FCP1 1 s |
+| No.2 FO Circulating Pump: overload trip | on/off |  | TRIP-FCP2 1 s | TRIP-FCP2 1 s |
+| HFO Transfer Pump: overload trip | on/off |  | TRIP-FTP 1 s | TRIP-FTP 1 s |
+| MDO Transfer Pump: overload trip | on/off |  | TRIP-DTP 1 s | TRIP-DTP 1 s |
+| No.1 HFO Purifier: overload trip | on/off |  | TRIP-HPUR1 1 s | TRIP-HPUR1 1 s |
+| No.2 HFO Purifier: overload trip | on/off |  | TRIP-HPUR2 1 s | TRIP-HPUR2 1 s |
+| MDO Purifier: overload trip | on/off |  | TRIP-DPUR 1 s | TRIP-DPUR 1 s |
+| No.1 Main Air Compressor: overload trip | on/off |  | TRIP-MAC1 1 s | TRIP-MAC1 1 s |
+| No.2 Main Air Compressor: overload trip | on/off |  | TRIP-MAC2 1 s | TRIP-MAC2 1 s |
+| Emergency Air Compressor: overload trip | on/off |  | TRIP-EAC 1 s | TRIP-EAC 1 s |
+| No.1 Auxiliary Blower: overload trip | on/off |  | ME-BLW 1 s, +1 | ME-BLW 1 s, +1 |
+| No.2 Auxiliary Blower: overload trip | on/off |  | ME-BLW 1 s, +1 | ME-BLW 1 s, +1 |
+| No.1 ER Supply Fan: overload trip | on/off |  | TRIP-ERF1 1 s, +1 | TRIP-ERF1 1 s |
+| No.2 ER Supply Fan: overload trip | on/off |  | TRIP-ERF2 1 s, +1 | TRIP-ERF2 1 s |
+| Turning Gear: overload trip | on/off |  | TRIP-TG 1 s | TRIP-TG 1 s |
+| Boiler FD Fan: overload trip | on/off |  | TRIP-BFD 1 s | BLR-TRIP 1 s, +3 |
+| Boiler FO Pump: overload trip | on/off |  | TRIP-BFP 1 s | BLR-TRIP 1 s, +3 |
+| No.1 Boiler Feed Pump: overload trip | on/off |  | TRIP-BFW1 1 s | TRIP-BFW1 1 s |
+| No.2 Boiler Feed Pump: overload trip | on/off |  | TRIP-BFW2 1 s | TRIP-BFW2 1 s |
+| No.1 EGE Circulating Pump: overload trip | on/off |  | TRIP-EGC1 1 s | TRIP-EGC1 1 s |
+| No.2 EGE Circulating Pump: overload trip | on/off |  | TRIP-EGC2 1 s | TRIP-EGC2 1 s |
+| FWG Ejector Pump: overload trip | on/off |  | TRIP-FWEJ 1 s | TRIP-FWEJ 1 s |
+| FWG Distillate Pump: overload trip | on/off |  | TRIP-FWDP 1 s | TRIP-FWDP 1 s |
+| FW Hydrophore Pump No.1: overload trip | on/off |  | TRIP-FWHP 1 s | TRIP-FWHP 1 s |
+| FW Hydrophore Pump No.2: overload trip | on/off |  | TRIP-FWHP2 1 s | TRIP-FWHP2 1 s |
+| Hot Water Circulating Pump: overload trip | on/off |  | TRIP-HWCP 1 s | TRIP-HWCP 1 s |
+| Calorifier Electric Heater: overload trip | on/off |  | TRIP-HWH 1 s | TRIP-HWH 1 s |
+| Bilge Pump: overload trip | on/off |  | TRIP-BLGP 1 s | TRIP-BLGP 1 s |
+| Oily Water Separator Pump: overload trip | on/off |  | TRIP-OWSP 1 s | TRIP-OWSP 1 s |
+| Sludge Pump: overload trip | on/off |  | TRIP-SLP 1 s | TRIP-SLP 1 s |
+| Sewage Plant Aeration Blower: overload trip | on/off |  | TRIP-SEWB 1 s, +1 | TRIP-SEWB 1 s, +1 |
+| Sewage Discharge Pump: overload trip | on/off |  | TRIP-SEWP 1 s | TRIP-SEWP 1 s |
+| Sewage Plant Disinfectant Dosing Pump: overload trip | on/off |  | TRIP-SEWD 1 s | TRIP-SEWD 1 s |
+| Incinerator Flue Gas Fan: overload trip | on/off |  | TRIP-INCF 1 s | TRIP-INCF 1 s |
+| Incinerator Sludge Dosing Pump: overload trip | on/off |  | TRIP-INCP 1 s | TRIP-INCP 1 s |
+| Incinerator Waste Oil Mill Pump: overload trip | on/off |  | TRIP-INCM 1 s | TRIP-INCM 1 s |
+| Fire & GS Pump: overload trip | on/off |  | TRIP-FIREP 1 s | TRIP-FIREP 1 s |
+| Emergency Fire Pump: overload trip | on/off |  | TRIP-EFP 1 s | TRIP-EFP 1 s |
+| Deck Foam Pump: overload trip | on/off |  | TRIP-FOAMP 1 s | TRIP-FOAMP 1 s |
+| No.1 ME Hydraulic Start-up Pump: overload trip | on/off |  | TRIP-HSP1 1 s | TRIP-HSP1 1 s |
+| No.2 ME Hydraulic Start-up Pump: overload trip | on/off |  | TRIP-HSP2 1 s | TRIP-HSP2 1 s |
+| No.1 Steering Gear Pump: overload trip | on/off |  | TRIP-SGP1 1 s | TRIP-SGP1 1 s |
+| No.2 Steering Gear Pump: overload trip | on/off |  | TRIP-SGP2 1 s | TRIP-SGP2 1 s |
+| TG Condenser Vacuum / Condensate Pump: overload trip | on/off |  | TRIP-TGVP 1 s | TRIP-TGVP 1 s |
+| TG Auxiliary LO Pump: overload trip | on/off |  | TRIP-TGLO 1 s | TRIP-TGLO 1 s |
+| No.1 Ballast Pump: overload trip | on/off |  | TRIP-BAP1 1 s | TRIP-BAP1 1 s |
+| No.2 Ballast Pump: overload trip | on/off |  | TRIP-BAP2 1 s | TRIP-BAP2 1 s |
+| Ballast Water Treatment Plant (UV): overload trip | on/off |  | TRIP-BWTS 1 s | TRIP-BWTS 1 s |
+| No.1 Deck Hydraulic Pump: overload trip | on/off |  | TRIP-DHP1 1 s | TRIP-DHP1 1 s |
+| No.2 Deck Hydraulic Pump: overload trip | on/off |  | TRIP-DHP2 1 s | TRIP-DHP2 1 s |
+| Local Water Mist Main Pump: overload trip | on/off |  | TRIP-WMP 1 s | TRIP-WMP 1 s |
+| Local Water Mist Stand-by Pump: overload trip | on/off |  | TRIP-WMJP 1 s | TRIP-WMJP 1 s |
+| No.1 Scrubber Wash Water Pump: overload trip | on/off |  | TRIP-SCRP1 1 s, +2 | TRIP-SCRP1 1 s |
+| No.2 Scrubber Wash Water Pump: overload trip | on/off |  | TRIP-SCRP2 1 s | TRIP-SCRP2 1 s |
+| Scrubber Alkali Dosing Pump: overload trip | on/off |  | TRIP-NAOHP 1 s | TRIP-NAOHP 1 s |
+| SCR Urea Dosing Unit: overload trip | on/off |  | TRIP-URP 1 s | TRIP-URP 1 s |
+| No.1 Inert Gas Combustion Air Blower: overload trip | on/off |  | TRIP-IGB1 1 s | TRIP-IGB1 1 s |
+| No.2 Inert Gas Combustion Air Blower: overload trip | on/off |  | TRIP-IGB2 1 s | TRIP-IGB2 1 s |
+| Inert Gas Scrubber Sea Water Pump: overload trip | on/off |  | TRIP-IGSW 1 s | TRIP-IGSW 1 s |
+| Inert Gas Generator Fuel Oil Pump: overload trip | on/off |  | TRIP-IGFP 1 s | TRIP-IGFP 1 s |
+| Deck Water Seal Pump: overload trip | on/off |  | TRIP-DSP 1 s | TRIP-DSP 1 s |
+| No.1 Cargo Hydraulic Power Pack: overload trip | on/off |  | TRIP-CHP1 1 s | TRIP-CHP1 1 s |
+| No.2 Cargo Hydraulic Power Pack: overload trip | on/off |  | TRIP-CHP2 1 s | TRIP-CHP2 1 s |
+| Bow Thruster: overload trip | on/off |  | TRIP-BT 1 s | TRIP-BT 1 s |
+| Bow Thruster Hydraulic Pump: overload trip | on/off |  | TRIP-BTP 1 s | TRIP-BTP 1 s |
+| Air Conditioning Compressor: overload trip | on/off |  | TRIP-ACCP 1 s | TRIP-ACCP 1 s |
+| Air Conditioning Supply Fan: overload trip | on/off |  | TRIP-ACF 1 s, +1 | TRIP-ACF 1 s, +1 |
+| No.1 Provision Ref. Compressor: overload trip | on/off |  | TRIP-REFC1 1 s | TRIP-REFC1 1 s |
+| No.2 Provision Ref. Compressor: overload trip | on/off |  | TRIP-REFC2 1 s | TRIP-REFC2 1 s |
+| Provision Rooms Defrost Heaters: overload trip | on/off |  | TRIP-REFDH 1 s | TRIP-REFDH 1 s |
 
-## Alarm list (682)
+## Alarm list (685)
 
 | Tag | Alarm | Limit | Delay s |
 |---|---|---|---|
@@ -5467,6 +5573,9 @@ Malfunctions marked *variable* take the severity set on the instructor station (
 | FUN-RULE | Funnel: dark smoke for longer than the rule of these waters allows | status | 0 |
 | CAM-OUT | Camera system: no picture from one or more cameras | > 0.5 | 30 |
 | CAM-LENS | Camera system: a lens is dirty, the picture is poor | > 0.5 | 60 |
+| COM-PX | Telephone exchange dead: use the sound-powered line and the talk-back | status | 10 |
+| COM-BATT | Telephone exchange: battery discharged | > 0 | 60 |
+| COM-PA | Public address: amplifier fault | status | 10 |
 | HV-LIVE | Shore cable LIVE at 6.6 kV: no access to the cable compartment, the earthing switch locked open | status | 0 |
 | HV-PAR | Parallel running with the shore supply beyond the transfer window | status | 0 |
 | HV-LOST | Shore supply LOST while feeding the ship: the board dead until a generator is started | status | 0 |

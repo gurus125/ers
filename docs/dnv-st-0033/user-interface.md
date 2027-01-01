@@ -1,6 +1,6 @@
 # Description of the User Interface
 
-*Engine Room Simulator 1.85.0 (2026-12-31) · MT TRAINING STAR · two-stroke diesel product tanker*
+*Engine Room Simulator 1.87.0 (2026-12-31) · MT TRAINING STAR · two-stroke diesel product tanker*
 *Generated from the simulator definitions by `node tools/docs.mjs` – do not edit by hand.*
 
 Document required by DNV-ST-0033 [1.8.2.3].
@@ -15,7 +15,7 @@ together. All operation is by mouse or touch.
 | Area of the screen | Function |
 |---|---|
 | Top bar | Ship time and exercise time, plant state (RUN / FREEZE, time factor), alarm counter with acknowledge and silence of the loudspeaker, replay button, button for a further window, panel dimmer, zoom, spoken messages on/off, machinery sound on/off and volume; under the bar the lights that name the audible signals; a tag next to the title names the plant shown when the window is a further screen or a station of a watch team |
-| Navigation column | The 108 pages in 7 groups; a badge on a page shows alarms standing in that system |
+| Navigation column | The 109 pages in 7 groups; a badge on a page shows alarms standing in that system |
 | Page | Mimic diagram or panel. Pumps, fans, valves, breakers and controllers are operated by clicking the symbol; values are shown next to the measuring point; colours follow the state (running green, tripped red flashing, stand-by amber) |
 | Alarm line | Latest alarm with tag and time, always visible |
 | Replay bar | Shown in replay mode: start, previous / next action, play / pause, time slider, speed ¼× … 30×, resume from here, save and open recording, exit |
@@ -30,6 +30,15 @@ messages of the bridge and of other persons with a voice installed on the comput
 **Trainee (kiosk) mode.** Opening the address with `?kiosk=1` hides the instructor station and the malfunction
 library and blocks the browser context menu, text selection and the usual short-cuts for leaving the page. The
 classroom relay additionally accepts instructor commands only with the PIN of the instructor.
+
+## Internal communication
+
+The telephone button ☎ in the top bar opens a small telephone on every page; the page *Internal communication* shows
+all stations of the ship with their lines (telephone, sound-powered line, talk-back) and the public address system.
+A called person who is played by nobody is answered for by the simulator: the trainee chooses the sentence, the
+answer follows from the state of the plant. Between the stations of a watch team, and with the instructor, a call is
+spoken: the button HOLD TO SPEAK or the key V while speaking. How well a line is understood depends on the noise at
+both ends.
 
 ## Several screens and watch team
 
@@ -63,13 +72,13 @@ names the role behind every action taken on another station.
 
 | Page | Content and controls |
 |---|---|
-| Session & exercises | Release identification, initial conditions, exercise list with briefing, start of an exercise, snapshots (save / load to file), time factor and freeze. |
+| Session & exercises | Release identification, initial conditions, exercise list with briefing, start of an exercise, watch drills with hidden malfunctions chosen by level, machinery, condition and number, snapshots (save / load to file), time factor and freeze. |
 | Guided procedures |  |
-| Assessment | Objectives of the running exercise with their state and time of achievement, score, penalties, fault report form for diagnosed malfunctions, printable debriefing report, replay. When the exercise has ended: its malfunctions with the times when they were set and reported. An exercise started as an assessment shows no hints; the guided procedures, the help page and the replay stay closed until it ends. |
-| Programmes & records | Plan of the day at each station with briefing sheets and the people who sit there; ready-made training programmes with their sessions, hours, competences and a check against section A-I/12 of the STCW Code. Instructor only: own programmes, groups with their trainees and attendance, progress by exercise and by competence, the sheet of the assessor, printed plans, briefings, debriefing questions, observation sheets and course records, the exercises in numbers, export and import, taking a person out of the records. |
-| Instructor station | Instructor only. Malfunction library with severity, immediate or timed activation, list of active and armed malfunctions; environment (sea and air temperature, weather, ice, deck and hotel load); bridge orders; deck operation, cargo condition and cargo discharge rate; replay. |
-| Classroom network | Stations of the classroom with exercise, score, alarms and plant state; sending of initial conditions, exercises, malfunctions, orders, freeze and time factor to selected stations; view of a trainee plant and live access to it for the instructor; watch team: one plant opened with a team code and operated from several stations with roles (control room, engine room, switchboard, bridge, observer), list and removal of members; two-way text communication; exercise results of all stations with CSV download. |
-| Exercise editor | Instructor only. Builds exercises without programming: initial condition, time allowed, briefing and guidance; programme of timed events (malfunction on / off with severity, telegraph order, bridge message, change of environment); objectives chosen from a library of plant conditions with points and scoring rule (reached, reached within a time, kept throughout); malfunctions to be diagnosed. Exercises are kept on the PC, saved to and opened from files, started locally or on trainee stations. |
+| Assessment | Objectives of the running exercise with their state and time of achievement, score, penalties, fault report form for diagnosed malfunctions, printable debriefing report, replay. When the exercise has ended: its malfunctions with the times when they were set, reported and put right, for a watch drill also what there was to see and the repair; until then its objectives about the malfunctions and the score are closed. An exercise started as an assessment shows no hints; the guided procedures, the help page and the replay stay closed until it ends. |
+| Programmes & records | Plan of the day at each station with briefing sheets and the people who sit there; ready-made training programmes with their sessions, hours, competences and a check against section A-I/12 of the STCW Code. Instructor only: own programmes, groups with their trainees and attendance, progress by exercise and by competence, the sheet of the assessor, printed plans, briefings, debriefing questions, observation sheets and course records, the exercises in numbers, export and import, taking a person out of the records. Watch drills are sessions of a programme like exercises, their number is drawn at the start. |
+| Instructor station | Instructor only. Malfunction library with severity, immediate or timed activation, the measured signs of every malfunction at sea and in port (alarms, trips, readings with their times) and a choice by them, list of active and armed malfunctions; environment (sea and air temperature, weather, ice, deck and hotel load); bridge orders; deck operation, cargo condition and cargo discharge rate; replay. |
+| Classroom network | Stations of the classroom with exercise, score, alarms and plant state; sending of initial conditions, exercises, malfunctions, orders, freeze and time factor to selected stations; watch drills, the same for all stations or each station another one, with the solution for the instructor; view of a trainee plant and live access to it for the instructor; watch team: one plant opened with a team code and operated from several stations with roles (control room, engine room, switchboard, bridge, observer), list and removal of members; two-way text communication; exercise results of all stations with CSV download. |
+| Exercise editor | Instructor only. Builds exercises without programming: initial condition, time allowed, briefing and guidance; programme of timed events (malfunction on / off with severity, telegraph order, bridge message, change of environment); objectives chosen from a library of plant conditions with points and scoring rule (reached, reached within a time, kept throughout); malfunctions to be diagnosed; objectives that stay closed until the end; the pace of the repair work. Exercises are kept on the PC, saved to and opened from files, started locally or on trainee stations. |
 | Navigation bridge | Instructor, or the bridge station of a watch team. Bridge end of the propulsion plant: engine telegraph with the reply of the engineers, sub-telegraph (stand by, full away, finished with engines), bridge panel of the remote control (control position, request for bridge control, emergency stop, slow-down cancel, cancel limiters, status lamps, wrong-way and remote control failure warnings), shaft speed, speed log and distance, steering stand (hand steering and autopilot, rudder angle, heading, rate of turn, steering gear pumps), calls to the engine room, the group alarm panel of the engine room and the bridge panel of the bow thruster (start, stop, pitch order to each side, indicated pitch, motor load, limit, status lamps). |
 
 ### Propulsion
@@ -219,6 +228,7 @@ names the role behind every action taken on another station.
 |---|---|
 | Alarm list | Alarm list with tag, text, group, value, limit, time, state (unacknowledged / acknowledged / returned), acknowledgement; watch-keeping panel: attended / unattended (UMS) with readiness check, dead-man alarm, alarm channel test. |
 | Camera monitors: funnel, engine room, deck | Camera monitors: the picture of the camera chosen, drawn from the state of the simulation (pistons, flywheel, rudder, burner flame, lamps of the motors, water in the bilge well, flames, smoke, mist, daylight, the plumes of the funnel), with the camera’s name and the ship’s time; pan, tilt and zoom by buttons, by dragging and with the wheel; nine small pictures renewed in turn, a click puts one on the large screen; what each picture is worth and the dirt on its lens; the sight in smoke, the light, the supply and the battery; the link by which an alarm puts the camera of its space on the large screen; three jobs by button. |
+| Internal communication: telephone, talk-back, noise | Internal communication: the thirteen stations with their numbers and a button for each of their three lines (telephone, sound-powered line, talk-back); the place where the person at this screen stands; the conversation with the sentences that can be said, grouped into reports, intentions, questions and procedure; the last message of the talk-back with its acknowledgement; the noise of fifteen spaces in dB(A) beside its limit and the time one may stay without ear muffs; the public address with its four zones, the voice against the noise in every space; the table of the tests before departure and arrival; the switches that take a handset off the sound-powered line; who has been told of an event, and after how long; the last calls. The same telephone is always at hand in a bar under the top bar (button ☎, key T), with the speech button of a watch team; for the instructor who has joined the plant also the button to listen to a call between two trainees, who are told. |
 | Trends | Trend recorder: freely selected plant variables against time, several time bases. |
 | Event log | Alarm and event log: every alarm, return to normal, acknowledgement, operator action, bridge order and instructor action with its time; filter by kind, export as a text file for printing. While an exercise runs the malfunctions set by the instructor or by the exercise are left out, except on an open instructor station. |
 | Engine log book | Engine log book: watch readings of the plant taken manually or automatically, CSV export. |
@@ -246,6 +256,7 @@ names the role behind every action taken on another station.
 | Insert, arm for a later time and remove malfunctions | Instructor station, Classroom network |
 | Change the operating environment, sea area | Instructor station |
 | Bridge orders (telegraph, control transfer, messages) and two-way text communication | Instructor station, Classroom network |
+| Speak with a station as the bridge, the chief engineer or another person of the ship; listen to a call | Internal communication, telephone button ☎, after joining with LIVE |
 | Monitor all stations, view a trainee plant, join it live and work on it | Classroom network |
 | Act as the bridge: telegraph, control position, steering, orders, calls | Navigation bridge |
 | Form watch teams: several stations on one plant | Classroom network |

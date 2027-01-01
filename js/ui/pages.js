@@ -47,6 +47,7 @@ import { fuelq } from './pages/fuelq.js';
 import { egcwash } from './pages/egcwash.js';
 import { funnel } from './pages/funnel.js';
 import { cctv } from './pages/cctv.js';
+import { comms } from './pages/comms.js';
 import { odme } from './pages/odme.js';
 import { strength } from './pages/strength.js';
 import { cow } from './pages/cow.js';
@@ -190,6 +191,7 @@ export const PAGES = [
   P('provision', 'Systems', 'Provision refrigeration', provision, ['REF']),
   P('alarms', 'Monitoring', 'Alarm list', alarms),
   P('cctv', 'Monitoring', 'Camera monitors: funnel, engine room, deck', cctv),
+  P('comms', 'Monitoring', 'Internal communication: telephone, talk-back, noise', comms),
   P('trends', 'Monitoring', 'Trends', trends),
   P('log', 'Monitoring', 'Event log', eventLog),
   P('logbook', 'Monitoring', 'Engine log book', logbook),

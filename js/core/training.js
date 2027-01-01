@@ -12,6 +12,8 @@
 // training centre adapts them and has its course approved by its administration.
 import { SCENARIOS } from './scenarios.js';
 import { GUIDE_BY_ID } from './guided.js';
+import { drillOf, kindOf, drillType, LEVELS, FIELDS, CONDS } from './drill.js';
+import { compile } from './custom.js';
 
 /** Every exercise of the simulator, for lists. */
 export const ALL_EXERCISES = SCENARIOS;
@@ -77,15 +79,19 @@ const COVER = {
   crankdefl: '2.2 2.7 2.8 2.9', ccxdrill: '1.1 1.4 2.8 2.9 2.13', esentry: '1.1 2.9', erflood: '1.1 1.5 2.8 2.10 2.13', deckwarm: '1.4 4.1 4.2', scfault: '1.1 1.6 2.5 2.6 6.3',
   blrvapour: '1.4 4.1 4.2', heavyweather: '1.1 1.4 2.1', bessfault: '1.1 1.12 2.5 6.1', vibround: '1.1 2.7 2.8', fuelbunker: '1.5 1.10 2.4', fuelsludge: '1.1 2.4 2.8',
   egcport: '1.1 2.1 2.11', slopdecant: '1.1 2.4 2.11', bwexchange: '1.1 2.4 2.10 2.11', cowash: '1.1 2.4 2.11', gasfree: '1.1 2.4 2.9', firedetect: '1.1 1.12 2.1',
-  cylcond: '1.4 2.2 2.7 2.8', eplreserve: '1.1 2.1 2.11', shorepower: '1.1 1.6 2.5 6.4', blrhydro: '1.9 2.2 2.7', blrvalves: '1.4 2.3 2.7', funsmoke: '1.4 1.10 2.3',
+  cylcond: '1.4 2.2 2.7 2.8', eplreserve: '1.1 2.1 2.11', shorepower: '1.1 1.6 2.5 6.4', blrhydro: '1.9 2.2 2.7', blrvalves: '1.4 2.3 2.7', funsmoke: '1.4 1.10 2.3', callwatch: '1.1 1.3 1.4 2.8',
 };
 const EX = Object.fromEntries(SCENARIOS.map((x) => [x.id, x]));
 /** Look-up by a name from outside: only what is really in the list, not what every object inherits. */
 const own = (o, id) => (typeof id === 'string' && Object.prototype.hasOwnProperty.call(o, id) ? o[id] : null);
 export const COVERED = Object.keys(COVER);
-export const exercise = (id) => own(EX, id);
+/** Watch drills as sessions: the programme names the kind ("drill-2-any-sea"), the number is drawn at the start (drill.js). */
+export const DRILLS = LEVELS.flatMap((l) => CONDS.flatMap(([c]) => FIELDS.map((f) => `drill-${l.id}-${f.id}-${c}`))), kinds = {};
+const drillEx = (id) => { const o = drillOf(id); if (!o || o.n || kindOf(id) !== id) return null; return (kinds[id] = kinds[id] || { ...compile({ ...drillType(o), events: [] }), id, level: o.level === 3 ? 'Management' : 'Operational', drill: o }); };
+const drillComp = ({ level, field }) => `1.1 ${field === 'power' ? '1.6' : field === 'heat' || field === 'aux' ? '1.4 1.5' : '1.4'} 1.9${level === 3 ? ' 2.3' : ''} 2.8${field === 'power' ? ' 6.1 6.3' : ''}`;
+export const exercise = (id) => own(EX, id) || drillEx(id);
 export const guideOf = (id) => own(GUIDE_BY_ID, id);
-export const competences = (id) => { const c = own(COVER, id); return c ? c.split(' ') : []; };
+export const competences = (id) => { const c = own(COVER, id) || (drillOf(id) ? drillComp(drillOf(id)) : null); return c ? c.split(' ') : []; };
 
 // ---------------------------------------------------------------- questions for the debriefing
 /** Open questions by competence: they start the discussion, the event record and the replay give the answers. */
@@ -133,6 +139,7 @@ const I = (min, title, points = []) => ({ kind: 'intro', min, title, points });
 const G = (id) => ({ kind: 'guide', id });
 const X = (id, guid = 1) => ({ kind: 'exercise', id, guid });
 const A = (id) => ({ kind: 'assess', id });
+const W = (kind) => ({ kind: 'exercise', id: 'drill-' + kind, guid: 0 });      // a watch drill: level-machinery-condition, without guidance
 const D = (min = 15, title = 'The day in review: what went well, what to do differently, questions') => ({ kind: 'review', min, title });
 
 /** A session with everything filled in that follows from the exercise or the procedure. */
@@ -156,15 +163,15 @@ export const PROGRAMMES = [
   { id: 'oper', title: 'Engine-room simulator · operational level', level: 'Operational', tables: ['A-III/1'], aims: ['bring a dead ship to stand-by, take her to sea and back to the berth', 'keep the watch: read the plant, find what changes, act in time and record it', 'operate the fuel, steam, electrical and pumping systems within their limits', 'carry out the first actions of an engineer of the watch in an emergency'],
     days: [
       { title: 'The simulator; electrical power from a dead ship', list: [START(60), G('power'), X('deadship', 2), G('steam'), D()] },
-      { title: 'Steam, fuel heating, the main engine made ready', list: [X('steam', 2), G('aux'), X('prepare', 2), G('standby'), G('sgtest'), D()] },
-      { title: 'Manoeuvring and the sea watch', list: [G('departure'), X('manoeuvre', 2), G('fwg'), X('seawatch'), X('localctl'), D()] },
+      { title: 'Steam, fuel heating, the main engine made ready', list: [X('steam', 2), G('aux'), X('prepare', 2), G('standby'), G('comtry'), G('sgtest'), D()] },
+      { title: 'Manoeuvring and the sea watch', list: [G('departure'), X('manoeuvre', 2), G('fwg'), X('seawatch'), X('callwatch'), X('localctl'), D()] },
       { title: 'Fuel and lubricating oil', list: [G('sepstart'), X('separator'), G('lofilter'), X('fopress'), G('mdo'), D()] },
       { title: 'The boiler watch', list: [G('combustion'), X('combustion'), G('gglass'), X('drumlevel'), X('boilerwater'), D()] },
       { title: 'Generators and switchboards', list: [G('dgstart'), X('dglocal'), G('edgweekly'), X('edgready'), X('eltest'), D()] },
-      { title: 'Pollution prevention', list: [G('ows'), X('marpol'), G('owstest'), X('owsvalve'), G('sewport'), D()] },
-      { title: 'Bunkers, bilges and sea water', list: [G('bunker'), X('bunker'), X('seachest'), X('blgwell'), D()] },
+      { title: 'Pollution prevention', list: [G('ows'), X('marpol'), G('owstest'), X('owsvalve'), G('sewport'), W('1-power-inport'), D()] },
+      { title: 'Bunkers, bilges and sea water', list: [G('bunker'), X('bunker'), X('seachest'), X('blgwell'), W('1-aux-inport'), D()] },
       { title: 'Finding faults; the first actions in an emergency', list: [X('anomalies'), G('blackout'), X('blackout'), X('steering'), X('firemain'), X('tcsurge'), D()] },
-      { title: 'Assessment', list: [A('arrival'), A('ctlairloss'), A('jwgas'), D(60, 'Results and course review; the record of every trainee')] },
+      { title: 'A last watch drill; assessment', list: [W('2-any-sea'), A('arrival'), A('ctlairloss'), A('jwgas'), D(60, 'Results and course review; the record of every trainee')] },
     ] },
   { id: 'mgmt', title: 'Engine-room simulator · management level', level: 'Management', tables: ['A-III/2'], aims: ['judge the performance of the plant against its reference and decide on the maintenance', 'plan the fuel, the voyage and the work in port', 'manage the compliance with the environmental rules', 'lead the engine room in an emergency'],
     days: [
@@ -175,21 +182,21 @@ export const PROGRAMMES = [
       { title: 'Legislation and the environment', list: [G('eca'), X('eca'), X('egcport'), G('eploverride'), X('eplreserve'), D()] },
       { title: 'Maintenance and surveys', list: [G('vibround'), X('vibround'), X('repair'), G('crankdeflections'), X('crankdefl'), D()] },
       { title: 'Heavy weather, the barred speed range, out of the dock', list: [G('heavyweatherprep'), X('heavyweather'), G('bsrpassage'), X('bsrpass'), X('undock'), D()] },
-      { title: 'Emergencies', list: [G('co2release'), X('erfire'), X('erco2'), G('erflooding'), X('erflood'), D()] },
-      { title: 'Assessment', list: [A('dgfuel'), A('gasalarm'), A('wmdg'), D(60, 'Results and course review; the record of every trainee')] },
+      { title: 'Emergencies', list: [G('co2release'), X('erfire'), X('erco2'), G('erflooding'), X('erflood'), W('3-any-sea'), D()] },
+      { title: 'A last watch drill; assessment', list: [W('3-any-inport'), A('dgfuel'), A('gasalarm'), A('wmdg'), D(60, 'Results and course review; the record of every trainee')] },
     ] },
   { id: 'eto', title: 'Electro-technical officer · power, control and high voltage', level: 'Electro-technical', tables: ['A-III/6'], aims: ['operate the generators, the switchboards and the power management', 'find faults in the distribution and in the control systems', 'connect the ship to a high-voltage shore supply safely'],
     days: [
       { title: 'The simulator; dead ship and the main switchboard', list: [START(45), G('power'), X('deadship', 2), G('sgtg'), X('eltest', 2), D()] },
       { title: 'Emergency generator, large consumers, battery', list: [G('edgweekly'), X('edgready'), G('btready'), X('btarr'), G('bessservice'), X('bessfault'), D()] },
-      { title: 'Engine control system; short circuit', list: [G('ecstest'), X('ecsfail'), X('scfault'), G('scafter'), D()] },
+      { title: 'Engine control system; short circuit', list: [G('ecstest'), X('ecsfail'), X('scfault'), G('scafter'), W('2-power-sea'), D()] },
       { title: 'High-voltage shore connection; hull protection', list: [G('hvconnect'), X('shorepower'), G('hullcheck'), X('hullcare'), D()] },
       { title: 'Assessment', list: [A('blackout'), A('hcstart'), D(45, 'Results and course review; the record of every trainee')] },
     ] },
   { id: 'boiler', title: 'Boiler watch and boiler survey', level: 'Operational', tables: ['A-III/4', 'A-III/1'], aims: ['raise steam, set the combustion and keep level and pressure', 'recognise a false level and unburnt fuel before they do harm', 'treat the boiler water by its tests', 'know the safety devices and how they are tested'],
     days: [
       { title: 'The simulator; raising steam and the combustion', list: [START(45), G('steam'), X('steam', 2), G('combustion'), X('combustion'), D()] },
-      { title: 'Water level, water treatment, the furnace', list: [G('gglass'), X('drumlevel'), X('boilerwater'), G('blrunburnt'), X('blrvapour'), D()] },
+      { title: 'Water level, water treatment, the furnace', list: [G('gglass'), X('drumlevel'), X('boilerwater'), G('blrunburnt'), X('blrvapour'), W('1-heat-inport'), D()] },
       { title: 'Steam on deck; the boiler opened for survey', list: [G('deckline'), X('deckwarm'), G('blrhydro'), X('blrhydro'), D()] },
       { title: 'The safety devices; assessment', list: [G('blrvalves'), X('blrvalves'), A('sootfire'), D(45, 'Results and course review; the record of every trainee')] },
     ] },
@@ -198,7 +205,7 @@ export const PROGRAMMES = [
       { title: 'The simulator; air conditioning and provision plant', list: [START(45), G('acstart'), X('hvac', 2), G('stores'), X('provision'), D()] },
       { title: 'Compressed air and the start of the engine', list: [G('airtest'), X('compressor'), G('ctlairtest'), X('savstuck'), D()] },
       { title: 'Fresh water and the steering gear', list: [G('hydro'), X('domestic'), X('evaporator'), X('steerleak'), D()] },
-      { title: 'Ventilation, a stand-by generator, high-pressure oil', list: [G('ervcold'), X('erhot'), G('dgstby'), X('dgready'), X('hculeak'), D()] },
+      { title: 'Ventilation, a stand-by generator, high-pressure oil', list: [G('ervcold'), X('erhot'), G('dgstby'), X('dgready'), X('hculeak'), W('1-aux-sea'), D()] },
       { title: 'Assessment', list: [A('seachest'), A('fopress'), D(45, 'Results and course review; the record of every trainee')] },
     ] },
   { id: 'tanker', title: 'Product tanker · cargo, ballast and tank atmosphere from the engine room', level: 'Operational / Management', tables: ['A-III/1', 'A-III/2'], aims: ['prepare and run the hydraulic power, the inert gas and the ballast plant during cargo work', 'wash, purge and gas-free a cargo tank safely', 'keep the discharges within the rules and the records complete'],
@@ -232,7 +239,7 @@ export const PROGRAMMES = [
     ] },
   { id: 'fresh', title: 'Refresher · one day', level: 'Operational / Management', tables: ['A-III/1', 'A-III/2'], aims: ['return to the routine of the engine room before joining', 'repeat the first actions in an emergency'],
     days: [
-      { title: 'Departure, a fault, a black-out, a fire', list: [START(30), G('departure'), X('manoeuvre'), X('anomalies'), X('blackout'), X('erfire'), D(20)] },
+      { title: 'Departure, a fault, a black-out, a fire', list: [START(30), G('departure'), X('manoeuvre'), X('anomalies'), X('blackout'), W('1-any-sea'), X('erfire'), D(20)] },
     ] },
 ];
 export const PROGRAMME_BY_ID = Object.fromEntries(PROGRAMMES.map((p) => [p.id, p]));
@@ -362,7 +369,7 @@ export const hoursOf = (list) => list.reduce((a, r) => a + (+r.real || 0), 0) / 
 export function traineeProgress(p, results, sheets, t) {
   const mine = resultsOf(results, t).slice().sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0)), sh = new Map((sheets || []).filter((x) => x.who === t.id).map((x) => [x.key, x]));
   const ex = exercisesOf(p).map((x) => {
-    const at = mine.filter((r) => r.kind !== 'guide' && r.exercise === x.id && (x.kind === 'assess' ? r.mode === 'assess' : r.mode !== 'assess')), n = at.length, best = n ? Math.max(...at.map((r) => r.score)) : null;
+    const at = mine.filter((r) => r.kind !== 'guide' && kindOf(r.exercise) === x.id && (x.kind === 'assess' ? r.mode === 'assess' : r.mode !== 'assess')), n = at.length, best = n ? Math.max(...at.map((r) => r.score)) : null;
     const good = at.filter(passed), dec = at.map((r) => sh.get(resultKey(r))).filter(Boolean).pop() || null;
     // an exercise is done when it is passed; an assessment needs the decision of the assessor as well
     const state = !n ? 'open' : x.kind === 'assess' ? (dec ? (dec.dec === 'met' ? 'met' : 'not') : 'wait') : good.length ? 'met' : 'not';
@@ -382,7 +389,7 @@ export function courseRecord(data, g, t, results, release) {
   return {
     centre: data.centre.name, approval: data.centre.approval, group: g.title, from: g.from, instructor: g.instructor, assessor: g.assessor, name: t.name, no: t.no,
     programme: p.title, level: p.level, tables: p.tables, aims: p.aims, note: p.note || '', planned: programmeMinutes(p) / 60, hours: pr.hours, days: p.days.map((d, i) => ({ title: d.title, here: !!t.days[i] })), release,
-    ex: pr.ex, extra: pr.all.filter((r) => r.kind !== 'guide' && !names.has(r.exercise)).map((r) => ({ title: r.title, at: r.at, score: r.score, mode: r.mode || '' })), guides: pr.guides, gdone: pr.gdone,
+    ex: pr.ex, extra: pr.all.filter((r) => r.kind !== 'guide' && !names.has(kindOf(r.exercise))).map((r) => ({ title: r.title, at: r.at, score: r.score, mode: r.mode || '' })), guides: pr.guides, gdone: pr.gdone,
     comp: Object.entries(pr.comp).map(([id, q]) => ({ ...COMP_BY_ID[id], ...q })).sort((a, b) => COMP.findIndex((c) => c.id === a.id) - COMP.findIndex((c) => c.id === b.id)),
     complete: pr.ex.every((x) => x.state === 'met'), sheets: pr.ex.filter((x) => x.dec).map((x) => ({ title: x.title, ...x.dec })),
   };
@@ -417,8 +424,8 @@ export function exerciseStats(results) {
   for (const r of results.slice().sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0))) {
     if (r.kind === 'guide') continue;
     const who = Array.isArray(r.who) && r.who.length ? r.who.map((w) => w.id || w.name).sort().join('+') : r.name;
-    if (!m.has(r.exercise)) m.set(r.exercise, { id: r.exercise, title: r.title, n: 0, assess: 0, first: [], real: [], seen: new Set() });
-    const q = m.get(r.exercise); q.n++; if (r.mode === 'assess') q.assess++; if (r.real > 60) q.real.push(r.real / 60);
+    const id = kindOf(r.exercise); if (!m.has(id)) m.set(id, { id, title: drillOf(id) ? exercise(id).title : r.title, n: 0, assess: 0, first: [], real: [], seen: new Set() });      // the drills of a kind together
+    const q = m.get(id); q.n++; if (r.mode === 'assess') q.assess++; if (r.real > 60) q.real.push(r.real / 60);
     if (!q.seen.has(who)) { q.seen.add(who); q.first.push(r.score); }
   }
   return [...m.values()].map((q) => ({ id: q.id, title: q.title, n: q.n, assess: q.assess, people: q.first.length, mean: q.first.reduce((a, x) => a + x, 0) / q.first.length, pass: q.first.filter((x) => x >= PASS).length / q.first.length, real: mid(q.real), planned: exercise(q.id) ? realMinutes(exercise(q.id).minutes) : null }));

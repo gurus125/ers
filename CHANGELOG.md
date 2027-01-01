@@ -7,6 +7,55 @@ Record of changes to the simulator software, as required for a certified simulat
 A training centre keeps its own log of installation and maintenance work (hardware, browser
 versions, date of each software update on its stations) next to this file.
 
+## 1.87.0 – 2026-12-31
+
+Internal communication: who is called on which line, what is understood in the noise, and who has to be told.
+
+- **Telephone in the top bar** (button ☎, key T) and page *Internal communication* (109 pages): thirteen stations on the ship's telephone, the sound-powered line and
+  the talk-back, public address with four zones, a table of the tests before departure and arrival.
+- **Answers from the plant.** The bridge, the master, the chief engineer, the second engineer, the electrician and the motorman answer in short standard sentences from the state of the simulation. They repeat what
+  they understood, doubt what is not true, never name a malfunction. The bridge gives or refuses permission to stop, slow down or turn the main engine, to test the steering gear, to blow soot or to pump bilge
+  water by position, wind and sea, and rings the telegraph after what was agreed.
+- **Reports with their times.** Black-out, stop and slow-down of the main engine, loss of steering, fire and flooding have to be told to the bridge and to the chief engineer. If nobody does, the bridge calls after about 100 seconds and
+  asks. The debriefing and the printed report show who was told, on which line and after how long.
+- **Noise.** Fifteen spaces with the sound of the machines that run there, in octave bands, beside the limits of the IMO noise code and the time without ear muffs. It decides whether a bell is heard and how well a line is understood, from 1 to 5.
+- **Voice between persons.** In a watch team, and with the instructor who has joined with LIVE, the called person picks up and the two speak with each other through the relay of the classroom. The instructor can listen to a call between two trainees; both are told. Nothing is recorded or recognised.
+  `tools/serve.mjs --https` opens the encrypted address that browsers ask for before they give the microphone, and prints the fingerprint of its certificate.
+- **Exercise 97**, a watch at sea in which the talking counts as much as the engine, and a guided procedure for the tests before departure.
+- Seven malfunctions (exchange, its battery, a shorted handset, the call signal of the engine room, amplifier, talk-back station, a worn cord) with their repairs, three alarms.
+- An exercise can state that a slow-down belongs to it; then it costs no points.
+- Built-in help: check-list 105 on the lines, the tests, who is told what and how; sections on the telephone and on the watch drills.
+- `tools/faultsigns.mjs` also checks that the exercises named with a malfunction are those that set it.
+- The certification matrix still named 90 operating check-lists; there are 105. `tools/counts.mjs` now checks their numbering and the quoted figure.
+- Performance description: capabilities and limitations rewritten; they still named gas fuel, batteries, fault currents, ship motions and tank washing as not simulated.
+- Functional test I-07 (102 tests), `tools/comms.mjs`, `tools/noise.mjs` and `tools/voice.mjs` in `npm test`, `tools/e2e-comms.cjs` with an artificial microphone in the browser checks. The programmes have 284 hours.
+
+Corrected.
+
+- Replay: the commands of the engine room ventilation, of the fire control station and of the sewage plant, and the calls of the new telephone, were not written into the journal of the recording. A replay that began at a key frame after
+  them was right, one that had to repeat them was not, and during a replay they were not refused. They are recorded and repeated now.
+- TAKE OUT OF ALL RECORDS left the name of a person without any result in the copy `training.json.before` of the server. The copy is emptied now.
+- The lights of the signal column covered the button HANG UP of the telephone and the last button in the bar of a guided procedure. They stand below the bars now.
+
+## 1.86.0 – 2026-12-31
+
+Watch drills with hidden malfunctions, and what there is to see of every malfunction.
+
+- **Watch drills.** A quiet watch at sea or in port in which something goes wrong that nobody has announced. A number, one of three levels, a group of
+  machinery and the condition of the ship make the drill, the same on every station. Started from *Session & exercises*, from *Classroom network* (the same for all
+  selected stations or each another one, with the solution for the instructor) and from the training programmes, as an exercise or as an assessment.
+- **Closed objectives.** The objectives about the malfunctions and the score are shown when the exercise has ended. The debriefing lists each malfunction with
+  the times when it was set, reported and put right, what there would have been to see without any action, and the repair. The exercise editor offers closed objectives, the conditions "malfunction
+  found and reported" and "malfunction repaired" (177 conditions) and the pace of the repair work.
+- **Signs of the malfunctions.** All 692 were measured on the model at sea and in port: alarms with their times, slow-down, shut-down, black-out,
+  readings that move, alarm points that come near their limit (`tools/faultsigns.mjs`). The library on the *Instructor station* shows them and chooses by them; the instructor guide lists them.
+- **Training programmes**: nine watch drills added, together 51 days and 282 hours. Drills with different numbers count for the session of their kind.
+- A fault report is accepted for every malfunction set during the exercise, also when it has been repaired before the report.
+- **Plant**, found by the measurement: a damaged main bearing or thrust bearing, a scuffing liner and gas blown past the piston rings give their heat only
+  while the engine turns; before, they raised temperatures and alarms of an engine at rest. A scavenge fire of an engine at rest burns out by itself, because no fuel is
+  injected; before, the unit had to be cut out for it. Liner wear rate, iron and base number of the drain oil are worked out only while the engine runs.
+- Functional test I-06 (101 tests), `tools/drill.mjs` and `tools/faultsigns.mjs` in `npm test`, `tools/e2e-drill.cjs` in the browser checks.
+
 ## 1.85.0 – 2026-12-31
 
 Training programmes, assessment and the records of the trainees. No new system of the plant; the corrections below concern it.

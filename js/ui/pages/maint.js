@@ -1,7 +1,7 @@
 // Maintenance: planned maintenance list, permits to work, work in progress, work record, running hours.
 import { MOTORS } from '../../core/plant.js';
 import { FAULT_BY_ID } from '../../core/faults.js';
-import { MAINT_JOBS, JOB_BY_ID, JOB_SYSTEMS, MACHINES, hoursLeft, jobState, jobMinutes } from '../../models/maint.js';
+import { MAINT_JOBS, JOB_BY_ID, JOB_SYSTEMS, MACHINES, hoursLeft, jobState, jobMinutes, parties } from '../../models/maint.js';
 import { hms } from '../../core/util.js';
 import { link } from '../link.js';
 
@@ -52,7 +52,7 @@ export function maintenance(host, ui) {
     if (ds.job) { sel = ds.job; return; }
     if (ds.start) {
       const s = sim.s, j = JOB_BY_ID[ds.start];
-      if (s.mt.jobs.length >= s.mt.crew) return ui.toast('All working parties are occupied.', 'bad');
+      if (s.mt.jobs.length >= parties(s)) return ui.toast('All working parties are occupied.', 'bad');
       if (j.need.some((n) => !n[1](s))) return ui.toast('The permit is not complete.', 'bad');
       sim.set('mt.req', 'start:' + j.id, 'Permit to work signed: ' + j.name);
     }
@@ -72,7 +72,7 @@ export function maintenance(host, ui) {
         return `<div style="margin-bottom:10px"><div style="display:flex;gap:8px;align-items:center"><b style="flex:1">${esc(j.name)}</b><span>${mmss(Math.round(left / 5) * 5)} left</span><button data-stop="${j.id}" style="padding:1px 8px">STOP</button></div>
           <div style="height:8px;background:#0b1117;border:1px solid var(--line);border-radius:4px;margin-top:4px"><div style="height:100%;width:${(f * 100).toFixed(0)}%;background:#4db8ff;border-radius:3px"></div></div></div>`;
       }).join('') : '<span style="color:var(--dim)">No work in progress.</span>');
-      q('#crew').textContent = `${mt.jobs.length} of ${mt.crew} working part${mt.crew === 1 ? 'y' : 'ies'} occupied · ${mt.done} job${mt.done === 1 ? '' : 's'} completed${mt.unsafe ? ` · ${mt.unsafe} permit${mt.unsafe === 1 ? '' : 's'} broken during work` : ''}`;
+      q('#crew').textContent = `${mt.jobs.length} of ${parties(s)} working part${parties(s) === 1 ? 'y' : 'ies'} occupied · ${mt.done} job${mt.done === 1 ? '' : 's'} completed${mt.unsafe ? ` · ${mt.unsafe} permit${mt.unsafe === 1 ? '' : 's'} broken during work` : ''}`;
       // permit of the selected job
       const j = JOB_BY_ID[sel];
       if (j) {
